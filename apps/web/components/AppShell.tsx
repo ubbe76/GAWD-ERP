@@ -85,6 +85,7 @@ export async function AppShell({ children, articleOverview = true }: AppShellPro
           <DeviceGuard
             fullNavOnPhone={user.fullNavOnPhone === true}
             fullNavOnTablet={user.fullNavOnTablet === true}
+            terminalOnPhone={user.terminalOnPhone === true}
             terminalAccount={isTerminalAccount(user)}
           />
         </PermissionsProvider>

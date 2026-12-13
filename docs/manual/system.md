@@ -36,7 +36,11 @@ En administratör kan inte ha **Endast läsning** — kryssrutan visas bara för
 
 ### Får öppna hela Nav på telefonen och surfplattan
 
-En telefon och en surfplatta öppnar alltid [mobildelen](/hjalp/mobilen). Kryssrutorna **Får öppna hela Nav på telefonen** och **Får öppna hela Nav på surfplattan** på användaren ger kontot knappen **Öppna hela Nav** där, så att resten av Nav också går att använda på den enheten. Utan rutan kan kontot bara använda mobildelen på enheten. Båda rutorna är urkryssade för nya konton och gäller alla roller, även administratörer. **Får öppna hela Nav på surfplattan** kryssades i för alla konton som fanns när surfplattan fick mobildelen. Datorer visar alltid hela Nav. [Stämpelterminalen](/hjalp/terminal) går aldrig att öppna på en telefon men alltid på en surfplatta.
+En telefon och en surfplatta öppnar alltid [mobildelen](/hjalp/mobilen). Kryssrutorna **Får öppna hela Nav på telefonen** och **Får öppna hela Nav på surfplattan** på användaren ger kontot knappen **Öppna hela Nav** där, så att resten av Nav också går att använda på den enheten. Utan rutan kan kontot bara använda mobildelen på enheten. Båda rutorna är urkryssade för nya konton och gäller alla roller, även administratörer. **Får öppna hela Nav på surfplattan** kryssades i för alla konton som fanns när surfplattan fick mobildelen. Datorer visar alltid hela Nav. [Stämpelterminalen](/hjalp/terminal) går alltid att öppna på en surfplatta, men på en telefon bara med rutan nedan.
+
+### Får öppna stämpelterminalen på telefonen
+
+Med rutan **Får öppna stämpelterminalen på telefonen** ikryssad kan kontot öppna hela [stämpelterminalen](/hjalp/terminal) på en telefon, med närvaro (**Kom**, **Gå hem**, **Ta ut ATF**) och arbeten. Rutan **Stämpelterminal** står då under [Stämpla](/hjalp/mobilen#stampla) på mobildelens startskärm, och terminalen öppnas utan **Öppna hela Nav**. Utan rutan stämplar telefonen bara arbeten i Stämpla, och närvaro stämplas på terminalen i verkstaden. Rutan är urkryssad för alla konton. Tänk på att närvaro då kan stämplas varifrån telefonen än är — vill du att närvaron stämplas på plats behåller du den urkryssad. Rutan påverkar inte surfplattor och datorer.
 
 ## Behörighetsgrupper
 

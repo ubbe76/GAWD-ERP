@@ -54,6 +54,7 @@ export default async function MobileStartPage() {
         role: user.role,
         fullNavOnPhone: user.fullNavOnPhone === true,
         fullNavOnTablet: user.fullNavOnTablet === true,
+        terminalOnPhone: user.terminalOnPhone === true,
       }}
       // The user agent's guess; the screen decides after load (an iPad reports a Mac).
       initialDevice={deviceOfUserAgent(requestHeaders.get("user-agent"))}

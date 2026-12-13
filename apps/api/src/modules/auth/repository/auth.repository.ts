@@ -47,6 +47,7 @@ export function createAuthRepository(db: Db) {
       readOnly?: boolean;
       fullNavOnPhone?: boolean;
       fullNavOnTablet?: boolean;
+      terminalOnPhone?: boolean;
     }) {
       try {
         const [row] = await db
@@ -60,6 +61,7 @@ export function createAuthRepository(db: Db) {
             readOnly: input.readOnly ?? false,
             fullNavOnPhone: input.fullNavOnPhone ?? false,
             fullNavOnTablet: input.fullNavOnTablet ?? false,
+            terminalOnPhone: input.terminalOnPhone ?? false,
           })
           .returning();
         return row!;
@@ -143,6 +145,7 @@ export function createAuthRepository(db: Db) {
         readOnly: boolean;
         fullNavOnPhone: boolean;
         fullNavOnTablet: boolean;
+        terminalOnPhone: boolean;
       }>,
       opts: { losesAdmin?: boolean; bumpTokenVersion?: boolean } = {}
     ) {

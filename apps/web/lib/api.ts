@@ -61,6 +61,8 @@ export interface SessionUser {
   // (lib/mobile.ts). Optional: an API older than the web leaves it out.
   fullNavOnPhone?: boolean;
   fullNavOnTablet?: boolean;
+  // Får öppna stämpelterminalen på telefonen (lib/mobile.ts).
+  terminalOnPhone?: boolean;
 }
 
 // Server Components / middleware don't auto-forward the incoming request's

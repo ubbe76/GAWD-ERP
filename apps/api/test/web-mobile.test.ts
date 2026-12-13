@@ -83,10 +83,10 @@ describe("the tablet", () => {
 });
 
 describe("deviceMayOpen", () => {
-  const plain: DeviceAccount = { fullNavOnPhone: false, fullNavOnTablet: false, fullNavChosen: false };
-  const allowedNotChosen: DeviceAccount = { fullNavOnPhone: true, fullNavOnTablet: true, fullNavChosen: false };
-  const allowedChosen: DeviceAccount = { fullNavOnPhone: true, fullNavOnTablet: true, fullNavChosen: true };
-  const chosenWithoutSetting: DeviceAccount = { fullNavOnPhone: false, fullNavOnTablet: false, fullNavChosen: true };
+  const plain: DeviceAccount = { fullNavOnPhone: false, fullNavOnTablet: false, terminalOnPhone: false, fullNavChosen: false };
+  const allowedNotChosen: DeviceAccount = { fullNavOnPhone: true, fullNavOnTablet: true, terminalOnPhone: false, fullNavChosen: false };
+  const allowedChosen: DeviceAccount = { fullNavOnPhone: true, fullNavOnTablet: true, terminalOnPhone: false, fullNavChosen: true };
+  const chosenWithoutSetting: DeviceAccount = { fullNavOnPhone: false, fullNavOnTablet: false, terminalOnPhone: false, fullNavChosen: true };
   const phoneMayOpen = (path: string, account: DeviceAccount) => deviceMayOpen("phone", path, account);
 
   it("a computer opens everything", () => {
@@ -94,8 +94,8 @@ describe("deviceMayOpen", () => {
   });
 
   it("each device asks its own setting", () => {
-    const phoneOnly: DeviceAccount = { fullNavOnPhone: true, fullNavOnTablet: false, fullNavChosen: true };
-    const tabletOnly: DeviceAccount = { fullNavOnPhone: false, fullNavOnTablet: true, fullNavChosen: true };
+    const phoneOnly: DeviceAccount = { fullNavOnPhone: true, fullNavOnTablet: false, terminalOnPhone: false, fullNavChosen: true };
+    const tabletOnly: DeviceAccount = { fullNavOnPhone: false, fullNavOnTablet: true, terminalOnPhone: false, fullNavChosen: true };
     expect(deviceMayOpen("phone", "/inkop/ordrar", phoneOnly)).toBe(true);
     expect(deviceMayOpen("tablet", "/inkop/ordrar", phoneOnly)).toBe(false);
     expect(deviceMayOpen("tablet", "/inkop/ordrar", tabletOnly)).toBe(true);
@@ -147,10 +147,25 @@ describe("deviceMayOpen", () => {
     }
   });
 
-  it("never opens the stamp terminal (no närvaro on a phone), not even with Hela Nav", () => {
+  it("never opens the stamp terminal (no närvaro on a phone) without its own setting, not even with Hela Nav", () => {
     expect(isPhoneBlockedPath("/tillverkning/terminal")).toBe(true);
+    expect(phoneMayOpen("/tillverkning/terminal", plain)).toBe(false);
     expect(phoneMayOpen("/tillverkning/terminal", allowedChosen)).toBe(false);
     expect(isPhoneBlockedPath("/tillverkning/terminalx")).toBe(false);
+  });
+
+  // Får öppna stämpelterminalen på telefonen (2026-12-13, the user's choice):
+  // the terminal opens on the phone without Öppna hela Nav — and opens
+  // nothing else.
+  it("opens the stamp terminal with Får öppna stämpelterminalen på telefonen, Hela Nav or not", () => {
+    const terminal: DeviceAccount = { ...plain, terminalOnPhone: true };
+    expect(phoneMayOpen("/tillverkning/terminal", terminal)).toBe(true);
+    expect(phoneMayOpen("/tillverkning/terminal", { ...allowedChosen, terminalOnPhone: true })).toBe(true);
+    expect(phoneMayOpen("/tillverkning/terminal", { ...allowedNotChosen, terminalOnPhone: true })).toBe(true);
+    for (const path of ["/", "/tillverkning", "/tillverkning/terminalx", "/inkop/ordrar"]) expect(phoneMayOpen(path, terminal)).toBe(false);
+    // The tablet's rule and the computer's are untouched.
+    expect(deviceMayOpen("tablet", "/inkop/ordrar", terminal)).toBe(false);
+    expect(deviceMayOpen("tablet", "/tillverkning/terminal", terminal)).toBe(true);
   });
 });
 
@@ -237,8 +252,11 @@ describe("the frame", () => {
   it("the proxy, AppShell and the terminal ask the same rules", () => {
     expect(web("proxy.ts")).toMatch(/deviceOfUserAgent\(req\.headers\.get\("user-agent"\)\)/);
     expect(web("proxy.ts")).toMatch(/deviceMayOpen\(device, path, account\)/);
-    expect(web("components/AppShell.tsx")).toMatch(/<DeviceGuard\s+fullNavOnPhone=/);
-    expect(web("app/tillverkning/terminal/page.tsx")).toMatch(/<PhoneTerminalBlock>/);
+    expect(web("components/AppShell.tsx")).toMatch(/<DeviceGuard\s+fullNavOnPhone=[\s\S]*?terminalOnPhone=\{user\.terminalOnPhone === true\}/);
+    expect(web("proxy.ts")).toMatch(/terminalOnPhone: session\.user\.terminalOnPhone === true/);
+    expect(web("app/tillverkning/terminal/page.tsx")).toMatch(/<PhoneTerminalBlock allowedOnPhone=\{user\.terminalOnPhone === true\}>/);
+    // …and the block lets the terminal through with it.
+    expect(web("components/PhoneGuard.tsx")).toMatch(/if \(!phone \|\| allowedOnPhone\) return <>\{children\}<\/>;/);
   });
 
   // Stämpla never clocks anyone in: every stamp-in it sends asks the server

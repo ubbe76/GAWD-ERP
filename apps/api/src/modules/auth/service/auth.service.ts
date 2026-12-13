@@ -136,6 +136,9 @@ export interface PublicUser {
   // (the web enforces it; the API's rules are the same on every device).
   fullNavOnPhone: boolean;
   fullNavOnTablet: boolean;
+  // Stämpelterminalen på telefonen: may open the stamp terminal on a phone
+  // (otherwise never there — the web enforces it).
+  terminalOnPhone: boolean;
   // Tillägg: "plugin" = an installed plugin's technical user, authenticated
   // by the plugin's API key (never a session).
   kind: UserKind;
@@ -155,6 +158,7 @@ type UserRow = {
   readOnly: boolean;
   fullNavOnPhone: boolean;
   fullNavOnTablet: boolean;
+  terminalOnPhone: boolean;
   kind: UserKind;
   groupPermissions: string[] | null;
 };
@@ -180,6 +184,7 @@ function toPublicUser(row: UserRow): PublicUser {
     readOnly: row.readOnly,
     fullNavOnPhone: row.fullNavOnPhone,
     fullNavOnTablet: row.fullNavOnTablet,
+    terminalOnPhone: row.terminalOnPhone,
     kind: row.kind,
   };
 }
@@ -285,6 +290,7 @@ export function createAuthService(
         readOnly,
         fullNavOnPhone: input.fullNavOnPhone ?? false,
         fullNavOnTablet: input.fullNavOnTablet ?? false,
+        terminalOnPhone: input.terminalOnPhone ?? false,
       });
       // create returns the bare row; re-read through the group join.
       const user = (await repo.findById(created.id))!;
@@ -299,6 +305,7 @@ export function createAuthService(
           readOnly: user.readOnly,
           fullNavOnPhone: user.fullNavOnPhone,
           fullNavOnTablet: user.fullNavOnTablet,
+          terminalOnPhone: user.terminalOnPhone,
         },
         userId: actingUserId,
       });
@@ -353,6 +360,7 @@ export function createAuthService(
       if (input.readOnly !== undefined) fields.readOnly = input.readOnly;
       if (input.fullNavOnPhone !== undefined) fields.fullNavOnPhone = input.fullNavOnPhone;
       if (input.fullNavOnTablet !== undefined) fields.fullNavOnTablet = input.fullNavOnTablet;
+      if (input.terminalOnPhone !== undefined) fields.terminalOnPhone = input.terminalOnPhone;
       if (input.password !== undefined) fields.passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
 
       // A new password ends every session issued before it (token_version);
@@ -395,6 +403,10 @@ export function createAuthService(
       if (input.fullNavOnTablet !== undefined && input.fullNavOnTablet !== existing.fullNavOnTablet) {
         changedFields.push("fullNavOnTablet");
         detail.fullNavOnTablet = { before: existing.fullNavOnTablet, after: input.fullNavOnTablet };
+      }
+      if (input.terminalOnPhone !== undefined && input.terminalOnPhone !== existing.terminalOnPhone) {
+        changedFields.push("terminalOnPhone");
+        detail.terminalOnPhone = { before: existing.terminalOnPhone, after: input.terminalOnPhone };
       }
       if (input.password !== undefined) {
         changedFields.push("password");
