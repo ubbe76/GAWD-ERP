@@ -57,6 +57,13 @@ export const users = pgTable(
     // tablet whatever this says. Migration 0246 ticked it for every account
     // that existed (nothing changed for them); new accounts start without it.
     fullNavOnTablet: boolean("full_nav_on_tablet").notNull().default(false),
+    // Stämpelterminalen på telefonen (2026-12-13, the user's choice): the
+    // stamp terminal — närvaro included — never opens on a phone unless this
+    // is on (Får öppna stämpelterminalen på telefonen). Per account, off by
+    // default; with it the phone's mobile start shows a Stämpelterminal tile
+    // under Stämpla and the terminal opens without Öppna hela Nav. The web
+    // enforces it, like the two above.
+    terminalOnPhone: boolean("terminal_on_phone").notNull().default(false),
     kind: userKindEnum("kind").notNull().default("person"),
     // Sessions (granskningen 2026-11-10): stamped into every session JWT as
     // `ver`; a password change bumps it, so every session issued before the

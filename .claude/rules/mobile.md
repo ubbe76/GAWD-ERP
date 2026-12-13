@@ -31,6 +31,8 @@ paths:
   - "apps/web/lib/pageAccess.ts"
   - "apps/api/test/full-nav-on-phone.route.test.ts"
   - "packages/db/drizzle/0246_full_nav_on_tablet.sql"
+  - "packages/db/drizzle/0252_terminal_on_phone.sql"
+  - "apps/web/app/tillverkning/terminal/page.tsx"
 ---
 
 # Mobildelen (/mobil)
@@ -39,7 +41,7 @@ Användarens idé 2026-12-06: att hålla hela Nav mobilvänligt var begränsande
 
 ## Användarens beslut
 
-1. **Ingen närvarostämpling på telefonen.** Stämpelterminalen öppnas aldrig där, inte heller med Hela Nav. **Arbeten stämplas däremot på telefonen** (användaren samma dag: "Jag vill ha stämpelterminal även på mobil. Är man inte instämplad som närvarande får man en varning som säger det i stället, och man får inte stämpla arbeten."), i mobildelens egen **Stämpla** — se nedan.
+1. **Ingen närvarostämpling på telefonen.** Stämpelterminalen öppnas inte där, inte heller med Hela Nav — utom med kontots egen kryssruta (beslut 8). **Arbeten stämplas däremot på telefonen** (användaren samma dag: "Jag vill ha stämpelterminal även på mobil. Är man inte instämplad som närvarande får man en varning som säger det i stället, och man får inte stämpla arbeten."), i mobildelens egen **Stämpla** — se nedan.
 2. **En telefon öppnar alltid mobildelen.**
 3. **Resten av Nav per användare:** kryssrutan **Får öppna hela Nav på telefonen**, kolumnen `users.full_nav_on_phone` (migration 0245, av som förval, alla roller).
 4. **Med i första versionen:** utleverans, att skapa och ändra inköpsorder, och Rapportera (tid och antal i efterhand).
@@ -51,6 +53,9 @@ Användarens idé 2026-12-06: att hålla hela Nav mobilvänligt var begränsande
    - **Översikt med Rapportera:** lista och kort, bara läsning och utan priser. Kortet har knapparna Rapportera och Stämpla; status, Förbruka och färdigdatum görs på datorn.
    - **En skannad TO öppnar kortet**, inte längre Rapportera direkt.
 7. **Stämpla först på startskärmen** (2026-12-13, "lägg Stämpla först och gör den mer framträdande"): en större ruta över hela raden i primärfärgen, med en rad om vad den gör (`STAMP_TILE`, `hint`). På en surfplatta tar **Stämpelterminal** dess plats, också först och större. Bara en ruta är framhävd (`web-mobile-stamp.test.ts`).
+8. **Stämpelterminalen på telefonen per konto** (2026-12-13, "Jag vill ha en inställning som tillåter det", två svar):
+   - Kryssrutan **Får öppna stämpelterminalen på telefonen** per användare i System → Användare, `users.terminal_on_phone` (migration 0252, av för alla). Ett läge för hela företaget valdes bort.
+   - Med den öppnas hela terminalen på telefonen, närvaro och allt, **utan** Öppna hela Nav. Startskärmen har en vanlig ruta **Stämpelterminal** (`PHONE_TERMINAL_TILE`, menyns ikon `Tablet`) direkt under Stämpla, som står kvar först och framhävd. Rutan öppnar ingenting annat av Nav.
 
 ## Ramen
 
@@ -63,7 +68,7 @@ Användarens idé 2026-12-06: att hålla hela Nav mobilvänligt var begränsande
     - Dator: allt.
     - Alltid öppna på telefon och surfplatta: `/mobil`, inloggningen och `/ingen-behorighet`. Den sista måste vara med, annars snurrar en nekad enhet runt.
     - `/hjalp` och `/mina-installningar` är **inte** alltid öppna. De visade hela Navs ram med menyer på telefonen, som om hela Nav var öppet (användaren 2026-12-06). Mobildelen har egna sidor: `/mobil/hjalp` (manualens kapitel, länkarna mellan kapitlen skrivs om av `mobileManualHtml`) och `/mobil/installningar` (Tema och Byt lösenord, samma komponenter som datorsidan). `mobilePathFor` leder dit.
-    - `/tillverkning/terminal`: aldrig på telefon, alltid på surfplatta.
+    - `/tillverkning/terminal`: på telefon bara med `terminalOnPhone` (då oavsett Hela Nav), alltid på surfplatta.
     - Allt annat kräver **enhetens** flagga (`fullNavAllowedOn`) **och** valet i kakan `nav-hela-nav`. Kakan är gemensam för enheterna och gäller per webbläsarsession.
   - `deviceLandingFor`: ett terminalkonto (`isTerminalAccount` i `pageAccess.ts`, terminalen och ingen kontorsmeny) på en surfplatta går till terminalen, annars till `mobilePathFor`.
   - `mobilePathFor` mappar en datoradress (IO, KO, artikel, inleverans, utleverans, flytta, rapportera, stämpelterminalen → Stämpla) till samma sak i mobildelen, annars startskärmen.
@@ -71,7 +76,7 @@ Användarens idé 2026-12-06: att hålla hela Nav mobilvänligt var begränsande
 - **Tre ställen frågar samma regler:**
   - `proxy.ts` gör det på user-agent före rendering och faller tillbaka till `/mobil` om `canOpen` nekar målet.
   - `DeviceGuard` (`components/PhoneGuard.tsx`) i AppShell gör det på skärmen efter laddningen, eftersom iPadens förval och telefonens Begär datorwebbplats skickar en datorsträng. Den gör en hel omladdning. `useDevice` säger vad skärmen är, för det en skärm visar: startskärmens ruta **Stämpelterminal** i stället för **Stämpla** på en surfplatta, **Öppna hela Nav** efter enhetens flagga och **Mobilvyn** i UserMenu.
-  - `PhoneTerminalBlock` runt stämpelterminalen.
+  - `PhoneTerminalBlock` runt stämpelterminalen, med `allowedOnPhone` = sessionens `terminalOnPhone` (terminalsidan har ingen AppShell och alltså ingen DeviceGuard). **Alla tre** måste få flaggan — proxyn, DeviceGuard och blocket; `web-mobile.test.ts` ("the frame") vaktar källtexten. Terminalens **Till systemet** (`/tillverkning`) skickas av proxyn tillbaka till `/mobil` på telefonen.
   - Det är bekvämlighet och ram, ingen säkerhetsgräns: API:ts regler är desamma på alla enheter. Undantaget är Stämplas `requireAttendance`, som servern prövar.
 - **Större format** (`Mobile.module.css`, `@media (min-width: 760px) and (min-height: 560px)`, alltså inte en telefon på tvären):
   - Innehållet är en kolumn på högst 760 px i mitten. Huvudet och bottenraden följer den.

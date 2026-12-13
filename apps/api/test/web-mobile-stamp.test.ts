@@ -147,4 +147,12 @@ describe("the start screen", () => {
     // Only one featured tile: no other entry carries a hint.
     expect(start.match(/hint: "/g)).toHaveLength(2);
   });
+
+  // Får öppna stämpelterminalen på telefonen (2026-12-13): a plain tile under
+  // Stämpla on a phone, only with the account's setting.
+  it("a phone with the setting gets the terminal as a plain tile right under Stämpla", () => {
+    expect(start).toMatch(/const PHONE_TERMINAL_TILE: Tile = \{ href: STAMP_TERMINAL, label: "Stämpelterminal", module: "manufacturing", icon: Tablet \};/);
+    expect(start).toMatch(/device === "phone" && terminalOnPhone\) return TILES\.flatMap\(\(t\) => \(t === STAMP_TILE \? \[t, PHONE_TERMINAL_TILE\] : \[t\]\)\)/);
+    expect(start).toMatch(/tilesFor\(device, user\.terminalOnPhone\)\.filter\(\(t\) => canOpen\(t\.href\)\)/);
+  });
 });

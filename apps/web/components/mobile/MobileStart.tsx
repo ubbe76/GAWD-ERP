@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ComponentType } from "react";
-import { ArrowDownToLine, ArrowLeftRight, ClipboardList, Clock, Factory, FileText, Package, Timer, Truck, type LucideProps } from "lucide-react";
+import { ArrowDownToLine, ArrowLeftRight, ClipboardList, Clock, Factory, FileText, Package, Tablet, Timer, Truck, type LucideProps } from "lucide-react";
 import { useCanOpen } from "../PermissionsProvider";
 import { useDevice } from "../PhoneGuard";
 import { STAMP_TERMINAL, fullNavAllowedOn, type Device } from "../../lib/mobile";
@@ -44,6 +44,17 @@ const TILES: readonly Tile[] = [
 // On a tablet the stamp terminal takes Stämpla's place, first and featured.
 const TERMINAL_TILE: Tile = { href: STAMP_TERMINAL, label: "Stämpelterminal", module: "manufacturing", icon: Clock, hint: "Närvaro och arbeten" };
 
+// On a phone with Får öppna stämpelterminalen på telefonen (the user's choice
+// 2026-12-13): a plain tile right under Stämpla, which stays first and
+// featured. The menu's icon for the terminal.
+const PHONE_TERMINAL_TILE: Tile = { href: STAMP_TERMINAL, label: "Stämpelterminal", module: "manufacturing", icon: Tablet };
+
+function tilesFor(device: Device, terminalOnPhone: boolean): readonly Tile[] {
+  if (device === "tablet") return TILES.map((t) => (t === STAMP_TILE ? TERMINAL_TILE : t));
+  if (device === "phone" && terminalOnPhone) return TILES.flatMap((t) => (t === STAMP_TILE ? [t, PHONE_TERMINAL_TILE] : [t]));
+  return TILES;
+}
+
 // The day at a glance: counts read by the page (null = not read — no access
 // or the read failed; the row is left out).
 export interface MobileTodayCounts {
@@ -58,7 +69,7 @@ export function MobileStart({
   dateLabel,
   initialDevice,
 }: {
-  user: { name: string; role: string; fullNavOnPhone: boolean; fullNavOnTablet: boolean };
+  user: { name: string; role: string; fullNavOnPhone: boolean; fullNavOnTablet: boolean; terminalOnPhone: boolean };
   today: MobileTodayCounts;
   dateLabel: string;
   initialDevice: Device;
@@ -68,10 +79,9 @@ export function MobileStart({
   // Öppna hela Nav: the device's own setting (a computer always may).
   const fullNav = fullNavAllowedOn(device, user);
   // A tablet opens the stamp terminal itself, närvaro and all (the user's
-  // choice) — its tile instead of Stämpla, the work-only screen for a phone.
-  const tiles = (device === "tablet" ? TILES.map((t) => (t === STAMP_TILE ? TERMINAL_TILE : t)) : TILES).filter((t) =>
-    canOpen(t.href),
-  );
+  // choice) — its tile instead of Stämpla, the work-only screen for a phone;
+  // a phone has it under Stämpla only with the account's setting.
+  const tiles = tilesFor(device, user.terminalOnPhone).filter((t) => canOpen(t.href));
   const todayRows = [
     today.receiptsDue !== null && (
       <MobileRow key="receipts" href="/mobil/inleverans" title="Inleveranser som väntas" end={<strong>{today.receiptsDue}</strong>} />

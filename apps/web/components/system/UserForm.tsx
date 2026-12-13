@@ -33,6 +33,7 @@ export function UserForm({
   const [fullNavOnPhone, setFullNavOnPhone] = useState(user?.fullNavOnPhone ?? false);
   // Off for a new account (migration 0246 ticked it for the existing ones).
   const [fullNavOnTablet, setFullNavOnTablet] = useState(user?.fullNavOnTablet ?? false);
+  const [terminalOnPhone, setTerminalOnPhone] = useState(user?.terminalOnPhone ?? false);
   const defaultGroupId = user ? (user.permissionGroupId ?? "") : (groups.find((g) => g.code === "ALLA")?.id ?? "");
   const [permissionGroupId, setPermissionGroupId] = useState(defaultGroupId);
   const [password, setPassword] = useState("");
@@ -59,6 +60,7 @@ export function UserForm({
         if (readOnlyValue !== user.readOnly) changes.readOnly = readOnlyValue;
         if (fullNavOnPhone !== (user.fullNavOnPhone ?? false)) changes.fullNavOnPhone = fullNavOnPhone;
         if (fullNavOnTablet !== (user.fullNavOnTablet ?? false)) changes.fullNavOnTablet = fullNavOnTablet;
+        if (terminalOnPhone !== (user.terminalOnPhone ?? false)) changes.terminalOnPhone = terminalOnPhone;
         if (password) changes.password = password;
         if (Object.keys(changes).length > 0) {
           await apiFetch(`/api/v1/auth/users/${user.id}`, { method: "PATCH", body: JSON.stringify(changes) });
@@ -75,6 +77,7 @@ export function UserForm({
             readOnly: readOnlyValue,
             fullNavOnPhone,
             fullNavOnTablet,
+            terminalOnPhone,
           }),
         });
       }
@@ -156,9 +159,14 @@ export function UserForm({
         <Checkbox id="user-full-nav-on-tablet" checked={fullNavOnTablet} onChange={(e) => setFullNavOnTablet(e.target.checked)} />
         <span>Får öppna hela Nav på surfplattan</span>
       </label>
+      <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <Checkbox id="user-terminal-on-phone" checked={terminalOnPhone} onChange={(e) => setTerminalOnPhone(e.target.checked)} />
+        <span>Får öppna stämpelterminalen på telefonen</span>
+      </label>
       <FormHint attached>
-        En telefon och en surfplatta öppnar alltid mobildelen. Med rutan ikryssad finns också Öppna hela Nav där, annars bara mobildelen.
-        Stämpelterminalen går alltid att öppna på en surfplatta, aldrig på en telefon. Datorer visar alltid hela Nav.
+        En telefon och en surfplatta öppnar alltid mobildelen. Med rutan för enheten ikryssad finns också Öppna hela Nav där, annars bara
+        mobildelen. Stämpelterminalen öppnas alltid på en surfplatta, men på en telefon bara med den sista rutan — då kan närvaro stämplas
+        från telefonen, var den än är. Datorer visar alltid hela Nav.
       </FormHint>
 
       <Field label={user ? "Nytt lösenord" : "Lösenord"} htmlFor="user-password">

@@ -2,10 +2,12 @@
 // part under /mobil instead of the desktop Nav squeezed onto a small screen.
 // The user's three decisions:
 //   1. No närvaro (attendance stamping) on a phone — the stamp terminal is
-//      never opened there, whatever the account may do elsewhere. Work is
-//      stamped on a phone in the mobile part's own Stämpla (/mobil/stampla,
-//      2026-12-06), only by an employee already present
-//      (lib/mobileStamp.ts).
+//      not opened there. Work is stamped on a phone in the mobile part's
+//      own Stämpla (/mobil/stampla, 2026-12-06), only by an employee
+//      already present (lib/mobileStamp.ts). The exception (2026-12-13, the
+//      user's choice): an account with "Får öppna stämpelterminalen på
+//      telefonen" (users.terminal_on_phone) opens it there too, without
+//      Öppna hela Nav — a tile under Stämpla on the start.
 //   2. A phone always opens the mobile part.
 //   3. Whether the rest of Nav may be opened on a phone is a per-account
 //      setting, "Får öppna hela Nav på telefonen" (users.full_nav_on_phone).
@@ -84,8 +86,9 @@ function underPath(path: string, prefix: string): boolean {
 
 export const STAMP_TERMINAL = "/tillverkning/terminal";
 
-// Never on a phone (decision 1): the stamp terminal stamps närvaro. Its
-// address goes to Stämpla (mobilePathFor). On a tablet it always opens.
+// Not on a phone (decision 1): the stamp terminal stamps närvaro. Its
+// address goes to Stämpla (mobilePathFor) — unless the account has Får öppna
+// stämpelterminalen på telefonen. On a tablet it always opens.
 const PHONE_BLOCKED = [STAMP_TERMINAL];
 
 // Always open on a phone and a tablet: the mobile part, signing in and the
@@ -102,6 +105,8 @@ export function isPhoneBlockedPath(path: string): boolean {
 export interface DeviceAccount {
   fullNavOnPhone: boolean;
   fullNavOnTablet: boolean;
+  // Får öppna stämpelterminalen på telefonen (users.terminal_on_phone).
+  terminalOnPhone: boolean;
   // Öppna hela Nav chosen in this browser session (FULL_NAV_COOKIE).
   fullNavChosen: boolean;
 }
@@ -113,12 +118,13 @@ export function fullNavAllowedOn(device: Device, account: Pick<DeviceAccount, "f
   return device === "phone" ? account.fullNavOnPhone : account.fullNavOnTablet;
 }
 
-// May the device open this page? A computer everything; a phone never the
-// stamp terminal; a tablet always it; and the rest of Nav only for an
-// account with the device's setting that chose Öppna hela Nav this session.
+// May the device open this page? A computer everything; a phone the stamp
+// terminal only with its own setting (and then without Öppna hela Nav); a
+// tablet always it; and the rest of Nav only for an account with the
+// device's setting that chose Öppna hela Nav this session.
 export function deviceMayOpen(device: Device, path: string, account: DeviceAccount): boolean {
   if (device === "desktop") return true;
-  if (device === "phone" && isPhoneBlockedPath(path)) return false;
+  if (device === "phone" && isPhoneBlockedPath(path)) return account.terminalOnPhone;
   if (ALWAYS_OPEN.some((p) => underPath(path, p))) return true;
   if (device === "tablet" && underPath(path, STAMP_TERMINAL)) return true;
   return fullNavAllowedOn(device, account) && account.fullNavChosen;
@@ -161,7 +167,8 @@ const MOBILE_EQUIVALENTS: readonly [RegExp, (m: RegExpMatchArray) => string][] =
   [/^\/mina-installningar\/?$/, () => `${MOBILE_ROOT}/installningar`],
   [/^\/hjalp\/([a-z0-9-]+)\/?$/, (m) => `${MOBILE_ROOT}/hjalp/${m[1]}`],
   [/^\/hjalp\/?$/, () => `${MOBILE_ROOT}/hjalp`],
-  // A phone's way to the stamp terminal (a tablet opens the terminal itself).
+  // A phone's way to the stamp terminal without Får öppna stämpelterminalen
+  // på telefonen (a tablet opens the terminal itself).
   [/^\/tillverkning\/terminal\/?$/, () => `${MOBILE_ROOT}/stampla`],
 ];
 

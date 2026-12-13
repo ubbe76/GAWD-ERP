@@ -158,3 +158,53 @@ describe("Får öppna hela Nav på surfplattan", () => {
     expect((await db.select({ tablet: users.fullNavOnTablet }).from(users)).map((u) => u.tablet)).toEqual([true, true]);
   });
 });
+
+// Stämpelterminalen på telefonen (2026-12-13, migration 0252): "Får öppna
+// stämpelterminalen på telefonen" — per account, off by default, set by an
+// admin, on the session for the web's proxy. Independent of Hela Nav.
+describe("Får öppna stämpelterminalen på telefonen", () => {
+  it("is off for a new account and set and changed by an admin, on the session and logged", async () => {
+    expect((await call("GET", "/auth/me", admin)).json().terminalOnPhone).toBe(false);
+    const plain = await call("POST", "/auth/users", admin, { email: "t@example.com", password: PASSWORD, name: "T", role: "user" });
+    expect(plain.json()).toMatchObject({ fullNavOnPhone: false, terminalOnPhone: false });
+
+    const created = await call("POST", "/auth/users", admin, {
+      email: "u@example.com",
+      password: PASSWORD,
+      name: "U",
+      role: "user",
+      terminalOnPhone: true,
+    });
+    expect(created.json()).toMatchObject({ fullNavOnPhone: false, fullNavOnTablet: false, terminalOnPhone: true });
+    const id = created.json().id as string;
+    const user = await login("u@example.com");
+    expect((await call("GET", "/auth/me", user)).json().terminalOnPhone).toBe(true);
+
+    const patched = await call("PATCH", `/auth/users/${id}`, admin, { terminalOnPhone: false });
+    expect(patched.json().terminalOnPhone).toBe(false);
+    expect((await call("GET", "/auth/me", user)).json().terminalOnPhone).toBe(false);
+    const listed = (await call("GET", "/auth/users", admin)).json() as { id: string; terminalOnPhone: boolean }[];
+    expect(listed.find((u) => u.id === id)?.terminalOnPhone).toBe(false);
+    const [log] = await db
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.entityType, "user"), eq(auditLog.action, "updated")));
+    expect(log?.detail).toMatchObject({ changedFields: ["terminalOnPhone"], terminalOnPhone: { before: true, after: false } });
+
+    // Not the account's own to give.
+    expect((await call("PATCH", `/auth/users/${id}`, user, { terminalOnPhone: true })).statusCode).toBe(403);
+    expect((await call("PATCH", "/me/settings", user, { terminalOnPhone: true })).statusCode).toBe(400);
+    expect((await db.select({ t: users.terminalOnPhone }).from(users).where(eq(users.id, id)))[0]?.t).toBe(false);
+  });
+
+  it("is a boolean", async () => {
+    const res = await call("POST", "/auth/users", admin, {
+      email: "w@example.com",
+      password: PASSWORD,
+      name: "W",
+      role: "user",
+      terminalOnPhone: "ja",
+    });
+    expect(res.statusCode).toBe(400);
+  });
+});

@@ -45,8 +45,9 @@ export async function proxy(req: NextRequest) {
     // Mobildelen (lib/mobile.ts, the user's choices 2026-12-06): a phone or
     // a tablet always opens /mobil — a desktop address goes to its mobile
     // screen (an e-mail's link to an order lands on that order), the stamp
-    // terminal never opens on a phone and always on a tablet (a terminal
-    // account lands there), and the rest of Nav only for an account with
+    // terminal opens on a phone only with Får öppna stämpelterminalen på
+    // telefonen and always on a tablet (a terminal account lands there),
+    // and the rest of Nav only for an account with
     // the device's Får öppna hela Nav that chose Öppna hela Nav in this
     // session. An iPad reports a Mac here; AppShell's guard catches it.
     const device = session.kind === "user" ? deviceOfUserAgent(req.headers.get("user-agent")) : "desktop";
@@ -55,6 +56,7 @@ export async function proxy(req: NextRequest) {
       const account = {
         fullNavOnPhone: session.user.fullNavOnPhone === true,
         fullNavOnTablet: session.user.fullNavOnTablet === true,
+        terminalOnPhone: session.user.terminalOnPhone === true,
         fullNavChosen: fullNavChosenIn(req.headers.get("cookie")),
       };
       if (!deviceMayOpen(device, path, account)) {

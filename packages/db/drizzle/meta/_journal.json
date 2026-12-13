@@ -1765,6 +1765,13 @@
       "when": 1797143140911,
       "tag": "0251_email_log_document_revision",
       "breakpoints": true
+    },
+    {
+      "idx": 252,
+      "version": "7",
+      "when": 1797181949890,
+      "tag": "0252_terminal_on_phone",
+      "breakpoints": true
     }
   ]
 }
