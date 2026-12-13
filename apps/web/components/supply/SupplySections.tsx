@@ -10,7 +10,7 @@ import { PdfActions } from "../documents/PdfActions";
 import { PurchaseOrderMailModal, type PurchaseOrderMailTarget } from "./PurchaseOrderMail";
 import { StatusPill } from "../ui/StatusPill";
 import { formatQuantity } from "../../lib/format";
-import { REFILL_REASON_LABELS, refillErrorText, refillKindOf, refillNotNeededText, type CreateSupplyResult, type SupplyGroup, type SupplyPreview } from "../../lib/supply";
+import { REFILL_REASON_LABELS, refillErrorText, refillKindOf, refillNotNeededText, supplyResultWarnings, type CreateSupplyResult, type SupplyGroup, type SupplyPreview } from "../../lib/supply";
 import styles from "../manufacturing/Pegging.module.css";
 
 // Skapa det som saknas — the parts the kundorder's and the TO card's dialogs
@@ -99,8 +99,9 @@ export function SupplyStockSection({
       <SectionHeading>Lagerstyrt</SectionHeading>
       <FormHint attached>
         Lagerstyrda artiklar köps och tillverkas inte per order — de fylls på mot säkerhetslagret i Inköpsförslag och Tillverkningsförslag. Kryssa i{" "}
-        <strong>Fyll på nu</strong> för att skapa artikelns påfyllnad här. Antal och datum räknas om när det andra har skapats, så påfyllnaden följer de nya
-        tillverkningsordrarna.
+        <strong>Fyll på nu</strong> för att skapa påfyllnaden här: det som behövs fram till att {owner === "Ordern" ? "ordern" : "tillverkningsordern"} och de
+        nya tillverkningsordrarna behöver artikeln, plus säkerhetslagret. Antal och datum räknas om när det andra har skapats. Senare behov står kvar i
+        Inköpsförslag och Tillverkningsförslag.
       </FormHint>
       <ul className={styles.list}>
         {stock.map((s) => (
@@ -201,6 +202,8 @@ export function SupplyResult({
   // The refill: covered meanwhile is said neutrally, a refusal as an error.
   const notNeeded = refillNotNeededText(result.refill?.notNeeded);
   const refillError = refillErrorText(result.refill?.errors ?? []);
+  // The supply's warnings and the refill's (late against the new TO's start).
+  const warnings = supplyResultWarnings(result);
   return (
     <>
       <FormNotice role="status">
@@ -239,10 +242,10 @@ export function SupplyResult({
           </li>
         ))}
       </ul>
-      {result.warnings.length > 0 && (
+      {warnings.length > 0 && (
         <FormNotice>
           <ul style={{ margin: 0, paddingLeft: 18 }}>
-            {result.warnings.map((w, i) => (
+            {warnings.map((w, i) => (
               <li key={i}>{w}</li>
             ))}
           </ul>

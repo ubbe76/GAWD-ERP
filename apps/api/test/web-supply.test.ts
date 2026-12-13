@@ -135,6 +135,42 @@ describe("the refill's result texts", () => {
     expect(sections).toMatch(/<span>Fyll på nu<\/span>/);
     expect(sections).not.toMatch(/uppdatera förslagen/);
   });
+
+  it("an article number is never printed empty: left out of the neutral line, 'en okänd artikel' in an error", () => {
+    expect(web.refillNotNeededText([{ articleId: "x", articleNumber: "" }])).toBeNull();
+    expect(
+      web.refillNotNeededText([
+        { articleId: "x", articleNumber: "" },
+        { articleId: "a", articleNumber: "100134-1" },
+      ])
+    ).toBe("100134-1 behöver inte fyllas på längre.");
+    expect(web.refillErrorText([{ articleId: "x", articleNumber: "", message: "kunde inte räknas fram" }])).toBe(
+      "Påfyllnaden kunde inte skapas för en okänd artikel (kunde inte räknas fram). Skapa den i Inköpsförslag eller Tillverkningsförslag."
+    );
+  });
+
+  it("the refill's warnings are shown with the supply's own: Skapa ordrar's late rows and a refill TO's release warnings", () => {
+    const refill = {
+      warnings: [{ orderNumber: "IO-1026", articleNumber: "100134-1", demandDate: "2030-03-04", deliveryDate: "2030-03-08", message: "Leveransen (2030-03-08) hinner inte före behovet (2030-03-04)" }],
+      manufacturingOrders: [{ id: "m", orderNumber: "TO-2105", articleNumber: "100134-2", releaseWarnings: ["Material saknas: 100200"] }],
+    };
+    expect(web.supplyResultWarnings({ warnings: ["TO-2104: Material saknas: 100134-1"], refill })).toEqual([
+      "TO-2104: Material saknas: 100134-1",
+      "IO-1026 · 100134-1: Leveransen (2030-03-08) hinner inte före behovet (2030-03-04)",
+      "TO-2105: Material saknas: 100200",
+    ]);
+    expect(web.supplyResultWarnings({ warnings: [], refill: null })).toEqual([]);
+    const sections = source("components/supply/SupplySections.tsx");
+    expect(sections).toMatch(/const warnings = supplyResultWarnings\(result\);/);
+    expect(sections).not.toMatch(/result\.warnings\.map/);
+  });
+
+  it("the help text says what Fyll på nu makes: up to the order's need plus the safety stock, later needs stay in the lists", () => {
+    const sections = source("components/supply/SupplySections.tsx");
+    expect(sections).toMatch(/det som behövs fram till att/);
+    expect(sections).toMatch(/plus säkerhetslagret/);
+    expect(sections).toMatch(/Senare behov står kvar i\s+Inköpsförslag och Tillverkningsförslag\./);
+  });
 });
 
 describe("the dialog and the card (källkodsvakter)", () => {

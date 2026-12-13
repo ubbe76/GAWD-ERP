@@ -149,7 +149,13 @@ export interface MoDatingInputs {
 // extra fields.
 export interface RequirementsLoad extends RequirementsInput {
   articles: (RequirementsInput["articles"][number] & { manufacturingLeadTimeDays: number | null })[];
-  salesRows: (RequirementsInput["salesRows"][number] & { expectedDeliveryDate: string | null; customerDelivery: PartnerDeliveryFields })[];
+  // salesOrderId: Skapa det som saknas' refill reads which order a need is
+  // (optional — the unit tests' fakes do not carry it).
+  salesRows: (RequirementsInput["salesRows"][number] & {
+    salesOrderId?: string;
+    expectedDeliveryDate: string | null;
+    customerDelivery: PartnerDeliveryFields;
+  })[];
   manufacturingOrders: (RequirementsInput["manufacturingOrders"][number] & DatingManufacturingOrder)[];
   moMaterialRows: (RequirementsInput["moMaterialRows"][number] & { manufacturingOrderId: string })[];
   legoOperationRows: (LegoOperationRow & { workCenterId: string; dueDate: string | null })[];
@@ -500,6 +506,8 @@ export function createPlanningRepository(db: Db) {
           db
             .select({
               articleId: salesOrderRows.articleId,
+              // Skapa det som saknas' refill: which order the need is.
+              salesOrderId: salesOrderRows.salesOrderId,
               orderStatus: salesOrders.status,
               quantityOrdered: salesOrderRows.quantityOrdered,
               quantityDelivered: salesOrderRows.quantityDelivered,
@@ -602,6 +610,7 @@ export function createPlanningRepository(db: Db) {
         })),
         salesRows: salesRows.map((r) => ({
           articleId: r.articleId,
+          salesOrderId: r.salesOrderId,
           orderStatus: r.orderStatus,
           quantityOrdered: Number(r.quantityOrdered),
           quantityDelivered: Number(r.quantityDelivered),

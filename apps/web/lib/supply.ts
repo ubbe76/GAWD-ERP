@@ -94,6 +94,10 @@ export interface CreateSupplyResult {
     purchaseOrders: { id: string; orderNumber: string; supplierId: string; supplierName: string; rowCount: number }[];
     manufacturingOrders: { id: string; orderNumber: string; articleNumber: string; releaseWarnings: string[] }[];
     errors: { articleId: string; articleNumber: string; message: string }[];
+    // Skapa ordrar's own warnings: an IO row that arrives after the need, a
+    // TO that cannot finish before it. The refill is dated against the new
+    // TO's real start, so a late one is normal — shown with the others.
+    warnings: { orderNumber: string; articleNumber: string; demandDate: string; deliveryDate: string; message: string }[];
     // Ticked articles the fresh proposals had nothing for any more.
     notNeeded: { articleId: string; articleNumber: string }[];
   } | null;
@@ -189,19 +193,36 @@ function listed(values: string[]): string {
 
 type RefillResult = NonNullable<CreateSupplyResult["refill"]>;
 
+// An article number is never printed empty.
+const numberOrUnknown = (articleNumber: string) => articleNumber || "en okänd artikel";
+
 // The result's neutral line: ticked articles that needed no refill any more
-// once the orders were made (someone else ordered, or the new orders changed
-// the picture). Not an error. null = none.
+// once the orders were made (someone else ordered, the new orders changed
+// the picture, or only needs later than the order's are left — those stay in
+// the lists). Not an error. null = none.
 export function refillNotNeededText(notNeeded: RefillResult["notNeeded"] | undefined): string | null {
-  if (!notNeeded || notNeeded.length === 0) return null;
-  return `${listed(notNeeded.map((a) => a.articleNumber))} behöver inte fyllas på längre.`;
+  const numbers = (notNeeded ?? []).map((a) => a.articleNumber).filter((n) => n !== "");
+  if (numbers.length === 0) return null;
+  return `${listed(numbers)} behöver inte fyllas på längre.`;
 }
 
 // The result's error line: a refill Skapa ordrar could not make, with the
 // reason per article and where to do it instead. null = none.
 export function refillErrorText(errors: RefillResult["errors"]): string | null {
   if (errors.length === 0) return null;
-  return `Påfyllnaden kunde inte skapas för ${errors.map((e) => `${e.articleNumber} (${e.message})`).join(", ")}. Skapa den i Inköpsförslag eller Tillverkningsförslag.`;
+  return `Påfyllnaden kunde inte skapas för ${errors.map((e) => `${numberOrUnknown(e.articleNumber)} (${e.message})`).join(", ")}. Skapa den i Inköpsförslag eller Tillverkningsförslag.`;
+}
+
+// The result's warnings in one list: the supply's own (already texts) and
+// the refill's — Skapa ordrar's late rows ("IO-1026 · 100134-1: …", as the lists write them) and the
+// release warnings of a TO the refill made, prefixed with its number as the
+// supply's own are.
+export function supplyResultWarnings(result: { warnings: string[]; refill: Pick<RefillResult, "warnings" | "manufacturingOrders"> | null }): string[] {
+  return [
+    ...result.warnings,
+    ...(result.refill?.warnings ?? []).map((w) => `${w.orderNumber} · ${numberOrUnknown(w.articleNumber)}: ${w.message}`),
+    ...(result.refill?.manufacturingOrders ?? []).flatMap((mo) => mo.releaseWarnings.map((w) => `${mo.orderNumber}: ${w}`)),
+  ];
 }
 
 // POST /sales-orders/:id/supply — the shown preview's `expected`, as it came.

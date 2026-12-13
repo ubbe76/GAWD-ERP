@@ -1155,6 +1155,12 @@ function latestHorizonEnd(latest: NonNullable<ListRequirementsQuery["latest"]>, 
 // Skapa ordrar: a proposal the fresh recomputation no longer has.
 export const STALE_PROPOSAL_MESSAGE = "Förslaget finns inte längre — uppdatera förslagen";
 
+// Skapa det som saknas: the refill could not be worked out after the supply
+// was committed (createRefills). The reason in the dialog's error line —
+// "Påfyllnaden kunde inte skapas för X (kunde inte räknas fram). Skapa den i
+// Inköpsförslag eller Tillverkningsförslag."
+export const REFILL_FAILED_MESSAGE = "kunde inte räknas fram";
+
 // Inköpsförslag / Tillverkningsförslag (2026-12-12): which routine a row of
 // the one calculation belongs to. A proposal decides (lego and bought ⇒
 // purchase, made and configured ⇒ manufacture); a row without one (Visa
@@ -1263,7 +1269,15 @@ export function createPlanningService(
   // one is dropped so the next request retries.
   // `result` also carries where each derived demand came from (the
   // artikelöversikt's planned rows); `rows` is its rows, the readers' view.
-  type CachedRequirements = { at: number; result: Promise<RequirementsResult>; rows: Promise<RequirementRow[]> };
+  // The dated input keeps which order a need row is (the calc ignores it):
+  // Skapa det som saknas' refill bounds what it makes by the needs of its
+  // own orders (createRefills). Optional — the unit tests' fakes carry none.
+  type DatedRequirementsInput = Omit<RequirementsInput, "salesRows" | "moMaterialRows"> & {
+    salesRows: (RequirementsInput["salesRows"][number] & { salesOrderId?: string })[];
+    moMaterialRows: (RequirementsInput["moMaterialRows"][number] & { manufacturingOrderId?: string })[];
+  };
+  // `input` is the run's own dated input, kept beside its result.
+  type CachedRequirements = { at: number; input: Promise<DatedRequirementsInput>; result: Promise<RequirementsResult>; rows: Promise<RequirementRow[]> };
   let cache: CachedRequirements | null = null;
   // Skapa ordrar runs one call at a time in this process (one API container):
   // a second call — another tab, a click repeated after a timeout — waits
@@ -1545,7 +1559,7 @@ export function createPlanningService(
   // derived here too, once per distinct (template, configuration) per run,
   // so the pure calc never calls the configurator. An invalid configuration
   // keeps its row (with the engine's message) but cascades nothing.
-  async function loadDatedInput(): Promise<RequirementsInput> {
+  async function loadDatedInput(): Promise<DatedRequirementsInput> {
     const [load, loadedConfigured] = await Promise.all([repo.loadRequirementsInput(), repo.loadConfiguredSalesRows()]);
     const today = todayFn();
     const dating = load.dating;
@@ -1799,11 +1813,13 @@ export function createPlanningService(
   function computedRequirements(refresh: boolean): CachedRequirements {
     const t = now();
     if (refresh || !cache || t - cache.at >= cacheMs) {
-      const result = loadDatedInput().then(computeRequirementsDetailed);
+      const input = loadDatedInput();
+      const result = input.then(computeRequirementsDetailed);
       // The catch below handles a failure through `rows` (derived from
-      // `result`), so a failed run is never an unhandled rejection.
+      // `result`, itself derived from `input`), so a failed run is never an
+      // unhandled rejection.
       const rows = result.then((r) => r.rows);
-      const entry = { at: t, result, rows };
+      const entry = { at: t, input, result, rows };
       cache = entry;
       rows.catch(() => {
         if (cache === entry) cache = null;
@@ -4228,16 +4244,69 @@ export function createPlanningService(
   // nothing another call creates can come between the read and the orders.
   // The proposals the dialog showed are never sent: their keys (the need
   // week) moved with the TO.
-  async function createRefills(refills: CreateSupplyInput["refills"], userId: string): Promise<SupplyRefillResult | null> {
+  //
+  // `source` = the orders of this supply (the TOs just made, on the TO card
+  // the card's own TO too, and the kundorder): their own need rows of each
+  // article in the fresh run bound what is made — "fram till orderns behov"
+  // (freshRefillProposals has the rule and the fallback).
+  //
+  // Never throws: the supply is committed by now, so a failure here (the
+  // fresh run, a lookup) must not turn the answer into a 500 — the dialog
+  // would not show what was made and the next try would be a 409. It is an
+  // error row per ticked article instead (REFILL_FAILED_MESSAGE).
+  async function createRefills(
+    refills: CreateSupplyInput["refills"],
+    source: { manufacturingOrderIds: readonly string[]; salesOrderId: string | null },
+    userId: string
+  ): Promise<SupplyRefillResult | null> {
     if (refills.length === 0) return null;
+    const articleNumbers = async (ids: string[]) => {
+      try {
+        return new Map((await repo.articleInfoForIds(ids)).map((a) => [a.articleId, a.articleNumber]));
+      } catch (err) {
+        console.error("Skapa det som saknas: the refill's article numbers could not be read", err);
+        return new Map<string, string>();
+      }
+    };
     let notNeeded: string[] = [];
-    const created = await service.createOrdersFromProposals({ proposals: [] }, userId, (rows) => {
-      const picked = freshRefillProposals(rows, refills);
-      notNeeded = picked.notNeeded;
-      return picked.proposals;
-    });
-    const numberOf = new Map((await repo.articleInfoForIds(notNeeded)).map((a) => [a.articleId, a.articleNumber]));
-    return { ...created, notNeeded: notNeeded.map((articleId) => ({ articleId, articleNumber: numberOf.get(articleId) ?? "" })) };
+    let created: CreatedOrdersResult;
+    try {
+      const moIds = new Set(source.manufacturingOrderIds);
+      created = await service.createOrdersFromProposals({ proposals: [] }, userId, ({ rows, input }) => {
+        const needs = [
+          ...input.moMaterialRows.flatMap((r) =>
+            r.manufacturingOrderId !== undefined && moIds.has(r.manufacturingOrderId) ? [{ articleId: r.componentArticleId, needDate: r.needDate ?? null }] : []
+          ),
+          ...input.salesRows.flatMap((r) =>
+            source.salesOrderId !== null && r.salesOrderId === source.salesOrderId ? [{ articleId: r.articleId, needDate: r.expectedDeliveryDate ?? null }] : []
+          ),
+        ];
+        const picked = freshRefillProposals(rows, refills, { today: input.today ?? todayFn(), needs });
+        notNeeded = picked.notNeeded;
+        return picked.proposals;
+      });
+    } catch (err) {
+      console.error("Skapa det som saknas: the refill failed after the supply was committed", err);
+      const ids = [...new Set(refills.map((r) => r.articleId))];
+      const numberOf = await articleNumbers(ids);
+      return {
+        purchaseOrders: [],
+        manufacturingOrders: [],
+        errors: ids.map((articleId) => ({ articleId, articleNumber: numberOf.get(articleId) ?? "", message: REFILL_FAILED_MESSAGE })),
+        warnings: [],
+        notNeeded: [],
+      };
+    }
+    // An id no article has (or a failed lookup) is left out: there is nothing
+    // to say about an article without a number.
+    const numberOf = await articleNumbers(notNeeded);
+    return {
+      ...created,
+      notNeeded: notNeeded.flatMap((articleId) => {
+        const articleNumber = numberOf.get(articleId);
+        return articleNumber ? [{ articleId, articleNumber }] : [];
+      }),
+    };
   }
 
   // Skapa det som saknas: the IO rows the preview's groups become — a bought
@@ -4876,7 +4945,10 @@ export function createPlanningService(
       });
       // Lagerstyrda: the ticked articles' proposals as the behovsberäkning
       // has them AFTER the commit, through Skapa ordrar (partial success).
-      const makeRefills = () => createRefills(input.refills, userId);
+      // What is made is bounded by this order's own needs: the new TOs'
+      // material and the order's own rows.
+      const makeRefills = () =>
+        createRefills(input.refills, { manufacturingOrderIds: done?.made.manufacturingOrders.map((mo) => mo.id) ?? [], salesOrderId }, userId);
       if (done === null) {
         const order = await repo.deliveryCheckOrder(salesOrderId);
         return {
@@ -5910,8 +5982,14 @@ export function createPlanningService(
         });
         return { orderNumber: before.head.orderNumber, written };
       });
-      const makeRefills = () => createRefills(input.refills, userId);
       const written = done.written;
+      // Bounded by the needs of the TO itself and of the new TOs.
+      const makeRefills = () =>
+        createRefills(
+          input.refills,
+          { manufacturingOrderIds: [manufacturingOrderId, ...(written?.manufacturingOrders.map((mo) => mo.id) ?? [])], salesOrderId: null },
+          userId
+        );
       if (written === null) {
         return {
           manufacturingOrderId,
@@ -6055,12 +6133,13 @@ export function createPlanningService(
     async createOrdersFromProposals(
       input: CreatePlanningOrdersInput,
       createdBy: string,
-      fromFresh?: (fresh: RequirementRow[]) => CreatePlanningOrdersInput["proposals"]
+      fromFresh?: (fresh: { rows: RequirementRow[]; input: DatedRequirementsInput }) => CreatePlanningOrdersInput["proposals"]
     ): Promise<CreatedOrdersResult> {
       return serializedOrderCreation(async () => {
         const result: CreatedOrdersResult = { purchaseOrders: [], manufacturingOrders: [], errors: [], warnings: [] };
 
-        const submitted = fromFresh ? fromFresh(await computedRequirements(true).rows) : input.proposals;
+        const freshRun = fromFresh ? computedRequirements(true) : null;
+        const submitted = fromFresh && freshRun ? fromFresh({ rows: await freshRun.rows, input: await freshRun.input }) : input.proposals;
         const articleNumbers = new Map(
           (await repo.articleInfoForIds(submitted.map((p) => p.articleId))).map((a) => [
             a.articleId,
@@ -6346,7 +6425,7 @@ export function createPlanningService(
                   articleNumber: numberFor(row.articleId),
                   demandDate: row.demandDate,
                   deliveryDate: rowDate,
-                  message: `Leveransen (${rowDate}) kommer efter behovet (${row.demandDate})`,
+                  message: `Leveransen (${rowDate}) hinner inte före behovet (${row.demandDate})`,
                 });
               }
             } catch (err) {
@@ -6476,7 +6555,7 @@ export function createPlanningService(
                     articleNumber: numberFor(row.articleId),
                     demandDate: dated.finishDate,
                     deliveryDate: dated.date,
-                    message: `Leveransen (${dated.date}) kommer efter behovet (${dated.finishDate})`,
+                    message: `Leveransen (${dated.date}) hinner inte före behovet (${dated.finishDate})`,
                   });
                 }
               } catch (err) {

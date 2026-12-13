@@ -20,6 +20,7 @@ import { createAuditRepository } from "../src/modules/system/repository/audit.re
 import { createManufacturingRepository } from "../src/modules/manufacturing/repository/manufacturing.repository.js";
 import { createManufacturingService } from "../src/modules/manufacturing/service/manufacturing.service.js";
 import type { SupplyPreview } from "../src/modules/planning/service/supply.js";
+import { mondayOf } from "../src/modules/planning/service/capacity-calc.js";
 import type { CreateSupplyResult } from "../src/modules/planning/service/planning.service.js";
 import { testArticleService, testDocumentPdfService } from "./helpers/services.js";
 import { parsed } from "./helpers/parsed.js";
@@ -391,6 +392,15 @@ describe("Skapa det som saknas — the refill follows the new TO", () => {
     const arrival = rows[0]!.expectedDeliveryDate ?? io!.expectedDeliveryDate!;
     expect(arrival < old[0]!.needDate!).toBe(true);
     expect(arrival <= w.earliest).toBe(true);
+    // The week moved — the very thing that made the shown proposal stale:
+    // the need is now the TO's planned start, in another ISO week than the
+    // proposal the dialog showed, so its key (kind:article:week) is another.
+    const [rMo] = await db.select().from(manufacturingOrders).where(eq(manufacturingOrders.articleId, w.r.id));
+    const starts = (await db.select().from(moOperations).where(eq(moOperations.manufacturingOrderId, rMo!.id))).flatMap((o) => (o.plannedStartDate ? [o.plannedStartDate] : []));
+    const start = starts.sort()[0]!;
+    expect(mondayOf(start)).not.toBe(mondayOf(old[0]!.needDate!));
+    expect(old[0]!.key).toBe(`purchase:${w.c.id}:${mondayOf(old[0]!.needDate!)}`);
+    expect(`purchase:${w.c.id}:${mondayOf(start)}`).not.toBe(old[0]!.key);
     // Nothing left to propose for C.
     const after = await inject(w.admin.cookie, "GET", `/api/v1/planning/requirements?refresh=true&search=C-1`);
     expect((after.json().rows as { articleNumber: string }[]).filter((r) => r.articleNumber === "C-1")).toEqual([]);
@@ -460,6 +470,110 @@ describe("Skapa det som saknas — the refill follows the new TO", () => {
       notNeeded: [{ articleId: w.ls.id, articleNumber: "LS-1" }],
     });
     expect((await db.select().from(purchaseOrderRows).where(eq(purchaseOrderRows.articleId, w.ls.id))).length).toBe(before.length);
+  });
+
+  // "Fram till orderns behov" (the user's choice 2026-12-13).
+  it("only what is needed up to the new TO's need is made: another order's later week stays in Inköpsförslag", async () => {
+    const w = await refillWorld();
+    // Another kundorder needs 7 × C four weeks after R's promise.
+    const other = await inject(w.admin.cookie, "POST", "/api/v1/quotes", {
+      customerId: w.ko.customerId,
+      confirm: true,
+      rows: [{ articleId: w.c.id, quantity: 7, unitPrice: 5 }],
+    });
+    const later = new Date(Date.parse(`${w.promised}T00:00:00Z`) + 28 * 86_400_000).toISOString().slice(0, 10);
+    await db.update(salesOrders).set({ expectedDeliveryDate: later }).where(eq(salesOrders.id, other.json().order.id));
+    const shown = await preview(w.admin.cookie, w.koId, "?withRefills=true");
+    // Two weekly proposals: R's need (6) and the other order's (7).
+    expect(shown.stock[0]!.refills!.map((r) => r.quantity)).toEqual([6, 7]);
+    const res = await create(w.admin.cookie, w.koId, shown, { refills: [{ articleId: w.c.id, kind: "purchase" }] });
+    expect([res.statusCode, res.json().code]).toEqual([201, undefined]);
+    const result = res.json() as CreateSupplyResult;
+    expect([result.refill!.errors, result.refill!.notNeeded, result.refill!.purchaseOrders.length]).toEqual([[], [], 1]);
+    const rows = await db.select().from(purchaseOrderRows).where(eq(purchaseOrderRows.articleId, w.c.id));
+    expect(rows.map((r) => Number(r.quantityOrdered))).toEqual([6]);
+    // The later week is still proposed, untouched.
+    const after = await inject(w.admin.cookie, "GET", `/api/v1/planning/requirements?refresh=true&search=C-1`);
+    const cRow = (after.json().rows as { articleNumber: string; proposals: { quantity: number; needWeek: string }[] }[]).find((r) => r.articleNumber === "C-1")!;
+    expect(cRow.proposals.map((p) => [p.quantity, p.needWeek])).toEqual([[7, mondayOf(cRow.proposals[0]!.needWeek)]]);
+    expect(cRow.proposals[0]!.needWeek > mondayOf(w.earliest)).toBe(true);
+  });
+
+  it("the kind the dialog sent decides: a made lagerstyrd article sent as a purchase makes nothing (no TO without Tillverkning) and is said to need none", async () => {
+    const w = await world();
+    const m = await makeArticle("M-1", "manufactured", { stockControlled: true });
+    await mfgService.createRoutingOperation(m.id, { sequenceNo: 10, workCenterId: w.machine.id, setupTime: 0, runTimePerUnit: 30 });
+    const order = await inject(w.admin.cookie, "POST", "/api/v1/quotes", {
+      customerId: w.ko.customerId,
+      confirm: true,
+      rows: [{ articleId: m.id, quantity: 4, unitPrice: 50 }],
+    });
+    const koId = order.json().order.id as string;
+    // Försäljning and Inköp, not Tillverkning.
+    const seller = await session(["forsaljning", "inkop"]);
+    const shown = await preview(seller.cookie, koId, "?withRefills=true");
+    expect(shown.stock.map((s) => [s.articleNumber, s.refills!.map((r) => r.kind)])).toEqual([["M-1", ["manufacture"]]]);
+    const before = (await db.select().from(manufacturingOrders)).length;
+    // The honest payload is refused…
+    expect((await create(seller.cookie, koId, shown, { refills: [{ articleId: m.id, kind: "manufacture" }] })).statusCode).toBe(403);
+    // …and the wrong kind gets past the route but makes nothing.
+    const res = await create(seller.cookie, koId, shown, { refills: [{ articleId: m.id, kind: "purchase" }] });
+    expect([res.statusCode, res.json().code]).toEqual([201, undefined]);
+    expect((res.json() as CreateSupplyResult).refill).toEqual({
+      purchaseOrders: [],
+      manufacturingOrders: [],
+      errors: [],
+      warnings: [],
+      notNeeded: [{ articleId: m.id, articleNumber: "M-1" }],
+    });
+    expect((await db.select().from(manufacturingOrders)).length).toBe(before);
+    expect(await db.select().from(purchaseOrderRows).where(eq(purchaseOrderRows.articleId, m.id))).toEqual([]);
+  });
+
+  it("two identical requests at once make the refill once (Skapa ordrar's queue): the other is told nothing is needed", async () => {
+    const w = await world();
+    const order = await inject(w.admin.cookie, "POST", "/api/v1/quotes", {
+      customerId: w.ko.customerId,
+      confirm: true,
+      rows: [{ articleId: w.ls.id, quantity: 15, unitPrice: 2 }],
+    });
+    const koId = order.json().order.id as string;
+    const shown = await preview(w.admin.cookie, koId, "?withRefills=true");
+    const [a, b] = await Promise.all([
+      create(w.admin.cookie, koId, shown, { refills: [{ articleId: w.ls.id, kind: "purchase" }] }),
+      create(w.admin.cookie, koId, shown, { refills: [{ articleId: w.ls.id, kind: "purchase" }] }),
+    ]);
+    expect([a.statusCode, b.statusCode]).toEqual([201, 201]);
+    const refills = [a, b].map((r) => (r.json() as CreateSupplyResult).refill!);
+    expect(refills.map((r) => r.errors)).toEqual([[], []]);
+    expect(refills.map((r) => r.purchaseOrders.length).sort()).toEqual([0, 1]);
+    expect(refills.find((r) => r.purchaseOrders.length === 0)!.notNeeded).toEqual([{ articleId: w.ls.id, articleNumber: "LS-1" }]);
+    // One inköpsorder for the screw, and nothing more to refill for the order.
+    const lsRows = await db.select().from(purchaseOrderRows).where(eq(purchaseOrderRows.articleId, w.ls.id));
+    expect(new Set(lsRows.map((r) => r.purchaseOrderId)).size).toBe(1);
+    const third = await create(w.admin.cookie, koId, shown, { refills: [{ articleId: w.ls.id, kind: "purchase" }] });
+    expect((third.json() as CreateSupplyResult).refill!.notNeeded).toEqual([{ articleId: w.ls.id, articleNumber: "LS-1" }]);
+    expect((await db.select().from(purchaseOrderRows).where(eq(purchaseOrderRows.articleId, w.ls.id))).length).toBe(lsRows.length);
+  });
+
+  it("the refill's own warnings come back: a refill that cannot arrive before the need says so", async () => {
+    const w = await world();
+    const order = await inject(w.admin.cookie, "POST", "/api/v1/quotes", {
+      customerId: w.ko.customerId,
+      confirm: true,
+      rows: [{ articleId: w.ls.id, quantity: 15, unitPrice: 2 }],
+    });
+    const koId = order.json().order.id as string;
+    // Promised long ago: the supplier's three days cannot make it.
+    await db.update(salesOrders).set({ expectedDeliveryDate: "2024-01-08" }).where(eq(salesOrders.id, koId));
+    const shown = await preview(w.admin.cookie, koId, "?withRefills=true");
+    const res = await create(w.admin.cookie, koId, shown, { refills: [{ articleId: w.ls.id, kind: "purchase" }] });
+    expect([res.statusCode, res.json().code]).toEqual([201, undefined]);
+    const refill = (res.json() as CreateSupplyResult).refill!;
+    expect(refill.purchaseOrders).toHaveLength(1);
+    expect(refill.warnings.length).toBeGreaterThan(0);
+    expect(refill.warnings[0]).toMatchObject({ orderNumber: refill.purchaseOrders[0]!.orderNumber, articleNumber: "LS-1", demandDate: "2024-01-08" });
+    expect(typeof refill.warnings[0]!.message).toBe("string");
   });
 });
 

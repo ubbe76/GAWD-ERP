@@ -824,7 +824,7 @@ describe("planning service — leveransdagar on created purchase orders", () => 
         articleNumber: "NR-a1",
         demandDate: "2026-10-21",
         deliveryDate: "2026-11-02",
-        message: "Leveransen (2026-11-02) kommer efter behovet (2026-10-21)",
+        message: "Leveransen (2026-11-02) hinner inte före behovet (2026-10-21)",
       },
     ]);
   });

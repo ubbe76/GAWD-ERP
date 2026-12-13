@@ -23,6 +23,7 @@
 import { round4, type SupplyExpected } from "@navet/shared";
 import type { DeliveryTimeAnswer, DtcPromise } from "./delivery-time-check.js";
 import type { MissingComponentsPreview, MissingOrderRow } from "./missing-components.js";
+import { mondayOf } from "./capacity-calc.js";
 import {
   legoOperationDates,
   legoReturnDate,
@@ -97,14 +98,43 @@ export interface SupplyRefill {
 // proposals the dialog showed. Their keys carry the need week, and the new
 // TO moves its material's need from the cascade of its own proposal (dated
 // backwards from the customer's date) to its real start, so the old keys
-// were refused as stale almost every time. An article without a proposal of
-// its kind in the fresh result needs no refill any more (`notNeeded`, in the
-// order asked) — someone else ordered it, or the new TO changed the netting.
-// An article asked for twice (an older dialog sent one entry per proposal)
-// counts once.
+// were refused as stale almost every time.
+//
+// "Fram till orderns behov" (the user's choice 2026-12-13): not everything
+// the list proposes for the article is made — only what is needed no later
+// than THIS supply needs it. `needs` are the article's own need rows from
+// the orders of this supply in the fresh run (the material rows of the TOs
+// just made — on the TO card the card's own TO too — dated on the TO's
+// start, and on a kundorder the order's own rows of the article, on their
+// ship date). The horizon is the ISO week of the latest of those dates,
+// never before the current week (a passed need is grouped in the current
+// week). A proposal is made when
+//   - its reason is safety_stock or reorder_point (dated today, the floor
+//     the article is refilled against), or
+//   - it has a need week on or before the horizon week (proposals are
+//     week-grouped, so the week is what is compared), or
+//   - it is the undated proposal AND one of the supply's own needs is
+//     undated (a TO without a date: its need is in that proposal).
+// Later weeks (other orders' later needs, forecast weeks beyond the horizon)
+// and the undated proposal otherwise stay in Inköpsförslag/
+// Tillverkningsförslag. Fallback: when the supply has no dated need of the
+// article in the fresh run (the article is not needed by these orders, or
+// only undated), the horizon is the current week — what is needed now, and
+// nothing further out.
+//
+// An article with nothing to make after that needs no refill any more
+// (`notNeeded`, in the order asked) — nothing proposed, someone else ordered
+// it, the new orders changed the netting, or only later needs are left. One
+// entry per ARTICLE counts (the first): an article asked for twice, or with
+// both kinds, is never both made and not needed.
 export function freshRefillProposals(
-  rows: readonly { articleId: string; proposalKind: string | null; proposals: readonly Pick<SupplyRefill, "key" | "quantity" | "needDate" | "reason">[] }[],
-  refills: readonly { articleId: string; kind: "purchase" | "manufacture" }[]
+  rows: readonly {
+    articleId: string;
+    proposalKind: string | null;
+    proposals: readonly (Pick<SupplyRefill, "key" | "quantity" | "needDate" | "reason"> & { needWeek: string | null })[];
+  }[],
+  refills: readonly { articleId: string; kind: "purchase" | "manufacture" }[],
+  scope: { today: string; needs: readonly { articleId: string; needDate: string | null }[] }
 ): {
   proposals: { articleId: string; kind: "purchase" | "manufacture"; quantity: number; key: string; reason: SupplyRefill["reason"]; needDate?: string }[];
   notNeeded: string[];
@@ -112,15 +142,23 @@ export function freshRefillProposals(
   const proposals: ReturnType<typeof freshRefillProposals>["proposals"] = [];
   const notNeeded: string[] = [];
   const seen = new Set<string>();
+  const thisWeek = mondayOf(scope.today);
   for (const { articleId, kind } of refills) {
-    const id = `${kind}:${articleId}`;
-    if (seen.has(id)) continue;
-    seen.add(id);
+    if (seen.has(articleId)) continue;
+    seen.add(articleId);
+    const needs = scope.needs.filter((n) => n.articleId === articleId);
+    const latest = needs.reduce<string | null>((max, n) => (n.needDate && (max === null || n.needDate > max) ? n.needDate : max), null);
+    const latestWeek = latest ? mondayOf(latest) : thisWeek;
+    const horizonWeek = latestWeek > thisWeek ? latestWeek : thisWeek;
+    const undatedNeed = needs.some((n) => n.needDate === null);
     // The article's own row of that kind (its lego and configured rows have
     // the same articleId and another kind).
-    const fresh = rows.filter((r) => r.articleId === articleId && r.proposalKind === kind).flatMap((r) => r.proposals);
+    const fresh = rows
+      .filter((r) => r.articleId === articleId && r.proposalKind === kind)
+      .flatMap((r) => r.proposals)
+      .filter((p) => p.reason === "safety_stock" || p.reason === "reorder_point" || (p.needWeek === null ? undatedNeed : p.needWeek <= horizonWeek));
     if (fresh.length === 0) {
-      if (!notNeeded.includes(articleId)) notNeeded.push(articleId);
+      notNeeded.push(articleId);
       continue;
     }
     for (const p of fresh) {

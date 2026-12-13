@@ -175,57 +175,128 @@ describe("buildManufacturingSupplyPreview", () => {
 });
 
 // Påfyllnaden efter skapandet (2026-12-13): the dialog names the articles,
-// the proposals are the fresh run's.
+// the proposals are the fresh run's — up to the week this supply's own
+// orders need the article ("fram till orderns behov"), plus the safety stock
+// and the reorder point.
 describe("freshRefillProposals", () => {
-  const proposal = (key: string, quantity: number, needDate: string | null, reason: "demand" | "safety_stock" | "undated" = "demand") => ({ key, quantity, needDate, reason });
+  type Reason = "demand" | "safety_stock" | "reorder_point" | "forecast" | "undated";
+  const proposal = (key: string, quantity: number, needDate: string | null, needWeek: string | null, reason: Reason = "demand") => ({ key, quantity, needDate, needWeek, reason });
+  // Wednesday 2030-03-06: the current week is the Monday 03-04.
+  const today = "2030-03-06";
   const rows = [
-    // C: the need moved to the new TO's start — another week than the dialog showed.
-    { articleId: "c", proposalKind: "purchase", proposals: [proposal("purchase:c:2030-03-04", 6, "2030-03-05"), proposal("purchase:c:undated", 2, null, "undated")] },
+    {
+      articleId: "c",
+      proposalKind: "purchase",
+      proposals: [
+        proposal("purchase:c:2030-03-04", 6, "2030-03-05", "2030-03-04"),
+        proposal("purchase:c:2030-03-11", 4, "2030-03-13", "2030-03-11"),
+        proposal("purchase:c:2030-03-18", 9, "2030-03-20", "2030-03-18"),
+        proposal("purchase:c:2030-03-25", 3, "2030-03-25", "2030-03-25", "forecast"),
+        proposal("purchase:c:undated", 2, null, null, "undated"),
+      ],
+    },
     // The same article as a lego row: another kind, never the refill.
-    { articleId: "m", proposalKind: "subcontract", proposals: [proposal("subcontract:op-1", 5, "2030-03-06")] },
-    { articleId: "m", proposalKind: "manufacture", proposals: [proposal("manufacture:m:2030-03-04", 10, "2030-03-04", "safety_stock")] },
+    { articleId: "m", proposalKind: "subcontract", proposals: [proposal("subcontract:op-1", 5, "2030-03-06", "2030-03-04")] },
+    {
+      articleId: "m",
+      proposalKind: "manufacture",
+      proposals: [
+        proposal("manufacture:m:2030-03-04", 10, today, "2030-03-04", "safety_stock"),
+        proposal("manufacture:m:rop", 7, today, "2030-03-04", "reorder_point"),
+        proposal("manufacture:m:2030-04-01", 8, "2030-04-03", "2030-04-01"),
+      ],
+    },
+    // Only another order's later need.
+    { articleId: "later", proposalKind: "purchase", proposals: [proposal("purchase:later:2030-03-25", 5, "2030-03-26", "2030-03-25")] },
     // Shown with Visa alla: a row without proposals.
     { articleId: "covered", proposalKind: null, proposals: [] },
   ];
+  const keys = (refills: { articleId: string; kind: "purchase" | "manufacture" }[], needs: { articleId: string; needDate: string | null }[]) =>
+    freshRefillProposals(rows, refills, { today, needs }).proposals.map((p) => p.key);
 
-  it("takes every fresh proposal of the article's own kind, with the fresh key, quantity, reason and need date", () => {
+  it("makes the proposals up to the week of the supply's latest need of the article, with the fresh key, quantity, reason and need date", () => {
     expect(
-      freshRefillProposals(rows, [
-        { articleId: "c", kind: "purchase" },
-        { articleId: "m", kind: "manufacture" },
-      ])
+      freshRefillProposals(rows, [{ articleId: "c", kind: "purchase" }], {
+        today,
+        needs: [
+          { articleId: "c", needDate: "2030-03-07" },
+          // Thursday of the week 03-11: that whole week is within the horizon.
+          { articleId: "c", needDate: "2030-03-14" },
+          { articleId: "other", needDate: "2030-12-01" },
+        ],
+      })
     ).toEqual({
       proposals: [
         { articleId: "c", kind: "purchase", quantity: 6, key: "purchase:c:2030-03-04", reason: "demand", needDate: "2030-03-05" },
-        { articleId: "c", kind: "purchase", quantity: 2, key: "purchase:c:undated", reason: "undated" },
-        { articleId: "m", kind: "manufacture", quantity: 10, key: "manufacture:m:2030-03-04", reason: "safety_stock", needDate: "2030-03-04" },
+        { articleId: "c", kind: "purchase", quantity: 4, key: "purchase:c:2030-03-11", reason: "demand", needDate: "2030-03-13" },
       ],
       notNeeded: [],
     });
-  });
-
-  it("an article without a proposal of its kind needs no refill: covered, gone from the list, or proposed as another kind", () => {
-    expect(
-      freshRefillProposals(rows, [
-        { articleId: "covered", kind: "purchase" },
-        { articleId: "gone", kind: "manufacture" },
-        { articleId: "c", kind: "manufacture" },
-      ])
-    ).toEqual({ proposals: [], notNeeded: ["covered", "gone", "c"] });
-  });
-
-  it("an article asked for twice (one entry per shown proposal) counts once", () => {
-    const twice = freshRefillProposals(rows, [
-      { articleId: "c", kind: "purchase" },
-      { articleId: "c", kind: "purchase" },
-      { articleId: "gone", kind: "purchase" },
-      { articleId: "gone", kind: "purchase" },
+    // A forecast week within the horizon is made like any week; beyond it not.
+    expect(keys([{ articleId: "c", kind: "purchase" }], [{ articleId: "c", needDate: "2030-03-29" }])).toEqual([
+      "purchase:c:2030-03-04",
+      "purchase:c:2030-03-11",
+      "purchase:c:2030-03-18",
+      "purchase:c:2030-03-25",
     ]);
-    expect(twice.proposals.map((p) => p.key)).toEqual(["purchase:c:2030-03-04", "purchase:c:undated"]);
+  });
+
+  it("the safety stock and the reorder point are always made, whatever the horizon", () => {
+    expect(keys([{ articleId: "m", kind: "manufacture" }], [{ articleId: "m", needDate: "2030-03-06" }])).toEqual(["manufacture:m:2030-03-04", "manufacture:m:rop"]);
+    expect(keys([{ articleId: "m", kind: "manufacture" }], [])).toEqual(["manufacture:m:2030-03-04", "manufacture:m:rop"]);
+  });
+
+  it("fallback: without a dated need of the article in the supply the horizon is the current week; a passed need is the current week too", () => {
+    expect(keys([{ articleId: "c", kind: "purchase" }], [])).toEqual(["purchase:c:2030-03-04"]);
+    expect(keys([{ articleId: "c", kind: "purchase" }], [{ articleId: "c", needDate: "2030-02-20" }])).toEqual(["purchase:c:2030-03-04"]);
+  });
+
+  it("the undated proposal is made only when the supply's own need is undated", () => {
+    expect(keys([{ articleId: "c", kind: "purchase" }], [{ articleId: "c", needDate: null }])).toEqual(["purchase:c:2030-03-04", "purchase:c:undated"]);
+    expect(
+      keys(
+        [{ articleId: "c", kind: "purchase" }],
+        [
+          { articleId: "c", needDate: null },
+          { articleId: "c", needDate: "2030-03-12" },
+        ]
+      )
+    ).toEqual(["purchase:c:2030-03-04", "purchase:c:2030-03-11", "purchase:c:undated"]);
+  });
+
+  it("an article with nothing to make needs no refill: covered, gone from the list, proposed as another kind, or only later needs left", () => {
+    expect(
+      freshRefillProposals(
+        rows,
+        [
+          { articleId: "covered", kind: "purchase" },
+          { articleId: "gone", kind: "manufacture" },
+          { articleId: "m", kind: "purchase" },
+          { articleId: "later", kind: "purchase" },
+        ],
+        { today, needs: [{ articleId: "later", needDate: "2030-03-08" }] }
+      )
+    ).toEqual({ proposals: [], notNeeded: ["covered", "gone", "m", "later"] });
+  });
+
+  it("one entry per article counts — asked twice, or with both kinds, it is never both made and not needed", () => {
+    const twice = freshRefillProposals(
+      rows,
+      [
+        { articleId: "c", kind: "purchase" },
+        { articleId: "c", kind: "purchase" },
+        { articleId: "c", kind: "manufacture" },
+        { articleId: "gone", kind: "purchase" },
+        { articleId: "gone", kind: "manufacture" },
+      ],
+      { today, needs: [] }
+    );
+    expect(twice.proposals.map((p) => p.key)).toEqual(["purchase:c:2030-03-04"]);
     expect(twice.notNeeded).toEqual(["gone"]);
   });
 
   it("nothing asked, nothing made", () => {
-    expect(freshRefillProposals(rows, [])).toEqual({ proposals: [], notNeeded: [] });
+    expect(freshRefillProposals(rows, [], { today, needs: [] })).toEqual({ proposals: [], notNeeded: [] });
   });
 });
+
