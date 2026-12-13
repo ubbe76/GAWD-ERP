@@ -357,8 +357,8 @@ describe("planMissingComponents — buy mode", () => {
     expect(r.orders).toEqual([]);
     expect(r.purchases).toEqual([]);
     expect(r.stockShortages).toEqual([
-      { articleId: H, articleNumber: "H", type: "manufactured", quantity: 2 },
-      { articleId: R, articleNumber: "R", type: "purchased", quantity: 4 },
+      { articleId: H, articleNumber: "H", type: "manufactured", quantity: 2, needDate: "2030-03-22" },
+      { articleId: R, articleNumber: "R", type: "purchased", quantity: 4, needDate: "2030-03-22" },
     ]);
     expect(r.notes).toEqual(["SVC är inaktiv — inget inköp"]);
   });

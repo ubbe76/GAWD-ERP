@@ -547,7 +547,7 @@ describe("lego operations dated backward from the färdigdatum", () => {
         articleNumber: "TP-LEGO",
         demandDate: "2030-03-07",
         deliveryDate: "2030-03-12",
-        message: "Leveransen (2030-03-12) kommer efter behovet (2030-03-07)",
+        message: "Leveransen (2030-03-12) hinner inte före behovet (2030-03-07)",
       },
     ]);
   });

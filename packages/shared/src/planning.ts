@@ -369,17 +369,21 @@ export type SupplyExpected = z.infer<typeof supplyExpectedSchema>;
 // POST /sales-orders/:id/supply — ONE transaction: the TOs (children before
 // parents, on the check's days, locked when `lockPlans`), the IO rows per
 // supplier (the oldest open draft or a new one), the KO's Förväntat
-// leveransdatum when `setDeliveryDate`. `refills` = the behovsberäkning's
-// own proposals for lagerstyrda articles, made after the commit through
-// Skapa ordrar (with their key, so an already covered one is refused).
+// leveransdatum when `setDeliveryDate`. `refills` = the lagerstyrda
+// ARTICLES to refill (2026-12-13), not the proposals the dialog showed: the
+// new TO moves its material's need to its own start, so the shown
+// proposals' keys (their weeks) are gone the moment it exists. After the
+// commit the server reads the fresh behovsberäkning and makes each
+// article's proposals of that kind as they are then, through Skapa ordrar.
+// `kind` is what the dialog showed — the route's permission check reads it,
+// and an article whose proposals are of another kind by then gets nothing.
+// Anything else an older dialog sends with a refill (key, quantity,
+// needDate) is ignored.
 const supplyRefillsSchema = z
-  .array(
-    planningOrderProposalSchema.refine((p) => (p.kind === "purchase" || p.kind === "manufacture") && p.key !== undefined, {
-      message: "a refill is a purchase or manufacture proposal with its key",
-    })
-  )
+  .array(z.object({ articleId: z.string().uuid(), kind: z.enum(["purchase", "manufacture"]) }))
   .max(200)
   .default([]);
+export type SupplyRefillArticle = z.infer<typeof supplyRefillsSchema>[number];
 
 export const createSupplySchema = z.object({
   useAlternatives: z.boolean().optional(),

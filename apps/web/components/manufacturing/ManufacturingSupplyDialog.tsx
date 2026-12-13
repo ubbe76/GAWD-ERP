@@ -34,7 +34,8 @@ interface Props {
 // whole structure down, children before parents), the bought material per
 // supplier (on the supplier's oldest open draft or a new one) and the lego
 // operations of the TO and the new TOs. Lagerstyrda articles are the
-// behovsberäkning's: shown, with its own refills to tick (off by default).
+// behovsberäkning's: shown, with Fyll på nu per article (off by default —
+// the server makes the article's proposals as they are after the creation).
 // Everything is the server's; the dialog shows and sends back what it showed.
 export function ManufacturingSupplyDialog(props: Props) {
   return (
@@ -52,7 +53,7 @@ function ManufacturingSupplyForm({ onClose, orderId, onCreated }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [changedNotice, setChangedNotice] = useState(false);
   const [pending, setPending] = useState(false);
-  const [refillKeys, setRefillKeys] = useState<Set<string>>(new Set());
+  const [refillArticles, setRefillArticles] = useState<Set<string>>(new Set());
   const [created, setCreated] = useState<CreateManufacturingSupplyResult | null>(null);
   // One write at a time: the ref closes the gap before `pending` renders.
   const inFlight = useRef(false);
@@ -60,7 +61,7 @@ function ManufacturingSupplyForm({ onClose, orderId, onCreated }: Props) {
   // A new preview (the first, or a 409's) resets the refills ticked on it.
   function adopt(next: ManufacturingSupplyPreview) {
     setPreview(next);
-    setRefillKeys(new Set());
+    setRefillArticles(new Set());
   }
 
   useEffect(() => {
@@ -86,7 +87,7 @@ function ManufacturingSupplyForm({ onClose, orderId, onCreated }: Props) {
     try {
       const res = await apiFetch<CreateManufacturingSupplyResult>(`/api/v1/manufacturing-orders/${orderId}/supply`, {
         method: "POST",
-        body: JSON.stringify(manufacturingSupplyPayload(preview, refillKeys)),
+        body: JSON.stringify(manufacturingSupplyPayload(preview, refillArticles)),
       });
       setCreated(res);
       onCreated();
@@ -109,7 +110,7 @@ function ManufacturingSupplyForm({ onClose, orderId, onCreated }: Props) {
   if (created) return <SupplyResult result={created} onClose={onClose} canBuy={canBuy} />;
 
   const work = preview ? supplyHasWork(preview) : false;
-  const refillSelected = refillKeys.size > 0;
+  const refillSelected = refillArticles.size > 0;
   const permission = preview ? supplyPermissionProblem(preview, { makeOrders: canMakeOrders, buy: canBuy }, "Tillverkning") : null;
 
   return (
@@ -158,8 +159,8 @@ function ManufacturingSupplyForm({ onClose, orderId, onCreated }: Props) {
           <SupplyStockSection
             stock={preview.stock}
             owner="Tillverkningsordern"
-            refillKeys={refillKeys}
-            setRefillKeys={setRefillKeys}
+            refillArticles={refillArticles}
+            setRefillArticles={setRefillArticles}
             canBuy={canBuy}
             canMakeRefill={canMakeOrders}
             pending={pending}

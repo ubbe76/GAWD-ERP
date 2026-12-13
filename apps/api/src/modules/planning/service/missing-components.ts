@@ -115,6 +115,10 @@ export interface MissingStockRow {
   articleNumber: string;
   type: "purchased" | "manufactured";
   quantity: number;
+  // When it is needed: the parent's start for level 1, else the new TO's
+  // start — the latest of the summed shortages' dates (null = none dated).
+  // Skapa det som saknas' refill reads it as the horizon.
+  needDate: string | null;
 }
 
 export interface MissingComponentsPreview {
@@ -230,7 +234,7 @@ export function planMissingComponents(input: MissingComponentsInput): MissingCom
       return;
     }
     if (!suppliedPerOrder(article)) {
-      stock(article, shortage);
+      stock(article, shortage, needDate);
       return;
     }
     const quantity = orderQuantityFor(shortage, article);
@@ -249,10 +253,19 @@ export function planMissingComponents(input: MissingComponentsInput): MissingCom
   }
 
   // Buy mode: a lagerstyrd shortage, summed per article.
-  function stock(article: MissingArticle, shortage: number) {
+  function stock(article: MissingArticle, shortage: number, needDate: string | null) {
     const entry = stockShortages.find((s) => s.articleId === article.articleId);
-    if (entry) entry.quantity = round4(entry.quantity + shortage);
-    else stockShortages.push({ articleId: article.articleId, articleNumber: article.articleNumber, type: article.type === "manufactured" ? "manufactured" : "purchased", quantity: shortage });
+    if (entry) {
+      entry.quantity = round4(entry.quantity + shortage);
+      if (needDate !== null && (entry.needDate === null || needDate > entry.needDate)) entry.needDate = needDate;
+    } else
+      stockShortages.push({
+        articleId: article.articleId,
+        articleNumber: article.articleNumber,
+        type: article.type === "manufactured" ? "manufactured" : "purchased",
+        quantity: shortage,
+        needDate,
+      });
   }
 
   // Buy mode: a lagerstyrd made article is a stock shortage, not a note.
@@ -279,7 +292,7 @@ export function planMissingComponents(input: MissingComponentsInput): MissingCom
       continue;
     }
     if (lagerstyrdMade(article)) {
-      stock(article, need.uncovered);
+      stock(article, need.uncovered, need.needDate);
       continue;
     }
     const refused = refusal(article, input.bomIndex, need.uncovered);
@@ -321,7 +334,7 @@ export function planMissingComponents(input: MissingComponentsInput): MissingCom
           continue;
         }
         if (lagerstyrdMade(article)) {
-          stock(article, shortage);
+          stock(article, shortage, p.start);
           continue;
         }
         const refused = refusal(article, input.bomIndex, shortage);

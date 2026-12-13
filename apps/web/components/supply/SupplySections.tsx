@@ -10,7 +10,7 @@ import { PdfActions } from "../documents/PdfActions";
 import { PurchaseOrderMailModal, type PurchaseOrderMailTarget } from "./PurchaseOrderMail";
 import { StatusPill } from "../ui/StatusPill";
 import { formatQuantity } from "../../lib/format";
-import { REFILL_REASON_LABELS, type CreateSupplyResult, type SupplyGroup, type SupplyPreview } from "../../lib/supply";
+import { REFILL_REASON_LABELS, refillErrorText, refillKindOf, refillNotNeededText, refillStaysInList, supplyResultWarnings, type CreateSupplyResult, type SupplyGroup, type SupplyPreview } from "../../lib/supply";
 import styles from "../manufacturing/Pegging.module.css";
 
 // Skapa det som saknas — the parts the kundorder's and the TO card's dialogs
@@ -58,7 +58,7 @@ export function SupplyGroupsSection({ groups, kind, ownOrderNumber }: { groups: 
                     <span>
                       <span className={styles.label}>{kind === "purchase" ? "Önskat leveransdatum " : "Tillbaka "}</span>
                       {l.deliveryDate ?? "—"}
-                      {l.late && <span className={styles.late}>{kind === "purchase" ? " · kommer efter behovet" : " · hinner inte"}</span>}
+                      {l.late && <span className={styles.late}>{kind === "purchase" ? " · hinner inte före behovet" : " · hinner inte"}</span>}
                     </span>
                   </div>
                 </div>
@@ -71,21 +71,24 @@ export function SupplyGroupsSection({ groups, kind, ownOrderNumber }: { groups: 
   );
 }
 
-// Lagerstyrt: the warning and the behovsberäkning's refills, off by default
-// (the user's choice 2026-12-01).
+// Lagerstyrt: the warning and the refill, off by default (the user's choice
+// 2026-12-01). What is ticked is the ARTICLE (Fyll på nu, 2026-12-13): the
+// proposals under it are the list's picture now, and the server makes the
+// article's proposals as they are once the new orders exist — the new TO
+// moves the need to its own start, so the shown ones would be refused.
 export function SupplyStockSection({
   stock,
   owner,
-  refillKeys,
-  setRefillKeys,
+  refillArticles,
+  setRefillArticles,
   canBuy,
   canMakeRefill,
   pending,
 }: {
   stock: SupplyPreview["stock"];
   owner: "Ordern" | "Tillverkningsordern";
-  refillKeys: ReadonlySet<string>;
-  setRefillKeys: Dispatch<SetStateAction<Set<string>>>;
+  refillArticles: ReadonlySet<string>;
+  setRefillArticles: Dispatch<SetStateAction<Set<string>>>;
   canBuy: boolean;
   canMakeRefill: boolean;
   pending: boolean;
@@ -95,8 +98,10 @@ export function SupplyStockSection({
     <>
       <SectionHeading>Lagerstyrt</SectionHeading>
       <FormHint attached>
-        Lagerstyrda artiklar köps och tillverkas inte per order — de fylls på mot säkerhetslagret i Inköpsförslag och Tillverkningsförslag. Kryssa i en
-        påfyllnad för att skapa den nu (samma förslag som där).
+        Lagerstyrda artiklar köps och tillverkas inte per order — de fylls på mot säkerhetslagret i Inköpsförslag och Tillverkningsförslag. Kryssa i{" "}
+        <strong>Fyll på nu</strong> för att skapa påfyllnaden här: det som behövs fram till att {owner === "Ordern" ? "ordern" : "tillverkningsordern"} och de
+        nya tillverkningsordrarna behöver artikeln, plus säkerhetslagret. Antal och datum räknas om när det andra har skapats. Senare behov står kvar i
+        Inköpsförslag och Tillverkningsförslag.
       </FormHint>
       <ul className={styles.list}>
         {stock.map((s) => (
@@ -108,30 +113,35 @@ export function SupplyStockSection({
               <div className={styles.late}>
                 {owner} saknar {formatQuantity(s.shortQuantity)} — lager och inkommande räcker inte
               </div>
-              {(s.refills ?? []).map((r) => {
-                const allowed = r.kind === "manufacture" ? canMakeRefill : canBuy;
-                return (
-                  <label key={r.key} style={{ display: "flex", alignItems: "center", gap: 8 }} data-disabled={!allowed || undefined}>
-                    <Checkbox
-                      checked={refillKeys.has(r.key)}
-                      disabled={!allowed || pending}
-                      onChange={(e) =>
-                        setRefillKeys((prev) => {
-                          const next = new Set(prev);
-                          if (e.target.checked) next.add(r.key);
-                          else next.delete(r.key);
-                          return next;
-                        })
-                      }
-                    />
-                    <span>
-                      {r.kind === "manufacture" ? "Tillverka" : "Köp"} {formatQuantity(r.quantity)} ({REFILL_REASON_LABELS[r.reason]}
-                      {r.latestDate ? `, senast ${r.latestDate}` : ""})
-                      {r.late && <span className={styles.late}> · passerat</span>}
-                    </span>
-                  </label>
-                );
-              })}
+              {refillKindOf(s) !== null &&
+                (() => {
+                  const allowed = refillKindOf(s) === "manufacture" ? canMakeRefill : canBuy;
+                  return (
+                    <label style={{ display: "flex", alignItems: "center", gap: 8 }} data-disabled={!allowed || undefined}>
+                      <Checkbox
+                        checked={refillArticles.has(s.articleId)}
+                        disabled={!allowed || pending}
+                        onChange={(e) =>
+                          setRefillArticles((prev) => {
+                            const next = new Set(prev);
+                            if (e.target.checked) next.add(s.articleId);
+                            else next.delete(s.articleId);
+                            return next;
+                          })
+                        }
+                      />
+                      <span>Fyll på nu</span>
+                    </label>
+                  );
+                })()}
+              {(s.refills ?? []).map((r) => (
+                <div key={r.key} className={styles.muted}>
+                  Förslag nu: {r.kind === "manufacture" ? "tillverka" : "köp"} {formatQuantity(r.quantity)} ({REFILL_REASON_LABELS[r.reason]}
+                  {r.latestDate ? `, senast ${r.latestDate}` : ""})
+                  {r.late && <span className={styles.late}> · passerat</span>}
+                  {refillStaysInList(r, s.horizonWeek, s.undatedNeed) && ` · väntas stå kvar i ${r.kind === "manufacture" ? "Tillverkningsförslag" : "Inköpsförslag"}`}
+                </div>
+              ))}
               {s.refills !== null && s.refills.length === 0 && <span className={styles.muted}>Inköps- och tillverkningsförslagen föreslår ingen påfyllnad just nu.</span>}
             </div>
           </li>
@@ -190,6 +200,11 @@ export function SupplyResult({
 
   const purchaseOrders = [...result.purchaseOrders, ...(result.refill?.purchaseOrders ?? []).map((o) => ({ ...o, created: true, kind: "purchase" as const }))];
   const manufacturingOrders = [...result.manufacturingOrders, ...(result.refill?.manufacturingOrders ?? [])];
+  // The refill: covered meanwhile is said neutrally, a refusal as an error.
+  const notNeeded = refillNotNeededText(result.refill?.notNeeded);
+  const refillError = refillErrorText(result.refill?.errors ?? []);
+  // The supply's warnings and the refill's (late against the new TO's start).
+  const warnings = supplyResultWarnings(result);
   return (
     <>
       <FormNotice role="status">
@@ -228,18 +243,17 @@ export function SupplyResult({
           </li>
         ))}
       </ul>
-      {result.warnings.length > 0 && (
+      {warnings.length > 0 && (
         <FormNotice>
           <ul style={{ margin: 0, paddingLeft: 18 }}>
-            {result.warnings.map((w, i) => (
+            {warnings.map((w, i) => (
               <li key={i}>{w}</li>
             ))}
           </ul>
         </FormNotice>
       )}
-      {result.refill && result.refill.errors.length > 0 && (
-        <FormError>Påfyllnaden kunde inte skapas för {result.refill.errors.map((e) => `${e.articleNumber} (${e.message})`).join(", ")}</FormError>
-      )}
+      {notNeeded && <FormNotice>{notNeeded}</FormNotice>}
+      {refillError && <FormError>{refillError}</FormError>}
       <FormActions>
         <Button type="button" variant="secondary" onClick={onClose}>
           Stäng

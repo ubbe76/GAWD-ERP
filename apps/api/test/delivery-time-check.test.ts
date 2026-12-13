@@ -1581,7 +1581,7 @@ describe("Leveranstidskontroll — bought lines for Skapa det som saknas", () =>
     // Ordered today with 3 days' lead time.
     expect(result.purchases.every((p) => p.arrivalDate === "2026-10-22")).toBe(true);
     // q is lagerstyrd: dated like the others, but the behovsberäkning's refill.
-    expect(result.stockShortages).toEqual([{ rowKey: "row-1", articleId: "q", articleNumber: "NR-q", type: "purchased", quantity: 1 }]);
+    expect(result.stockShortages).toEqual([{ rowKey: "row-1", articleId: "q", articleNumber: "NR-q", type: "purchased", quantity: 1, needDate: "2026-10-22" }]);
   });
 
   it("nothing under a lagerstyrd semi-finished part is bought for the order", () => {
