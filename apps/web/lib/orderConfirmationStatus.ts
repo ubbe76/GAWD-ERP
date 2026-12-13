@@ -44,7 +44,10 @@ export const CONFIRMATION_LABEL = "Orderbekräftelse:";
 export const CONFIRMATION_SEND_LABEL = "Skicka orderbekräftelse…";
 export const CONFIRMATION_UNSAVED = "Spara ändringarna innan du skickar — e-posten skapas av det sparade dokumentet.";
 
-// Statuses where a missing confirmation is worth pointing out.
+// Whitelists (sales.md: every status set for a kundorder is one): the order
+// statuses with a line at all, and those where a missing confirmation is
+// worth pointing out. A new status shows nothing until it is added here.
+const LINE_STATUSES: readonly string[] = ["confirmed", "in_production", "delivered", "invoiced"];
 const NOT_SENT_STATUSES: readonly string[] = ["confirmed", "in_production"];
 
 // What the line says, or null for no line (a quote, a cancelled order, or a
@@ -56,7 +59,7 @@ export function confirmationLine(
   format: { dateTime: (iso: string) => string; recipients: (recipient: string, cc: string[]) => string }
 ): ConfirmationLine | null {
   if (!history) return null;
-  if (orderStatus === "cancelled" || orderStatus === "quote" || orderStatus === "ordered" || orderStatus === "lost") return null;
+  if (!LINE_STATUSES.includes(orderStatus)) return null;
   if (history.sent) {
     let text = `Skickad ${format.dateTime(history.sent.at)} till ${format.recipients(history.sent.recipient, history.sent.cc)}`;
     if (history.failedAfter) text += ` · ett senare försök misslyckades ${format.dateTime(history.failedAfter.at)}`;

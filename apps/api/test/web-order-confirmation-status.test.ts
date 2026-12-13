@@ -66,4 +66,9 @@ describe("confirmationLine", () => {
   it("cancelled hides even a sent line", () => {
     expect(confirmationLine(sent, "cancelled", fmt)).toBeNull();
   });
+  it("a status outside the whitelist shows nothing, even with a sent confirmation", () => {
+    for (const s of ["quote", "ordered", "lost", "some_future_status"]) {
+      expect(confirmationLine(sent, s, fmt)).toBeNull();
+    }
+  });
 });
