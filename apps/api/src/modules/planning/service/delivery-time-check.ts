@@ -332,6 +332,11 @@ export interface DtcStockShortage {
   articleNumber: string;
   type: "purchased" | "manufactured";
   quantity: number;
+  // When the order needs it: the first booked day of the batch it is
+  // material for, a row's own article the ship date — settled like the
+  // bought lines' needDate (settlePurchases). null = no date. Skapa det som
+  // saknas' refill reads it as the horizon ("fram till orderns behov").
+  needDate?: string | null;
 }
 
 export interface DeliveryTimeCheckResult {
@@ -610,6 +615,13 @@ function runCheck(input: DeliveryTimeCheckInput, options: CheckOptions): CheckRu
       line.parentBatchKey = parentBatchKey;
     }
   }
+  // The lagerstyrda shortages are dated the same way, with their own mark.
+  function settleStock(mark: number, needDate: string | null) {
+    for (let i = mark; i < stockShortages.length; i++) {
+      const line = stockShortages[i]!;
+      if (line.needDate === undefined) line.needDate = needDate;
+    }
+  }
 
   // --- Capacity: the shared book (existing load rolled, this run's own
   // bookings on top) --------------------------------------------------------
@@ -861,6 +873,7 @@ function runCheck(input: DeliveryTimeCheckInput, options: CheckOptions): CheckRu
       stockShortages.push({ rowKey, articleId: article.articleId, articleNumber: article.articleNumber, type: "manufactured", quantity });
     }
     const purchaseMark = purchases.length;
+    const stockMark = stockShortages.length;
     const components = structure
       ? new Map(structure.materials.map((m) => [m.articleId, m.quantity] as const))
       : explodeOneLevel(input.bomEdges, input.phantomIds, article.articleId, quantity);
@@ -872,6 +885,7 @@ function runCheck(input: DeliveryTimeCheckInput, options: CheckOptions): CheckRu
       const resolved = resolveNeed(component, componentQuantity, notes, nextPath, rowKey, ownPerOrder);
       if (resolved.readyDate === null) {
         settlePurchases(purchaseMark, null, null);
+        settleStock(stockMark, null);
         return { readyDate: null, chain: resolved.chain };
       }
       if (resolved.readyDate > materialReady) {
@@ -894,14 +908,17 @@ function runCheck(input: DeliveryTimeCheckInput, options: CheckOptions): CheckRu
     if (scheduled.readyDate === null) {
       notes.other.add("Kapaciteten räcker inte inom två år");
       settlePurchases(purchaseMark, null, null);
+      settleStock(stockMark, null);
     } else if (!ownPerOrder) {
       settlePurchases(purchaseMark, startDate, null);
+      settleStock(stockMark, startDate);
     } else {
       // The components' batches were pushed while resolving them above —
       // children before this parent.
       const level = nextPath.size;
       const batchKey = `${rowKey}:${level}:${article.articleId}:${batches.length}`;
       settlePurchases(purchaseMark, startDate, batchKey);
+      settleStock(stockMark, startDate);
       batches.push({
         key: batchKey,
         rowKey,
@@ -1057,6 +1074,7 @@ function runCheck(input: DeliveryTimeCheckInput, options: CheckOptions): CheckRu
     shipDate === null ? null : input.customer ? deliveryFromShipDate(shipDate, input.customer, offDays) : shipDate;
   // A row's own bought article is needed on the ship date.
   settlePurchases(0, shipDate, null);
+  settleStock(0, shipDate);
   // Begränsas av: the last operation that waited for capacity, else a
   // bought or incoming first step (the material), else nothing.
   const limitStepOf = (chain: DtcStep[]): number | null => {

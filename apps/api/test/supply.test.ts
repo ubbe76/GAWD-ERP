@@ -88,7 +88,7 @@ describe("buildManufacturingSupplyPreview", () => {
           { key: "mp:3", parentKey: "mc:1", level: 2, articleId: "sk", articleNumber: "SK", articleName: "Skruv", quantity: 4, needDate: "2030-03-06" },
           { key: "mp:4", parentKey: null, level: 1, articleId: "x", articleNumber: "X", articleName: "Utan leverantör", quantity: 1, needDate: null },
         ],
-        stockShortages: [{ articleId: "ls", articleNumber: "LS", type: "purchased", quantity: 3 }],
+        stockShortages: [{ articleId: "ls", articleNumber: "LS", type: "purchased", quantity: 3, needDate: "2030-03-22" }],
         notes: ["N är inaktiv — inget inköp"],
       },
       today: "2030-03-04",

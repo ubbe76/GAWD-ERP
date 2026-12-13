@@ -473,6 +473,38 @@ describe("Skapa det som saknas — the refill follows the new TO", () => {
   });
 
   // "Fram till orderns behov" (the user's choice 2026-12-13).
+  // The TO was made without the refill (as when the refill failed): the
+  // kundorder's row is then covered and its dialog has nothing lagerstyrt to
+  // offer — the refill is the TO card's, bounded by that TO's own need. Made
+  // unlocked against the promise, the TO starts weeks ahead, so the current
+  // week (the fallback) would not reach it.
+  it("opened again after the TO exists: the kundorder has nothing to refill, the TO card refills up to the existing TO's need week", async () => {
+    const w = await refillWorld();
+    const first = await preview(w.admin.cookie, w.koId);
+    expect((await create(w.admin.cookie, w.koId, first, { lockPlans: false })).statusCode).toBe(201);
+    const [rMo] = await db.select().from(manufacturingOrders).where(eq(manufacturingOrders.articleId, w.r.id));
+    expect(rMo!.dueDate).toBe(w.promised);
+
+    const reopened = await preview(w.admin.cookie, w.koId, "?withRefills=true");
+    expect([reopened.stock, reopened.rows.map((r) => r.supply)]).toEqual([[], ["covered"]]);
+
+    await inject(w.admin.cookie, "GET", "/api/v1/planning/requirements?refresh=true&limit=1");
+    const card = (await inject(w.admin.cookie, "GET", `/api/v1/manufacturing-orders/${rMo!.id}/supply?withRefills=true`)).json() as SupplyPreview;
+    expect(card.stock.map((s) => [s.articleNumber, s.refills!.map((r) => r.quantity)])).toEqual([["C-1", [6]]]);
+    // The need is weeks after the current week.
+    const needWeek = mondayOf(card.stock[0]!.refills![0]!.needDate!);
+    expect(needWeek > mondayOf(w.earliest)).toBe(true);
+    const res = await inject(w.admin.cookie, "POST", `/api/v1/manufacturing-orders/${rMo!.id}/supply`, {
+      expected: card.expected,
+      refills: [{ articleId: w.c.id, kind: "purchase" }],
+    });
+    expect([res.statusCode, res.json().code]).toEqual([201, undefined]);
+    const refill = (res.json() as CreateSupplyResult).refill!;
+    expect([refill.errors, refill.notNeeded, refill.purchaseOrders.length]).toEqual([[], [], 1]);
+    const rows = await db.select().from(purchaseOrderRows).where(eq(purchaseOrderRows.articleId, w.c.id));
+    expect(rows.map((r) => Number(r.quantityOrdered))).toEqual([6]);
+  });
+
   it("only what is needed up to the new TO's need is made: another order's later week stays in Inköpsförslag", async () => {
     const w = await refillWorld();
     // Another kundorder needs 7 × C four weeks after R's promise.

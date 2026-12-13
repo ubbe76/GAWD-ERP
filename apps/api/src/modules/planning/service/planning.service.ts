@@ -4256,7 +4256,16 @@ export function createPlanningService(
   // error row per ticked article instead (REFILL_FAILED_MESSAGE).
   async function createRefills(
     refills: CreateSupplyInput["refills"],
-    source: { manufacturingOrderIds: readonly string[]; salesOrderId: string | null },
+    source: {
+      manufacturingOrderIds: readonly string[];
+      salesOrderId: string | null;
+      // When the preview of this very request (the check's book, the TO
+      // card's walk) dated the order's need of each lagerstyrd article —
+      // the horizon also when the orders it is for already exist (the
+      // dialog opened again after the TO was made: nothing is created now,
+      // so there is no new TO to read the need from).
+      previewNeeds: readonly { articleId: string; needDate?: string | null }[];
+    },
     userId: string
   ): Promise<SupplyRefillResult | null> {
     if (refills.length === 0) return null;
@@ -4280,6 +4289,9 @@ export function createPlanningService(
           ...input.salesRows.flatMap((r) =>
             source.salesOrderId !== null && r.salesOrderId === source.salesOrderId ? [{ articleId: r.articleId, needDate: r.expectedDeliveryDate ?? null }] : []
           ),
+          // Only a dated preview need widens the horizon; an undated one
+          // says nothing (the fresh rows above decide about "undated").
+          ...source.previewNeeds.flatMap((n) => (n.needDate ? [{ articleId: n.articleId, needDate: n.needDate }] : [])),
         ];
         const picked = freshRefillProposals(rows, refills, { today: input.today ?? todayFn(), needs });
         notNeeded = picked.notNeeded;
@@ -4872,11 +4884,15 @@ export function createPlanningService(
       const dates = deps.salesOrderDates;
       const writer = deps.supplyPurchase;
       if (!dates || !writer) throw new Error("Skapa det som saknas is not wired");
+      // The preview's own dating of the lagerstyrda shortages (the refill's
+      // horizon), read from the unlocked preview of this request.
+      let previewNeeds: readonly { articleId: string; needDate?: string | null }[] = [];
       const done = await serializedOrderCreation(async () => {
         // Unlocked: is the dialog's picture still the outcome — and the
         // rates for new drafts, the bought rows' guard (resolveRowInput).
         const before = await loadSupply(salesOrderId, { useAlternatives: input.useAlternatives });
         if (!sameSupplyExpected(before.preview.expected, input.expected)) throw new SupplyChangedError(before.preview);
+        previewNeeds = before.answer.stockShortages;
         // Only the refills of lagerstyrda articles: nothing to write here.
         if (nothingToSupply(before.preview)) {
           if (input.refills.length > 0) return null;
@@ -4948,7 +4964,11 @@ export function createPlanningService(
       // What is made is bounded by this order's own needs: the new TOs'
       // material and the order's own rows.
       const makeRefills = () =>
-        createRefills(input.refills, { manufacturingOrderIds: done?.made.manufacturingOrders.map((mo) => mo.id) ?? [], salesOrderId }, userId);
+        createRefills(
+          input.refills,
+          { manufacturingOrderIds: done?.made.manufacturingOrders.map((mo) => mo.id) ?? [], salesOrderId, previewNeeds },
+          userId
+        );
       if (done === null) {
         const order = await repo.deliveryCheckOrder(salesOrderId);
         return {
@@ -5928,10 +5948,12 @@ export function createPlanningService(
     ): Promise<CreateManufacturingSupplyResult> {
       const writer = deps.supplyPurchase;
       if (!writer) throw new Error("Skapa det som saknas is not wired");
+      let previewNeeds: readonly { articleId: string; needDate?: string | null }[] = [];
       const done = await serializedOrderCreation(async () => {
         const before = await loadManufacturingSupply(manufacturingOrderId, {});
         if (!before.open) throw new InvalidStatusTransitionError(before.head.orderNumber, before.head.status);
         if (!sameSupplyExpected(before.preview.expected, input.expected)) throw new SupplyChangedError(before.preview);
+        previewNeeds = before.plan.stockShortages;
         if (nothingToSupply(before.preview)) {
           if (input.refills.length > 0) return { orderNumber: before.head.orderNumber, written: null };
           throw new NothingToSupplyError();
@@ -5987,7 +6009,7 @@ export function createPlanningService(
       const makeRefills = () =>
         createRefills(
           input.refills,
-          { manufacturingOrderIds: [manufacturingOrderId, ...(written?.manufacturingOrders.map((mo) => mo.id) ?? [])], salesOrderId: null },
+          { manufacturingOrderIds: [manufacturingOrderId, ...(written?.manufacturingOrders.map((mo) => mo.id) ?? [])], salesOrderId: null, previewNeeds },
           userId
         );
       if (written === null) {

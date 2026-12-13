@@ -58,7 +58,7 @@ export function SupplyGroupsSection({ groups, kind, ownOrderNumber }: { groups: 
                     <span>
                       <span className={styles.label}>{kind === "purchase" ? "Önskat leveransdatum " : "Tillbaka "}</span>
                       {l.deliveryDate ?? "—"}
-                      {l.late && <span className={styles.late}>{kind === "purchase" ? " · kommer efter behovet" : " · hinner inte"}</span>}
+                      {l.late && <span className={styles.late}>{kind === "purchase" ? " · hinner inte före behovet" : " · hinner inte"}</span>}
                     </span>
                   </div>
                 </div>
