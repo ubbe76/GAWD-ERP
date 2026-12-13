@@ -1,0 +1,31 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.head[data-tone="warning"] .headText {
+  color: var(--status-delayed-text);
+  font-weight: 600;
+}
+.headLabel {
+  color: var(--color-text-muted);
+}
+.sendLink {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--accent-fg);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.sendLink:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

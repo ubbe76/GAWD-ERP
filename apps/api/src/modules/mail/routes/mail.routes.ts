@@ -25,9 +25,10 @@ import {
 import { InvoiceNotFoundError, NothingToRemindError } from "../../sales/service/invoice.service.js";
 
 // This module is registered inside app.ts's protected route scope, so
-// requireAuth has already run. The email log is readable by any logged-in
-// user (the document cards show their own send history); the test mail
-// button lives on the admin-only settings page.
+// requireAuth has already run. The email log is read with the office rule
+// (app.ts registers the module with read: office) — the document cards show
+// their own send history from it; the test mail button lives on the
+// admin-only settings page.
 export async function mailRoutes(
   app: FastifyInstance,
   opts: {
