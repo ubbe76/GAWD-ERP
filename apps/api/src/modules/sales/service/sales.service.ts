@@ -2777,6 +2777,10 @@ export function createSalesService(
         attachDrawings: input.attachDrawings,
         showConfigurationPrices: showPrices,
         sender: mailSender(senderId, documentLanguageOf(customer!.language)),
+        // The revision of the order as read and rendered above — Skicka om
+        // comes the same way and stamps the revision it sends, not the
+        // failed row's.
+        documentRevision: order.revision,
       });
       if (input.variant === "confirmation" && order.status === "quote") {
         // The mail is already sent; a quote that moved on meanwhile (e.g.

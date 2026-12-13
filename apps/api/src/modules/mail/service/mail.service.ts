@@ -84,6 +84,11 @@ export interface OutgoingMail {
   // part with the company logo inline. Omitted/null = a mail no user sends
   // (the test mail, the digest), without a signature.
   sender?: MailSender | null;
+  // The revision of the document the attachment was rendered from (quote /
+  // order confirmation, email_log.document_revision) — the kundorder card
+  // compares it with the order's revision ("ordern ändrad sedan dess").
+  // Logged for a failed send too. Omitted/null = not applicable.
+  documentRevision?: number | null;
 }
 
 // Minimal slice of nodemailer's Transporter — lets tests inject a fake
@@ -173,6 +178,7 @@ export function createMailService(
           showConfigurationPrices: mail.showConfigurationPrices ?? null,
           includeDetails: mail.includeDetails ?? null,
           senderId,
+          documentRevision: mail.documentRevision ?? null,
           status: "failed",
           error: cause,
         });
@@ -190,6 +196,7 @@ export function createMailService(
         showConfigurationPrices: mail.showConfigurationPrices ?? null,
         includeDetails: mail.includeDetails ?? null,
         senderId,
+        documentRevision: mail.documentRevision ?? null,
         status: "sent",
         error: null,
       });

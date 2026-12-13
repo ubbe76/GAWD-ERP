@@ -4269,6 +4269,9 @@ export interface EmailLogEntry {
   showConfigurationPrices: boolean | null;
   // Avvikelse mails: whether Orsaksanalys/Åtgärd/Beslut were included (null on other documents).
   includeDetails?: boolean | null;
+  // The document's revision as sent (quote/order confirmation, 0251); null =
+  // not applicable or sent before the column existed.
+  documentRevision?: number | null;
 }
 
 export interface ApiClient {

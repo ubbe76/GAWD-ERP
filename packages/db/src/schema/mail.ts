@@ -1,4 +1,4 @@
-import { boolean, index, pgEnum, pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgEnum, pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { users } from "./auth";
 
@@ -56,6 +56,10 @@ export const emailLog = pgTable("email_log", {
   // signature it carried; Skicka om signs with the same user's. Null = no
   // user behind it (test mail, the digest) or sent before 0219.
   senderId: uuid("sender_id").references(() => users.id, { onDelete: "set null" }),
+  // Orderbekräftelsen "ändrad sedan dess" (migration 0251): the revision of
+  // the document the attachment was rendered from (quote / order
+  // confirmation). Null = not applicable, or sent before 0251.
+  documentRevision: integer("document_revision"),
   status: emailStatusEnum("status").notNull(),
   error: text("error"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

@@ -929,6 +929,8 @@ export function SalesOrderDetail({
         <OrderConfirmationHead
           history={confirmationMail.history}
           orderStatus={order.status}
+          orderRevision={order.revision}
+          hasRecipient={confirmationMail.defaultTo.trim() !== ""}
           onSend={canSell ? openConfirmationMail : undefined}
           sendDisabled={rowEditOpen}
         />

@@ -24,6 +24,9 @@ export interface NewEmailLogEntry {
   includeDetails?: boolean | null;
   // E-postsignatur: the user the mail was sent as; null = none.
   senderId?: string | null;
+  // The revision of the document as rendered (quote / order confirmation);
+  // null = not applicable.
+  documentRevision?: number | null;
   status: EmailStatus;
   error: string | null;
 }

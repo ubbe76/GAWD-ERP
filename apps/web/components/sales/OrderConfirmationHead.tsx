@@ -15,15 +15,20 @@ import styles from "./OrderConfirmationHead.module.css";
 export function OrderConfirmationHead({
   history,
   orderStatus,
+  orderRevision,
+  hasRecipient,
   onSend,
   sendDisabled,
 }: {
   history: ConfirmationHistory | null;
   orderStatus: string;
+  orderRevision: number;
+  // The send dialog has a default recipient (the customer has an e-mail).
+  hasRecipient: boolean;
   onSend?: () => void;
   sendDisabled?: boolean;
 }) {
-  const line = confirmationLine(history, orderStatus, {
+  const line = confirmationLine(history, orderStatus, { revision: orderRevision, hasRecipient }, {
     dateTime: formatStockholmDateTime,
     recipients: formatRecipients,
   });
