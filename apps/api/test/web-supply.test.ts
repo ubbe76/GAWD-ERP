@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { createManufacturingSupplySchema, createSupplySchema } from "@navet/shared";
+import { withinRefillHorizon } from "../src/modules/planning/service/supply.js";
 // The web's own file (the web cannot import @navet/shared).
 import * as web from "../../web/lib/supply.js";
 
@@ -80,15 +81,15 @@ describe("the payload", () => {
           articleName: "Skruv",
           type: "purchased",
           shortQuantity: 20,
-          horizonWeek: "2030-03-04",
+          horizonWeek: "2030-03-04", undatedNeed: false,
           refills: [
             { key: "purchase:x:2030-03-04", kind: "purchase", quantity: 30, needDate: "2030-03-04", needWeek: "2030-03-04", latestDate: "2030-03-04", late: false, reason: "safety_stock" },
             { key: "purchase:x:2030-03-11", kind: "purchase", quantity: 10, needDate: null, needWeek: null, latestDate: null, late: false, reason: "undated" },
           ],
         },
         // Not ticked, and one the list proposes nothing for (no kind to send).
-        { articleId: "00000000-0000-4000-8000-0000000000b2", articleNumber: "LT", articleName: "Tillverkad", type: "manufactured", shortQuantity: 1, horizonWeek: "2030-03-04", refills: [{ key: "manufacture:y:rop", kind: "manufacture", quantity: 5, needDate: null, needWeek: null, latestDate: null, late: false, reason: "reorder_point" }] },
-        { articleId: "00000000-0000-4000-8000-0000000000b3", articleNumber: "LU", articleName: "Utan förslag", type: "purchased", shortQuantity: 1, horizonWeek: "2030-03-04", refills: [] },
+        { articleId: "00000000-0000-4000-8000-0000000000b2", articleNumber: "LT", articleName: "Tillverkad", type: "manufactured", shortQuantity: 1, horizonWeek: "2030-03-04", undatedNeed: false, refills: [{ key: "manufacture:y:rop", kind: "manufacture", quantity: 5, needDate: null, needWeek: null, latestDate: null, late: false, reason: "reorder_point" }] },
+        { articleId: "00000000-0000-4000-8000-0000000000b3", articleNumber: "LU", articleName: "Utan förslag", type: "purchased", shortQuantity: 1, horizonWeek: "2030-03-04", undatedNeed: false, refills: [] },
       ],
     });
     const ticked = new Set(["00000000-0000-4000-8000-0000000000b1", "00000000-0000-4000-8000-0000000000b3"]);
@@ -166,18 +167,37 @@ describe("the refill's result texts", () => {
     expect(sections).not.toMatch(/result\.warnings\.map/);
   });
 
-  it("a proposal beyond the preview's horizon week is marked as expected to stay in the list (the API's rule, mirrored)", () => {
-    const week = "2030-03-11";
-    expect(web.refillStaysInList({ reason: "demand", needWeek: "2030-03-04" }, week)).toBe(false);
-    expect(web.refillStaysInList({ reason: "demand", needWeek: "2030-03-11" }, week)).toBe(false);
-    expect(web.refillStaysInList({ reason: "demand", needWeek: "2030-03-18" }, week)).toBe(true);
-    expect(web.refillStaysInList({ reason: "forecast", needWeek: "2030-03-18" }, week)).toBe(true);
-    expect(web.refillStaysInList({ reason: "undated", needWeek: null }, week)).toBe(true);
-    // The safety stock and the reorder point are always made.
-    expect(web.refillStaysInList({ reason: "safety_stock", needWeek: "2030-04-01" }, week)).toBe(false);
-    expect(web.refillStaysInList({ reason: "reorder_point", needWeek: "2030-04-01" }, week)).toBe(false);
+  it("a proposal beyond the preview's horizon is marked as expected to stay in the list — the mirror of the API's rule, case by case", () => {
+    const reasons = ["demand", "reorder_point", "safety_stock", "forecast", "undated"] as const;
+    const weeks = ["2030-03-04", "2030-03-11", "2030-03-18", "2030-04-01", null];
+    const horizons = ["2030-03-04", "2030-03-11", "2030-03-25"];
+    let cases = 0;
+    for (const reason of reasons) {
+      for (const needWeek of weeks) {
+        for (const horizonWeek of horizons) {
+          for (const undatedNeed of [false, true]) {
+            cases += 1;
+            expect([reason, needWeek, horizonWeek, undatedNeed, web.refillStaysInList({ reason, needWeek }, horizonWeek, undatedNeed)]).toEqual([
+              reason,
+              needWeek,
+              horizonWeek,
+              undatedNeed,
+              !withinRefillHorizon({ reason, needWeek }, horizonWeek, undatedNeed),
+            ]);
+          }
+        }
+      }
+    }
+    expect(cases).toBe(150);
+    // A few of them spelled out.
+    expect(web.refillStaysInList({ reason: "demand", needWeek: "2030-03-11" }, "2030-03-11", false)).toBe(false);
+    expect(web.refillStaysInList({ reason: "demand", needWeek: "2030-03-18" }, "2030-03-11", false)).toBe(true);
+    expect(web.refillStaysInList({ reason: "safety_stock", needWeek: "2030-04-01" }, "2030-03-11", false)).toBe(false);
+    // The undated proposal stays — unless the order's own need is undated.
+    expect(web.refillStaysInList({ reason: "undated", needWeek: null }, "2030-03-11", false)).toBe(true);
+    expect(web.refillStaysInList({ reason: "undated", needWeek: null }, "2030-03-11", true)).toBe(false);
     const sections = source("components/supply/SupplySections.tsx");
-    expect(sections).toMatch(/refillStaysInList\(r, s\.horizonWeek\) && ` · väntas stå kvar i \$\{r\.kind === "manufacture" \? "Tillverkningsförslag" : "Inköpsförslag"\}`/);
+    expect(sections).toMatch(/refillStaysInList\(r, s\.horizonWeek, s\.undatedNeed\) && ` · väntas stå kvar i \$\{r\.kind === "manufacture" \? "Tillverkningsförslag" : "Inköpsförslag"\}`/);
   });
 
   it("the help text says what Fyll på nu makes: up to the order's need plus the safety stock, later needs stay in the lists", () => {
@@ -225,7 +245,7 @@ describe("the TO card (etapp 2)", () => {
             articleName: "Skruv",
             type: "purchased",
             shortQuantity: 3,
-            horizonWeek: "2030-03-04",
+            horizonWeek: "2030-03-04", undatedNeed: false,
             refills: [{ key: "purchase:x:2030-03-04", kind: "purchase", quantity: 20, needDate: null, needWeek: null, latestDate: null, late: false, reason: "safety_stock" }],
           },
         ],

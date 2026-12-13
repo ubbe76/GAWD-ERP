@@ -168,6 +168,7 @@ describe("buildManufacturingSupplyPreview", () => {
         shortQuantity: 3,
         // The Monday of the week the TO needs it (Friday 2030-03-22).
         horizonWeek: "2030-03-18",
+        undatedNeed: false,
         refills: [{ key: "purchase:ls:w", kind: "purchase", quantity: 20, needDate: "2030-03-04", needWeek: "2030-03-04", latestDate: "2030-03-04", late: false, reason: "safety_stock" }],
       },
     ]);

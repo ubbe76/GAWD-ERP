@@ -4328,9 +4328,7 @@ export function createPlanningService(
       );
     } catch (err) {
       console.error("Skapa det som saknas: the refill failed after the supply was committed", err);
-      // Orders may exist: the next read must not be served the old result
-      // (Skapa ordrar drops the cache only when it returns).
-      cache = null;
+      // (Skapa ordrar has dropped the cache itself — its finally.)
       const partial: CreatedOrdersResult = progress.result ?? { purchaseOrders: [], manufacturingOrders: [], errors: [], warnings: [] };
       const answered = new Set([...progress.createdArticleIds, ...partial.errors.map((e) => e.articleId), ...notNeeded]);
       const failed = [...new Set(refills.map((r) => r.articleId))].filter((id) => !answered.has(id));
@@ -6192,6 +6190,11 @@ export function createPlanningService(
       progress?: OrderCreationProgress
     ): Promise<CreatedOrdersResult> {
       return serializedOrderCreation(async () => {
+        // The cache is dropped whenever the call ends — also when it throws
+        // midway (some lookups are outside the per-proposal catch): orders
+        // may exist by then, and the next read must not be served the old
+        // result. The body below is kept at its indentation.
+        try {
         const result: CreatedOrdersResult = { purchaseOrders: [], manufacturingOrders: [], errors: [], warnings: [] };
         if (progress) progress.result = result;
 
@@ -6641,10 +6644,12 @@ export function createPlanningService(
           }
         }
 
-        // The new orders cover the proposals — drop the cached result AFTER
-        // they exist, so a read racing the creation can't re-cache the old one.
-        cache = null;
         return result;
+        } finally {
+          // The new orders cover the proposals — drop the cached result AFTER
+          // they exist, so a read racing the creation can't re-cache the old one.
+          cache = null;
+        }
       });
     },
   };

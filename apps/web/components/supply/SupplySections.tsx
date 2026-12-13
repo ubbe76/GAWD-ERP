@@ -139,7 +139,7 @@ export function SupplyStockSection({
                   Förslag nu: {r.kind === "manufacture" ? "tillverka" : "köp"} {formatQuantity(r.quantity)} ({REFILL_REASON_LABELS[r.reason]}
                   {r.latestDate ? `, senast ${r.latestDate}` : ""})
                   {r.late && <span className={styles.late}> · passerat</span>}
-                  {refillStaysInList(r, s.horizonWeek) && ` · väntas stå kvar i ${r.kind === "manufacture" ? "Tillverkningsförslag" : "Inköpsförslag"}`}
+                  {refillStaysInList(r, s.horizonWeek, s.undatedNeed) && ` · väntas stå kvar i ${r.kind === "manufacture" ? "Tillverkningsförslag" : "Inköpsförslag"}`}
                 </div>
               ))}
               {s.refills !== null && s.refills.length === 0 && <span className={styles.muted}>Inköps- och tillverkningsförslagen föreslår ingen påfyllnad just nu.</span>}

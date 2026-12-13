@@ -253,6 +253,9 @@ export interface SupplyPreview {
     // beyond it as staying in the lists. The server decides when the orders
     // exist (the new TO's real start), so it can differ.
     horizonWeek: string;
+    // One of the summed shortages has no date (a TO without one): the
+    // undated proposal is then expected to be made too.
+    undatedNeed: boolean;
     refills: SupplyRefill[] | null;
   }[];
   notes: string[];
@@ -361,8 +364,10 @@ function stockOf(
     const latest = latestNeed.get(s.articleId);
     if (s.needDate && (latest === undefined || s.needDate > latest)) latestNeed.set(s.articleId, s.needDate);
     const entry = stockByArticle.get(s.articleId);
-    if (entry) entry.shortQuantity = round4(entry.shortQuantity + s.quantity);
-    else
+    if (entry) {
+      entry.shortQuantity = round4(entry.shortQuantity + s.quantity);
+      if (!s.needDate) entry.undatedNeed = true;
+    } else
       stockByArticle.set(s.articleId, {
         articleId: s.articleId,
         articleNumber: s.articleNumber,
@@ -370,6 +375,7 @@ function stockOf(
         type: s.type,
         shortQuantity: s.quantity,
         horizonWeek: refillHorizonWeek(today, null),
+        undatedNeed: !s.needDate,
         refills: refills ? (refills.get(s.articleId) ?? []) : null,
       });
   }

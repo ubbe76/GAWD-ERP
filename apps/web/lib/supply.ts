@@ -82,6 +82,9 @@ export interface SupplyPreview {
     // article's proposals — the preview's estimate; the server decides when
     // the orders exist.
     horizonWeek: string;
+    // The order's own need of the article is undated: the undated proposal
+    // is then expected to be made too.
+    undatedNeed: boolean;
     refills: SupplyRefill[] | null;
   }[];
   notes: string[];
@@ -190,9 +193,11 @@ export function refillKindOf(item: Pick<SupplyPreview["stock"][number], "refills
 // it (a later week, the undated one) is expected to stay in Inköpsförslag /
 // Tillverkningsförslag. An estimate: the server counts again once the
 // orders exist, and the new TO's real start can move the week.
-export function refillStaysInList(refill: Pick<SupplyRefill, "reason" | "needWeek">, horizonWeek: string): boolean {
+// A MIRROR of the API's rule: always !withinRefillHorizon for the same
+// arguments (web-supply.test.ts runs one case matrix through both).
+export function refillStaysInList(refill: Pick<SupplyRefill, "reason" | "needWeek">, horizonWeek: string, undatedNeed: boolean): boolean {
   if (refill.reason === "safety_stock" || refill.reason === "reorder_point") return false;
-  return refill.needWeek === null || refill.needWeek > horizonWeek;
+  return refill.needWeek === null ? !undatedNeed : refill.needWeek > horizonWeek;
 }
 
 // The ticked articles as the API takes them — only those with a proposal.
