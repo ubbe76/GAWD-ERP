@@ -16,7 +16,21 @@ type ModuleKey = "articles" | "purchase" | "sales" | "manufacturing" | "stock";
 
 // The routines of the mobile part, in the order the start shows them. Each
 // is shown only when the account can open its screen (lib/pageAccess.ts).
-const TILES: readonly { href: string; label: string; module: ModuleKey; icon: ComponentType<LucideProps> }[] = [
+// Stämpla first and larger, across the whole row (the user 2026-12-13): it is
+// what a phone in the workshop is opened for, several times a day.
+interface Tile {
+  href: string;
+  label: string;
+  module: ModuleKey;
+  icon: ComponentType<LucideProps>;
+  // The featured tile: what it does, under the label.
+  hint?: string;
+}
+
+const STAMP_TILE: Tile = { href: "/mobil/stampla", label: "Stämpla", module: "manufacturing", icon: Clock, hint: "In och ut på arbeten" };
+
+const TILES: readonly Tile[] = [
+  STAMP_TILE,
   { href: "/mobil/inleverans", label: "Inleverans", module: "purchase", icon: ArrowDownToLine },
   { href: "/mobil/utleverans", label: "Utleverans", module: "sales", icon: Truck },
   { href: "/mobil/inkopsorder", label: "Inköpsorder", module: "purchase", icon: FileText },
@@ -24,11 +38,11 @@ const TILES: readonly { href: string; label: string; module: ModuleKey; icon: Co
   { href: "/mobil/tillverkningsorder", label: "Tillverkningsorder", module: "manufacturing", icon: Factory },
   { href: "/mobil/artikel", label: "Artikel och saldo", module: "articles", icon: Package },
   { href: "/mobil/flytta", label: "Flytta", module: "stock", icon: ArrowLeftRight },
-  { href: "/mobil/stampla", label: "Stämpla", module: "manufacturing", icon: Clock },
   { href: "/mobil/rapportera", label: "Rapportera", module: "manufacturing", icon: Timer },
 ];
 
-const TERMINAL_TILE: (typeof TILES)[number] = { href: STAMP_TERMINAL, label: "Stämpelterminal", module: "manufacturing", icon: Clock };
+// On a tablet the stamp terminal takes Stämpla's place, first and featured.
+const TERMINAL_TILE: Tile = { href: STAMP_TERMINAL, label: "Stämpelterminal", module: "manufacturing", icon: Clock, hint: "Närvaro och arbeten" };
 
 // The day at a glance: counts read by the page (null = not read — no access
 // or the read failed; the row is left out).
@@ -55,7 +69,7 @@ export function MobileStart({
   const fullNav = fullNavAllowedOn(device, user);
   // A tablet opens the stamp terminal itself, närvaro and all (the user's
   // choice) — its tile instead of Stämpla, the work-only screen for a phone.
-  const tiles = (device === "tablet" ? TILES.map((t) => (t.href === "/mobil/stampla" ? TERMINAL_TILE : t)) : TILES).filter((t) =>
+  const tiles = (device === "tablet" ? TILES.map((t) => (t === STAMP_TILE ? TERMINAL_TILE : t)) : TILES).filter((t) =>
     canOpen(t.href),
   );
   const todayRows = [
@@ -108,14 +122,26 @@ export function MobileStart({
           <p className={styles.muted}>Din behörighetsgrupp ger inga rutiner i mobildelen.</p>
         ) : (
           <div className={styles.tiles}>
-            {tiles.map(({ href, label, module, icon: Icon }) => (
-              <Link key={href} href={href} className={styles.tile}>
-                <span className={styles.tileIcon} data-module={module}>
-                  <Icon size={20} strokeWidth={1.9} aria-hidden="true" />
-                </span>
-                {label}
-              </Link>
-            ))}
+            {tiles.map(({ href, label, module, icon: Icon, hint }) =>
+              hint ? (
+                <Link key={href} href={href} className={`${styles.tile} ${styles.tileFeatured}`}>
+                  <span className={styles.tileIcon}>
+                    <Icon size={26} strokeWidth={2} aria-hidden="true" />
+                  </span>
+                  <span className={styles.tileText}>
+                    {label}
+                    <span className={styles.tileHint}>{hint}</span>
+                  </span>
+                </Link>
+              ) : (
+                <Link key={href} href={href} className={styles.tile}>
+                  <span className={styles.tileIcon} data-module={module}>
+                    <Icon size={20} strokeWidth={1.9} aria-hidden="true" />
+                  </span>
+                  {label}
+                </Link>
+              ),
+            )}
           </div>
         )}
       </section>

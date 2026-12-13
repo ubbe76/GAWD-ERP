@@ -18,7 +18,7 @@ Rutinerna visas efter din [behörighetsgrupp](/hjalp/system#behorighetsgrupper).
 
 - **Skanna eller sök** tar emot en handskanner, telefonens kamera (**Kamera**) eller en kod du skriver. Nav slår upp koden som på [Lager → Skanna](/hjalp/lager#skanna) och öppnar rätt skärm: en inköpsorder, en kundorder, en tillverkningsorder, en artikel eller en lagerplats. Ett batch- eller serienummer öppnar sin artikel. Passar koden flera saker visas de i en lista.
 - **I dag** visar **Inleveranser som väntas** (inköpsordrar med leveransdatum i dag eller tidigare som inte är helt mottagna), **Kundorder att leverera** (kundordrar med leveransdatum i dag eller tidigare och rader kvar) och **Sena inköpsorder**. Varje rad öppnar sin lista.
-- Under **Rutiner** finns en ruta per rutin du har behörighet till.
+- Under **Rutiner** finns en ruta per rutin du har behörighet till. [Stämpla](#stampla) står först, som en större ruta över hela bredden.
 
 Knappen med dina initialer uppe till höger har **Mina inställningar**, **Hjälp**, **Öppna hela Nav** (se nedan) och **Logga ut**. **Mina inställningar** i mobildelen har **Tema** och **Byt lösenord**. E-postmallar och e-postsignatur ändrar du under Mina inställningar på datorn. **Hjälp** visar manualen i mobildelen.
 
@@ -26,7 +26,7 @@ Knappen med dina initialer uppe till höger har **Mina inställningar**, **Hjäl
 
 På en surfplatta använder mobildelen bredden. Rutinerna står i fler kolumner, och i **Inleverans**, **Utleverans**, **Inköpsorder**, **Kundorder** och **Artikel och saldo** står listan kvar till vänster medan ordern eller artikeln du valt visas till höger. Den öppna ordern är markerad i listan, och listan uppdateras när du har bokat eller ändrat något. Vänd surfplattan på högkant eller tvären, båda fungerar.
 
-[Stämpelterminalen](/hjalp/terminal) går alltid att öppna på en surfplatta, med närvaro och allt, och startskärmen har rutan **Stämpelterminal** i stället för [Stämpla](#stampla). Ett verkstadskonto som bara har stämpelterminalen hamnar direkt i terminalen när det loggar in på en surfplatta.
+[Stämpelterminalen](/hjalp/terminal) går alltid att öppna på en surfplatta, med närvaro och allt, och startskärmen har rutan **Stämpelterminal** först i stället för [Stämpla](#stampla). Ett verkstadskonto som bara har stämpelterminalen hamnar direkt i terminalen när det loggar in på en surfplatta.
 
 ## Öppna hela Nav på telefonen eller surfplattan
 

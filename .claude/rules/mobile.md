@@ -50,6 +50,7 @@ Användarens idé 2026-12-06: att hålla hela Nav mobilvänligt var begränsande
 6. **Tillverkningsorder** (2026-12-09, "Man får ingen bra översikt som det är nu", två svar):
    - **Översikt med Rapportera:** lista och kort, bara läsning och utan priser. Kortet har knapparna Rapportera och Stämpla; status, Förbruka och färdigdatum görs på datorn.
    - **En skannad TO öppnar kortet**, inte längre Rapportera direkt.
+7. **Stämpla först på startskärmen** (2026-12-13, "lägg Stämpla först och gör den mer framträdande"): en större ruta över hela raden i primärfärgen, med en rad om vad den gör (`STAMP_TILE`, `hint`). På en surfplatta tar **Stämpelterminal** dess plats, också först och större. Bara en ruta är framhävd (`web-mobile-stamp.test.ts`).
 
 ## Ramen
 
