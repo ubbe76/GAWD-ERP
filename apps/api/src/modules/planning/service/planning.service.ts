@@ -50,6 +50,7 @@ import type { SupplyOrderGroup, SupplyOrdersWriteResult } from "../../purchase/r
 import {
   buildManufacturingSupplyPreview,
   buildSupplyPreview,
+  freshRefillProposals,
   nothingToSupply,
   sameSupplyExpected,
   type ManufacturingSupplyPreview,
@@ -1074,6 +1075,12 @@ export interface ApplyDeliveryTimeResult {
   warnings: string[];
 }
 
+// Skapa det som saknas: what the refill of the ticked lagerstyrda articles
+// gave — Skapa ordrar's own partial-success result for the proposals the
+// fresh behovsberäkning had, plus the articles it had none for any more
+// (`notNeeded`: covered meanwhile — said neutrally, never an error).
+export type SupplyRefillResult = CreatedOrdersResult & { notNeeded: { articleId: string; articleNumber: string }[] };
+
 // POST /sales-orders/:id/supply — what was made and bought in the ONE
 // transaction, plus the refills Skapa ordrar made afterwards (its own
 // partial-success result; null = none asked for).
@@ -1092,7 +1099,7 @@ export interface CreateSupplyResult {
     rowCount: number;
   }[];
   warnings: string[];
-  refill: CreatedOrdersResult | null;
+  refill: SupplyRefillResult | null;
 }
 
 // POST /manufacturing-orders/:id/supply (etapp 2) — the same shape as the
@@ -1103,7 +1110,7 @@ export interface CreateManufacturingSupplyResult {
   manufacturingOrders: CreateMissingComponentsResult["manufacturingOrders"];
   purchaseOrders: CreateSupplyResult["purchaseOrders"];
   warnings: string[];
-  refill: CreatedOrdersResult | null;
+  refill: SupplyRefillResult | null;
 }
 
 export interface CreatedOrdersResult {
@@ -4214,6 +4221,25 @@ export function createPlanningService(
     return refills;
   }
 
+  // Skapa det som saknas, after the commit: the refill of the ticked
+  // lagerstyrda ARTICLES. The proposals are picked from the run Skapa ordrar
+  // makes inside its own queue (freshRefillProposals) — computed after the
+  // new orders exist, so their dates follow the new TO's real start, and
+  // nothing another call creates can come between the read and the orders.
+  // The proposals the dialog showed are never sent: their keys (the need
+  // week) moved with the TO.
+  async function createRefills(refills: CreateSupplyInput["refills"], userId: string): Promise<SupplyRefillResult | null> {
+    if (refills.length === 0) return null;
+    let notNeeded: string[] = [];
+    const created = await service.createOrdersFromProposals({ proposals: [] }, userId, (rows) => {
+      const picked = freshRefillProposals(rows, refills);
+      notNeeded = picked.notNeeded;
+      return picked.proposals;
+    });
+    const numberOf = new Map((await repo.articleInfoForIds(notNeeded)).map((a) => [a.articleId, a.articleNumber]));
+    return { ...created, notNeeded: notNeeded.map((articleId) => ({ articleId, articleNumber: numberOf.get(articleId) ?? "" })) };
+  }
+
   // Skapa det som saknas: the IO rows the preview's groups become — a bought
   // line at the catalog price for its quantity (0 in another currency than
   // the order's, as Skapa ordrar and the IO card), a lego line on the
@@ -4848,10 +4874,9 @@ export function createPlanningService(
           });
         return written;
       });
-      // Lagerstyrda: the behovsberäkning's own proposals, through Skapa
-      // ordrar (keys checked against a fresh run; partial success there).
-      const makeRefills = () =>
-        input.refills.length > 0 ? service.createOrdersFromProposals({ proposals: input.refills }, userId) : Promise.resolve(null);
+      // Lagerstyrda: the ticked articles' proposals as the behovsberäkning
+      // has them AFTER the commit, through Skapa ordrar (partial success).
+      const makeRefills = () => createRefills(input.refills, userId);
       if (done === null) {
         const order = await repo.deliveryCheckOrder(salesOrderId);
         return {
@@ -5885,8 +5910,7 @@ export function createPlanningService(
         });
         return { orderNumber: before.head.orderNumber, written };
       });
-      const makeRefills = () =>
-        input.refills.length > 0 ? service.createOrdersFromProposals({ proposals: input.refills }, userId) : Promise.resolve(null);
+      const makeRefills = () => createRefills(input.refills, userId);
       const written = done.written;
       if (written === null) {
         return {
@@ -6023,15 +6047,22 @@ export function createPlanningService(
     // planned TO per manufactured article. No batch transaction on purpose:
     // each order is created through its own service's transaction, partial
     // success keeps the created orders and reports the failures per article.
+    //
+    // `fromFresh` (Skapa det som saknas' refill, createRefills — not a
+    // route's argument): the proposals are picked from the fresh run itself,
+    // inside the queue, instead of being sent in. They are that run's own, so
+    // there is no key to check.
     async createOrdersFromProposals(
       input: CreatePlanningOrdersInput,
-      createdBy: string
+      createdBy: string,
+      fromFresh?: (fresh: RequirementRow[]) => CreatePlanningOrdersInput["proposals"]
     ): Promise<CreatedOrdersResult> {
       return serializedOrderCreation(async () => {
         const result: CreatedOrdersResult = { purchaseOrders: [], manufacturingOrders: [], errors: [], warnings: [] };
 
+        const submitted = fromFresh ? fromFresh(await computedRequirements(true).rows) : input.proposals;
         const articleNumbers = new Map(
-          (await repo.articleInfoForIds(input.proposals.map((p) => p.articleId))).map((a) => [
+          (await repo.articleInfoForIds(submitted.map((p) => p.articleId))).map((a) => [
             a.articleId,
             a.articleNumber,
           ])
@@ -6046,8 +6077,8 @@ export function createPlanningService(
         // one, serializedOrderCreation) and a proposal the fresh result no
         // longer has is refused instead of ordered twice. A proposal still
         // there is created with the user's own quantity.
-        let proposals = input.proposals;
-        if (proposals.some((p) => p.key !== undefined)) {
+        let proposals = submitted;
+        if (!fromFresh && proposals.some((p) => p.key !== undefined)) {
           const fresh = await computedRequirements(true).rows;
           const live = new Set(fresh.flatMap((r) => r.proposals.map((p) => p.key)));
           proposals = proposals.filter((p) => {

@@ -118,6 +118,9 @@ function inject(cookie: string, method: "GET" | "POST", url: string, payload?: u
 }
 
 async function preview(cookie: string, toId: string, query = ""): Promise<ManufacturingSupplyPreview> {
+  // The refills are read from the behovsberäkning's minute cache (the app's
+  // own, shared by the tests): computed anew, like Uppdatera in the list.
+  if (query.includes("withRefills")) await inject(cookie, "GET", "/api/v1/planning/requirements?refresh=true&limit=1");
   const res = await inject(cookie, "GET", `/api/v1/manufacturing-orders/${toId}/supply${query}`);
   expect(res.statusCode).toBe(200);
   return res.json();
@@ -265,13 +268,67 @@ describe("Skapa det som saknas på TO-kortet — the one transaction", () => {
     expect([shown.manufacture.length, shown.groups.length, shown.stock.map((s) => s.articleNumber)]).toEqual([0, 0, ["LS-1"]]);
     const nothing = await create(w.admin.cookie, to.id, shown);
     expect([nothing.statusCode, nothing.json().code]).toEqual([409, "nothing-to-supply"]);
-    const refill = shown.stock[0]!.refills![0]!;
-    const res = await create(w.admin.cookie, to.id, shown, {
-      refills: [{ articleId: w.ls.id, kind: "purchase", quantity: refill.quantity, key: refill.key, reason: refill.reason }],
-    });
+    expect(shown.stock[0]!.refills!.length).toBeGreaterThan(0);
+    const res = await create(w.admin.cookie, to.id, shown, { refills: [{ articleId: w.ls.id, kind: "purchase" }] });
     expect(res.statusCode).toBe(201);
     const result = res.json() as CreateManufacturingSupplyResult;
     expect([result.manufacturingOrders, result.purchaseOrders, result.refill!.purchaseOrders.length]).toEqual([[], [], 1]);
+    expect(result.refill!.notNeeded).toEqual([]);
+  });
+
+  // Påfyllnaden (2026-12-13): the ticked ARTICLES' proposals as they are
+  // after the orders are made — the same rule as on the kundorder
+  // (supply.integration.test.ts has the case where the need changes week).
+  it("the refill is matched per article after the creation: a key the fresh run does not have is no error, a covered article is said neutrally", async () => {
+    const w = await world();
+    const shown = await preview(w.admin.cookie, w.to.id, "?withRefills=true");
+    // The safety stock (10) and the TO's own need (4 × 5).
+    const shownTotal = shown.stock[0]!.refills!.reduce((sum, r) => sum + r.quantity, 0);
+    expect(shownTotal).toBe(30);
+    // An older dialog's payload: the proposal with a key from another week.
+    // And the plate, which this very action buys — nothing left to refill.
+    const res = await inject(w.admin.cookie, "POST", `/api/v1/manufacturing-orders/${w.to.id}/supply`, {
+      expected: shown.expected,
+      refills: [
+        { articleId: w.ls.id, kind: "purchase", quantity: 1, key: `purchase:${w.ls.id}:1999-01-04`, reason: "demand", needDate: "1999-01-06" },
+        { articleId: w.pl.id, kind: "purchase" },
+      ],
+    });
+    expect(res.statusCode).toBe(201);
+    const result = res.json() as CreateManufacturingSupplyResult;
+    expect(result.manufacturingOrders.map((mo) => mo.articleNumber)).toEqual(["H-1"]);
+    expect(result.refill!.errors).toEqual([]);
+    expect(result.refill!.notNeeded).toEqual([{ articleId: w.pl.id, articleNumber: "PL-1" }]);
+    expect(result.refill!.purchaseOrders).toHaveLength(1);
+    // The article's fresh proposals with their own quantities, not the payload's.
+    const lsRows = await db.select().from(purchaseOrderRows).where(eq(purchaseOrderRows.articleId, w.ls.id));
+    expect(lsRows.reduce((sum, r) => sum + Number(r.quantityOrdered), 0)).toBe(shownTotal);
+    // Asked again: nothing more to refill, nothing created.
+    const again = await inject(w.admin.cookie, "POST", `/api/v1/manufacturing-orders/${w.to.id}/supply`, {
+      expected: (await preview(w.admin.cookie, w.to.id)).expected,
+      refills: [{ articleId: w.ls.id, kind: "purchase" }],
+    });
+    expect(again.statusCode).toBe(201);
+    expect((again.json() as CreateManufacturingSupplyResult).refill).toEqual({
+      purchaseOrders: [],
+      manufacturingOrders: [],
+      errors: [],
+      warnings: [],
+      notNeeded: [{ articleId: w.ls.id, articleNumber: "LS-1" }],
+    });
+    expect((await db.select().from(purchaseOrderRows).where(eq(purchaseOrderRows.articleId, w.ls.id))).length).toBe(lsRows.length);
+  });
+
+  it("a made refill still needs Tillverkning: 403 for a purchaser, nothing written", async () => {
+    const w = await world();
+    const buyer = await session(["inkop"]);
+    const only = await makeArticle("Q-1", "manufactured");
+    await testArticleService.addBomComponent(only.id, { componentArticleId: w.ls.id, quantity: 3 });
+    const to = await mfgService.createManufacturingOrder({ articleId: only.id, quantity: 2, dueDate: DUE }, w.admin.user.id);
+    const shown = await preview(buyer.cookie, to.id, "?withRefills=true");
+    const res = await create(buyer.cookie, to.id, shown, { refills: [{ articleId: w.h.id, kind: "manufacture" }] });
+    expect(res.statusCode).toBe(403);
+    expect((await db.select().from(purchaseOrderRows)).length).toBe(0);
   });
 });
 

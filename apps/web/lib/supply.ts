@@ -94,6 +94,8 @@ export interface CreateSupplyResult {
     purchaseOrders: { id: string; orderNumber: string; supplierId: string; supplierName: string; rowCount: number }[];
     manufacturingOrders: { id: string; orderNumber: string; articleNumber: string; releaseWarnings: string[] }[];
     errors: { articleId: string; articleNumber: string; message: string }[];
+    // Ticked articles the fresh proposals had nothing for any more.
+    notNeeded: { articleId: string; articleNumber: string }[];
   } | null;
 }
 
@@ -162,34 +164,56 @@ export const REFILL_REASON_LABELS: Record<SupplyRefillReason, string> = {
   undated: "behov utan datum",
 };
 
-// A refill as Skapa ordrar takes it (the behovsberäkning's own proposal,
-// with its key so an already covered one is refused).
-export function refillProposal(articleId: string, refill: SupplyRefill) {
-  return {
-    articleId,
-    kind: refill.kind,
-    quantity: refill.quantity,
-    key: refill.key,
-    reason: refill.reason,
-    ...(refill.needDate ? { needDate: refill.needDate } : {}),
-  };
+// Påfyllnaden (2026-12-13): what is ticked is the ARTICLE (Fyll på nu), not
+// the proposals shown under it. The server makes the article's proposals as
+// they are AFTER the new orders exist — the new TO moves its material's need
+// to its own start, so the shown proposals' weeks (their keys) no longer
+// exist then. The kind is what the list showed (purchase or manufacture; an
+// article's proposals are all of one kind) and decides the permission.
+export function refillKindOf(item: Pick<SupplyPreview["stock"][number], "refills">): "purchase" | "manufacture" | null {
+  return item.refills?.[0]?.kind ?? null;
 }
 
-// The ticked refills as Skapa ordrar takes them.
-function tickedRefills(stock: SupplyPreview["stock"], refillKeys: ReadonlySet<string>) {
-  return stock.flatMap((item) => (item.refills ?? []).filter((r) => refillKeys.has(r.key)).map((r) => refillProposal(item.articleId, r)));
+// The ticked articles as the API takes them — only those with a proposal.
+function tickedRefills(stock: SupplyPreview["stock"], refillArticles: ReadonlySet<string>) {
+  return stock.flatMap((item) => {
+    const kind = refillKindOf(item);
+    return kind && refillArticles.has(item.articleId) ? [{ articleId: item.articleId, kind }] : [];
+  });
+}
+
+// "A", "A och B", "A, B och C".
+function listed(values: string[]): string {
+  return values.length <= 1 ? values.join("") : `${values.slice(0, -1).join(", ")} och ${values[values.length - 1]}`;
+}
+
+type RefillResult = NonNullable<CreateSupplyResult["refill"]>;
+
+// The result's neutral line: ticked articles that needed no refill any more
+// once the orders were made (someone else ordered, or the new orders changed
+// the picture). Not an error. null = none.
+export function refillNotNeededText(notNeeded: RefillResult["notNeeded"] | undefined): string | null {
+  if (!notNeeded || notNeeded.length === 0) return null;
+  return `${listed(notNeeded.map((a) => a.articleNumber))} behöver inte fyllas på längre.`;
+}
+
+// The result's error line: a refill Skapa ordrar could not make, with the
+// reason per article and where to do it instead. null = none.
+export function refillErrorText(errors: RefillResult["errors"]): string | null {
+  if (errors.length === 0) return null;
+  return `Påfyllnaden kunde inte skapas för ${errors.map((e) => `${e.articleNumber} (${e.message})`).join(", ")}. Skapa den i Inköpsförslag eller Tillverkningsförslag.`;
 }
 
 // POST /sales-orders/:id/supply — the shown preview's `expected`, as it came.
 export function supplyPayload(
   preview: Pick<SupplyPreview, "expected" | "stock">,
-  options: { lockPlans: boolean; setDeliveryDate: boolean; refillKeys: ReadonlySet<string> }
+  options: { lockPlans: boolean; setDeliveryDate: boolean; refillArticles: ReadonlySet<string> }
 ) {
   return {
     expected: preview.expected,
     lockPlans: options.lockPlans,
     setDeliveryDate: options.setDeliveryDate,
-    refills: tickedRefills(preview.stock, options.refillKeys),
+    refills: tickedRefills(preview.stock, options.refillArticles),
   };
 }
 
@@ -237,6 +261,6 @@ export interface CreateManufacturingSupplyResult {
 export const MANUFACTURING_SUPPLY_STATUSES = ["released", "in_progress"] as const;
 
 // POST /manufacturing-orders/:id/supply — the shown preview's `expected`.
-export function manufacturingSupplyPayload(preview: Pick<ManufacturingSupplyPreview, "expected" | "stock">, refillKeys: ReadonlySet<string>) {
-  return { expected: preview.expected, refills: tickedRefills(preview.stock, refillKeys) };
+export function manufacturingSupplyPayload(preview: Pick<ManufacturingSupplyPreview, "expected" | "stock">, refillArticles: ReadonlySet<string>) {
+  return { expected: preview.expected, refills: tickedRefills(preview.stock, refillArticles) };
 }

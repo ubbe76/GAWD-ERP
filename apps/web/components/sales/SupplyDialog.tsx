@@ -37,7 +37,7 @@ interface Props {
 // lacks, made and bought in ONE action — the TO tree (the reservation's),
 // the bought rows per supplier (on the supplier's oldest open draft or a new
 // one) and the lego operations of the new TOs. Lagerstyrda articles are the
-// behovsberäkning's: shown, with its own refill proposals to tick (off by
+// behovsberäkning's: shown, with Fyll på nu per article to tick (off by
 // default). Everything is the server's; the dialog shows and sends back what
 // it showed.
 export function SupplyDialog(props: Props) {
@@ -61,7 +61,7 @@ function SupplyForm({ onClose, salesOrderId, onCreated }: Props) {
   // the verdict and Sätt orderns leveransdatum (B2, defaultLockPlans).
   const [lockChoice, setLockChoice] = useState<boolean | null>(null);
   const [setDate, setSetDate] = useState(false);
-  const [refillKeys, setRefillKeys] = useState<Set<string>>(new Set());
+  const [refillArticles, setRefillArticles] = useState<Set<string>>(new Set());
   const [created, setCreated] = useState<CreateSupplyResult | null>(null);
   // One write at a time: the ref closes the gap before `pending` renders.
   const inFlight = useRef(false);
@@ -71,7 +71,7 @@ function SupplyForm({ onClose, salesOrderId, onCreated }: Props) {
     setPreview(next);
     setSetDate(defaultSetDeliveryDate(next));
     setLockChoice(null);
-    setRefillKeys(new Set());
+    setRefillArticles(new Set());
   }
 
   useEffect(() => {
@@ -99,7 +99,7 @@ function SupplyForm({ onClose, salesOrderId, onCreated }: Props) {
     try {
       const res = await apiFetch<CreateSupplyResult>(`/api/v1/sales-orders/${salesOrderId}/supply`, {
         method: "POST",
-        body: JSON.stringify(supplyPayload(preview, { lockPlans, setDeliveryDate: setDate, refillKeys })),
+        body: JSON.stringify(supplyPayload(preview, { lockPlans, setDeliveryDate: setDate, refillArticles })),
       });
       setCreated(res);
       onCreated();
@@ -122,7 +122,7 @@ function SupplyForm({ onClose, salesOrderId, onCreated }: Props) {
   if (created) return <SupplyResult result={created} onClose={onClose} canBuy={canBuy} />;
 
   const work = preview ? supplyHasWork(preview) : false;
-  const refillSelected = refillKeys.size > 0;
+  const refillSelected = refillArticles.size > 0;
   const permission = preview ? supplyPermissionProblem(preview, { makeOrders: canMakeOrders, buy: canBuy }) : null;
   const lateDate = preview && preview.deliveryDate !== null && preview.promisedDeliveryDate !== null && preview.deliveryDate > preview.promisedDeliveryDate;
 
@@ -213,8 +213,8 @@ function SupplyForm({ onClose, salesOrderId, onCreated }: Props) {
           <SupplyStockSection
             stock={preview.stock}
             owner="Ordern"
-            refillKeys={refillKeys}
-            setRefillKeys={setRefillKeys}
+            refillArticles={refillArticles}
+            setRefillArticles={setRefillArticles}
             canBuy={canBuy}
             canMakeRefill={canMakeRefill}
             pending={pending}

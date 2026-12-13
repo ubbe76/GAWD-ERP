@@ -91,6 +91,45 @@ export interface SupplyRefill {
   reason: "demand" | "reorder_point" | "safety_stock" | "forecast" | "undated";
 }
 
+// The refill after the creation (2026-12-13): the dialog names the ARTICLES
+// to refill, and what is made is each article's proposals of that kind in
+// the behovsberäkning computed AFTER the new orders exist — never the
+// proposals the dialog showed. Their keys carry the need week, and the new
+// TO moves its material's need from the cascade of its own proposal (dated
+// backwards from the customer's date) to its real start, so the old keys
+// were refused as stale almost every time. An article without a proposal of
+// its kind in the fresh result needs no refill any more (`notNeeded`, in the
+// order asked) — someone else ordered it, or the new TO changed the netting.
+// An article asked for twice (an older dialog sent one entry per proposal)
+// counts once.
+export function freshRefillProposals(
+  rows: readonly { articleId: string; proposalKind: string | null; proposals: readonly Pick<SupplyRefill, "key" | "quantity" | "needDate" | "reason">[] }[],
+  refills: readonly { articleId: string; kind: "purchase" | "manufacture" }[]
+): {
+  proposals: { articleId: string; kind: "purchase" | "manufacture"; quantity: number; key: string; reason: SupplyRefill["reason"]; needDate?: string }[];
+  notNeeded: string[];
+} {
+  const proposals: ReturnType<typeof freshRefillProposals>["proposals"] = [];
+  const notNeeded: string[] = [];
+  const seen = new Set<string>();
+  for (const { articleId, kind } of refills) {
+    const id = `${kind}:${articleId}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    // The article's own row of that kind (its lego and configured rows have
+    // the same articleId and another kind).
+    const fresh = rows.filter((r) => r.articleId === articleId && r.proposalKind === kind).flatMap((r) => r.proposals);
+    if (fresh.length === 0) {
+      if (!notNeeded.includes(articleId)) notNeeded.push(articleId);
+      continue;
+    }
+    for (const p of fresh) {
+      proposals.push({ articleId, kind, quantity: p.quantity, key: p.key, reason: p.reason, ...(p.needDate ? { needDate: p.needDate } : {}) });
+    }
+  }
+  return { proposals, notNeeded };
+}
+
 export interface SupplyPreview {
   salesOrderId: string;
   orderNumber: string;

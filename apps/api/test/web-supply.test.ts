@@ -64,7 +64,7 @@ describe("the card's line and the button", () => {
 });
 
 describe("the payload", () => {
-  it("is the shown preview's own `expected` and only the ticked refills, valid for the API's schema", () => {
+  it("is the shown preview's own `expected` and the ticked ARTICLES to refill (never the shown proposals), valid for the API's schema", () => {
     const shown = preview({
       expected: {
         deliveryDate: "2030-03-07",
@@ -85,14 +85,55 @@ describe("the payload", () => {
             { key: "purchase:x:2030-03-11", kind: "purchase", quantity: 10, needDate: null, latestDate: null, late: false, reason: "undated" },
           ],
         },
+        // Not ticked, and one the list proposes nothing for (no kind to send).
+        { articleId: "00000000-0000-4000-8000-0000000000b2", articleNumber: "LT", articleName: "Tillverkad", type: "manufactured", shortQuantity: 1, refills: [{ key: "manufacture:y:rop", kind: "manufacture", quantity: 5, needDate: null, latestDate: null, late: false, reason: "reorder_point" }] },
+        { articleId: "00000000-0000-4000-8000-0000000000b3", articleNumber: "LU", articleName: "Utan förslag", type: "purchased", shortQuantity: 1, refills: [] },
       ],
     });
-    const body = web.supplyPayload(shown, { lockPlans: false, setDeliveryDate: true, refillKeys: new Set(["purchase:x:2030-03-04"]) });
+    const ticked = new Set(["00000000-0000-4000-8000-0000000000b1", "00000000-0000-4000-8000-0000000000b3"]);
+    const body = web.supplyPayload(shown, { lockPlans: false, setDeliveryDate: true, refillArticles: ticked });
     expect(body.expected).toBe(shown.expected);
-    expect(body.refills).toEqual([
-      { articleId: "00000000-0000-4000-8000-0000000000b1", kind: "purchase", quantity: 30, key: "purchase:x:2030-03-04", reason: "safety_stock", needDate: "2030-03-04" },
-    ]);
+    // One entry per article — both of its proposals are the server's to make.
+    expect(body.refills).toEqual([{ articleId: "00000000-0000-4000-8000-0000000000b1", kind: "purchase" }]);
     expect(createSupplySchema.safeParse(body).success).toBe(true);
+    expect(shown.stock.map((s) => web.refillKindOf(s))).toEqual(["purchase", "manufacture", null]);
+  });
+
+  it("the API's schema keeps only the article and the kind of a refill (an older dialog's key, quantity and date are ignored)", () => {
+    const parsedBody = createSupplySchema.parse({
+      expected: { deliveryDate: null, orders: [], purchases: [], lego: [], targets: [] },
+      refills: [{ articleId: "00000000-0000-4000-8000-0000000000b1", kind: "purchase", quantity: 30, key: "purchase:x:2030-03-04", reason: "demand", needDate: "2030-03-04" }],
+    });
+    expect(parsedBody.refills).toEqual([{ articleId: "00000000-0000-4000-8000-0000000000b1", kind: "purchase" }]);
+    // A lego or configured proposal is never a refill.
+    expect(createSupplySchema.safeParse({ expected: parsedBody.expected, refills: [{ articleId: "00000000-0000-4000-8000-0000000000b1", kind: "subcontract" }] }).success).toBe(false);
+  });
+});
+
+describe("the refill's result texts", () => {
+  it("covered meanwhile is a neutral sentence, one to three articles", () => {
+    expect(web.refillNotNeededText(undefined)).toBeNull();
+    expect(web.refillNotNeededText([])).toBeNull();
+    const a = (articleNumber: string) => ({ articleId: articleNumber, articleNumber });
+    expect(web.refillNotNeededText([a("100134-1")])).toBe("100134-1 behöver inte fyllas på längre.");
+    expect(web.refillNotNeededText([a("100134-1"), a("100134-2")])).toBe("100134-1 och 100134-2 behöver inte fyllas på längre.");
+    expect(web.refillNotNeededText([a("100134-1"), a("100134-3"), a("100134-2")])).toBe("100134-1, 100134-3 och 100134-2 behöver inte fyllas på längre.");
+  });
+
+  it("a refused refill names the reason per article and where to make it instead", () => {
+    expect(web.refillErrorText([])).toBeNull();
+    expect(web.refillErrorText([{ articleId: "a", articleNumber: "100134-1", message: "Artikeln saknar huvudleverantör" }])).toBe(
+      "Påfyllnaden kunde inte skapas för 100134-1 (Artikeln saknar huvudleverantör). Skapa den i Inköpsförslag eller Tillverkningsförslag."
+    );
+  });
+
+  it("the result card shows both, and the dialog ticks articles (Fyll på nu), not proposals", () => {
+    const sections = source("components/supply/SupplySections.tsx");
+    expect(sections).toMatch(/\{notNeeded && <FormNotice>\{notNeeded\}<\/FormNotice>\}/);
+    expect(sections).toMatch(/\{refillError && <FormError>\{refillError\}<\/FormError>\}/);
+    expect(sections).toMatch(/checked=\{refillArticles\.has\(s\.articleId\)\}/);
+    expect(sections).toMatch(/<span>Fyll på nu<\/span>/);
+    expect(sections).not.toMatch(/uppdatera förslagen/);
   });
 });
 
@@ -121,7 +162,7 @@ describe("the TO card (etapp 2)", () => {
   const card = source("components/manufacturing/ManufacturingOrderDetail.tsx");
   const structure = source("components/planning/StructurePageClient.tsx");
 
-  it("sends the shown preview's `expected` and only the ticked refills, valid for the API's schema", () => {
+  it("sends the shown preview's `expected` and the ticked articles to refill, valid for the API's schema", () => {
     const expected = { deliveryDate: null, orders: [{ articleId: "00000000-0000-4000-8000-0000000000a1", quantity: 5, level: 1 }], purchases: [], lego: [], targets: [] };
     const body = web.manufacturingSupplyPayload(
       {
@@ -137,15 +178,15 @@ describe("the TO card (etapp 2)", () => {
           },
         ],
       },
-      new Set(["purchase:x:2030-03-04"])
+      new Set(["00000000-0000-4000-8000-0000000000b1"])
     );
     expect(body.expected).toBe(expected);
-    expect(body.refills).toEqual([{ articleId: "00000000-0000-4000-8000-0000000000b1", kind: "purchase", quantity: 20, key: "purchase:x:2030-03-04", reason: "safety_stock" }]);
+    expect(body.refills).toEqual([{ articleId: "00000000-0000-4000-8000-0000000000b1", kind: "purchase" }]);
     expect(createManufacturingSupplySchema.safeParse(body).success).toBe(true);
   });
 
   it("the dialog writes what it showed, adopts a 409's preview and asks Tillverkning for the TOs", () => {
-    expect(dialog).toMatch(/manufacturingSupplyPayload\(preview, refillKeys\)/);
+    expect(dialog).toMatch(/manufacturingSupplyPayload\(preview, refillArticles\)/);
     expect(dialog).toMatch(/body\?\.code === "supply-changed" && body\.result/);
     expect(dialog).toMatch(/const canMakeOrders = can\(\["tillverkning"\]\);/);
     expect(dialog).toMatch(/disabled=\{pending \|\| permission !== null\}/);
