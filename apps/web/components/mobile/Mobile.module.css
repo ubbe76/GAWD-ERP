@@ -592,6 +592,41 @@ button.row:hover {
   /* data-module on the box (globals.css) gives the module's colour. */
   color: var(--module-color);
 }
+/* Stämpla (Stämpelterminal on a tablet): first, across the row, in the
+   primary colour — the routine a workshop phone is opened for. */
+.tileFeatured {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 14px 18px;
+  background: var(--btn-primary-bg);
+  border-color: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  font-size: 20px;
+  font-weight: 700;
+}
+.tileFeatured:hover {
+  border-color: var(--btn-primary-bg);
+}
+.tileFeatured .tileIcon {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  background: transparent;
+  border: 2px solid currentColor;
+  color: inherit;
+}
+.tileText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tileHint {
+  font-size: 14px;
+  font-weight: 500;
+}
 
 /* The account menu (start screen) */
 .accountWrap {

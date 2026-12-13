@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   MY_STATIONS,
@@ -130,5 +131,20 @@ describe("the rules shared with the terminal", () => {
         allowMaterialShortage: true,
       },
     });
+  });
+});
+
+// The start screen (the user 2026-12-13): Stämpla first and featured — on a
+// tablet the Stämpelterminal tile takes its place, first and featured too.
+describe("the start screen", () => {
+  const start = readFileSync(new URL("../../web/components/mobile/MobileStart.tsx", import.meta.url), "utf8");
+
+  it("Stämpla is the first tile and featured, the terminal takes its place on a tablet", () => {
+    expect(start).toMatch(/const STAMP_TILE: Tile = \{ href: "\/mobil\/stampla", label: "Stämpla",[^}]*hint: "/);
+    expect(start).toMatch(/const TILES: readonly Tile\[\] = \[\s*STAMP_TILE,/);
+    expect(start).toMatch(/const TERMINAL_TILE: Tile = \{[^}]*hint: "/);
+    expect(start).toMatch(/t === STAMP_TILE \? TERMINAL_TILE : t/);
+    // Only one featured tile: no other entry carries a hint.
+    expect(start.match(/hint: "/g)).toHaveLength(2);
   });
 });
