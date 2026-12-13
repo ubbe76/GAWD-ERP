@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SupplyExpected } from "@navet/shared";
-import { buildManufacturingSupplyPreview, buildSupplyPreview, freshRefillProposals, sameSupplyExpected } from "../src/modules/planning/service/supply.js";
+import { buildManufacturingSupplyPreview, buildSupplyPreview, freshRefillProposals, refillHorizonWeek, sameSupplyExpected, withinRefillHorizon } from "../src/modules/planning/service/supply.js";
 import type { LeadTimeResource } from "../src/modules/planning/service/manufacturing-lead-time.js";
 import type { DeliveryTimeAnswer } from "../src/modules/planning/service/delivery-time-check.js";
 
@@ -111,7 +111,7 @@ describe("buildManufacturingSupplyPreview", () => {
       ],
       supplierNames: new Map([["s2", "Lackeriet AB"]]),
       drafts: new Map([["s1", { purchase: draft, subcontract: null }]]),
-      refills: new Map([["ls", [{ key: "purchase:ls:w", kind: "purchase", quantity: 20, needDate: "2030-03-04", latestDate: "2030-03-04", late: false, reason: "safety_stock" }]]]),
+      refills: new Map([["ls", [{ key: "purchase:ls:w", kind: "purchase", quantity: 20, needDate: "2030-03-04", needWeek: "2030-03-04", latestDate: "2030-03-04", late: false, reason: "safety_stock" }]]]),
     });
 
   it("buys per supplier on its draft: the working day before the need, late when the supplier cannot make it", () => {
@@ -166,7 +166,9 @@ describe("buildManufacturingSupplyPreview", () => {
         articleName: "Lagerskruv",
         type: "purchased",
         shortQuantity: 3,
-        refills: [{ key: "purchase:ls:w", kind: "purchase", quantity: 20, needDate: "2030-03-04", latestDate: "2030-03-04", late: false, reason: "safety_stock" }],
+        // The Monday of the week the TO needs it (Friday 2030-03-22).
+        horizonWeek: "2030-03-18",
+        refills: [{ key: "purchase:ls:w", kind: "purchase", quantity: 20, needDate: "2030-03-04", needWeek: "2030-03-04", latestDate: "2030-03-04", late: false, reason: "safety_stock" }],
       },
     ]);
     expect(preview.notes).toEqual(["N är inaktiv — inget inköp"]);
@@ -293,6 +295,39 @@ describe("freshRefillProposals", () => {
     );
     expect(twice.proposals.map((p) => p.key)).toEqual(["purchase:c:2030-03-04"]);
     expect(twice.notNeeded).toEqual(["gone"]);
+  });
+
+  it("the preview's date is only a fallback: used when the fresh run has no dated need of the article, never to widen one it has", () => {
+    const c = [{ articleId: "c", kind: "purchase" as const }];
+    const made = (needs: { articleId: string; needDate: string | null }[], previewNeeds: { articleId: string; needDate?: string | null }[]) =>
+      freshRefillProposals(rows, c, { today, needs, previewNeeds }).proposals.map((p) => p.key);
+    // Only the preview carries a date (a planned TO without material rows):
+    // its week is the horizon, not the current week.
+    expect(made([], [{ articleId: "c", needDate: "2030-03-19" }])).toEqual(["purchase:c:2030-03-04", "purchase:c:2030-03-11", "purchase:c:2030-03-18"]);
+    // Another article's preview date, an unsettled or an undated one: the current week.
+    expect(made([], [{ articleId: "m", needDate: "2030-03-19" }, { articleId: "c" }, { articleId: "c", needDate: null }])).toEqual(["purchase:c:2030-03-04"]);
+    // The fresh need wins over a later preview date (a row's own article is
+    // dated with the whole order's ship date; an unlocked TO's forward plan):
+    // the later weeks are other orders' and are not made.
+    expect(made([{ articleId: "c", needDate: "2030-03-12" }], [{ articleId: "c", needDate: "2030-03-27" }])).toEqual(["purchase:c:2030-03-04", "purchase:c:2030-03-11"]);
+    // …and over an earlier one.
+    expect(made([{ articleId: "c", needDate: "2030-03-19" }], [{ articleId: "c", needDate: "2030-03-06" }])).toEqual([
+      "purchase:c:2030-03-04",
+      "purchase:c:2030-03-11",
+      "purchase:c:2030-03-18",
+    ]);
+    // An undated fresh need has no date: the preview's dates the horizon, and the undated proposal is made too.
+    expect(made([{ articleId: "c", needDate: null }], [{ articleId: "c", needDate: "2030-03-12" }])).toEqual(["purchase:c:2030-03-04", "purchase:c:2030-03-11", "purchase:c:undated"]);
+  });
+
+  it("refillHorizonWeek and withinRefillHorizon are the one rule (the dialog marks with the same)", () => {
+    expect(refillHorizonWeek(today, null)).toBe("2030-03-04");
+    expect(refillHorizonWeek(today, "2030-02-20")).toBe("2030-03-04");
+    expect(refillHorizonWeek(today, "2030-03-17")).toBe("2030-03-11");
+    expect(withinRefillHorizon({ reason: "safety_stock", needWeek: "2031-01-06" }, "2030-03-04", false)).toBe(true);
+    expect(withinRefillHorizon({ reason: "demand", needWeek: "2030-03-11" }, "2030-03-04", false)).toBe(false);
+    expect(withinRefillHorizon({ reason: "undated", needWeek: null }, "2030-03-04", false)).toBe(false);
+    expect(withinRefillHorizon({ reason: "undated", needWeek: null }, "2030-03-04", true)).toBe(true);
   });
 
   it("nothing asked, nothing made", () => {

@@ -8,7 +8,24 @@ import { createArticleSchema, createWorkCenterSchema } from "@navet/shared";
 // answer into a 500 — the TO exists, the card would not refresh and the next
 // try would be a 409. The answer is 201 with an error row per ticked article.
 // The fresh run is made to throw by wrapping the pure calc.
-const state = vi.hoisted(() => ({ fail: false }));
+const state = vi.hoisted(() => ({ fail: false, failSuppliers: false }));
+// Skapa ordrar looks the purchase proposals' suppliers up AFTER the TOs are
+// made and outside its per-proposal catch (the one call without a `dbc`
+// argument): made to throw, the call fails with a refill TO already there.
+vi.mock("../src/modules/planning/repository/planning.repository.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/modules/planning/repository/planning.repository.js")>();
+  return {
+    ...actual,
+    createPlanningRepository: (...args: Parameters<typeof actual.createPlanningRepository>) => {
+      const repo = actual.createPlanningRepository(...args);
+      const primarySuppliersForArticles: typeof repo.primarySuppliersForArticles = (...call) => {
+        if (state.failSuppliers && call.length === 1) throw new Error("the suppliers could not be read");
+        return repo.primarySuppliersForArticles(...call);
+      };
+      return { ...repo, primarySuppliersForArticles };
+    },
+  };
+});
 vi.mock("../src/modules/planning/service/requirements-calc.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/modules/planning/service/requirements-calc.js")>();
   return {
@@ -50,6 +67,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   state.fail = false;
+  state.failSuppliers = false;
   // The failure is written to the server log — kept out of the test output.
   errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
   await db.execute(TRUNCATE);
@@ -84,7 +102,7 @@ async function world() {
   const customer = await inject(cookie, "POST", "/api/v1/customers", { name: "Kund AB", active: true });
   const order = await inject(cookie, "POST", "/api/v1/quotes", { customerId: customer.json().id, confirm: true, rows: [{ articleId: r.id, quantity: 2, unitPrice: 500 }] });
   expect(order.statusCode).toBe(201);
-  return { cookie, ls, r, koId: order.json().order.id as string };
+  return { cookie, ls, r, koId: order.json().order.id as string, machineId: machine.id, customerId: customer.json().id as string };
 }
 
 describe("Skapa det som saknas — the refill fails after the commit", () => {
@@ -125,5 +143,63 @@ describe("Skapa det som saknas — the refill fails after the commit", () => {
     expect(retry.statusCode).toBe(201);
     const retried = (retry.json() as CreateSupplyResult).refill!;
     expect([retried.errors, retried.purchaseOrders.length]).toEqual([[], 1]);
+  });
+
+  it("a failure after a refill TO was made is answered truthfully: the TO is in the answer, only the other article is an error row", async () => {
+    const w = await world();
+    // A lagerstyrd made article M and the screw, both as the order's own rows:
+    // nothing to make or buy here, the refill is all there is.
+    const m = await testArticleService.createArticle(
+      parsed(createArticleSchema, { articleNumber: "M-1", name: "Artikel M-1", type: "manufactured", active: true, stockControlled: true })
+    );
+    await mfgService.createRoutingOperation(m.id, { sequenceNo: 10, workCenterId: w.machineId, setupTime: 0, runTimePerUnit: 30 });
+    const order = await inject(w.cookie, "POST", "/api/v1/quotes", {
+      customerId: w.customerId,
+      confirm: true,
+      rows: [
+        { articleId: m.id, quantity: 4, unitPrice: 50 },
+        { articleId: w.ls.id, quantity: 15, unitPrice: 2 },
+      ],
+    });
+    const koId = order.json().order.id as string;
+    await inject(w.cookie, "GET", "/api/v1/planning/requirements?refresh=true&limit=1");
+    const shown = (await inject(w.cookie, "GET", `/api/v1/sales-orders/${koId}/supply?withRefills=true`)).json() as SupplyPreview;
+    expect(shown.stock.map((s) => [s.articleNumber, s.refills![0]?.kind]).sort()).toEqual([
+      ["LS-1", "purchase"],
+      ["M-1", "manufacture"],
+    ]);
+
+    state.failSuppliers = true;
+    const res = await inject(w.cookie, "POST", `/api/v1/sales-orders/${koId}/supply`, {
+      expected: shown.expected,
+      refills: [
+        { articleId: m.id, kind: "manufacture" },
+        { articleId: w.ls.id, kind: "purchase" },
+      ],
+    });
+    state.failSuppliers = false;
+    expect(res.statusCode).toBe(201);
+    const refill = (res.json() as CreateSupplyResult).refill!;
+    // The TO Skapa ordrar had made is reported, not hidden…
+    const mos = await db.select().from(manufacturingOrders).where(eq(manufacturingOrders.articleId, m.id));
+    expect(mos).toHaveLength(1);
+    expect(refill.manufacturingOrders.map((mo) => [mo.id, mo.articleNumber])).toEqual([[mos[0]!.id, "M-1"]]);
+    // …and only the screw, which it never got to, is an error row.
+    expect(refill.errors).toEqual([{ articleId: w.ls.id, articleNumber: "LS-1", message: REFILL_FAILED_MESSAGE }]);
+    expect(refill.purchaseOrders).toEqual([]);
+    // The cache was dropped: the next read sees the new TO (nothing more to
+    // make for M), and the screw's refill goes through.
+    const retry = await inject(w.cookie, "POST", `/api/v1/sales-orders/${koId}/supply`, {
+      expected: shown.expected,
+      refills: [
+        { articleId: m.id, kind: "manufacture" },
+        { articleId: w.ls.id, kind: "purchase" },
+      ],
+    });
+    expect([retry.statusCode, retry.json().code]).toEqual([201, undefined]);
+    const retried = (retry.json() as CreateSupplyResult).refill!;
+    expect([retried.errors, retried.manufacturingOrders, retried.purchaseOrders.length]).toEqual([[], [], 1]);
+    expect(retried.notNeeded).toEqual([{ articleId: m.id, articleNumber: "M-1" }]);
+    expect((await db.select().from(manufacturingOrders).where(eq(manufacturingOrders.articleId, m.id))).length).toBe(1);
   });
 });

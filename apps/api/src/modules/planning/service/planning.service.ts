@@ -1081,6 +1081,11 @@ export interface ApplyDeliveryTimeResult {
 // (`notNeeded`: covered meanwhile — said neutrally, never an error).
 export type SupplyRefillResult = CreatedOrdersResult & { notNeeded: { articleId: string; articleNumber: string }[] };
 
+// Skapa ordrar's progress, for a caller that must answer truthfully when it
+// throws midway (createRefills): the result as far as it got, and the
+// articles an order (a TO, an IO row) was made for.
+export type OrderCreationProgress = { result: CreatedOrdersResult | null; createdArticleIds: Set<string> };
+
 // POST /sales-orders/:id/supply — what was made and bought in the ONE
 // transaction, plus the refills Skapa ordrar made afterwards (its own
 // partial-success result; null = none asked for).
@@ -1276,8 +1281,23 @@ export function createPlanningService(
     salesRows: (RequirementsInput["salesRows"][number] & { salesOrderId?: string })[];
     moMaterialRows: (RequirementsInput["moMaterialRows"][number] & { manufacturingOrderId?: string })[];
   };
-  // `input` is the run's own dated input, kept beside its result.
-  type CachedRequirements = { at: number; input: Promise<DatedRequirementsInput>; result: Promise<RequirementsResult>; rows: Promise<RequirementRow[]> };
+  // What the refill's horizon reads of a run, as the run dated it: the TO
+  // material rows on the TO's start and the KO rows on their ship date, each
+  // with its order. Only this is kept beside the result — never the whole
+  // input (every article, row and BOM edge of the company).
+  type RefillNeedRows = {
+    today: string;
+    moMaterial: { manufacturingOrderId: string; componentArticleId: string; needDate: string | null }[];
+    salesRows: { salesOrderId: string; articleId: string; date: string | null }[];
+  };
+  const refillNeedRows = (input: DatedRequirementsInput): RefillNeedRows => ({
+    today: input.today ?? todayFn(),
+    moMaterial: input.moMaterialRows.flatMap((r) =>
+      r.manufacturingOrderId !== undefined ? [{ manufacturingOrderId: r.manufacturingOrderId, componentArticleId: r.componentArticleId, needDate: r.needDate ?? null }] : []
+    ),
+    salesRows: input.salesRows.flatMap((r) => (r.salesOrderId !== undefined ? [{ salesOrderId: r.salesOrderId, articleId: r.articleId, date: r.expectedDeliveryDate ?? null }] : [])),
+  });
+  type CachedRequirements = { at: number; needRows: Promise<RefillNeedRows>; result: Promise<RequirementsResult>; rows: Promise<RequirementRow[]> };
   let cache: CachedRequirements | null = null;
   // Skapa ordrar runs one call at a time in this process (one API container):
   // a second call — another tab, a click repeated after a timeout — waits
@@ -1813,13 +1833,16 @@ export function createPlanningService(
   function computedRequirements(refresh: boolean): CachedRequirements {
     const t = now();
     if (refresh || !cache || t - cache.at >= cacheMs) {
-      const input = loadDatedInput();
-      const result = input.then(computeRequirementsDetailed);
+      // The input itself is not kept (only what the refill reads of it).
+      const run = loadDatedInput().then((input) => ({ needRows: refillNeedRows(input), result: computeRequirementsDetailed(input) }));
+      const result = run.then((r) => r.result);
+      const needRows = run.then((r) => r.needRows);
       // The catch below handles a failure through `rows` (derived from
-      // `result`, itself derived from `input`), so a failed run is never an
-      // unhandled rejection.
+      // `result`), so a failed run is never an unhandled rejection —
+      // `needRows` is a branch of its own and gets its own.
+      needRows.catch(() => {});
       const rows = result.then((r) => r.rows);
-      const entry = { at: t, input, result, rows };
+      const entry = { at: t, needRows, result, rows };
       cache = entry;
       rows.catch(() => {
         if (cache === entry) cache = null;
@@ -4228,6 +4251,7 @@ export function createPlanningService(
           kind,
           quantity: p.quantity,
           needDate: p.needDate,
+          needWeek: p.needWeek,
           latestDate: p.latestDate,
           late: p.late,
           reason: p.reason,
@@ -4248,22 +4272,28 @@ export function createPlanningService(
   // `source` = the orders of this supply (the TOs just made, on the TO card
   // the card's own TO too, and the kundorder): their own need rows of each
   // article in the fresh run bound what is made — "fram till orderns behov"
-  // (freshRefillProposals has the rule and the fallback).
+  // (freshRefillProposals has the rule and the fallbacks).
   //
   // Never throws: the supply is committed by now, so a failure here (the
-  // fresh run, a lookup) must not turn the answer into a 500 — the dialog
-  // would not show what was made and the next try would be a 409. It is an
-  // error row per ticked article instead (REFILL_FAILED_MESSAGE).
+  // fresh run, a lookup, Skapa ordrar itself) must not turn the answer into
+  // a 500 — the dialog would not show what was made and the next try would
+  // be a 409. The answer is truthful instead: what Skapa ordrar had made
+  // when it failed (`progress`) is reported as made, and every ticked
+  // article it had neither made nor answered for gets an error row
+  // (REFILL_FAILED_MESSAGE).
   async function createRefills(
     refills: CreateSupplyInput["refills"],
     source: {
       manufacturingOrderIds: readonly string[];
       salesOrderId: string | null;
-      // When the preview of this very request (the check's book, the TO
-      // card's walk) dated the order's need of each lagerstyrd article —
-      // the horizon also when the orders it is for already exist (the
-      // dialog opened again after the TO was made: nothing is created now,
-      // so there is no new TO to read the need from).
+      // The date the preview of this very request gave each lagerstyrd
+      // shortage (the check's book, the TO card's walk). Only a FALLBACK,
+      // for an article the fresh run has no dated need of from the orders
+      // above — e.g. the TO card of a planned (legacy) TO, which has no
+      // material rows. (A kundorder whose TO already exists has no stock
+      // shortage at all: its row is covered, the refill is the TO card's.)
+      // Never to widen a horizon the fresh run gave: the preview's date can
+      // be later than the real need.
       previewNeeds: readonly { articleId: string; needDate?: string | null }[];
     },
     userId: string
@@ -4279,34 +4309,35 @@ export function createPlanningService(
     };
     let notNeeded: string[] = [];
     let created: CreatedOrdersResult;
+    const progress: OrderCreationProgress = { result: null, createdArticleIds: new Set() };
     try {
       const moIds = new Set(source.manufacturingOrderIds);
-      created = await service.createOrdersFromProposals({ proposals: [] }, userId, ({ rows, input }) => {
-        const needs = [
-          ...input.moMaterialRows.flatMap((r) =>
-            r.manufacturingOrderId !== undefined && moIds.has(r.manufacturingOrderId) ? [{ articleId: r.componentArticleId, needDate: r.needDate ?? null }] : []
-          ),
-          ...input.salesRows.flatMap((r) =>
-            source.salesOrderId !== null && r.salesOrderId === source.salesOrderId ? [{ articleId: r.articleId, needDate: r.expectedDeliveryDate ?? null }] : []
-          ),
-          // Only a dated preview need widens the horizon; an undated one
-          // says nothing (the fresh rows above decide about "undated").
-          ...source.previewNeeds.flatMap((n) => (n.needDate ? [{ articleId: n.articleId, needDate: n.needDate }] : [])),
-        ];
-        const picked = freshRefillProposals(rows, refills, { today: input.today ?? todayFn(), needs });
-        notNeeded = picked.notNeeded;
-        return picked.proposals;
-      });
+      created = await service.createOrdersFromProposals(
+        { proposals: [] },
+        userId,
+        ({ rows, needRows }) => {
+          const needs = [
+            ...needRows.moMaterial.flatMap((r) => (moIds.has(r.manufacturingOrderId) ? [{ articleId: r.componentArticleId, needDate: r.needDate }] : [])),
+            ...needRows.salesRows.flatMap((r) => (source.salesOrderId !== null && r.salesOrderId === source.salesOrderId ? [{ articleId: r.articleId, needDate: r.date }] : [])),
+          ];
+          const picked = freshRefillProposals(rows, refills, { today: needRows.today, needs, previewNeeds: source.previewNeeds });
+          notNeeded = picked.notNeeded;
+          return picked.proposals;
+        },
+        progress
+      );
     } catch (err) {
       console.error("Skapa det som saknas: the refill failed after the supply was committed", err);
-      const ids = [...new Set(refills.map((r) => r.articleId))];
-      const numberOf = await articleNumbers(ids);
-      return {
-        purchaseOrders: [],
-        manufacturingOrders: [],
-        errors: ids.map((articleId) => ({ articleId, articleNumber: numberOf.get(articleId) ?? "", message: REFILL_FAILED_MESSAGE })),
-        warnings: [],
-        notNeeded: [],
+      // Orders may exist: the next read must not be served the old result
+      // (Skapa ordrar drops the cache only when it returns).
+      cache = null;
+      const partial: CreatedOrdersResult = progress.result ?? { purchaseOrders: [], manufacturingOrders: [], errors: [], warnings: [] };
+      const answered = new Set([...progress.createdArticleIds, ...partial.errors.map((e) => e.articleId), ...notNeeded]);
+      const failed = [...new Set(refills.map((r) => r.articleId))].filter((id) => !answered.has(id));
+      const numberOf = await articleNumbers(failed);
+      created = {
+        ...partial,
+        errors: [...partial.errors, ...failed.map((articleId) => ({ articleId, articleNumber: numberOf.get(articleId) ?? "", message: REFILL_FAILED_MESSAGE }))],
       };
     }
     // An id no article has (or a failed lookup) is left out: there is nothing
@@ -6155,13 +6186,17 @@ export function createPlanningService(
     async createOrdersFromProposals(
       input: CreatePlanningOrdersInput,
       createdBy: string,
-      fromFresh?: (fresh: { rows: RequirementRow[]; input: DatedRequirementsInput }) => CreatePlanningOrdersInput["proposals"]
+      fromFresh?: (fresh: { rows: RequirementRow[]; needRows: RefillNeedRows }) => CreatePlanningOrdersInput["proposals"],
+      // Filled in as the orders are made — some lookups below are outside
+      // the per-proposal catch, so the call can throw after a TO exists.
+      progress?: OrderCreationProgress
     ): Promise<CreatedOrdersResult> {
       return serializedOrderCreation(async () => {
         const result: CreatedOrdersResult = { purchaseOrders: [], manufacturingOrders: [], errors: [], warnings: [] };
+        if (progress) progress.result = result;
 
         const freshRun = fromFresh ? computedRequirements(true) : null;
-        const submitted = fromFresh && freshRun ? fromFresh({ rows: await freshRun.rows, input: await freshRun.input }) : input.proposals;
+        const submitted = fromFresh && freshRun ? fromFresh({ rows: await freshRun.rows, needRows: await freshRun.needRows }) : input.proposals;
         const articleNumbers = new Map(
           (await repo.articleInfoForIds(submitted.map((p) => p.articleId))).map((a) => [
             a.articleId,
@@ -6296,6 +6331,7 @@ export function createPlanningService(
               },
               createdBy
             );
+            progress?.createdArticleIds.add(proposal.articleId);
             result.manufacturingOrders.push({
               id: mo.id,
               orderNumber: mo.orderNumber,
@@ -6441,6 +6477,7 @@ export function createPlanningService(
                 ...(rowDate && rowDate !== orderDate ? { expectedDeliveryDate: rowDate } : {}),
               });
               rowCount += 1;
+              progress?.createdArticleIds.add(row.articleId);
               if (late && rowDate && row.demandDate && !row.noDeadline) {
                 result.warnings.push({
                   orderNumber: order.orderNumber,

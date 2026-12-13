@@ -80,14 +80,15 @@ describe("the payload", () => {
           articleName: "Skruv",
           type: "purchased",
           shortQuantity: 20,
+          horizonWeek: "2030-03-04",
           refills: [
-            { key: "purchase:x:2030-03-04", kind: "purchase", quantity: 30, needDate: "2030-03-04", latestDate: "2030-03-04", late: false, reason: "safety_stock" },
-            { key: "purchase:x:2030-03-11", kind: "purchase", quantity: 10, needDate: null, latestDate: null, late: false, reason: "undated" },
+            { key: "purchase:x:2030-03-04", kind: "purchase", quantity: 30, needDate: "2030-03-04", needWeek: "2030-03-04", latestDate: "2030-03-04", late: false, reason: "safety_stock" },
+            { key: "purchase:x:2030-03-11", kind: "purchase", quantity: 10, needDate: null, needWeek: null, latestDate: null, late: false, reason: "undated" },
           ],
         },
         // Not ticked, and one the list proposes nothing for (no kind to send).
-        { articleId: "00000000-0000-4000-8000-0000000000b2", articleNumber: "LT", articleName: "Tillverkad", type: "manufactured", shortQuantity: 1, refills: [{ key: "manufacture:y:rop", kind: "manufacture", quantity: 5, needDate: null, latestDate: null, late: false, reason: "reorder_point" }] },
-        { articleId: "00000000-0000-4000-8000-0000000000b3", articleNumber: "LU", articleName: "Utan förslag", type: "purchased", shortQuantity: 1, refills: [] },
+        { articleId: "00000000-0000-4000-8000-0000000000b2", articleNumber: "LT", articleName: "Tillverkad", type: "manufactured", shortQuantity: 1, horizonWeek: "2030-03-04", refills: [{ key: "manufacture:y:rop", kind: "manufacture", quantity: 5, needDate: null, needWeek: null, latestDate: null, late: false, reason: "reorder_point" }] },
+        { articleId: "00000000-0000-4000-8000-0000000000b3", articleNumber: "LU", articleName: "Utan förslag", type: "purchased", shortQuantity: 1, horizonWeek: "2030-03-04", refills: [] },
       ],
     });
     const ticked = new Set(["00000000-0000-4000-8000-0000000000b1", "00000000-0000-4000-8000-0000000000b3"]);
@@ -165,6 +166,20 @@ describe("the refill's result texts", () => {
     expect(sections).not.toMatch(/result\.warnings\.map/);
   });
 
+  it("a proposal beyond the preview's horizon week is marked as expected to stay in the list (the API's rule, mirrored)", () => {
+    const week = "2030-03-11";
+    expect(web.refillStaysInList({ reason: "demand", needWeek: "2030-03-04" }, week)).toBe(false);
+    expect(web.refillStaysInList({ reason: "demand", needWeek: "2030-03-11" }, week)).toBe(false);
+    expect(web.refillStaysInList({ reason: "demand", needWeek: "2030-03-18" }, week)).toBe(true);
+    expect(web.refillStaysInList({ reason: "forecast", needWeek: "2030-03-18" }, week)).toBe(true);
+    expect(web.refillStaysInList({ reason: "undated", needWeek: null }, week)).toBe(true);
+    // The safety stock and the reorder point are always made.
+    expect(web.refillStaysInList({ reason: "safety_stock", needWeek: "2030-04-01" }, week)).toBe(false);
+    expect(web.refillStaysInList({ reason: "reorder_point", needWeek: "2030-04-01" }, week)).toBe(false);
+    const sections = source("components/supply/SupplySections.tsx");
+    expect(sections).toMatch(/refillStaysInList\(r, s\.horizonWeek\) && ` · väntas stå kvar i \$\{r\.kind === "manufacture" \? "Tillverkningsförslag" : "Inköpsförslag"\}`/);
+  });
+
   it("the help text says what Fyll på nu makes: up to the order's need plus the safety stock, later needs stay in the lists", () => {
     const sections = source("components/supply/SupplySections.tsx");
     expect(sections).toMatch(/det som behövs fram till att/);
@@ -210,7 +225,8 @@ describe("the TO card (etapp 2)", () => {
             articleName: "Skruv",
             type: "purchased",
             shortQuantity: 3,
-            refills: [{ key: "purchase:x:2030-03-04", kind: "purchase", quantity: 20, needDate: null, latestDate: null, late: false, reason: "safety_stock" }],
+            horizonWeek: "2030-03-04",
+            refills: [{ key: "purchase:x:2030-03-04", kind: "purchase", quantity: 20, needDate: null, needWeek: null, latestDate: null, late: false, reason: "safety_stock" }],
           },
         ],
       },

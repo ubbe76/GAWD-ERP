@@ -87,9 +87,31 @@ export interface SupplyRefill {
   kind: "purchase" | "manufacture";
   quantity: number;
   needDate: string | null;
+  // The ISO week (its Monday) the proposal is grouped in; null = undated.
+  needWeek: string | null;
   latestDate: string | null;
   late: boolean;
   reason: "demand" | "reorder_point" | "safety_stock" | "forecast" | "undated";
+}
+
+// "Fram till orderns behov": the week (its Monday) up to which Fyll på nu
+// makes an article's proposals — the week of the latest need, never before
+// the current week (a passed need is grouped in the current week); without
+// a dated need the current week.
+export function refillHorizonWeek(today: string, latestNeedDate: string | null): string {
+  const thisWeek = mondayOf(today);
+  const week = latestNeedDate ? mondayOf(latestNeedDate) : thisWeek;
+  return week > thisWeek ? week : thisWeek;
+}
+
+// Is a proposal made by Fyll på nu: the safety stock and the reorder point
+// always; a week-grouped proposal on or before the horizon week; the undated
+// one only when the supply's own need is undated. ONE rule for what the
+// server makes (freshRefillProposals) and what the dialog marks as staying
+// in the lists (the web's refillStaysInList mirrors it).
+export function withinRefillHorizon(p: { reason: SupplyRefill["reason"]; needWeek: string | null }, horizonWeek: string, undatedNeed: boolean): boolean {
+  if (p.reason === "safety_stock" || p.reason === "reorder_point") return true;
+  return p.needWeek === null ? undatedNeed : p.needWeek <= horizonWeek;
 }
 
 // The refill after the creation (2026-12-13): the dialog names the ARTICLES
@@ -117,10 +139,15 @@ export interface SupplyRefill {
 //     undated (a TO without a date: its need is in that proposal).
 // Later weeks (other orders' later needs, forecast weeks beyond the horizon)
 // and the undated proposal otherwise stay in Inköpsförslag/
-// Tillverkningsförslag. Fallback: when the supply has no dated need of the
-// article in the fresh run (the article is not needed by these orders, or
-// only undated), the horizon is the current week — what is needed now, and
-// nothing further out.
+// Tillverkningsförslag. Fallbacks, in order, when the supply has no dated
+// need of the article in the fresh run: the date the request's own PREVIEW
+// gave the shortage (`previewNeeds` — e.g. the TO card of a planned (legacy)
+// TO, which has no material rows to read); else the current week — what is
+// needed now, and nothing further out. The preview's date is only a
+// fallback: it can lie later than the real need (a row's own article is
+// dated with the whole order's ship date, an unlocked TO's forward-planned
+// start can be later than the TO's real start), and a later horizon would
+// make other orders' later needs.
 //
 // An article with nothing to make after that needs no refill any more
 // (`notNeeded`, in the order asked) — nothing proposed, someone else ordered
@@ -134,7 +161,11 @@ export function freshRefillProposals(
     proposals: readonly (Pick<SupplyRefill, "key" | "quantity" | "needDate" | "reason"> & { needWeek: string | null })[];
   }[],
   refills: readonly { articleId: string; kind: "purchase" | "manufacture" }[],
-  scope: { today: string; needs: readonly { articleId: string; needDate: string | null }[] }
+  scope: {
+    today: string;
+    needs: readonly { articleId: string; needDate: string | null }[];
+    previewNeeds?: readonly { articleId: string; needDate?: string | null }[];
+  }
 ): {
   proposals: { articleId: string; kind: "purchase" | "manufacture"; quantity: number; key: string; reason: SupplyRefill["reason"]; needDate?: string }[];
   notNeeded: string[];
@@ -142,21 +173,20 @@ export function freshRefillProposals(
   const proposals: ReturnType<typeof freshRefillProposals>["proposals"] = [];
   const notNeeded: string[] = [];
   const seen = new Set<string>();
-  const thisWeek = mondayOf(scope.today);
+  const latestOf = (needs: readonly { articleId: string; needDate?: string | null }[], articleId: string) =>
+    needs.reduce<string | null>((max, n) => (n.articleId === articleId && n.needDate && (max === null || n.needDate > max) ? n.needDate : max), null);
   for (const { articleId, kind } of refills) {
     if (seen.has(articleId)) continue;
     seen.add(articleId);
     const needs = scope.needs.filter((n) => n.articleId === articleId);
-    const latest = needs.reduce<string | null>((max, n) => (n.needDate && (max === null || n.needDate > max) ? n.needDate : max), null);
-    const latestWeek = latest ? mondayOf(latest) : thisWeek;
-    const horizonWeek = latestWeek > thisWeek ? latestWeek : thisWeek;
+    const horizonWeek = refillHorizonWeek(scope.today, latestOf(needs, articleId) ?? latestOf(scope.previewNeeds ?? [], articleId));
     const undatedNeed = needs.some((n) => n.needDate === null);
     // The article's own row of that kind (its lego and configured rows have
     // the same articleId and another kind).
     const fresh = rows
       .filter((r) => r.articleId === articleId && r.proposalKind === kind)
       .flatMap((r) => r.proposals)
-      .filter((p) => p.reason === "safety_stock" || p.reason === "reorder_point" || (p.needWeek === null ? undatedNeed : p.needWeek <= horizonWeek));
+      .filter((p) => withinRefillHorizon(p, horizonWeek, undatedNeed));
     if (fresh.length === 0) {
       notNeeded.push(articleId);
       continue;
@@ -218,6 +248,11 @@ export interface SupplyPreview {
     articleName: string;
     type: "purchased" | "manufactured";
     shortQuantity: number;
+    // The preview's estimate of the refill's horizon (refillHorizonWeek of
+    // the date the shortage is needed): the dialog marks the proposals
+    // beyond it as staying in the lists. The server decides when the orders
+    // exist (the new TO's real start), so it can differ.
+    horizonWeek: string;
     refills: SupplyRefill[] | null;
   }[];
   notes: string[];
@@ -315,12 +350,16 @@ function countsOf(manufacturingOrders: number, groups: readonly SupplyGroup[]): 
 
 // Lagerstyrda, summed per article, with the behovsberäkning's refills.
 function stockOf(
-  shortages: readonly { articleId: string; articleNumber: string; type: "purchased" | "manufactured"; quantity: number }[],
+  shortages: readonly { articleId: string; articleNumber: string; type: "purchased" | "manufactured"; quantity: number; needDate?: string | null }[],
   nameOf: (id: string) => string,
-  refills: SupplyPreviewInput["refills"]
+  refills: SupplyPreviewInput["refills"],
+  today: string
 ): SupplyPreview["stock"] {
   const stockByArticle = new Map<string, SupplyPreview["stock"][number]>();
+  const latestNeed = new Map<string, string>();
   for (const s of shortages) {
+    const latest = latestNeed.get(s.articleId);
+    if (s.needDate && (latest === undefined || s.needDate > latest)) latestNeed.set(s.articleId, s.needDate);
     const entry = stockByArticle.get(s.articleId);
     if (entry) entry.shortQuantity = round4(entry.shortQuantity + s.quantity);
     else
@@ -330,9 +369,11 @@ function stockOf(
         articleName: nameOf(s.articleId),
         type: s.type,
         shortQuantity: s.quantity,
+        horizonWeek: refillHorizonWeek(today, null),
         refills: refills ? (refills.get(s.articleId) ?? []) : null,
       });
   }
+  for (const entry of stockByArticle.values()) entry.horizonWeek = refillHorizonWeek(today, latestNeed.get(entry.articleId) ?? null);
   return [...stockByArticle.values()];
 }
 
@@ -458,7 +499,7 @@ export function buildSupplyPreview(input: SupplyPreviewInput): SupplyPreview {
     manufacture,
     groups: groupList,
     withoutSupplier,
-    stock: stockOf(answer.stockShortages, nameOf, input.refills),
+    stock: stockOf(answer.stockShortages, nameOf, input.refills, today),
     notes: [...notes],
     expected,
     counts: countsOf(manufacture.length, groupList),
@@ -639,7 +680,7 @@ export function buildManufacturingSupplyPreview(input: ManufacturingSupplyInput)
     manufacture: plan.orders,
     groups: groupList,
     withoutSupplier,
-    stock: stockOf(plan.stockShortages, nameOf, input.refills),
+    stock: stockOf(plan.stockShortages, nameOf, input.refills, today),
     notes: plan.notes,
     expected: expectedOf(null, plan.orders, groupList),
     counts: countsOf(plan.orders.length, groupList),

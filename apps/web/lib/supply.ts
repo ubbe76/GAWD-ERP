@@ -38,6 +38,8 @@ export interface SupplyRefill {
   kind: "purchase" | "manufacture";
   quantity: number;
   needDate: string | null;
+  // The ISO week (its Monday) the proposal is grouped in; null = undated.
+  needWeek: string | null;
   latestDate: string | null;
   late: boolean;
   reason: SupplyRefillReason;
@@ -76,6 +78,10 @@ export interface SupplyPreview {
     articleName: string;
     type: "purchased" | "manufactured";
     shortQuantity: number;
+    // The week (its Monday) up to which Fyll på nu is expected to make the
+    // article's proposals — the preview's estimate; the server decides when
+    // the orders exist.
+    horizonWeek: string;
     refills: SupplyRefill[] | null;
   }[];
   notes: string[];
@@ -176,6 +182,17 @@ export const REFILL_REASON_LABELS: Record<SupplyRefillReason, string> = {
 // article's proposals are all of one kind) and decides the permission.
 export function refillKindOf(item: Pick<SupplyPreview["stock"][number], "refills">): "purchase" | "manufacture" | null {
   return item.refills?.[0]?.kind ?? null;
+}
+
+// Fyll på nu makes what is needed up to the order's need: the safety stock
+// and the reorder point always, a proposal in a week on or before the
+// horizon week — the API's withinRefillHorizon, mirrored. A proposal beyond
+// it (a later week, the undated one) is expected to stay in Inköpsförslag /
+// Tillverkningsförslag. An estimate: the server counts again once the
+// orders exist, and the new TO's real start can move the week.
+export function refillStaysInList(refill: Pick<SupplyRefill, "reason" | "needWeek">, horizonWeek: string): boolean {
+  if (refill.reason === "safety_stock" || refill.reason === "reorder_point") return false;
+  return refill.needWeek === null || refill.needWeek > horizonWeek;
 }
 
 // The ticked articles as the API takes them — only those with a proposal.
