@@ -516,6 +516,8 @@ Ordern har ett revisionsnummer (**Rev** i orderkortets huvud) som börjar på 1.
 
 ### Skicka offert och orderbekräftelse via e-post
 
+Statusen **Bekräftad** betyder bara att ordern är registrerad — kunden får orderbekräftelsen först när du skickar den. På orderkortet finns därför **Skicka orderbekräftelse…** i verktygsraden högst upp (får den inte plats ligger den under **⋯**) och på fliken **Dokument**; båda öppnar samma dialog. Under kundens namn visar kortet en rad **Orderbekräftelse:** — *Skickad 2026-12-13 10:42 till anna@kund.se* när den är mejlad (med *· ett senare försök misslyckades …* om ett nyare utskick misslyckades), eller *Inte skickad* med länken **Skicka orderbekräftelse…** så länge ordern är Bekräftad eller Under tillverkning (har ett försök misslyckats står *· försöket … misslyckades*). Raden bygger på e-postloggen och visas därför bara för dig som får läsa den (behörigheten Kontor). En levererad eller fakturerad order som aldrig mejlats får ingen rad, och inte heller en avbruten order.
+
 E-post och PDF:er finns på fliken **Dokument** på offert- och orderkortet (utskicket kräver att SMTP är konfigurerat under [System → Inställningar](/hjalp/system)):
 
 - **Skicka offert** (endast i status Offert) mejlar offerten (med offertnumret) som PDF-bilaga utan att ändra status.

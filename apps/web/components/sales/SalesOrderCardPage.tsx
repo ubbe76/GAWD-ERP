@@ -26,6 +26,7 @@ import { documentLanguageOf } from "../../lib/documentLanguage";
 import { DeviationsSection } from "../quality/DeviationsSection";
 import { SupplyTab } from "./SupplyTab";
 import { formatStockholmDate, formatStockholmDateTime } from "../../lib/date";
+import { confirmationHistory, type ConfirmationLogEntry } from "../../lib/orderConfirmationStatus";
 import { round2 } from "../../lib/format";
 
 // Ångra utleverans: a följesedel whose rows are all undone.
@@ -73,6 +74,17 @@ export async function SalesOrderCardPage({ id, route }: { id: string; route: Sal
   ]);
   const defaultTo = await getDefaultRecipient("customers", order.customerId, customer?.email ?? null, cookieHeader);
   const drawingCount = await countDrawings(rows.map((r) => r.articleId), cookieHeader);
+  // Has the orderbekräftelse been sent? Derived from the e-mail log (readable
+  // with the office permission only): null on any error = no line, never a
+  // false "Inte skickad".
+  const confirmationLog =
+    kind === "order"
+      ? await apiGet<{ rows: ConfirmationLogEntry[] }>(
+          `/api/v1/email-log?documentId=${order.id}&documentType=order_confirmation&limit=20`,
+          cookieHeader
+        ).catch(() => null)
+      : null;
+  const confirmationStatus = confirmationLog ? confirmationHistory(confirmationLog.rows) : null;
 
   // The quote is only sent while it IS a quote; the order confirmation only
   // from the order card — a quote has no confirmation buttons (Bekräfta
@@ -105,8 +117,9 @@ export async function SalesOrderCardPage({ id, route }: { id: string; route: Sal
       extraBody: { variant: "quote" },
     });
   }
+  let confirmationButton: SendButtonConfig | null = null;
   if (kind === "order" && order.status !== "cancelled") {
-    sendButtons.push({
+    confirmationButton = {
       label: "Skicka orderbekräftelse",
       modalTitle: `Skicka orderbekräftelse ${order.orderNumber} via e-post`,
       endpoint: `/api/v1/sales-orders/${order.id}/send-email`,
@@ -122,8 +135,10 @@ export async function SalesOrderCardPage({ id, route }: { id: string; route: Sal
         },
       },
       extraBody: { variant: "confirmation" },
-    });
+    };
+    sendButtons.push(confirmationButton);
   }
+  const hasConfiguredRows = rows.some((r) => r.configuration !== null);
   // The invoice exists once the order is invoiced. Its email goes to the
   // customer's invoice email when one is set.
   if (order.status === "invoiced" && order.invoiceNumber) {
@@ -147,6 +162,17 @@ export async function SalesOrderCardPage({ id, route }: { id: string; route: Sal
           deliveryAddresses={deliveryAddresses}
           registers={{ deliveryTerms, paymentTerms, carriers }}
           freightEnabled={freightStatus.enabled}
+          confirmationMail={
+            confirmationButton
+              ? {
+                  config: confirmationButton,
+                  defaultTo,
+                  drawingCount,
+                  configurationPrices: hasConfiguredRows ? (customer?.showConfigurationPrices ?? false) : null,
+                  history: confirmationStatus,
+                }
+              : undefined
+          }
           pageTitle={`${docLabel} ${number}`}
           number={number}
           note={
@@ -246,7 +272,7 @@ export async function SalesOrderCardPage({ id, route }: { id: string; route: Sal
           sendButtons={sendButtons}
           documentLanguage={documentLanguage}
           configurationPrices={
-            rows.some((r) => r.configuration !== null)
+            hasConfiguredRows
               ? { defaultChecked: customer?.showConfigurationPrices ?? false }
               : undefined
           }

@@ -51,6 +51,10 @@ import { ConfigurationLineList, ConfigurationLines } from "../configurator/Confi
 import { selectionFromEntries, type ConfiguratorEvaluation, type ConfiguratorSelection, type ResolveVariantResult, type RowConfigurationDraft, type VariantOf } from "../../lib/configurator";
 import { UnitSelect, convertPriceInput, convertQuantityInput, convertStoredPriceInput, convertStoredQuantityInput, useUnitOptions, type UnitOption } from "../ui/UnitSelect";
 import { DocumentHeaderCard } from "../documents/DocumentHeaderCard";
+import { SendEmailModal, type SendButtonConfig } from "../mail/MailSection";
+import { OrderConfirmationHead } from "./OrderConfirmationHead";
+import { CONFIRMATION_SEND_LABEL, CONFIRMATION_UNSAVED, type ConfirmationHistory } from "../../lib/orderConfirmationStatus";
+import { hasUnsavedDrafts } from "../../lib/unsavedGuard";
 import { DocumentActionBar } from "../documents/DocumentActionBar";
 import { ManualStatusChange } from "../documents/ManualStatusChange";
 import { TermsFields, termsFrom, termsLabel, termsPayload, type TermsRegisters, type TermsValue } from "../documents/TermsFields";
@@ -135,6 +139,15 @@ interface SalesOrderDetailProps {
   deliveryAddresses: CustomerDeliveryAddress[];
   registers: TermsRegisters;
   freightEnabled: boolean;
+  // The orderbekräftelse mail (same dialog as the Dokument tab) and what the
+  // e-mail log says about it; unset on a quote or a cancelled order.
+  confirmationMail?: {
+    config: SendButtonConfig;
+    defaultTo: string;
+    drawingCount: number;
+    configurationPrices: boolean | null;
+    history: ConfirmationHistory | null;
+  };
   // Programramen steg 3: the card's head and its other tabs, from the page.
   pageTitle: string;
   number: string;
@@ -167,6 +180,7 @@ export function SalesOrderDetail({
   deliveryAddresses,
   registers,
   freightEnabled,
+  confirmationMail,
   pageTitle,
   number,
   note,
@@ -177,6 +191,7 @@ export function SalesOrderDetail({
   const canSell = useCan()(["forsaljning"]);
   const canSeePrices = useCan()(["office"]);
   const [freightOpen, setFreightOpen] = useState(false);
+  const [confirmationOpen, setConfirmationOpen] = useState(false);
   const dims = useDimensions();
   const [freight, setFreight] = useState<OrderFreight | null>(null);
   const reloadFreight = useCallback(() => {
@@ -753,6 +768,16 @@ export function SalesOrderDetail({
     }
   }
 
+  // Same guard as the Dokument tab: the mail is rendered from the SAVED document.
+  function openConfirmationMail() {
+    if (hasUnsavedDrafts()) {
+      setActionError(CONFIRMATION_UNSAVED);
+      return;
+    }
+    setActionError(null);
+    setConfirmationOpen(true);
+  }
+
   return (
     <div>
       <DocumentActionBar
@@ -850,6 +875,12 @@ export function SalesOrderDetail({
           </Link>
         )}
 
+        {confirmationMail && canSell && (
+          <Button type="button" variant="secondary" disabled={rowEditOpen} title={rowEditTitle} onClick={openConfirmationMail}>
+            {CONFIRMATION_SEND_LABEL}
+          </Button>
+        )}
+
         {order.status === "quote" && canSell && (
           <Button type="button" variant="secondary" disabled={actionPending !== null || rowEditOpen} title={rowEditTitle} onClick={() => setModal("lose")}>
             Förlorad…
@@ -894,6 +925,14 @@ export function SalesOrderDetail({
         steps={<StatusStepper {...salesSteps(order)} />}
       />
 
+      {confirmationMail && (
+        <OrderConfirmationHead
+          history={confirmationMail.history}
+          orderStatus={order.status}
+          onSend={canSell ? openConfirmationMail : undefined}
+          sendDisabled={rowEditOpen}
+        />
+      )}
       {showOutlook && <DeliveryOutlookHead state={deliveryOutlook} />}
       {canSupply && <SupplyHint salesOrderId={order.id} refreshKey={rows} onOpen={() => setSupplyOpen(true)} />}
 
@@ -1491,6 +1530,21 @@ export function SalesOrderDetail({
         canCreateOrders={order.status === "confirmed" || order.status === "in_production"}
         rowsWithOwnDate={rows.filter((r) => r.expectedDeliveryDate).length}
       />
+
+      {confirmationMail && (
+        <SendEmailModal
+          open={confirmationOpen}
+          onClose={() => setConfirmationOpen(false)}
+          config={confirmationMail.config}
+          defaultTo={confirmationMail.defaultTo}
+          drawingCount={confirmationMail.drawingCount}
+          configurationPrices={confirmationMail.configurationPrices}
+          onSuccess={() => {
+            setConfirmationOpen(false);
+            router.refresh();
+          }}
+        />
+      )}
 
       <FreightQuoteDialog
         orderId={order.id}
