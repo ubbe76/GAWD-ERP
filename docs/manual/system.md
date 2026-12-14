@@ -424,38 +424,187 @@ Offertens huvud kan även bära kundens egna referenser: `customerInquiryNumber`
 
 ## Inställningar
 
-**System → Inställningar** styr systembeteenden:
+**System → Inställningar** gäller hela företaget. Bara administratörer kan ändra dem. En kryssruta eller ett val sparas direkt, och ett fält sparas när du lämnar det. Inställningarna står nedan i grupper efter vad de påverkar, med ett exempel för var och en.
 
-- **Tillåt flera samtidiga stämplingar** — styr bara om knappen **Stämpla in på arbete** erbjuds i hemvyn när personen redan har en öppen stämpling sedan tidigare. Av: "hemvyn i stämpelterminalen erbjuder inte att stämpla in på ännu ett arbete så länge en stämpling redan är öppen — stämpla ut den först". På: "knappen erbjuds ändå". Markerar man flera operationer och trycker **Starta valda** i operationsväljaren blir man instämplad på alla samtidigt oavsett detta läge (se [Stämpelterminalen](/hjalp/terminal)).
-- **Dela tid i ställ och produktion** — av som standard. På: stämpelterminalen erbjuder **Starta ställ** och **Starta produktion** i stället för **Starta valda** och **Ställ klart** på en ställstämpling (se [Ställ och produktion](/hjalp/terminal#stall-och-produktion)), och **Rapportera tid** på tillverkningsordern och **Ny tidrapport** får fältet **Typ** (se [Tidrapporter](/hjalp/tillverkning#tidrapporter)). Hjälptexten säger: "På: stämpelterminalen frågar om tiden är Ställ eller Produktion när man stämplar in på en operation, och Rapportera tid och Tidrapporter får fältet Typ. Efterkalkylen och Kalkylutfall kan då visa verklig ställtid och stycktid var för sig. Av: all tid på en operation räknas som Ej uppdelad, precis som förut. Redan registrerad tid förblir Ej uppdelad." Inställningen styr bara vad som erbjuds; servern kräver aldrig någon typ, och tid som redan registrerats ändras inte. Valet sparas direkt, och bara administratörer kan ändra det.
-- **Kräv kod i stämpelterminalen** — av som standard. På: efter anställningsnumret frågar stämpelterminalen efter den anställdes egen kod på 4 siffror, innan stämpling, rapportering och meddelanden öppnas — så ingen kan stämpla åt en kollega eller läsa hens meddelanden. Första gången väljer den anställde sin kod själv i terminalen, och en glömd kod nollställs med **Nollställ terminalkoden** på personalkortet (se [Terminalkoden](/hjalp/lon#terminalkoden)). Efter 5 fel i rad spärras koden i 15 minuter. Se [Kod efter anställningsnumret](/hjalp/terminal#kod-efter-anstallningsnumret). Bra att veta:
-  - Skyddet gäller fullt ut när terminalen är inloggad med ett **verkstadskonto** — ett konto vars behörighetsgrupp bara har rättigheter under **Verkstad** (t.ex. **Stämpelterminal**) och ingen meny. För ett sådant konto vägrar också systemet självt varje stämpling, rapportering, ATF-uttag och läsning av en anställds meddelanden som inte följer på rätt kod. Är terminalen inloggad med ett konto som har en meny (t.ex. **Tillverkning**) frågar terminalen efter koden på samma sätt, men kontot kan fortfarande stämpla åt andra från till exempel **Pågående arbete** — använd därför ett verkstadskonto på terminalen.
-  - Vilka som är närvarande och de anställdas namn och nummer visas som förut på terminalens startvy.
-  - En terminal som redan står öppen när inställningen slås på börjar fråga efter koden vid nästa anställningsnummer om den är inloggad med ett verkstadskonto; ladda annars om sidan på terminalen.
-- **Skriv ut arbetsorder och ritning vid instämpling** — **Manuellt** som standard. Väljer när stämpelterminalen skriver ut arbetsordern — tillverkningsordern med ritningarna som extra sidor, samma utskrift som **Skriv ut TO** — av sig själv efter **Starta valda**. **Första operationen**: när någon stämplar in på ordern första gången. **Alla operationer**: första gången någon stämplar in på varje operation. **Manuellt**: bara med knappen **Skriv ut arbetsorder** i terminalen, som finns i alla lägena. En terminal som redan står öppen läser inställningen när sidan laddas om. Se [Skriv ut arbetsorder](/hjalp/terminal#skriv-ut-arbetsorder), också om utskrift utan utskriftsdialog.
-- **Flera lager** — av som standard. Av: Nav har ett lager som inte visas, nya lagerplatser hamnar i det och platserna skrivs med bara sitt namn. På: lager läggs upp under **Lager → Lagerplatser**, och platserna skrivs med sitt lager framför. Kan bara stängas av när högst ett lager används. Se [Ett eller flera lager](/hjalp/lager#ett-eller-flera-lager).
-- **Använd batch- och serienummer** — av som standard. På: artikelkortet får fältet **Spårning** (Ingen, Batch eller Serienummer), lagerrutinerna håller reda på vilken batch saldot tillhör och **Lager → Spårbarhet** syns i Lager-menyn. Av: allt fungerar som förut. Kan bara stängas av när ingen artikel är batch- eller serienummerstyrd. Serienummerserier hanteras under **System → Nummerserier** (**+ Ny serienummerserie**), och **Batcher som går ut inom (dagar)** i inställningarna styr aviseringen Utgångna batcher. Se [Batchnummer och spårbarhet](/hjalp/lager#batchnummer-och-sparbarhet).
-- **Visa revisioner på dokument** — på: aktiv artikelrevision och ritningsnummer med aktiv ritningsrevision (från artikelkortets flik Revisioner, se [Artiklar](/hjalp/artiklar)) skrivs ut per orderrad på offert, orderbekräftelse, inköpsorder och förfrågan. Av som standard.
-- **Visa orderns revision på dokument** — på: orderns revision skrivs ut direkt efter ordernumret (t.ex. **Inköpsorder IO-1024 / 2**) på offert, orderbekräftelse och inköpsorder. På som standard.
-- **Streckkod på inköpsorder** — på: inköpsorderns PDF har ordernumret som streckkod uppe till höger, så att en utskriven order kan skannas i [Inleverans](/hjalp/inkop#skanna-i-inleveransen). Streckkoden kommer med även på den PDF som skickas till leverantören; stäng av inställningen om ni inte vill det. På som standard.
-- **Extra benämning på dokument** — en kryssruta per dokument: **Förfrågan**, **Inköpsorder**, **Offert**, **Orderbekräftelse**, **Plocklista**, **Följesedel**, **Faktura** och **Tillverkningsorder**. Hjälptexten säger: "Artikelns extra benämning skrivs ut under benämningen på de valda dokumenten." På ett valt dokument skrivs artikelns **Extra benämning** (fältet på artikelkortets Allmänt-flik, se [Artiklar](/hjalp/artiklar)) ut i liten stil under artikelnamnet på varje rad vars artikel har en, efter raden med ytbehandling och färg; på **Tillverkningsorder** skrivs den under artikelrubriken. Ingen kryssruta är ikryssad från början. Texten läses från artikeln vid utskrift, men en faktura arkiveras när den utfärdas och behåller den text den hade då. Varje ändring sparas direkt.
-- **Rest som förslag i antalsfältet** — en kryssruta per rutin: **Inleverans**, **Utleverans**, **Rapportering** och **Stämpling**. Hjälptexten säger: "Markerad: antalsfältet fylls i med det som återstår på raden eller operationen. Omarkerad: fältet börjar tomt och du skriver antalet själv. Vid Stämpling fylls Antal OK bara i när ingen annan har en pågående stämpling på samma operation. Gäller även Pågående när du stämplar ut någon där." **Inleverans**, **Utleverans** och **Rapportering** är markerade som standard — det är så rutinerna alltid har fungerat — och **Stämpling** är omarkerad. Omarkerad rutin betyder att fältet börjar tomt, inte med 0, på alla rader (även tjänster och ställkostnadsrader i Utleverans); rader som lämnas tomma hoppas över. **Inleverans** gäller **Ta emot nu**, **Utleverans** gäller **Leverera nu**, **Rapportering** gäller **Antal klart** på operationsraderna i kortet **Rapportera** på tillverkningsordern (materialradernas förifyllda uttag berörs inte) och **Stämpling** gäller **Antal OK** vid **Stämpla ut** i [stämpelterminalen](/hjalp/terminal) och på [Pågående arbete](/hjalp/tillverkning#pagaende-arbete). Varje kryssruta sparas direkt, och bara administratörer kan ändra dem.
-- **Tillåten överleverans på inköpsorder (%)** — hur mycket mer än beställt antal som får tas emot på en inköpsorderrad, i procent av radens beställda antal. Med 10 får en rad på 100 st ta emot högst 110 st totalt. **0** = aldrig mer än beställt (standard). **Tomt fält** = ingen gräns. Fältet sparas när du lämnar det. Se [Inleverans](/hjalp/inkop#inleverans).
-- **Varna vid fler påminnelser än** — när flera inköpsordrar påminns samtidigt från inköpsorderlistan varnar Nav om fler påminnelser än så här ska skickas (förvalt 10, heltal 1–1000). Man kan skicka ändå efter varningen. Fältet sparas när du lämnar det. Se [Påminn leverantören](/hjalp/inkop#paminn-leverantoren).
-- **Tillåten överleverans på kundorder (%)** — samma sak för leveranser: hur mycket mer än beställt antal som får levereras på en kundorderrad. **0** = aldrig mer än beställt (standard), **tomt fält** = ingen gräns. Gäller kunder med **Överleverans** = **Systemets förval** på kundkortet; en kund kan i stället tillåta en egen procentsats eller spärra överleverans helt. Se [Utleverans](/hjalp/forsaljning#overleverans-till-kund).
-- **Materialbrist vid rapportering** — vad som händer när en rapportering drar mer ingående material än vad som finns. Tillgängligt är artikelns **totala saldo på alla lagerplatser**; tjänsteartiklar kontrolleras aldrig. Valet sparas direkt när du ändrar det. **Ingen kontroll** (standard) — ingen kontroll görs, saldot kan bli negativt. **Varning** — du får frågan "Det saknas ingående delar: … Rapportera ändå?" innan något sparas; svarar du **Rapportera ändå** bokförs rapporteringen, annars sparas ingenting. **Spärr** — rapporteringen nekas med en lista över de delar som saknas. Gäller utstämpling i terminalen, **Slutför operation**, **Slutför order** och **Förbruka** på tillverkningsordern samt inleverans av legorader. Se [Materialbrist vid rapportering](/hjalp/tillverkning#materialbrist-vid-rapportering).
-- **Tillåt utskrift av pallkort även om kollina inte stämmer med totalt antal** — kryssrutan (på som standard) styr dialogen **Pallkort**. Av: **Skriv ut** är avstängd så länge kollina inte summerar till **Totalt antal**, och summeringsraden säger "Utskrift kräver att kollina stämmer med totalt antal". På: du varnas men kan skriva ut ändå. Valet sparas direkt. Se [Pallkort](/hjalp/tillverkning#pallkort).
-- **Kod på pallkort** — om pallkortet får en kod för artikelnumret och ordernumret: **Ingen** (standard), **Streckkod** (Code 128) eller **QR-kod**. Valet sparas direkt. Gäller interna pallkort (även pallkortet vid [inleverans](/hjalp/inkop#etiketter-och-pallkort-vid-inleverans)) och kunder vars kundkort har **Systemets förval** i fältet **Kod på pallkort**; en kund kan ha ett eget val. Se [Pallkort](/hjalp/tillverkning#pallkort).
-- **Orimligt mycket tid på en operation (veckor)** — när en operations återstående tid ensam skulle fylla sin resurs i fler vanliga veckor än så varnar **Planera**, **Flytta** och en ny tillverkningsorder (se [Planera](/hjalp/tillverkning#planera)). **4** är standard, decimaler går bra och **0** stänger av varningen. Fältet sparas när du lämnar det.
-- **Standardledtid (dagar)** — tillverkningens ledtid i arbetsdagar för en tillverkad artikel som varken har **Ledtid (dagar)** ifyllt på artikelkortet eller någon rutt (se **Ledtid (dagar)** under [Artiklar](/hjalp/artiklar#lager)). Har artikeln en rutt räknas ledtiden ur operationerna som vanligt. Styr **senaste datum** att starta i [Tillverkningsförslag](/hjalp/tillverkning#tidsfasade-forslag), tillverkningsorderns startdatum (när materialet behövs) och golvet i det [föreslagna färdigdatumet](/hjalp/tillverkning#foreslaget-fardigdatum). 0–60 dagar med högst en decimal; **0** är standard och betyder ingen standardledtid. Fältet sparas när du lämnar det.
-- **Kötid mellan operationer (dagar)** — arbetsdagar som läggs till **mellan** operationerna (inte före den första eller efter den sista): två operationer får en kötid, tre får två. Nästa operation börjar tidigast arbetsdagen efter att den föregående är klar plus kötiden — i **Planera**, när en ny tillverkningsorder planeras, i **Leveranstidskontroll** och i ledtiden ur rutten, så att de räknar likadant. På en påbörjad tillverkningsorder räknas kötiden bara mellan de operationer som inte är klara. En kötid med decimaler avrundas uppåt på summan: 0,5 dag ger sammanlagt 1 dag efter det första mellanrummet, 1 efter det andra och 2 efter det tredje, och 0,25 dag ger 1 dag efter det första till och med fjärde mellanrummet och 2 efter det femte. 0–60 dagar med högst två decimaler; **0** är standard. Fältet sparas när du lämnar det.
-- **Prognos — historik (månader)** — hur många hela månader före innevarande som förbrukningen räknas över när snittet för en [prognosstyrd](/hjalp/lager#prognos) artikel tas fram. Heltal 1–36, förval 12.
-- **Prognos — horisont (månader)** — hur många månader framåt, från och med innevarande, prognosen planeras och kan få **Eget antal**. Heltal 1–24, förval 6.
-- **ABC — period (månader)** — hur många hela månader före innevarande som förbrukningsvärdet i [ABC-analysen](/hjalp/lager#abc-analys) räknas över. Heltal 1–36, förval 12.
-- **ABC — gräns A (%)** och **ABC — gräns B (%)** — gränserna för klass A och B på den ackumulerade andelen av förbrukningsvärdet. Hela procent, förval 80 och 95; A måste vara lägre än B. De två fälten sparas alltid tillsammans, och ett ogiltigt par avvisas med ett felmeddelande. Alla fem fälten sparas när du lämnar dem.
-- **Aviseringar** — kortet längre ned med fyra fält som sparas när du lämnar dem (se [Aviseringar](/hjalp/aviseringar)): **Navs adress** (t.ex. https://erp.foretag.se, behövs för länkarna i den dagliga sammanställningen; tom = mejlet skickas utan länkar), **Skicka sammanställningen klockan** (förval 07:00, svensk tid) och **Leverantörsfakturor att betala inom (dagar)** (0–60, förval 7; 0 = förfallna fakturor och de som förfaller i dag) samt **Offerter att följa upp inom (dagar)** (0–60, förval 7; 0 = offerter som har gått ut och de som går ut i dag).
-- **Offertens giltighetstid (dagar)** — hur länge en ny offert gäller: **Giltig t.o.m.** förifylls med dagens datum plus så många dagar (0–365, förval 30). **0** = ingen giltighetstid. Gäller även offerter som skapas via konfiguratorns API; datumet kan alltid ändras per offert (se [Offerter](/hjalp/forsaljning#giltighetstid-och-forlorade-offerter)).
-- **Ställkostnadsartikel** — artikeln som kundprisernas **Ställpris** läggs på som en egen orderrad (se [Ställpris och ställkostnad](/hjalp/forsaljning#stallpris-och-stallkostnad)). Hjälptexten säger: "Kundprisets ställpris läggs som en egen rad med den här artikeln när en artikel med ställpris läggs på en offert eller order. Tom = av." Välj artikeln i artikelväljaren; knappen **Ingen** tömmer valet och stänger av funktionen. Valet sparas direkt. En artikel som inte finns ger felet "Artikeln finns inte — välj en annan ställkostnadsartikel." Ändringen gäller rader som läggs till därefter, inte befintliga.
+### Stämpelterminalen
+
+**Tillåt flera samtidiga stämplingar** — av som standard. Styr om knappen **Stämpla in på arbete** visas i hemvyn när den anställde redan har en öppen stämpling. **Starta valda** i operationsväljaren stämplar alltid in på alla markerade operationer, oavsett inställningen (se [Stämpelterminalen](/hjalp/terminal)).
+
+> **Exempel:** Lisa svetsar på TO-1042 och ska samtidigt köra kantpressen på TO-1045. Är inställningen av måste hon stämpla ut från svetsningen först. Är den på kan hon stämpla in på kantpressen direkt.
+
+**Dela tid i ställ och produktion** — av som standard. Med den på:
+
+- erbjuder stämpelterminalen **Starta ställ** och **Starta produktion** i stället för **Starta valda**, och **Ställ klart** på en ställstämpling (se [Ställ och produktion](/hjalp/terminal#stall-och-produktion))
+- får **Rapportera tid** på tillverkningsordern och **Ny tidrapport** fältet **Typ** (se [Tidrapporter](/hjalp/tillverkning#tidrapporter))
+- kan efterkalkylen och Kalkylutfall visa verklig ställtid och stycktid var för sig.
+
+Tid som redan är registrerad ändras inte och räknas som Ej uppdelad.
+
+> **Exempel:** Kantpressen tar 45 minuter att ställa om och sedan 2 minuter per bänkskiva. Johan trycker **Starta ställ**, och när verktyget sitter trycker han **Ställ klart** och fortsätter direkt på produktionen. I efterkalkylen syns då att ställtiden blev 55 minuter, fast beredningen säger 45.
+
+**Kräv kod i stämpelterminalen** — av som standard. Med den på frågar terminalen efter den anställdes egen kod på 4 siffror efter anställningsnumret, innan stämpling, rapportering och meddelanden öppnas. Ingen kan då stämpla åt en kollega eller läsa någon annans meddelanden.
+
+- Första gången väljer den anställde sin kod själv i terminalen.
+- En glömd kod nollställs med **Nollställ terminalkoden** på personalkortet (se [Terminalkoden](/hjalp/lon#terminalkoden)).
+- Efter 5 fel i rad spärras koden i 15 minuter.
+- Skyddet gäller fullt ut när terminalen är inloggad med ett **verkstadskonto**: ett konto vars behörighetsgrupp bara har rättigheter under **Verkstad** (t.ex. **Stämpelterminal**) och ingen meny. Då vägrar Nav själv varje stämpling, rapportering, ATF-uttag och läsning av en anställds meddelanden utan rätt kod. Ett konto med en meny (t.ex. **Tillverkning**) frågar efter koden i terminalen, men kan fortfarande stämpla åt andra från till exempel **Pågående arbete**.
+- Vilka som är närvarande, och de anställdas namn och nummer, visas som förut på terminalens startvy.
+- En terminal som redan står öppen börjar fråga efter koden vid nästa anställningsnummer om den har ett verkstadskonto. Annars laddar du om sidan på terminalen.
+
+Se också [Kod efter anställningsnumret](/hjalp/terminal#kod-efter-anstallningsnumret).
+
+> **Exempel:** Terminalen vid svetsen är inloggad med kontot Verkstad, som bara har **Stämpelterminal**. Anna slår 14, sitt anställningsnummer, och väljer koden 2580 första gången. Nästa morgon slår hon 14 och 2580 och kommer till sin hemvy. Den som bara vet hennes nummer kommer inte längre än till kodsteget.
+
+**Skriv ut arbetsorder och ritning vid instämpling** — **Manuellt** som standard. Väljer när terminalen skriver ut arbetsordern av sig själv efter **Starta valda**. Arbetsordern är samma utskrift som **Skriv ut TO**, med ritningarna som extra sidor.
+
+- **Första operationen**: när någon stämplar in på ordern första gången.
+- **Alla operationer**: första gången någon stämplar in på varje operation.
+- **Manuellt**: bara med knappen **Skriv ut arbetsorder** i terminalen, som finns i alla lägena.
+
+En terminal som redan står öppen läser inställningen när sidan laddas om. Se [Skriv ut arbetsorder](/hjalp/terminal#skriv-ut-arbetsorder), också om utskrift utan utskriftsdialog.
+
+> **Exempel:** Med **Första operationen** stämplar Johan in på laserskärningen, den första operationen på TO-1042. Arbetsordern och ritningen kommer ut på skrivaren bredvid lasern. När Lisa senare stämplar in på svetsningen på samma order skrivs inget ut, men hon kan trycka **Skriv ut arbetsorder** om hon vill ha ett eget papper.
+
+### Dokument
+
+**Visa revisioner på dokument** — av som standard. Med den på skrivs artikelns aktiva revision, och ritningsnumret med aktiv ritningsrevision, ut på varje orderrad på offert, orderbekräftelse, inköpsorder och förfrågan. Revisionerna kommer från artikelkortets flik Revisioner (se [Artiklar](/hjalp/artiklar)).
+
+> **Exempel:** Diskbänken 3004 har revision C och ritningen R-3004 i revision 2. Kundens orderbekräftelse visar då revision C och ritningen R-3004 i revision 2 på raden, så att kunden ser vilken utgåva ni tillverkar efter.
+
+**Visa orderns revision på dokument** — på som standard. Orderns revision skrivs ut direkt efter ordernumret på offert, orderbekräftelse och inköpsorder.
+
+> **Exempel:** Inköpsorder IO-1024 har ändrats en gång efter att den skickades. Den nya utskriften har rubriken **Inköpsorder IO-1024 / 2**, så leverantören ser att det är den andra versionen.
+
+**Streckkod på inköpsorder** — på som standard. Inköpsorderns PDF har ordernumret som streckkod uppe till höger, så att en utskriven order kan skannas i [Inleverans](/hjalp/inkop#skanna-i-inleveransen). Streckkoden kommer med även på den PDF som skickas till leverantören. Stäng av inställningen om ni inte vill det.
+
+> **Exempel:** Godset kommer med följesedeln och er utskrivna IO-1024. Lagret skannar streckkoden i Inleverans, och ordern öppnas direkt utan att någon behöver skriva numret.
+
+**Extra benämning på dokument** — en kryssruta per dokument: **Förfrågan**, **Inköpsorder**, **Offert**, **Orderbekräftelse**, **Plocklista**, **Följesedel**, **Faktura** och **Tillverkningsorder**. Ingen är ikryssad från början. På ett valt dokument skrivs artikelns **Extra benämning** (fältet på artikelkortets Allmänt-flik, se [Artiklar](/hjalp/artiklar)) i liten stil under artikelnamnet. På **Tillverkningsorder** står den under artikelrubriken.
+
+Texten läses från artikeln när dokumentet skrivs ut. En faktura arkiveras när den utfärdas och behåller texten den hade då.
+
+> **Exempel:** Artikeln 1012 heter *Plåt 1,5 mm* och har extra benämningen *EN 1.4301, 2B, folierad*. Kryssar ni i **Inköpsorder** och **Plocklista** står materialbeteckningen under namnet där, men inte på kundens faktura.
+
+### Antal vid inleverans, utleverans och rapportering
+
+**Rest som förslag i antalsfältet** — en kryssruta per rutin. Ikryssad: antalsfältet fylls i med det som återstår på raden eller operationen. Inte ikryssad: fältet börjar tomt, inte med 0, och rader som lämnas tomma hoppas över.
+
+| Rutin | Fält | Standard |
+|---|---|---|
+| **Inleverans** | **Ta emot nu** | ikryssad |
+| **Utleverans** | **Leverera nu** (även tjänster och ställkostnadsrader) | ikryssad |
+| **Rapportering** | **Antal klart** på operationsraderna i kortet **Rapportera** på tillverkningsordern | ikryssad |
+| **Stämpling** | **Antal OK** vid **Stämpla ut** i [stämpelterminalen](/hjalp/terminal) och på [Pågående arbete](/hjalp/tillverkning#pagaende-arbete) | inte ikryssad |
+
+Vid **Stämpling** fylls **Antal OK** bara i när ingen annan har en pågående stämpling på samma operation. Materialradernas förifyllda uttag i **Rapportera** berörs inte.
+
+> **Exempel:** IO-1024 har 100 st beställda och 60 st mottagna. Med **Inleverans** ikryssad står 40 i **Ta emot nu**, och du ändrar bara om det kom ett annat antal. Utan krysset är fältet tomt, och du skriver själv det du har räknat.
+
+**Tillåten överleverans på inköpsorder (%)** — hur mycket mer än beställt som får tas emot på en inköpsorderrad, i procent av radens antal. **0** = aldrig mer än beställt (standard). Tomt fält = ingen gräns. Se [Inleverans](/hjalp/inkop#inleverans).
+
+> **Exempel:** Med 10 får en rad på 100 st ta emot högst 110 st totalt. Leverantören skickar 108 st, och allt kan tas emot. Skickar den 115 st tar du emot 110 st och skickar tillbaka resten.
+
+**Tillåten överleverans på kundorder (%)** — samma sak för leveranser: hur mycket mer än beställt som får levereras på en kundorderrad. **0** = aldrig mer än beställt (standard), tomt fält = ingen gräns. Gäller kunder med **Överleverans** = **Systemets förval** på kundkortet. En kund kan i stället ha en egen procentsats eller spärra överleverans helt. Se [Utleverans](/hjalp/forsaljning#overleverans-till-kund).
+
+> **Exempel:** Systemets förval är 0, men kunden Storkök Norr har **Överleverans** 5 % på kundkortet. På deras order på 40 hyllplan får ni leverera 42, eftersom två extra fick plats i kartongen. Till alla andra kunder levererar ni högst det beställda.
+
+**Materialbrist vid rapportering** — vad som händer när en rapportering drar mer ingående material än det som finns. Tillgängligt är artikelns totala saldo på alla lagerplatser. Tjänsteartiklar kontrolleras aldrig.
+
+- **Ingen kontroll** (standard): saldot kan bli negativt.
+- **Varning**: du får frågan "Det saknas ingående delar: … Rapportera ändå?" innan något sparas. **Rapportera ändå** bokför rapporteringen, annars sparas ingenting.
+- **Spärr**: rapporteringen nekas med en lista över de delar som saknas.
+
+Gäller utstämpling i terminalen, **Slutför operation**, **Slutför order** och **Förbruka** på tillverkningsordern samt inleverans av legorader. Se [Materialbrist vid rapportering](/hjalp/tillverkning#materialbrist-vid-rapportering).
+
+> **Exempel:** TO-1042 ska bygga 10 diskbänkar och behöver 10 diskhoar, men lagret har bara 8. Med **Varning** frågar terminalen när Lisa stämplar ut med 10 klara, och hon kan rapportera ändå och be inköp kolla saldot. Med **Spärr** går det inte förrän hoarna har tagits emot eller saldot har rättats.
+
+### Pallkort
+
+**Kod på pallkort** — om pallkortet får en kod för artikelnumret och ordernumret: **Ingen** (standard), **Streckkod** (Code 128) eller **QR-kod**. Gäller interna pallkort, även pallkortet vid [inleverans](/hjalp/inkop#etiketter-och-pallkort-vid-inleverans), och kunder som har **Systemets förval** i fältet **Kod på pallkort** på kundkortet. En kund kan ha ett eget val. Se [Pallkort](/hjalp/tillverkning#pallkort).
+
+> **Exempel:** Ni väljer **QR-kod** för era egna pallar, så att lagret kan skanna dem med telefonen. Grossisten Storkök Syd vill ha **Streckkod** för sina handskannrar och får det med ett eget val på kundkortet.
+
+**Tillåt utskrift av pallkort även om kollina inte stämmer med totalt antal** — på som standard. Styr dialogen **Pallkort**. På: du varnas men kan skriva ut ändå. Av: **Skriv ut** är avstängd så länge kollina inte summerar till **Totalt antal**, och summeringsraden säger "Utskrift kräver att kollina stämmer med totalt antal".
+
+> **Exempel:** Ordern gäller 50 hyllplan, och du lägger upp två kollin med 20 st. Med inställningen på kan du skriva ut ändå, till exempel för att den sista pallen packas i morgon. Med den av måste kollina först bli 50 st.
+
+### Lager
+
+**Använd batch- och serienummer** — av som standard. Med den på:
+
+- får artikelkortet fältet **Spårning** (Ingen, Batch eller Serienummer)
+- håller lagerrutinerna reda på vilken batch saldot tillhör
+- syns **Lager → Spårbarhet** i Lager-menyn.
+
+Inställningen kan bara stängas av när ingen artikel har batch- eller serienummer. Serienummerserier läggs upp under **System → Nummerserier** (**+ Ny serienummerserie**), och **Batcher som går ut inom (dagar)** styr aviseringen Utgångna batcher. Se [Batchnummer och spårbarhet](/hjalp/lager#batchnummer-och-sparbarhet).
+
+> **Exempel:** Ni slår på inställningen och sätter **Spårning** = Batch på tätningslisten 1031. Varje inleverans får då ett batchnummer, och när en kund reklamerar en diskbänk ser ni under **Lager → Spårbarhet** vilken leverans listen kom från och vilka andra ordrar som fick samma batch.
+
+**Flera lager** — av som standard. Av: Nav har ett lager som inte visas, nya lagerplatser hamnar i det, och platserna skrivs med bara sitt namn. På: lager läggs upp under **Lager → Lagerplatser**, och platserna skrivs med lagret framför. Kan bara stängas av när högst ett lager används. Se [Ett eller flera lager](/hjalp/lager#ett-eller-flera-lager).
+
+> **Exempel:** Ni hyr ett externt lager för färdiga bänkar. Med **Flera lager** på lägger ni upp lagret *Extern* bredvid *Huvudlager*, och platserna skrivs till exempel *Extern — A1*. Med bara ett lager står det *A1*.
+
+### Planering
+
+**Orimligt mycket tid på en operation (veckor)** — när en operations återstående tid ensam skulle fylla sin resurs i fler vanliga veckor än så varnar **Planera**, **Flytta** och en ny tillverkningsorder (se [Planera](/hjalp/tillverkning#planera)). **4** är standard, decimaler går bra, och **0** stänger av varningen.
+
+> **Exempel:** Laserskärningen har 40 timmar i veckan. Någon skriver av misstag 2 timmar per styck i stället för 2 minuter på en order på 100 st, alltså 200 timmar. Det är fem veckor, och Planera varnar innan ordern läggs ut.
+
+**Standardledtid (dagar)** — tillverkningens ledtid i arbetsdagar för en tillverkad artikel som varken har **Ledtid (dagar)** ifyllt på artikelkortet eller någon rutt (se **Ledtid (dagar)** under [Artiklar](/hjalp/artiklar#lager)). Har artikeln en rutt räknas ledtiden ur operationerna som vanligt. Styr **senaste datum** att starta i [Tillverkningsförslag](/hjalp/tillverkning#tidsfasade-forslag), tillverkningsorderns startdatum (när materialet behövs) och golvet i det [föreslagna färdigdatumet](/hjalp/tillverkning#foreslaget-fardigdatum). 0–60 dagar med högst en decimal. **0** är standard och betyder ingen standardledtid.
+
+> **Exempel:** Stativet 2008 har varken rutt eller **Ledtid (dagar)**. Med Standardledtid 3 räknar Tillverkningsförslag med att en order på stativet tar tre arbetsdagar, och föreslår att den startar tre arbetsdagar före behovet. Materialet till stativet behövs från starten, och Inköpsförslag räknar med det datumet.
+
+**Kötid mellan operationer (dagar)** — arbetsdagar som läggs till **mellan** operationerna, inte före den första eller efter den sista. Två operationer får en kötid, tre får två. Nästa operation börjar tidigast arbetsdagen efter att den föregående är klar plus kötiden. Gäller i **Planera**, när en ny tillverkningsorder planeras, i **Leveranstidskontroll** och i ledtiden ur rutten, så att de räknar likadant. På en påbörjad tillverkningsorder räknas kötiden bara mellan de operationer som inte är klara. 0–60 dagar med högst två decimaler. **0** är standard.
+
+En kötid med decimaler avrundas uppåt på summan, eftersom planeringen räknar i hela dagar:
+
+| Kötid | Efter 1:a | Efter 2:a | Efter 3:e | Efter 4:e | Efter 5:e |
+|---|---|---|---|---|---|
+| 0,5 | 1 dag | 1 dag | 2 dagar | 2 dagar | 3 dagar |
+| 0,25 | 1 dag | 1 dag | 1 dag | 1 dag | 2 dagar |
+
+Tabellen visar den sammanlagda kötiden efter varje operation.
+
+> **Exempel:** En diskbänk går genom laserskärning, kantpress och svets, och varje operation tar en dag. Utan kötid blir laserskärningen klar måndag, kantpressen tisdag och svetsen onsdag. Med kötid 1 hinner godset vänta en dag mellan varje steg: kantpressen onsdag och svetsen fredag.
+
+### Prognos och ABC
+
+**Prognos — historik (månader)** — hur många hela månader före innevarande som förbrukningen räknas över när snittet för en [prognosstyrd](/hjalp/lager#prognos) artikel tas fram. Heltal 1–36, förval 12.
+
+**Prognos — horisont (månader)** — hur många månader framåt, från och med innevarande, prognosen planeras och kan få **Eget antal**. Heltal 1–24, förval 6.
+
+> **Exempel:** Hyllplanet 3008 har förbrukat 240 st de senaste 12 månaderna. Med historik 12 och horisont 6 planeras 20 st per månad från december till och med maj.
+
+**ABC — period (månader)** — hur många hela månader före innevarande som förbrukningsvärdet i [ABC-analysen](/hjalp/lager#abc-analys) räknas över. Heltal 1–36, förval 12.
+
+**ABC — gräns A (%)** och **ABC — gräns B (%)** — gränserna för klass A och B på den ackumulerade andelen av förbrukningsvärdet. Hela procent, förval 80 och 95. A måste vara lägre än B, och de två fälten sparas alltid tillsammans.
+
+> **Exempel:** Med gränserna 80 och 95 blir de artiklar som tillsammans står för de första 80 procenten av förbrukningsvärdet klass A, oftast plåten och diskhoarna. Nästa 15 procent blir B och resten, som skruv och tätningar, blir C.
+
+### Inköp och försäljning
+
+**Varna vid fler påminnelser än** — när flera inköpsordrar påminns samtidigt från inköpsorderlistan varnar Nav om fler påminnelser än så ska skickas. Förval 10, heltal 1–1000. Du kan skicka ändå efter varningen. Se [Påminn leverantören](/hjalp/inkop#paminn-leverantoren).
+
+> **Exempel:** Du markerar alla 25 sena inköpsordrar och väljer att påminna. Med förvalet 10 frågar Nav först om du verkligen vill skicka 25 påminnelser, så att ett felklick inte skickar påminnelser till alla leverantörer på en gång.
+
+**Offertens giltighetstid (dagar)** — hur länge en ny offert gäller: **Giltig t.o.m.** förifylls med dagens datum plus så många dagar. 0–365, förval 30. **0** = ingen giltighetstid. Gäller även offerter som skapas via konfiguratorns API. Datumet kan alltid ändras per offert (se [Offerter](/hjalp/forsaljning#giltighetstid-och-forlorade-offerter)).
+
+> **Exempel:** Med 30 dagar får en offert som skapas den 1 december **Giltig t.o.m.** 31 december. Har kunden inte beställt då räknas offerten som utgången i offertuppföljningen.
+
+**Ställkostnadsartikel** — artikeln som kundprisernas **Ställpris** läggs på som en egen orderrad, när en artikel med ställpris läggs på en offert eller order (se [Ställpris och ställkostnad](/hjalp/forsaljning#stallpris-och-stallkostnad)). Välj artikeln i artikelväljaren. Knappen **Ingen** tömmer valet och stänger av funktionen. Ändringen gäller rader som läggs till därefter, inte befintliga. En artikel som inte finns ger felet "Artikeln finns inte — välj en annan ställkostnadsartikel."
+
+> **Exempel:** Ställkostnadsartikeln är 9001 *Ställkostnad*. Kunden Storkök Norr har ställpriset 450 kr på specialbänken 3006. När bänken läggs på deras order läggs en egen rad med 9001 *Ställkostnad* på 450 kr till automatiskt.
+
+### Aviseringar
+
+Kortet **Aviseringar** längre ned på sidan har fyra fält (se [Aviseringar](/hjalp/aviseringar)):
+
+- **Navs adress**, till exempel https://erp.foretag.se: behövs för länkarna i den dagliga sammanställningen. Tomt fält = mejlet skickas utan länkar.
+- **Skicka sammanställningen klockan**: förval 07:00, svensk tid.
+- **Leverantörsfakturor att betala inom (dagar)**: 0–60, förval 7. **0** = förfallna fakturor och de som förfaller i dag.
+- **Offerter att följa upp inom (dagar)**: 0–60, förval 7. **0** = offerter som har gått ut och de som går ut i dag.
+
+> **Exempel:** Med klockan 06:30 och fakturor inom 3 dagar får ekonomiansvarig varje morgon ett mejl med de leverantörsfakturor som förfaller inom tre dagar, och varje rad länkar till fakturan i Nav.
 
 ### Leveransdagar
 
