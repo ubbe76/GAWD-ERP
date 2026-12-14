@@ -44,7 +44,7 @@ const TILES: readonly Tile[] = [
 // On a tablet the stamp terminal takes Stämpla's place, first and featured.
 const TERMINAL_TILE: Tile = { href: STAMP_TERMINAL, label: "Stämpelterminal", module: "manufacturing", icon: Clock, hint: "Närvaro och arbeten" };
 
-// On a phone with Får öppna stämpelterminalen på telefonen (the user's choice
+// On a phone with Får stämpla närvaro på telefonen (the user's choice
 // 2026-12-13): a plain tile right under Stämpla, which stays first and
 // featured. The menu's icon for the terminal.
 const PHONE_TERMINAL_TILE: Tile = { href: STAMP_TERMINAL, label: "Stämpelterminal", module: "manufacturing", icon: Tablet };

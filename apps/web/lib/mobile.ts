@@ -87,8 +87,8 @@ function underPath(path: string, prefix: string): boolean {
 export const STAMP_TERMINAL = "/tillverkning/terminal";
 
 // Not on a phone (decision 1): the stamp terminal stamps närvaro. Its
-// address goes to Stämpla (mobilePathFor) — unless the account has Får öppna
-// stämpelterminalen på telefonen. On a tablet it always opens.
+// address goes to Stämpla (mobilePathFor) — unless the account has Får stämpla
+// närvaro på telefonen. On a tablet it always opens.
 const PHONE_BLOCKED = [STAMP_TERMINAL];
 
 // Always open on a phone and a tablet: the mobile part, signing in and the
@@ -105,7 +105,7 @@ export function isPhoneBlockedPath(path: string): boolean {
 export interface DeviceAccount {
   fullNavOnPhone: boolean;
   fullNavOnTablet: boolean;
-  // Får öppna stämpelterminalen på telefonen (users.terminal_on_phone).
+  // Får stämpla närvaro på telefonen (users.terminal_on_phone).
   terminalOnPhone: boolean;
   // Öppna hela Nav chosen in this browser session (FULL_NAV_COOKIE).
   fullNavChosen: boolean;

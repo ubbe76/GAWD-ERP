@@ -48,7 +48,7 @@ export const createUserSchema = z.object({
   // Surfplattan: "Får öppna hela Nav på surfplattan" — the same for a tablet
   // (off for a new account; migration 0246 ticked it for the existing ones).
   fullNavOnTablet: z.boolean().optional(),
-  // "Får öppna stämpelterminalen på telefonen" — without it a phone never
+  // "Får stämpla närvaro på telefonen" — without it a phone never
   // opens the stamp terminal (närvaro), only the mobile part's Stämpla.
   terminalOnPhone: z.boolean().optional(),
 });

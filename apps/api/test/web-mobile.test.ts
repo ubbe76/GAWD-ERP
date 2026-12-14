@@ -155,10 +155,10 @@ describe("deviceMayOpen", () => {
     expect(isPhoneBlockedPath("/tillverkning/terminalx")).toBe(false);
   });
 
-  // Får öppna stämpelterminalen på telefonen (2026-12-13, the user's choice):
+  // Får stämpla närvaro på telefonen (2026-12-13, the user's choice):
   // the terminal opens on the phone without Öppna hela Nav — and opens
   // nothing else.
-  it("opens the stamp terminal with Får öppna stämpelterminalen på telefonen, Hela Nav or not", () => {
+  it("opens the stamp terminal with Får stämpla närvaro på telefonen, Hela Nav or not", () => {
     const terminal: DeviceAccount = { ...plain, terminalOnPhone: true };
     expect(phoneMayOpen("/tillverkning/terminal", terminal)).toBe(true);
     expect(phoneMayOpen("/tillverkning/terminal", { ...allowedChosen, terminalOnPhone: true })).toBe(true);
@@ -178,7 +178,7 @@ describe("linkOpensOn", () => {
   const both = (device: "phone" | "tablet" | "desktop") => ({ userAgent: device, screen: device });
   const plans = ["/tillverkning/korplan", "/tillverkning/dagplan"];
 
-  it("a phone with only Får öppna stämpelterminalen på telefonen gets the terminal, not the plans", () => {
+  it("a phone with only Får stämpla närvaro på telefonen gets the terminal, not the plans", () => {
     const terminal = { ...plain, terminalOnPhone: true };
     expect(linkOpensOn(both("phone"), "/tillverkning/terminal", terminal)).toBe(true);
     for (const path of plans) expect(linkOpensOn(both("phone"), path, terminal)).toBe(false);

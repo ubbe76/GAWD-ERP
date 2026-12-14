@@ -54,7 +54,7 @@ Användarens idé 2026-12-06: att hålla hela Nav mobilvänligt var begränsande
    - **En skannad TO öppnar kortet**, inte längre Rapportera direkt.
 7. **Stämpla först på startskärmen** (2026-12-13, "lägg Stämpla först och gör den mer framträdande"): en större ruta över hela raden i primärfärgen, med en rad om vad den gör (`STAMP_TILE`, `hint`). På en surfplatta tar **Stämpelterminal** dess plats, också först och större. Bara en ruta är framhävd (`web-mobile-stamp.test.ts`).
 8. **Stämpelterminalen på telefonen per konto** (2026-12-13, "Jag vill ha en inställning som tillåter det", två svar):
-   - Kryssrutan **Får öppna stämpelterminalen på telefonen** per användare i System → Användare, `users.terminal_on_phone` (migration 0252, av för alla). Ett läge för hela företaget valdes bort.
+   - Kryssrutan **Får stämpla närvaro på telefonen** per användare i System → Användare, `users.terminal_on_phone` (migration 0252, av för alla). Ett läge för hela företaget valdes bort. Rutan hette först **Får öppna stämpelterminalen på telefonen** och döptes om 2026-12-14 (användaren: "Man får ju öppna stämpelterminalen ändå men bara stämpla arbete"). Kolumnen och `terminalOnPhone` behöll namnen.
    - Med den öppnas hela terminalen på telefonen, närvaro och allt, **utan** Öppna hela Nav. Startskärmen har en vanlig ruta **Stämpelterminal** (`PHONE_TERMINAL_TILE`, menyns ikon `Tablet`) direkt under Stämpla, som står kvar först och framhävd. Rutan öppnar ingenting annat av Nav.
 9. **Terminalens Körplan och Dagplan döljs där de inte går att öppna** (2026-12-14, "Rätta det med #1"): på en telefon eller surfplatta utan enhetens Får öppna hela Nav och valt Öppna hela Nav ledde knapparna till startskärmen. Att öppna sidorna där valdes bort.
 

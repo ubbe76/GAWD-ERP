@@ -53,7 +53,7 @@ export default async function StampTerminalPage() {
   return (
     <PermissionsProvider role={user.role} permissions={user.permissions}>
       <ReadOnlyBanner readOnly={user.readOnly} flush />
-      {/* Mobildelen: not on a phone (no närvaro there) without the account's Får öppna stämpelterminalen på telefonen, whatever user agent it sends (lib/mobile.ts). */}
+      {/* Mobildelen: not on a phone (no närvaro there) without the account's Får stämpla närvaro på telefonen, whatever user agent it sends (lib/mobile.ts). */}
       <PhoneTerminalBlock allowedOnPhone={user.terminalOnPhone === true}>
         <StampTerminal
           employees={employees.filter((e) => e.active)}

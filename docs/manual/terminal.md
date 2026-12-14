@@ -2,7 +2,7 @@
 
 **Tillverkning → Stämpelterminal** i Nav|ERP är en helskärmsvy avsedd för en delad skärm i verkstaden. Terminalen körs under en vanlig inloggad session; personalen identifierar sig per åtgärd med sitt anställningsnummer.
 
-Terminalen fungerar på en dator och på en surfplatta. Ett verkstadskonto som bara har stämpelterminalen hamnar direkt i terminalen när det loggar in på en surfplatta. Terminalen går däremot inte att öppna på en telefon: närvaro stämplas i verkstaden, inte i fickan. Arbeten går däremot att stämpla in och ut på under [Stämpla](/hjalp/mobilen#stampla) i mobildelen, för den som redan är instämplad som närvarande här. En telefon som öppnar terminalens adress hamnar där. Ett konto med **Får öppna stämpelterminalen på telefonen** (under [System → Användare](/hjalp/system#far-oppna-stampelterminalen-pa-telefonen)) kan ändå öppna terminalen på telefonen.
+Terminalen fungerar på en dator och på en surfplatta. Ett verkstadskonto som bara har stämpelterminalen hamnar direkt i terminalen när det loggar in på en surfplatta. Terminalen går däremot inte att öppna på en telefon: närvaro stämplas i verkstaden, inte i fickan. Arbeten går däremot att stämpla in och ut på under [Stämpla](/hjalp/mobilen#stampla) i mobildelen, för den som redan är instämplad som närvarande här. En telefon som öppnar terminalens adress hamnar där. Ett konto med **Får stämpla närvaro på telefonen** (under [System → Användare](/hjalp/system#far-stampla-narvaro-pa-telefonen)) kan ändå öppna terminalen på telefonen.
 
 ## Identifiera dig
 

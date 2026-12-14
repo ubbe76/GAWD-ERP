@@ -161,12 +161,12 @@ export function UserForm({
       </label>
       <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <Checkbox id="user-terminal-on-phone" checked={terminalOnPhone} onChange={(e) => setTerminalOnPhone(e.target.checked)} />
-        <span>Får öppna stämpelterminalen på telefonen</span>
+        <span>Får stämpla närvaro på telefonen</span>
       </label>
       <FormHint attached>
         En telefon och en surfplatta öppnar alltid mobildelen. Med rutan för enheten ikryssad finns också Öppna hela Nav där, annars bara
-        mobildelen. Stämpelterminalen öppnas alltid på en surfplatta, men på en telefon bara med den sista rutan — då kan närvaro stämplas
-        från telefonen, var den än är. Datorer visar alltid hela Nav.
+        mobildelen. En telefon stämplar arbeten, och närvaro bara med den sista rutan — då öppnas hela stämpelterminalen och närvaro kan
+        stämplas var telefonen än är. En surfplatta öppnar alltid stämpelterminalen. Datorer visar alltid hela Nav.
       </FormHint>
 
       <Field label={user ? "Nytt lösenord" : "Lösenord"} htmlFor="user-password">

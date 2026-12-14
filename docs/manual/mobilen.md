@@ -18,7 +18,7 @@ Rutinerna visas efter din [behörighetsgrupp](/hjalp/system#behorighetsgrupper).
 
 - **Skanna eller sök** tar emot en handskanner, telefonens kamera (**Kamera**) eller en kod du skriver. Nav slår upp koden som på [Lager → Skanna](/hjalp/lager#skanna) och öppnar rätt skärm: en inköpsorder, en kundorder, en tillverkningsorder, en artikel eller en lagerplats. Ett batch- eller serienummer öppnar sin artikel. Passar koden flera saker visas de i en lista.
 - **I dag** visar **Inleveranser som väntas** (inköpsordrar med leveransdatum i dag eller tidigare som inte är helt mottagna), **Kundorder att leverera** (kundordrar med leveransdatum i dag eller tidigare och rader kvar) och **Sena inköpsorder**. Varje rad öppnar sin lista.
-- Under **Rutiner** finns en ruta per rutin du har behörighet till. [Stämpla](#stampla) står först, som en större ruta över hela bredden. Har ditt konto **Får öppna stämpelterminalen på telefonen** står rutan **Stämpelterminal** direkt under (se nedan).
+- Under **Rutiner** finns en ruta per rutin du har behörighet till. [Stämpla](#stampla) står först, som en större ruta över hela bredden. Har ditt konto **Får stämpla närvaro på telefonen** står rutan **Stämpelterminal** direkt under (se nedan).
 
 Knappen med dina initialer uppe till höger har **Mina inställningar**, **Hjälp**, **Öppna hela Nav** (se nedan) och **Logga ut**. **Mina inställningar** i mobildelen har **Tema** och **Byt lösenord**. E-postmallar och e-postsignatur ändrar du under Mina inställningar på datorn. **Hjälp** visar manualen i mobildelen.
 
@@ -34,7 +34,7 @@ Bara mobildelen går att öppna, om inte en administratör har kryssat i **Får 
 
 [Stämpelterminalen](/hjalp/terminal) går inte att öppna på en telefon, inte heller med **Får öppna hela Nav på telefonen**. Närvaro stämplas på terminalen i verkstaden. Adressen till terminalen öppnar i stället [Stämpla](#stampla), där du stämplar in och ut på arbeten.
 
-Undantaget är ett konto där en administratör har kryssat i **Får öppna stämpelterminalen på telefonen** under [System → Användare](/hjalp/system#far-oppna-stampelterminalen-pa-telefonen). Då finns rutan **Stämpelterminal** under Stämpla på startskärmen, och den öppnar hela terminalen med närvaro och allt, utan att du behöver välja **Öppna hela Nav**. Det gör också terminalens länk i menyn när du har öppnat hela Nav. **Till systemet** i terminalen tar dig tillbaka till mobildelen. Terminalens knappar **Körplan** och **Dagplan** visas bara när du har öppnat hela Nav, eftersom de öppnar sidor i hela Nav.
+Undantaget är ett konto där en administratör har kryssat i **Får stämpla närvaro på telefonen** under [System → Användare](/hjalp/system#far-stampla-narvaro-pa-telefonen). Då finns rutan **Stämpelterminal** under Stämpla på startskärmen, och den öppnar hela terminalen med närvaro och allt, utan att du behöver välja **Öppna hela Nav**. Det gör också terminalens länk i menyn när du har öppnat hela Nav. **Till systemet** i terminalen tar dig tillbaka till mobildelen. Terminalens knappar **Körplan** och **Dagplan** visas bara när du har öppnat hela Nav, eftersom de öppnar sidor i hela Nav.
 
 ## Inleverans
 

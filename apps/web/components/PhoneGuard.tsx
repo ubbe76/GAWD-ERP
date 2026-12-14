@@ -84,7 +84,7 @@ export function useLinkOpens(userAgent: Device, account: Omit<DeviceAccount, "fu
 // The stamp terminal (decision 1: no närvaro on a phone), whatever user agent
 // the phone sends: on a phone screen a message instead of the terminal, with
 // the way to the mobile part's Stämpla (work only) — unless the account has
-// Får öppna stämpelterminalen på telefonen (`allowedOnPhone`). The server
+// Får stämpla närvaro på telefonen (`allowedOnPhone`). The server
 // can't see the screen, so the terminal waits for the first effect.
 export function PhoneTerminalBlock({ allowedOnPhone, children }: { allowedOnPhone: boolean; children: ReactNode }) {
   const [phone, setPhone] = useState<boolean | null>(null);
