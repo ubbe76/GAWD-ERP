@@ -2,6 +2,12 @@
 
 Det här kapitlet riktar sig till den som driftar eller utvecklar Nav|ERP — inte till den dagliga användaren. Fullständig teknisk dokumentation finns i projektets `README.md` och `docs/architecture.md`.
 
+Är du ny på Linux och Docker är det här bra att veta innan du börjar:
+
+- Kommandona i kapitlet skrivs, eller klistras in, i ett terminalfönster på servern (ett *skal*). På en Mac heter programmet **Terminal**.
+- Nav körs i **Docker**, som håller databasen, API:t och webben i var sin *container*. Du behöver inte kunna Docker: installationsskripten och kommandot `nav` sköter det.
+- `sudo` framför ett kommando kör det som administratör och frågar efter ditt lösenord. När `sudo` frågar slänger det raderna som klistrats in efter den första. Därför står en sådan rad ensam i ett eget kodblock här, och resten i nästa block.
+
 ## Projektstruktur
 
 Systemet är ett monorepo med tre delar:
@@ -14,7 +20,11 @@ Källan till sanning för databasschemat är migrationerna i `packages/db/drizzl
 
 ## Den här manualen
 
-Manualen ligger som markdown i `docs/manual/` (svenska, ett kapitel per fil) och versionshanteras med koden. Den renderas i appen under **Hjälp** (`/hjalp`), och hjälpknapparna (**?**) på rutinsidorna länkar till respektive avsnitt. När en rutin eller inställning ändras uppdateras motsvarande kapitel i samma commit som funktionen.
+Manualen ligger som markdown i `docs/manual/` (svenska, ett kapitel per fil) och versionshanteras med koden.
+
+- Den renderas i appen under **Hjälp** (`/hjalp`).
+- Hjälpknapparna (**?**) på rutinsidorna länkar till respektive avsnitt.
+- När en rutin eller inställning ändras uppdateras motsvarande kapitel i samma commit som funktionen.
 
 ## Installera på en server
 
@@ -26,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/install
 
 Vill du läsa skriptet först laddar du ner det, läser det och kör det sedan med `sudo bash installera.sh`.
 
-Skriptet frågar bara efter adressen som användarna ska öppna Nav på — förvalet är serverns adress i nätverket — och gör sedan resten:
+Skriptet frågar bara efter adressen som användarna ska öppna Nav på. Förvalet är serverns adress i nätverket. Sedan gör skriptet resten:
 
 1. Kontrollerar servern: operativsystem, minne (minst 1 GB fritt, gärna 2 GB), disk och att porten är ledig (3000, annars föreslås en annan).
 2. Installerar Docker från Dockers eget paketförråd om det saknas.
@@ -36,9 +46,22 @@ Skriptet frågar bara efter adressen som användarna ska öppna Nav på — för
 6. Hämtar det färdigbyggda programmet (omkring 1 GB) och startar Nav. Den första starten skapar databasen och tar några minuter.
 7. Lägger upp en säkerhetskopia av databasen varje natt kl. 02.30 och installerar kommandot `nav`.
 
-När skriptet är klart visar det adressen, **engångskoden** för den första användaren och **krypteringsnyckeln** (`SECRETS_KEY`). Spara nyckeln i en lösenordshanterare utanför servern: den låser upp API-nycklar och lösenord som sparas i Nav, och en återställning på en ny server behöver den. Öppna sedan adressen, skapa den första användaren med engångskoden och följ **Kom igång** på Översikten.
+När skriptet är klart visar det:
 
-Nav installeras för det lokala nätverket, över vanlig HTTP. Skriptet öppnar ingenting mot internet. Har servern en publik adress varnar skriptet och frågar innan det fortsätter. Fjärråtkomst ordnas hellre med ett privat nät, se guiderna på [naverp.se/guider](https://naverp.se/guider/). Bokföringslagen kräver dessutom en säkerhetskopia på en annan plats än servern, se [Krypterad extern backup](#krypterad-extern-backup-bokforingslagen).
+- adressen
+- **engångskoden** för den första användaren
+- **krypteringsnyckeln** (`SECRETS_KEY`).
+
+Spara nyckeln i en lösenordshanterare utanför servern. Den låser upp API-nycklar och lösenord som sparas i Nav, och en återställning på en ny server behöver den. Öppna sedan adressen, skapa den första användaren med engångskoden och följ **Kom igång** på Översikten.
+
+> **Exempel:** Ni har en dator med Ubuntu på adressen 192.168.1.50 i kontorets nätverk. Anna kör kommandot och trycker bara Enter när skriptet föreslår 192.168.1.50 som adress. Efter några minuter visar skriptet `http://192.168.1.50:3000/register`, engångskoden och krypteringsnyckeln. Anna sparar nyckeln i företagets lösenordshanterare, öppnar adressen och skapar sitt konto.
+
+Nav installeras för det lokala nätverket, över vanlig HTTP.
+
+- Skriptet öppnar ingenting mot internet.
+- Har servern en publik adress varnar skriptet och frågar innan det fortsätter.
+- Fjärråtkomst ordnas hellre med ett privat nät, se guiderna på [naverp.se/guider](https://naverp.se/guider/).
+- Bokföringslagen kräver dessutom en säkerhetskopia på en annan plats än servern, se [Krypterad extern backup](#krypterad-extern-backup-bokforingslagen).
 
 Skriptet går att köra igen: finns Nav redan installerat ändras ingenting, och skriptet hänvisar till `sudo nav uppdatera`. Allt som händer skrivs i `/var/log/nav-installera.log`. Andra system och en installation för hand beskrivs i README:n under *Driftsätta på en annan server*.
 
@@ -52,7 +75,11 @@ På en Mac med Apple-processor eller Intel installeras Nav med ett kommando i **
 curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-mac.sh | bash
 ```
 
-Nav körs i **Docker Desktop**. Saknas det erbjuder skriptet att hämta och installera det från docker.com. Docker Desktop är gratis för privatpersoner, utbildning och företag med färre än 250 anställda och under 10 miljoner USD i årsomsättning; svarar du ja godkänner du Dockers villkor, och installationen frågar efter lösenordet till ditt konto på Macen. Startar Docker Desktop med ett välkomstfönster kan du hoppa över inloggningen — Nav behöver inget Docker-konto.
+Nav körs i **Docker Desktop**. Saknas det erbjuder skriptet att hämta och installera det från docker.com.
+
+- Docker Desktop är gratis för privatpersoner, utbildning och företag med färre än 250 anställda och under 10 miljoner USD i årsomsättning.
+- Svarar du ja godkänner du Dockers villkor, och installationen frågar efter lösenordet till ditt konto på Macen.
+- Startar Docker Desktop med ett välkomstfönster kan du hoppa över inloggningen — Nav behöver inget Docker-konto.
 
 Skriptet gör sedan samma sak som på en server: kontrollerar Macen och portarna, hämtar den senaste versionen till `~/Nav-ERP` (en annan mapp med `--katalog`), skriver `.env`, hämtar det färdigbyggda programmet och startar Nav. Därefter:
 
@@ -62,6 +89,8 @@ Skriptet gör sedan samma sak som på en server: kontrollerar Macen och portarna
 - **Kommandot `nav`** körs utan `sudo` på en Mac: `nav status`, `nav uppdatera` och de andra i tabellen nedan.
 
 Till sist visar skriptet adressen, engångskoden och krypteringsnyckeln, som på en server. På Macar, iPhone och iPad fungerar också Macens namn, till exempel `http://macmini.local:3000`.
+
+> **Exempel:** Kontorets Mac mini ska köra Nav. Anna loggar in på kontot som Nav ska höra till och kör kommandot i Terminal. Docker Desktop saknas, så hon svarar ja, och installationen frågar efter Macens lösenord. Hon svarar också ja till att hålla Macen vaken på ström. Efteråt når kollegorna Nav på `http://macmini.local:3000` från sina Macar och iPhones.
 
 Bra att veta om en Mac som server:
 
@@ -78,7 +107,7 @@ Har ni en server med **Proxmox VE** (version 8 eller senare) installeras Nav i e
 curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-proxmox.sh | bash
 ```
 
-Skriptet frågar om LXC:n ska ha en fast adress, till exempel `192.168.1.50/24` (förvalet är en adress från routern, DHCP), visar inställningarna och skapar LXC:n först efter ett ja:
+Skriptet frågar om LXC:n ska ha en fast adress, till exempel `192.168.1.50/24`. Förvalet är en adress från routern (DHCP). Sedan visar skriptet inställningarna och skapar LXC:n först efter ett ja:
 
 - en Debian-LXC utan privilegier, med **nesting** och **keyctl** påslagna — det Docker behöver i en LXC,
 - 2 kärnor, 2 GB minne och 20 GB disk på lagringen för containrar i Proxmox (`local-lvm`, `local-zfs` eller den med mest ledigt utrymme),
@@ -89,9 +118,11 @@ Sedan uppdaterar skriptet Debian i LXC:n och kör installationsskriptet för ser
 
 Förvalen ändras med `--id`, `--namn`, `--lagring`, `--disk` (GB), `--minne` (MB), `--karnor`, `--brygga`, `--vlan`, `--ip`, `--gateway`, `--version` och `--port`, och `--ja` kör utan frågor. Valen skrivs efter `bash -s --`, till exempel `… | bash -s -- --ip 192.168.1.50/24`.
 
+> **Exempel:** LXC:n ska ha den fasta adressen 192.168.1.50 och 4 GB minne. Skriv kommandot ovan med `| bash -s -- --ip 192.168.1.50/24 --minne 4096` på slutet i stället för `| bash`. Gatewayen blir Proxmox-serverns, eftersom `--gateway` inte är angiven. Skriptet visar inställningarna och frågar innan det skapar LXC:n.
+
 Bra att veta:
 
-- **Kommandot `nav`** körs i LXC:n, utan `sudo`. Öppna LXC:ns **Console** i Proxmox (den öppnar ett skal som root i LXC:n), eller skriv `pct enter <id>` i serverns skal och sedan `nav status`. Direkt från serverns skal går också `pct exec <id> -- nav status`.
+- **Kommandot `nav`** körs i LXC:n, utan `sudo`. Öppna LXC:ns **Console** i Proxmox (den öppnar ett skal som root i LXC:n), eller skriv `pct enter <id>` i serverns skal och sedan `nav status`. Direkt från serverns skal går också `pct exec <id> -- nav status`, till exempel `pct exec 120 -- nav status` när LXC:n har id 120.
 - **Adressen:** får LXC:n sin adress från routern, reservera den i routern så att den inte byts — Nav behöver samma adress hela tiden. Byts den ändå ändrar du den med `nav adress <ny adress>` i LXC:n.
 - **Säkerhetskopior:** säkerhetskopian varje natt hamnar inne i LXC:n. Säkerhetskopiera också hela LXC:n med Proxmox (**Datacenter → Backup**, läget *Snapshot* går medan Nav körs) till en annan disk eller en Proxmox Backup Server. Programmet följer med, så en sådan kopia blir 2–3 GB även med en liten databas.
 - **Lagringen:** på en tunt allokerad lagring (`local-lvm`, ZFS) tar LXC:ns disk bara det som skrivs. Har lagringen mindre ledigt än diskens storlek varnar skriptet och frågar; under 6 GB avbryter det.
@@ -100,7 +131,11 @@ Bra att veta:
 
 ## Installera på Synology NAS
 
-På en Synology NAS med **DSM 7.2** eller senare och **Container Manager** installeras Nav med ett kommando över SSH. Det fungerar på modeller med x86-processor (Plus-serien med flera) och på de ARM-modeller som har Container Manager. NAS:en behöver minst 2 GB minne; DSM och Nav delar på det. Menyerna i DSM står här med sina engelska namn.
+På en Synology NAS med **DSM 7.2** eller senare och **Container Manager** installeras Nav med ett kommando över SSH.
+
+- Det fungerar på modeller med x86-processor (Plus-serien med flera) och på de ARM-modeller som har Container Manager.
+- NAS:en behöver minst 2 GB minne; DSM och Nav delar på det.
+- Menyerna i DSM står här med sina engelska namn.
 
 Förbered NAS:en en gång:
 
@@ -122,6 +157,8 @@ curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/install
 
 Till sist visar skriptet adressen, engångskoden och krypteringsnyckeln, som på en server.
 
+> **Exempel:** NAS:en har adressen 192.168.1.20. Anna loggar in med `ssh admin@192.168.1.20`, klistrar in kommandot och skriver sitt DSM-lösenord när `sudo` frågar. Skriptet installerar Nav i `/volume1/docker/nav-erp` och visar adressen `http://192.168.1.20:3000/register`. Sedan lägger hon in den nattliga säkerhetskopian i Task Scheduler enligt stegen nedan.
+
 **Säkerhetskopian varje natt** läggs in i DSM en gång, eftersom DSM inte har något dokumenterat sätt att skapa en schemalagd uppgift från ett skript:
 
 1. **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script**.
@@ -141,13 +178,17 @@ Bra att veta:
 
 ## Kommandot nav
 
-En installation som gjorts med skriptet sköts med kommandot `nav`, som körs med `sudo` på en server och en Synology och utan `sudo` på en Mac och i Proxmox LXC:
+En installation som gjorts med skriptet sköts med kommandot `nav`. Du behöver inte kunna Docker för de vanliga uppgifterna.
+
+- På en server och en Synology körs det med `sudo`, som i tabellen.
+- På en Mac och i Proxmox LXC körs det utan `sudo`: `nav status`, `nav uppdatera` och så vidare.
 
 | Kommando | Gör |
 |---|---|
 | `sudo nav status` | Version, adress, tjänsternas läge och senaste säkerhetskopian |
 | `sudo nav uppdatera` | Uppdaterar till senaste versionen — säkerhetskopierar databasen först |
-| `sudo nav uppdatera 0.8.42` | Uppdaterar till, eller går tillbaka till, en viss version |
+| `sudo nav uppdatera 0.8.42` | Uppdaterar till, eller går tillbaka till, en viss version. Databasens ändringar backas inte: har en nyare version ändrat databasen, återställ i stället säkerhetskopian från före uppdateringen (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)) |
+| `sudo nav version` | Visar vilken version som körs |
 | `sudo nav säkerhetskopia` | Tar en säkerhetskopia av databasen nu |
 | `sudo nav loggar` | Visar loggarna (`sudo nav loggar api` bara API:ts); Ctrl+C avslutar |
 | `sudo nav starta`, `stoppa`, `omstart` | Startar, stoppar eller startar om Nav — datan finns kvar |
@@ -157,31 +198,53 @@ En installation som gjorts med skriptet sköts med kommandot `nav`, som körs me
 | `sudo nav börja-om` | Tömmer databasen och startar Nav som en ny installation — säkerhetskopierar först och kräver att du skriver RADERA |
 | `sudo nav hjälp` | Alla kommandon |
 
-Vid en uppdatering körs databasens ändringar automatiskt när Nav startar. Gick något fel ligger säkerhetskopian från före uppdateringen i `/home/naverp/backups/nav-erp` (på en Mac `~/backups/nav-erp`, på en Synology `docker/nav-erp-backups`). På en Mac och en Synology ligger dessutom den förra versionens filer kvar i en mapp med `.forra` efter namnet (`~/Nav-ERP.forra`, `docker/nav-erp.forra`) till nästa uppdatering.
+Vid en uppdatering körs databasens ändringar automatiskt när Nav startar. Gick något fel finns det här kvar:
+
+- Säkerhetskopian från före uppdateringen, i `/home/naverp/backups/nav-erp` (på en Mac `~/backups/nav-erp`, på en Synology `docker/nav-erp-backups`).
+- På en Mac och en Synology dessutom den förra versionens filer, i en mapp med `.forra` efter namnet (`~/Nav-ERP.forra`, `docker/nav-erp.forra`). De ligger kvar till nästa uppdatering.
+
+> **Exempel:** En ny version av Nav har släppts. Anna loggar in på servern och kör `sudo nav uppdatera`. Kommandot tar först en säkerhetskopia, hämtar den nya versionen och väntar tills Nav svarar igen. Efteråt visar `sudo nav status` den nya versionen och att tjänsterna är igång.
+
+> **Exempel:** Routern har gett servern en ny adress, 192.168.1.60, och ingen når Nav på den gamla. Anna kör `sudo nav adress 192.168.1.60` på servern. Nav startar om och öppnas nu på `http://192.168.1.60:3000`. Reservera sedan adressen i routern, så att den inte byts igen.
+
+> **Exempel:** Ni har provat Nav med `sudo nav exempeldata` och vill nu börja använda det på riktigt. Kör `sudo nav börja-om` och skriv RADERA när kommandot frågar. Databasen töms efter en säkerhetskopia, och den första användaren skapas på nytt på `/register` med engångskoden från `sudo nav kod`.
 
 ## Avinstallera Nav
 
-Så tar du bort en installation som gjorts med installationsskripten. **Databasen raderas** och går bara att få tillbaka från en säkerhetskopia, så gör först det som står under [Spara först](#spara-forst). Vill du bara börja om med en tom databas behöver du inte avinstallera: `sudo nav börja-om` (se [Kommandot nav](#kommandot-nav)).
+Så tar du bort en installation som gjorts med installationsskripten.
+
+**Databasen raderas** och går bara att få tillbaka från en säkerhetskopia, så gör först det som står under [Spara först](#spara-forst).
+
+Vill du bara börja om med en tom databas behöver du inte avinstallera: `sudo nav börja-om` (se [Kommandot nav](#kommandot-nav)).
 
 ### Spara först
 
 Bokföringslagen kräver att räkenskapsinformationen bevaras i sju år efter utgången av det kalenderår då räkenskapsåret avslutades, även när ni slutar använda Nav. Har Nav använts på riktigt:
 
 1. Ladda ner en sista säkerhetskopia under **System → Säkerhetskopiering** (**Ladda ner säkerhetskopia**). Den innehåller hela databasen, även ritningar, underlag och arkiverade fakturor, och kan läsas in i en ny installation av Nav senare (se [Backup](#backup)).
-2. Spara krypteringsnyckeln `SECRETS_KEY` med den, om den inte redan finns i en lösenordshanterare. Den står i `.env`: `sudo grep SECRETS_KEY /home/naverp/Nav-ERP/.env` på en server, `grep SECRETS_KEY ~/Nav-ERP/.env` på en Mac och `sudo grep SECRETS_KEY /volume1/docker/nav-erp/.env` på en Synology. Utan nyckeln går API-nycklarna och lösenorden i kopian inte att läsa; resten av datan påverkas inte.
+2. Spara krypteringsnyckeln `SECRETS_KEY` med den, om den inte redan finns i en lösenordshanterare. Utan nyckeln går API-nycklarna och lösenorden i kopian inte att läsa; resten av datan påverkas inte. Nyckeln står i `.env`:
+   - på en server: `sudo grep SECRETS_KEY /home/naverp/Nav-ERP/.env`
+   - på en Mac: `grep SECRETS_KEY ~/Nav-ERP/.env`
+   - på en Synology: `sudo grep SECRETS_KEY /volume1/docker/nav-erp/.env`
 3. Ladda också ner en SIE-fil för varje räkenskapsår under **Ekonomi → SIE-filer**. Den kan läsas av andra bokföringsprogram, utan Nav.
 
 Förvara kopiorna utanför servern. En [krypterad extern backup](#krypterad-extern-backup-bokforingslagen) påverkas inte av avinstallationen: kopiorna ligger kvar hos lagringstjänsten och läses med lösenfrasen.
 
+> **Exempel:** Företaget slutar använda Nav efter räkenskapsåret 2026, som slutar den 31 december 2026. Räkenskapsinformationen ska då sparas till och med den 31 december 2033. Anna laddar ner säkerhetskopian och SIE-filerna och förvarar dem utanför servern, och krypteringsnyckeln ligger kvar i lösenordshanteraren.
+
 ### På en server
 
-Kör kommandona på servern som en administratör, i två omgångar. I en Debian utan `sudo`, där du redan är root, skriver du dem utan `sudo`. Kör först den här raden — `sudo` frågar efter ditt lösenord:
+Kör kommandona på servern som en administratör, i två omgångar. I en Debian utan `sudo`, där du redan är root, skriver du dem utan `sudo`.
+
+Kör först den här raden. `sudo` frågar efter ditt lösenord:
 
 ```bash
 cd /home/naverp/Nav-ERP && sudo docker compose down --volumes --rmi all && cd
 ```
 
-Den stoppar Nav och tar bort containrarna, databasen och programmen. Kör sedan resten (klistras allt in på en gång slänger `sudo` raderna efter den första när det frågar efter lösenordet):
+Den stoppar Nav och tar bort containrarna, databasen och programmen.
+
+Kör sedan resten. (Klistras allt in på en gång slänger `sudo` raderna efter den första när det frågar efter lösenordet.)
 
 ```bash
 sudo crontab -u naverp -r
@@ -193,7 +256,7 @@ sudo userdel --remove naverp
 2. `rm` tar bort kommandot `nav` och installationens logg.
 3. `userdel --remove` tar bort kontot `naverp` med hemkatalogen: programmets filer, `.env` och säkerhetskopiorna i `backups/nav-erp`. Att kontot saknar *mail spool* gör inget.
 
-Docker finns kvar. Installerade skriptet Docker och ingenting annat på servern använder det, tar du bort det med de två kommandona, ett i taget (`apt` frågar om du vill fortsätta):
+Docker finns kvar. Installerade skriptet Docker och ingenting annat på servern använder det, tar du bort det med de två kommandona, ett i taget. (`apt` frågar om du vill fortsätta.)
 
 ```bash
 sudo apt purge docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
@@ -218,7 +281,12 @@ rm -rf ~/Nav-ERP ~/Nav-ERP.forra ~/Library/Logs/nav-installera.log
 rm -f /usr/local/bin/nav
 ```
 
-De två `launchctl`-raderna stoppar den nattliga säkerhetskopian och starten av Docker Desktop vid inloggningen, och `rm` tar bort dem, programmets filer och kommandot `nav`. Säger den sista raden att behörighet saknas: `sudo rm -f /usr/local/bin/nav`. Installerades Nav i en annan mapp (`--katalog`) byter du `~/Nav-ERP` mot den.
+- De två `launchctl`-raderna stoppar den nattliga säkerhetskopian och starten av Docker Desktop vid inloggningen.
+- `rm` tar bort dem, programmets filer och kommandot `nav`.
+- Säger den sista raden att behörighet saknas: `sudo rm -f /usr/local/bin/nav`.
+- Installerades Nav i en annan mapp (`--katalog`) byter du `~/Nav-ERP` mot den.
+
+Efteråt:
 
 - **Säkerhetskopiorna** i `~/backups/nav-erp` tar du bort när du har sparat det du behöver: `rm -rf ~/backups/nav-erp`.
 - **Energi:** svarade du ja till att hålla Macen vaken på ström, ändrar du tillbaka det under **Systeminställningar → Energi**, även att Macen startar efter ett strömavbrott.
@@ -228,7 +296,13 @@ De två `launchctl`-raderna stoppar den nattliga säkerhetskopian och starten av
 
 Allt finns i LXC:n, så det räcker att ta bort den. Säkerhetskopiorna inne i LXC:n försvinner med den — spara först (se [Spara först](#spara-forst)).
 
-I Proxmox webbgränssnitt: välj LXC:n (`nav-erp`), **Shutdown** och sedan **More → Remove**. Kryssa i **Purge from job configurations** (LXC:n tas bort ur backupjobben) och **Destroy unreferenced disks owned by guest**, skriv LXC:ns id och klicka **Remove**. Eller i serverns skal:
+I Proxmox webbgränssnitt:
+
+1. Välj LXC:n (`nav-erp`), **Shutdown** och sedan **More → Remove**.
+2. Kryssa i **Purge from job configurations** (LXC:n tas bort ur backupjobben) och **Destroy unreferenced disks owned by guest**.
+3. Skriv LXC:ns id och klicka **Remove**.
+
+Eller i serverns skal:
 
 ```bash
 pct stop <id>
@@ -239,20 +313,24 @@ Proxmox egna säkerhetskopior av LXC:n ligger kvar och innehåller databasen. Ta
 
 ### På Synology NAS
 
-Ta först bort den schemalagda säkerhetskopian: **Control Panel → Task Scheduler**, markera uppgiften (till exempel *Nav säkerhetskopia*) och **Delete**. Logga sedan in med SSH som en administratör och kör kommandona i två omgångar. Först den här raden — `sudo` frågar efter lösenordet till ditt konto i DSM:
+Ta först bort den schemalagda säkerhetskopian: **Control Panel → Task Scheduler**, markera uppgiften (till exempel *Nav säkerhetskopia*) och **Delete**.
+
+Logga sedan in med SSH som en administratör och kör kommandona i två omgångar. Först den här raden. `sudo` frågar efter lösenordet till ditt konto i DSM:
 
 ```bash
 cd /volume1/docker/nav-erp && sudo docker compose down --volumes --rmi all && cd
 ```
 
-Den stoppar Nav och tar bort containrarna, databasen och programmen. Kör sedan resten (klistras allt in på en gång slänger `sudo` raderna efter den första när det frågar efter lösenordet):
+Den stoppar Nav och tar bort containrarna, databasen och programmen.
+
+Kör sedan resten. (Klistras allt in på en gång slänger `sudo` raderna efter den första när det frågar efter lösenordet.)
 
 ```bash
 sudo rm -rf /volume1/docker/nav-erp /volume1/docker/nav-erp.forra
 sudo rm -f /usr/local/bin/nav /var/log/nav-installera.log
 ```
 
-De tar bort programmets filer, `.env`, kommandot `nav` och installationens logg. Ligger Nav på en annan volym eller i en annan mapp (`--katalog`) byter du `/volume1/docker/nav-erp` mot den — skriptet visade sökvägen.
+De tar bort programmets filer, `.env`, kommandot `nav` och installationens logg. Ligger Nav på en annan volym eller i en annan mapp (`--katalog`) byter du `/volume1/docker/nav-erp` mot den. Skriptet visade sökvägen.
 
 - **Säkerhetskopiorna** i `docker/nav-erp-backups` (bara root kommer åt dem) tar du bort när du har sparat det du behöver: `sudo rm -rf /volume1/docker/nav-erp-backups`. Ta också bort mappen ur Hyper Backup-uppgiften.
 - Container Manager och den delade mappen `docker` finns kvar.
@@ -273,7 +351,7 @@ Ta sedan bort raderna för `backup-db.sh` (och `offsite-backup.sh` och `offsite-
 npm run test
 ```
 
-Testerna i `apps/api` kör mot en riktig Postgres-instans i stället för att mocka databasen — lagerlogiken (append-only) och statusflödena är projektets känsligaste delar och testas på riktigt.
+Testerna i `apps/api` kör mot en riktig Postgres-instans i stället för att mocka databasen. Lagerlogiken (append-only) och statusflödena är projektets känsligaste delar och testas på riktigt.
 
 **Varning:** testerna **tömmer tabellerna** (TRUNCATE) i databasen som `DATABASE_URL` pekar på. `npm run test` kör därför som standard mot en separat testcontainer, `postgres-test` (databasen `erp_test` på port 5433, data i minnet), aldrig mot den databas som innehåller riktiga data. Starta den först:
 
@@ -281,35 +359,61 @@ Testerna i `apps/api` kör mot en riktig Postgres-instans i stället för att mo
 docker compose --profile test up -d postgres-test
 ```
 
-Containern töms när den startas om, och testkörningen sköter schemat själv, så nya migrationer behöver aldrig köras för hand. Kör bara en testkörning åt gången.
-
-GitHub kör samma tester automatiskt vid varje ändring som skickas till projektet, tillsammans med en typkontroll och ett bygge av API:t och webben.
+- Containern töms när den startas om, och testkörningen sköter schemat själv, så nya migrationer behöver aldrig köras för hand.
+- Kör bara en testkörning åt gången.
+- GitHub kör samma tester automatiskt vid varje ändring som skickas till projektet, tillsammans med en typkontroll och ett bygge av API:t och webben.
 
 För att skydda mot misstag avbryts hela körningen om databasnamnet inte innehåller "test", med felmeddelandet *"Testerna TRUNCATE:ar databasen de körs mot…"*. Får du det: sätt `DATABASE_URL` till testdatabasen — ändra aldrig spärren för att komma förbi den. `npm run test` använder testdatabasen automatiskt.
 
-Skulle data ändå gå förlorad och användartabellen bli tom, öppnas registreringssidan `/register` igen och första kontot du skapar där blir administratör — med engångskoden ur API:ts logg (se [Komma igång](/hjalp/komma-igang)).
+Skulle data ändå gå förlorad och användartabellen bli tom, öppnas registreringssidan `/register` igen. Första kontot du skapar där blir administratör, med engångskoden ur API:ts logg (se [Komma igång](/hjalp/komma-igang)).
 
 ## Backup
 
-Databasen dumpas varje natt av `scripts/backup-db.sh`, som körs via cron. Lägg raden i crontab för servicekontot som kör Nav|ERP (i README:ns installation heter det `naverp`; `crontab -e` som det kontot):
+Databasen säkerhetskopieras på tre sätt:
+
+- **varje natt**, till en fil på servern
+- **på begäran**, när en administratör laddar ner en kopia i webbläsaren
+- **utanför servern**, krypterat, när [den externa backupen](#krypterad-extern-backup-bokforingslagen) är uppsatt.
+
+Observera att backupen täcker **databasen**, som innehåller allt inklusive uppladdade ritningar, underlag och arkiverade fakturor samt företagslogotyp. Själva volymen `erp_postgres_data` säkerhetskopieras inte separat.
+
+### Säkerhetskopian varje natt
+
+Databasen dumpas varje natt av `scripts/backup-db.sh`, som körs via cron.
+
+Installationsskriptet för en server lägger in det själv, kl. 02.30. På en Mac sköter installationsskriptet det också (med macOS egen schemaläggare), och på en Synology lägger du in uppgiften i DSM (se [Installera på Synology NAS](#installera-pa-synology-nas)).
+
+Har du installerat för hand lägger du raden i crontab för servicekontot som kör Nav|ERP (i README:ns installation heter det `naverp`; `crontab -e` som det kontot):
 
 ```
 30 2 * * * /home/naverp/Nav-ERP/scripts/backup-db.sh >> "$HOME/backups/nav-erp/backup.log" 2>&1
 ```
 
-Kör aldrig Nav|ERP:s skript som root, och lägg bara servicekontot i gruppen `docker` — medlemskap i den gruppen är i praktiken root-behörighet på servern.
+Kör aldrig Nav|ERP:s skript som root, och lägg bara servicekontot i gruppen `docker` — medlemskap i den gruppen är i praktiken root-behörighet på servern. Undantaget är en Synology, där Nav hör till root och både `nav` och den schemalagda säkerhetskopian körs som root (se [Installera på Synology NAS](#installera-pa-synology-nas)).
 
 - Dumparna hamnar i `~/backups/nav-erp/` (i hemkatalogen för användaren som kör skriptet) som `erp-ÅÅÅÅ-MM-DD_TTMM.sql.gz` och sparas i **30 dagar** (äldre rensas automatiskt).
-- Varje körning loggas i `backup.log` med tid, filnamn och storlek — kontrollera den ibland; en misslyckad dump skriver `FEL:` och lämnar ingen halvfärdig fil efter sig.
+- Varje körning loggas i `backup.log` med tid, filnamn och storlek. Kontrollera den ibland: en misslyckad dump skriver `FEL:` och lämnar ingen halvfärdig fil efter sig.
 - Katalog, retention och databasnamn kan styras med miljövariablerna `ERP_BACKUP_DIR`, `ERP_BACKUP_RETENTION_DAYS` och `ERP_DB_NAME`.
 
-**Ladda ner en kopia på begäran:** en administratör kan när som helst hämta en färsk, komplett dump via **System → Säkerhetskopiering** i webbgränssnittet (samma `.sql.gz`-format) — praktiskt inför en riskabel ändring eller för att flytta systemet.
+> **Exempel:** På måndagsmorgonen kontrollerar Anna att säkerhetskopiorna går. `sudo nav status` visar när den senaste togs, och i `/home/naverp/backups/nav-erp/backup.log` står en rad per natt med tid, filnamn och storlek. Står det `FEL:` på någon rad tar hon reda på varför samma dag.
 
-Återställ en dump med `scripts/restore-db.sh` (rensar databasen och läser in dumpen, efter bekräftelse — skriv `ÅTERSTÄLL`):
+### Ladda ner en kopia på begäran
+
+En administratör kan när som helst hämta en färsk, komplett dump via **System → Säkerhetskopiering** i webbgränssnittet (samma `.sql.gz`-format). Det är praktiskt inför en riskabel ändring eller för att flytta systemet.
+
+> **Exempel:** Innan Anna läser in 2 000 nya artiklar från en fil laddar hon ner en kopia under **System → Säkerhetskopiering**. Blir importen fel kan kopian läsas in på servern med `scripts/restore-db.sh` (se nedan), och databasen är då som före importen.
+
+### Återställa en säkerhetskopia
+
+Återställ en dump med `scripts/restore-db.sh`. Skriptet rensar databasen och läser in dumpen, efter bekräftelse — skriv `ÅTERSTÄLL`:
 
 ```bash
 scripts/restore-db.sh ~/backups/nav-erp/erp-2026-07-20_0230.sql.gz
 ```
+
+På en Linux-server som är installerad med skriptet kör du det som servicekontot `naverp`, i katalogen `/home/naverp/Nav-ERP`. Kontot blir du med `sudo -iu naverp`, och sedan går du till katalogen med `cd Nav-ERP`.
+
+> **Exempel:** En felaktig import på eftermiddagen den 20 juli har ställt till det i artikelregistret, och ni bestämmer er för att gå tillbaka till nattens kopia. Ni kör kommandot ovan med filen `erp-2026-07-20_0230.sql.gz` och skriver `ÅTERSTÄLL`. Allt som registrerades i Nav efter 02.30 den natten är då borta och måste göras om.
 
 Eller manuellt — rensa då schemana först, annars stannar inläsningen på att tabellerna redan finns (det är just detta skriptet gör åt dig):
 
@@ -323,13 +427,21 @@ Både `public` och `drizzle` måste bort: dumpen innehåller migrationsjournalen
 
 Vill du bara titta i en dump utan att röra driften — återställ den i en engångsdatabas i stället (`CREATE DATABASE erp_kontroll;` och kör `ERP_DB_NAME=erp_kontroll scripts/restore-db.sh <fil> --yes`).
 
-Observera att backupen täcker **databasen**, som innehåller allt inklusive uppladdade ritningar, underlag och arkiverade fakturor samt företagslogotyp. Själva volymen `erp_postgres_data` säkerhetskopieras inte separat.
+### Krypteringsnyckeln
 
-**`SECRETS_KEY` ingår inte i backupen.** De API-nycklar och lösenord som sparas under System ligger krypterade i databasen med nyckeln `SECRETS_KEY` i `.env` (se README:ns installation). Spara en kopia av nyckeln i en lösenordshanterare eller ett kassaskåp, skilt från kopiorna — då avslöjar en kopia som hamnar fel inga nycklar. Återställs en dump på en server med en annan nyckel läses de sparade nycklarna och lösenorden som tomma och skrivs in igen under System; resten av datan påverkas inte. När `api` startar krypteras nycklar och lösenord som fortfarande ligger okrypterade (från en version före 0.8.33, eller en äldre dump).
+**`SECRETS_KEY` ingår inte i backupen.** De API-nycklar och lösenord som sparas under System ligger krypterade i databasen med nyckeln `SECRETS_KEY` i `.env` (se README:ns installation).
+
+- Spara en kopia av nyckeln i en lösenordshanterare eller ett kassaskåp, skilt från kopiorna. Då avslöjar en kopia som hamnar fel inga nycklar.
+- Återställs en dump på en server med en annan nyckel läses de sparade nycklarna och lösenorden som tomma och skrivs in igen under System. Resten av datan påverkas inte.
+- När `api` startar krypteras nycklar och lösenord som fortfarande ligger okrypterade (från en version före 0.8.33, eller en äldre dump).
+
+> **Exempel:** Servern går sönder, och ni läser in den senaste kopian i Nav på en ny server. Har den nya serverns `.env` samma `SECRETS_KEY` som den gamla fungerar de sparade API-nycklarna och lösenorden direkt. Med en ny nyckel är de tomma, och ni skriver in dem igen under System.
 
 ### Krypterad extern backup (bokföringslagen)
 
-Den nattliga dumpen ligger på **samma disk** som databasen och sparas bara 30 dagar — den skyddar mot misstag, inte mot en trasig disk, brand eller stöld. Bokföringslagen (7 kap.) kräver att räkenskapsinformationen bevaras **på ett betryggande sätt i 7 år** efter utgången av det kalenderår då räkenskapsåret avslutades. Därför finns en krypterad kopia utanför servern, byggd på `rclone` (valfri lagringstjänst) och `gpg` (AES-256):
+Den nattliga dumpen ligger på **samma disk** som databasen och sparas bara 30 dagar. Den skyddar mot misstag, inte mot en trasig disk, brand eller stöld.
+
+Bokföringslagen (7 kap.) kräver att räkenskapsinformationen bevaras **på ett betryggande sätt i 7 år** efter utgången av det kalenderår då räkenskapsåret avslutades. Därför finns en krypterad kopia utanför servern, byggd på `rclone` (valfri lagringstjänst) och `gpg` (AES-256):
 
 | Mapp på målet | Innehåll | Sparas |
 |---|---|---|
@@ -343,7 +455,18 @@ Varje fil har en `.sha256`-fil bredvid sig. **Sätt upp från grunden**, som ser
 scripts/offsite-backup-setup.sh
 ```
 
-som kontrollerar att `gpg` och `rclone` finns, låter dig välja ett eller flera befintliga rclone-mål — eller skapa ett nytt med `rclone config` (t.ex. en svensk/EU-molntjänst via S3 eller WebDAV, en NAS via SFTP eller Google Drive) — skapar **lösenfrasen** som krypterar kopiorna, skriver `~/.config/nav-erp-backup/config`, lägger in cron (daglig kopia + **provåterställning** den 1:a varje månad) och kör valfritt en första kopia och provåterställning direkt. Skriptet kan köras om när som helst för att byta eller lägga till mål; en befintlig lösenfras behålls.
+Efter en installation med skriptet på en server blir det `sudo -iu naverp /home/naverp/Nav-ERP/scripts/offsite-backup-setup.sh` (utan `sudo`, som i Proxmox LXC: `su - naverp -c /home/naverp/Nav-ERP/scripts/offsite-backup-setup.sh`). Installationsskriptet visade raden när det var klart.
+
+Skriptet
+
+1. kontrollerar att `gpg` och `rclone` finns
+2. låter dig välja ett eller flera befintliga rclone-mål — eller skapa ett nytt med `rclone config` (t.ex. en svensk/EU-molntjänst via S3 eller WebDAV, en NAS via SFTP eller Google Drive)
+3. skapar **lösenfrasen** som krypterar kopiorna
+4. skriver `~/.config/nav-erp-backup/config`
+5. lägger in cron (daglig kopia + **provåterställning** den 1:a varje månad)
+6. kör valfritt en första kopia och provåterställning direkt.
+
+Skriptet kan köras om när som helst för att byta eller lägga till mål. En befintlig lösenfras behålls.
 
 **Lösenfrasen visas en gång vid installationen — spara den i en lösenordshanterare eller ett kassaskåp.** Utan den går kopiorna inte att läsa, och kopian på servern försvinner med servern.
 
@@ -352,8 +475,10 @@ som kontrollerar att `gpg` och `rclone` finns, låter dig välja ett eller flera
 Övrigt:
 
 - **Årsarkiv** efter varje årsbokslut: `scripts/offsite-backup.sh arkiv 2026` lägger räkenskapsårets SIE 4-fil (ett öppet standardformat som går att läsa utan PostgreSQL om sju år) och en full dump i `arkiv/2026/`. Etiketten är räkenskapsårets namn i **Ekonomi → Räkenskapsår**.
-- **Lista och hämta:** `scripts/offsite-restore.sh lista` visar kopiorna; `scripts/offsite-restore.sh hämta <fil> [katalog]` laddar ner, kontrollerar summan och dekrypterar — en `.sql.gz` läses sedan in med `scripts/restore-db.sh` som ovan.
+- **Lista och hämta:** `scripts/offsite-restore.sh lista` visar kopiorna. `scripts/offsite-restore.sh hämta <fil> [katalog]` laddar ner, kontrollerar summan och dekrypterar. En `.sql.gz` läses sedan in med `scripts/restore-db.sh` som ovan.
 - **Provåterställning:** `scripts/offsite-restore.sh verifiera` hämtar senaste dagliga kopian, kontrollerar summan, dekrypterar och testar att dumpen är komplett. Körs automatiskt varje månad; resultatet hamnar i `~/backups/nav-erp/offsite.log` (`OK:`/`FEL:`).
+
+> **Exempel:** När årsbokslutet för 2026 är klart kör ni `scripts/offsite-backup.sh arkiv 2026`. I `arkiv/2026/` hos lagringstjänsten ligger då räkenskapsårets SIE 4-fil och en full dump, och de raderas aldrig. Om sju år kan SIE-filen läsas av ett annat bokföringsprogram, även om Nav inte finns kvar.
 
 ## Windows
 
@@ -366,10 +491,24 @@ Systemet kan köras på en Windows-dator med **Docker Desktop** och WSL 2 — sa
 
 ## Sökmotorer
 
-Nav|ERP ber sökmotorerna att hålla sig borta. `/robots.txt` stänger ute alla sökrobotar, och varje sida har `noindex`. En installation som nås från internet, till exempel en demo, hamnar därför inte på Google. Inloggningssidan räknas inte heller som en dubblett i Search Console för en domän som också har en webbplats. Ska företaget synas i sökningar är det en egen webbplats som ska göra det, inte affärssystemet.
+Nav|ERP ber sökmotorerna att hålla sig borta.
+
+- `/robots.txt` stänger ute alla sökrobotar, och varje sida har `noindex`.
+- En installation som nås från internet, till exempel en demo, hamnar därför inte på Google.
+- Inloggningssidan räknas inte heller som en dubblett i Search Console för en domän som också har en webbplats.
+
+Ska företaget synas i sökningar är det en egen webbplats som ska göra det, inte affärssystemet.
 
 ## Tekniska begränsningar
 
-- **Formulärens rullistor hämtar högst 1000 poster.** Registerlistorna (artiklar, kunder, ordrar …) söker och bläddrar serversidigt och skalar till tusentals poster, och artikelval görs med den sökbara artikelväljaren — men vissa rullistor i formulär (kund- och leverantörsval, ordervalen i Inleverans/Utleverans, orderlistan i stämpelterminalen) hämtar fortfarande hela registret upp till 1000 poster. Växer ett register förbi det behöver rullistan ersättas med en sökbar väljare.
-- **Rapporterna ligger på två ställen.** Menyvalet **Rapporter** samlar de analyserande rapporterna (leveransprecision, statistik, kassation, kalkylutfall), medan de ekonomiska rapporterna (Balansräkning, Resultaträkning, Momsrapport) hör till bokföringen och nås från **Ekonomi**.
-- **Planeringen sker per dag.** **Tillverkning → Beläggning** visar last mot kapacitet per resurs, som vecka eller dag, och **Planera** lägger tillverkningsordrarnas operationer på ledig kapacitet dag för dag (se [Planera](/hjalp/tillverkning#planera)). Ordningen inom en dag sätts för hand i [Körplan](/hjalp/tillverkning#ordningen-inom-dagen) och styr bara körplanen, utskriften och terminalens sortering — aldrig datumen. Planering på klockslag, som ordningen i maskinen timme för timme, ingår medvetet inte. Kopplingen mellan en förälder-TO och komponentens TO (pegging) finns sedan tidigare, se [Halvfabrikat sent](/hjalp/tillverkning#halvfabrikat-sent).
+**Formulärens rullistor hämtar högst 1000 poster.** Registerlistorna (artiklar, kunder, ordrar …) söker och bläddrar serversidigt och skalar till tusentals poster, och artikelval görs med den sökbara artikelväljaren. Men vissa rullistor i formulär hämtar fortfarande hela registret, upp till 1000 poster: kund- och leverantörsval, ordervalen i Inleverans/Utleverans och orderlistan i stämpelterminalen. Växer ett register förbi det behöver rullistan ersättas med en sökbar väljare.
+
+**Rapporterna ligger på två ställen.** Menyvalet **Rapporter** samlar de analyserande rapporterna (leveransprecision, statistik, kassation, kalkylutfall). De ekonomiska rapporterna (Balansräkning, Resultaträkning, Momsrapport) hör till bokföringen och nås från **Ekonomi**.
+
+**Planeringen sker per dag.**
+
+- **Tillverkning → Beläggning** visar last mot kapacitet per resurs, som vecka eller dag.
+- **Planera** lägger tillverkningsordrarnas operationer på ledig kapacitet dag för dag (se [Planera](/hjalp/tillverkning#planera)).
+- Ordningen inom en dag sätts för hand i [Körplan](/hjalp/tillverkning#ordningen-inom-dagen) och styr bara körplanen, utskriften och terminalens sortering — aldrig datumen.
+- Planering på klockslag, som ordningen i maskinen timme för timme, ingår medvetet inte.
+- Kopplingen mellan en förälder-TO och komponentens TO (pegging) finns sedan tidigare, se [Halvfabrikat sent](/hjalp/tillverkning#halvfabrikat-sent).
