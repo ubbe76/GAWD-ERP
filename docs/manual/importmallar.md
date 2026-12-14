@@ -50,6 +50,10 @@ Strukturen följer den överordnade artikeln. **Bara aktiva** finns på alla fli
 
 - **Operationer** och **Struktur** lägger normalt bara till. Kryssa i **Uppdatera befintliga operationer** respektive **Uppdatera befintliga strukturrader** när en ändrad export läses in, annars är varje rad som redan finns ett fel.
 - **Kontakter** och **leveransadresser** som redan finns hoppas alltid över. Bara nya rader i filen läggs till.
+- Allt annat som redan finns — artiklar, kunder, leverantörer, enheter, priser och lagersaldon — uppdateras med filens värden.
+- **Hoppa över rader som redan finns** i steget **Kolumner** lämnar i stället allt som redan finns orört och listar raderna som överhoppade i resultatet. Operationer och strukturrader som redan finns blir då inget fel. Rutan går inte att kombinera med **Uppdatera befintliga operationer** eller **Uppdatera befintliga strukturrader**.
+
+> **Exempel:** Du läser in en artikelexport från ett annat Nav, och hälften av artiklarna finns redan hos dig med egna priser och benämningar. Med **Hoppa över rader som redan finns** skapas bara de nya artiklarna, och dina befintliga behåller sina värden.
 
 **Så är filerna uppställda:**
 

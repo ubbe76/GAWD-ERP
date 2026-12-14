@@ -310,7 +310,7 @@ En mall i läget **Beställningsvara** (se [Artiklar](/hjalp/artiklar#konfigurat
 
 **Från kundorderraden.** **Skapa TO** på en konfigurerad rad tar radens val rakt av. Dialogen visar valraderna överst (t.ex. *Lås: Lås B*, *Bredd: 1 200 mm*).
 
-- **Planerat färdigdatum (valfritt)** förifylls alltid med arbetsdagen före kundorderns leveransdatum (idag som tidigast), även om mallen har lager eller andra tillverkningsordrar. Saknar kundordern leveransdatum, eller är radens hela antal redan levererat, lämnas fältet tomt.
+- **Planerat färdigdatum (valfritt)** förifylls alltid med arbetsdagen före radens avsändningsdag, även om mallen har lager eller andra tillverkningsordrar. Utan transport- och avsändningsdagar hos kunden är avsändningsdagen leveransdatumet. Golvet är idag plus ledtiden, som räknas ur radens egna val (se [Föreslaget färdigdatum](#foreslaget-fardigdatum)). Saknar kundordern leveransdatum, eller är radens hela antal redan levererat, lämnas fältet tomt.
 - Ändras raden med **Ändra konfiguration** medan tillverkningsordern skapas får du meddelandet "Raden konfigurerades om medan tillverkningsordern skapades — kontrollera raden och försök igen, eller använd Ändra konfiguration".
 - Har mallen tagits bort efter att raden lades skapas ingen tillverkningsorder ("Mallen är inte i läget Beställningsvara."). En vanlig order skulle byggas på artikelns egen struktur utan radens val. Har mallen bytt till läget **Variantartiklar** stoppas den som alla mallar i det läget.
 
@@ -428,7 +428,7 @@ En tillverkningsorder kan också skapas direkt från en kundorderrad i stället 
 
 - Med arbetsdagen före kundorderradens avsändningsdag, så länge raden inte redan är täckt av lager eller befintliga inköps-/tillverkningsordrar. Har kunden varken transport- eller avsändningsdagar är avsändningsdagen leveransdatumet (se [Föreslaget färdigdatum](#foreslaget-fardigdatum)).
 - Är raden redan täckt — eller saknar kundordern leveransdatum — används artikelns första otäckta behov i stället (se [Föreslaget färdigdatum](#foreslaget-fardigdatum)).
-- Undantaget är en konfigurerad beställningsvarurad. Där gäller alltid radens eget leveransdatum (arbetsdagen före, idag som tidigast), eftersom mallens lager och andra raders tillverkningsordrar är andra konfigurationer och inte täcker den. Saknar kundordern leveransdatum lämnas fältet tomt.
+- Undantaget är en konfigurerad beställningsvarurad. Där gäller alltid radens egen avsändningsdag (arbetsdagen före, med idag plus ledtiden som golv), eftersom mallens lager och andra raders tillverkningsordrar är andra konfigurationer och inte täcker den. Saknar kundordern leveransdatum lämnas fältet tomt.
 
 **Efter att ordern skapats:**
 

@@ -99,7 +99,7 @@ Manifestet är en JSON-fil som tillägget serverar på `<adress>/nav-plugin.json
   "description": "Sammanställer lagerrörelser.",
   "author": "Exempel AB",
   "homepage": "https://example.se",
-  "permissions": ["artiklar", "lager"],
+  "permissions": ["artiklar", "lager", "forsaljning"],
   "readOnly": true,
   "webhook": {
     "path": "/webhook",
@@ -122,7 +122,7 @@ Manifestet är en JSON-fil som tillägget serverar på `<adress>/nav-plugin.json
 | `description`, `author`, `homepage` | Valfria. |
 | `permissions` | Det tillägget **begär** (menyerna `artiklar`, `inkop`, `forsaljning`, `tillverkning`, `lager`, `personal`, `ekonomi`, `rapporter` och verkstadsrättigheterna). Administratören beslutar. |
 | `readOnly` | `true` om tillägget bara behöver läsa. |
-| `webhook` | `path` (relativ) och `events` (ur katalogen nedan). Utelämnas om tillägget inte tar emot händelser. |
+| `webhook` | `path` (relativ) och `events` (ur katalogen nedan). Varje händelse kräver en rättighet ([Katalogen](#katalogen)) som också ska stå i `permissions` — i exemplet kräver `sales_order.confirmed` **Försäljning**. Utelämnas om tillägget inte tar emot händelser. |
 | `pages` | Högst 10. `key` (unik inom tillägget), `title` (högst 40 tecken), valfri `description`, `module` (en av modulerna ovan) och `path`. |
 | `tabs` | Högst 10. `key`, `title`, `on` (`article`, `customer` eller `supplier`) och `path`. |
 

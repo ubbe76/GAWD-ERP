@@ -244,7 +244,8 @@ Går du hem på terminalen medan telefonen står öppen vägrar Nav nästa inst�
 
 **Stämpla in på arbete** öppnar listan med operationer.
 
-- Listan visar dina resurser (**Mina resurser**) när du har förvalda resurser på personalkortet, annars alla.
+- **Resurs** väljer vilka operationer som visas: **Mina resurser** (förvalt när du har förvalda resurser på personalkortet), **Alla resurser** (förvalt annars) eller en enskild resurs.
+- **Sortera** ordnar listan efter **Planerad dag** (förvalt) eller **Färdigdatum**. Det är samma ordningar som stämpelterminalens **Planerad dag** och **Brådskande** (se [Välj operationer](/hjalp/terminal#valj-operationer)).
 - Kommer du från en [tillverkningsorder](#tillverkningsorder) visas bara den orderns operationer, på alla resurser, tills du trycker **Visa alla**.
 - Sök, skanna TO-numret eller byt resurs, markera operationen och tryck **Starta**.
 - Med **Tillåt flera samtidiga stämplingar** kan du markera flera på en gång.

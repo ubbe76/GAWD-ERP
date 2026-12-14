@@ -525,4 +525,14 @@ Följden:
 
 > **Exempel:** Juni är låst när lönekonsulten säger att övertiden ska ha koden ÖT10 och semestern SEM2. Du ändrar **Tidkod övertid** till ÖT10, och nästa export av juni har ÖT10 direkt. Semesterns kod ändrar du i **Frånvarokoder**, men juni behåller den gamla koden tills du låser upp juni och låser den igen.
 
+**Vilka poster en anställd får** beror på anställningsformen på personalkortet:
+
+- **Timlön** — arbetad tid inom schemat (**Tidkod arbetad tid**) och dessutom frånvaro, övertid, OB och ATF.
+- **Månadslön** — bara avvikelserna: frånvaro, övertid, OB och ATF. Den fasta lönen betalas ändå, så den arbetade tiden skickas inte.
+- **Ej angiven anställningsform** — som månadslön, utan arbetad tid. Komplettera anställningsformen före exporten.
+
+Övertid räknas aldrig in i den arbetade tiden utan får sina egna tidkoder, och en post med 0 timmar skickas inte.
+
+> **Exempel:** I juni har Lisa (timlön) en dag med 8:00 inom schemat och 1:00 övertid. Filen får TID 8,00 och ÖT1 1,00 för den dagen. Anna (månadslön) har en dag Vård av barn och en dag med 1:30 övertid. Hennes poster är bara VAB och ÖT1 — ingen TID.
+
 > Stäm av tidkoderna mot lönesystemets löneartstabell innan första importen — en kod som inte finns i löneartstabellen ger en ogiltig import i lönesystemet.

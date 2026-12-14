@@ -310,6 +310,16 @@ export function buildImportTemplateManual(): string {
   lines.push(
     "- **Kontakter** och **leveransadresser** som redan finns hoppas alltid över. Bara nya rader i filen läggs till."
   );
+  lines.push(
+    "- Allt annat som redan finns — artiklar, kunder, leverantörer, enheter, priser och lagersaldon — uppdateras med filens värden."
+  );
+  lines.push(
+    "- **Hoppa över rader som redan finns** i steget **Kolumner** lämnar i stället allt som redan finns orört och listar raderna som överhoppade i resultatet. Operationer och strukturrader som redan finns blir då inget fel. Rutan går inte att kombinera med **Uppdatera befintliga operationer** eller **Uppdatera befintliga strukturrader**."
+  );
+  lines.push("");
+  lines.push(
+    "> **Exempel:** Du läser in en artikelexport från ett annat Nav, och hälften av artiklarna finns redan hos dig med egna priser och benämningar. Med **Hoppa över rader som redan finns** skapas bara de nya artiklarna, och dina befintliga behåller sina värden."
+  );
   lines.push("");
   lines.push("**Så är filerna uppställda:**");
   lines.push("");

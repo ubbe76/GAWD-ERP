@@ -852,7 +852,7 @@ När du har ändrat något visas raden *Osparade ändringar i huvudet* med **Ån
 
 ### Fakturakund på offert och order
 
-Har kunden en [Fakturakund](#fakturakund) står den i huvudet på offerten och kundordern som **Fakturakund**. Under **Fler uppgifter** i huvudet kan du välja en annan kund i fältet **Fakturakund**, eller tömma det (*Beställaren* — fakturan går då till kunden som beställer). Fältet går att ändra så länge huvudet går att ändra, alltså i **Offert**, **Bekräftad** och **Under tillverkning**.
+Har kunden en [Fakturakund](#fakturakund) står den i huvudet på offerten och kundordern som **Fakturakund**. Under **Fler uppgifter** i huvudet kan du välja en annan kund i fältet **Fakturakund**, eller tömma det (*Beställaren* — fakturan går då till kunden som beställer). Fältet går att ändra så länge huvudet går att ändra, alltså i **Offert**, **Order**, **Bekräftad** och **Under tillverkning**.
 
 - **Betalningsvillkoret följer fakturakunden.** När fakturakunden ändras får ordern den kundens betalningsvillkor — om du inte själv väljer ett annat **Betalningsvillkor** i samma sparning. Fakturan får alltid fakturakundens villkor när den utfärdas.
 - **Momsen på offerten och ordern** räknas med fakturakundens uppgifter, eftersom det är den momsen fakturan får. Offerten och orderbekräftelsen är fortfarande ställda till beställaren, på beställarens språk, och skriver **Fakturamottagare** med fakturakundens kundnummer och namn bland uppgifterna.

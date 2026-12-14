@@ -1151,7 +1151,7 @@ Klicka **Importera kontoutdrag** och välj filen. Nav läser den och visar en **
 
 - **Avgränsare** och hur många **Rader att hoppa över överst**,
 - vilka kolumner som är **Bokföringsdag**, **Belopp** och **Text** (och valfritt **Saldo**, **Valutadag** och **Referens**),
-- om beloppen skrivs med decimalkomma.
+- **Belopp med decimalkomma (1 234,56)** — förkryssad. Ta bort krysset om banken skriver beloppen med decimalpunkt (1,234.56).
 
 Så läses CSV-filen:
 
@@ -1160,7 +1160,7 @@ Så läses CSV-filen:
 - Klicka **Förhandsgranska** när mappningen stämmer. Ändrar du kolumnerna eller bankkontot efter förhandsgranskningen måste du klicka **Förhandsgranska** igen innan **Importera** går att använda — det som importeras är alltid det du har sett.
 - Mappningen sparas på bankkontot, så nästa fil från samma bank behöver bara ett klick.
 - Filens ordning (nyaste eller äldsta rad först) avgörs av datumen, och inom en och samma dag av saldokolumnen. Följer saldot inte beloppen rad för rad visas en varning.
-- Ett belopp som *1.234* utan angiven decimalkonvention läses som 1,23 och ger en varning — ange decimalkomma eller decimalpunkt i mappningen så blir det entydigt.
+- Med krysset i **Belopp med decimalkomma** är kommat decimaltecknet och punkten ett tusentalstecken: *1.234,50* blir 1 234,50 kr. Utan krysset är det tvärtom: *1,234.50* blir 1 234,50 kr. Fel val ger fel belopp (*1,234.50* med krysset blir 1,23 kr), så titta på några rader i förhandsgranskningen.
 
 > **Exempel:** Internetbankens CSV har kolumnerna *Datum;Text;Belopp;Saldo* och belopp som *-1 250,00*. Du väljer bankkontot och avgränsaren semikolon, mappar *Datum* till **Bokföringsdag** och de andra tre till **Text**, **Belopp** och **Saldo**, och klickar **Förhandsgranska**. Nästa månad väljer du bara bankkontot och filen — mappningen är sparad.
 

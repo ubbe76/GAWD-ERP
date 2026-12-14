@@ -17,6 +17,14 @@ Efter 10 misslyckade inloggningsförsök på samma konto spärras kontot i 15 mi
 
 Spärren skyddar mot lösenordsgissning. Vill en administratör släppa den tidigare räcker det att starta om API:t.
 
+**Spärr per IP-adress.** Står en omvänd proxy framför Nav (nginx, Caddy, Cloudflare Tunnel) och `TRUST_PROXY=1` är satt i `.env` (se README:ns installation), räknas misslyckade försök också per IP-adress:
+
+- Efter 30 misslyckade försök från samma adress, på vilka konton som helst, spärras adressen i 15 minuter. Även rätt lösenord avvisas då, med samma meddelande.
+- En lyckad inloggning nollställer bara kontots räkning, inte adressens.
+- Utan `TRUST_PROXY` finns bara spärren per konto.
+
+> **Exempel:** Nav står bakom Caddy med `TRUST_PROXY=1`. En dator i lagret har ett gammalt lösenord sparat och försöker logga in på flera konton efter varandra. Efter 30 fel avvisas alla inloggningar från den datorn i 15 minuter, medan kollegornas datorer loggar in som vanligt.
+
 > **Exempel:** Anna har Caps Lock påslaget och försöker tio gånger innan hon märker det. Nu avvisas även rätt lösenord i 15 minuter. Hon kan vänta ut spärren, eller be administratören starta om API:t, till exempel med `sudo nav omstart` på en server som är installerad med skriptet (se [Kommandot nav](/hjalp/drift-utveckling#kommandot-nav)).
 
 ### Första gången
@@ -614,12 +622,12 @@ I **Artikelregistret** visar högersidan en **sammanfattning** av artikeln:
 
 ### Filterknapparna
 
-**Filterknapparna** har en knapp per status (under Artikelregister en per artikeltyp), och du kan välja **flera samtidigt**: **Utkast** och **Mottagen** visar ordrar med någon av de statusarna.
+**Filterknapparna** har en knapp per status (under Artikelregister en per artikeltyp), och du kan välja **flera samtidigt**: **Utkast** och **Skickad** under Inköpsorder visar ordrar med någon av de statusarna.
 
 - Klicka på en vald knapp igen för att ta bort den. **Alla** tar bort alla val.
 - **Öppna** under Förfrågningar väljer alla öppna statusar på en gång och är markerad så länge de alla är valda. Under Kundorder, Inköpsorder och Tillverkningsordrar behövs ingen sådan knapp: där visas bara de öppna ordrarna tills du kryssar i **Visa avslutade** (se nedan), så **Alla** är redan de öppna.
 - **Sen** står för sig efter ett streck, liksom **Leverans i fara** under Kundorder, **Kommer för sent för behovet** under Inköpsorder och **Halvfabrikat sent** under Tillverkningsordrar. De lägger inte till fler dokument, utan smalnar av: de visar de sena (eller de som är i fara) bland statusarna du har valt, eller bland alla om ingen status är vald.
-- I tabellen är statusfiltret en meny med samma val som kryssrutor. Knappen visar vad som är valt, till exempel **Utkast, Mottagen**, och **Visa alla** tar bort valen. Varje kryss gäller direkt.
+- I tabellen är statusfiltret en meny med samma val som kryssrutor. Knappen visar vad som är valt, till exempel **Utkast, Skickad**, och **Visa alla** tar bort valen. Varje kryss gäller direkt.
 
 > **Exempel:** I Inköpsorder klickar du på **Skickad** och **Bekräftad** för att se allt som är på väg från leverantörerna. Klickar du sedan på **Sen** visas bara de av dem som är sena, och det är dem du ringer om först.
 

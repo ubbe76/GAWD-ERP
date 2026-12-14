@@ -60,7 +60,7 @@ Koden gäller för ett besök vid terminalen. När terminalen går tillbaka till
 - när du har gått hem, med **Gå hem** eller **Ta ut ATF**
 - efter en minut utan tryck. Det gäller också kodstegen.
 
-Efter en instämpling eller utstämpling på arbete står du kvar i din hemvy.
+Efter en instämpling eller utstämpling på arbete står du kvar i din hemvy. Det gör du också efter **Stämpla in närvaro**, även när terminalen först frågade efter en anledning.
 
 Står du kvar längre än en kvart i sträck går terminalen tillbaka till startvyn av sig själv, och du knappar in nummer och kod igen.
 
