@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ceilDays,
   leadDaysFromWork,
   legoOperationDates,
   legoReturnDate,
@@ -105,13 +106,20 @@ describe("manufacturingLeadDays", () => {
       // Four operations with a queue of 0.5: three gaps are 2 days (S4), not 3.
       expect(leadDaysFromWork([...three, three[0]!], 0.5)).toBe(6);
       // The queue part is exactly the sum of the book's gaps.
-      for (const q of [0, 0.1, 0.5, 1, 1.5]) {
+      for (const q of [0, 0.1, 0.25, 0.33, 0.35, 0.5, 1, 1.5]) {
         for (let n = 1; n <= 8; n++) {
           const work = Array.from({ length: n }, () => ({ minutes: 480, resource: own(8) }));
           const gaps = Array.from({ length: n - 1 }, (_, i) => queueGapDays(i + 1, q)).reduce((a, b) => a + b, 0);
           expect(leadDaysFromWork(work, q)).toBe(n + gaps);
         }
       }
+      // Two decimals (the user 2026-12-14): 0.25 a gap is one day after the
+      // first, nothing more until the fifth; 20 gaps of 0.35 are 7 days. A
+      // sum just above a whole day in binary is not a day more: 0.07 × 100
+      // is 7.000000000000001 (ceilDays rounds to six decimals first).
+      expect([1, 2, 3, 4, 5].map((k) => queueGapDays(k, 0.25))).toEqual([1, 0, 0, 0, 1]);
+      expect(Array.from({ length: 20 }, (_, i) => queueGapDays(i + 1, 0.35)).reduce((a, b) => a + b, 0)).toBe(7);
+      expect(ceilDays(0.07 * 100)).toBe(7);
       // A lego operation in the chain queues like any other.
       expect(manufacturingLeadDays(null, [{ minutes: 480, resource: own(8) }, { minutes: 0, resource: lego(2, 0) }], defaults)).toBe(6);
     });

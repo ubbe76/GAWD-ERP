@@ -21,22 +21,28 @@ export function decodeLongOperationWeeks(raw: string | null | undefined): number
 // lead time when the field Ledtid (dagar) is empty AND it has no operations
 // (no routing — or an existing TO without any); the Standardkötid is waited
 // BETWEEN consecutive operations when the lead time comes from them. Both
-// default to 0 (= today's behaviour); at most one decimal like a resource's
-// Kötid (dagar), never above 60 — longer than that is a typo, not a lead
-// time. They do not touch Planera or Leveranstidskontrollen's capacity book.
+// default to 0 (= today's behaviour) and are never above 60 — longer than
+// that is a typo, not a lead time. The Standardledtid has at most one decimal
+// like a resource's Kötid (dagar), the Standardkötid two (the user
+// 2026-12-14); the planner rounds the accumulated queue time up to whole
+// days (queueGapDays). They do not touch Planera or Leveranstidskontrollen's
+// capacity book.
 export const PLANNING_DEFAULT_LEAD_TIME_DAYS_KEY = "planning_default_lead_time_days";
 export const PLANNING_QUEUE_TIME_DAYS_KEY = "planning_queue_time_days";
 export const DEFAULT_LEAD_TIME_DAYS = 0;
 export const DEFAULT_QUEUE_TIME_DAYS = 0;
 export const MAX_LEAD_TIME_SETTING_DAYS = 60;
+export const DEFAULT_LEAD_TIME_DECIMALS = 1;
+export const QUEUE_TIME_DECIMALS = 2;
 
 // Absent, blank or junk (NaN, negative, above the cap) ⇒ the default; the
-// value is kept to one decimal so a hand-edited row can never leak more.
-export function decodeLeadTimeSettingDays(raw: string | null | undefined, fallback: number): number {
+// value is kept to the setting's decimals so a hand-edited row can never leak
+// more.
+export function decodeLeadTimeSettingDays(raw: string | null | undefined, fallback: number, decimals: number): number {
   if (raw == null || raw.trim() === "") return fallback;
   const parsed = Number(raw);
   if (!Number.isFinite(parsed) || parsed < 0 || parsed > MAX_LEAD_TIME_SETTING_DAYS) return fallback;
-  return roundToDecimals(parsed, 1);
+  return roundToDecimals(parsed, decimals);
 }
 
 // The pair as manufacturing-lead-time.ts takes it (LeadTimeDefaults), from
@@ -47,8 +53,8 @@ export function decodeLeadTimeDefaults(get: (key: string) => string | null | und
   queueDays: number;
 } {
   return {
-    defaultLeadDays: decodeLeadTimeSettingDays(get(PLANNING_DEFAULT_LEAD_TIME_DAYS_KEY), DEFAULT_LEAD_TIME_DAYS),
-    queueDays: decodeLeadTimeSettingDays(get(PLANNING_QUEUE_TIME_DAYS_KEY), DEFAULT_QUEUE_TIME_DAYS),
+    defaultLeadDays: decodeLeadTimeSettingDays(get(PLANNING_DEFAULT_LEAD_TIME_DAYS_KEY), DEFAULT_LEAD_TIME_DAYS, DEFAULT_LEAD_TIME_DECIMALS),
+    queueDays: decodeLeadTimeSettingDays(get(PLANNING_QUEUE_TIME_DAYS_KEY), DEFAULT_QUEUE_TIME_DAYS, QUEUE_TIME_DECIMALS),
   };
 }
 
