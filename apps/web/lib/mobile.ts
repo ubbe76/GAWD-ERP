@@ -87,8 +87,8 @@ function underPath(path: string, prefix: string): boolean {
 export const STAMP_TERMINAL = "/tillverkning/terminal";
 
 // Not on a phone (decision 1): the stamp terminal stamps närvaro. Its
-// address goes to Stämpla (mobilePathFor) — unless the account has Får öppna
-// stämpelterminalen på telefonen. On a tablet it always opens.
+// address goes to Stämpla (mobilePathFor) — unless the account has Får stämpla
+// närvaro på telefonen. On a tablet it always opens.
 const PHONE_BLOCKED = [STAMP_TERMINAL];
 
 // Always open on a phone and a tablet: the mobile part, signing in and the
@@ -105,7 +105,7 @@ export function isPhoneBlockedPath(path: string): boolean {
 export interface DeviceAccount {
   fullNavOnPhone: boolean;
   fullNavOnTablet: boolean;
-  // Får öppna stämpelterminalen på telefonen (users.terminal_on_phone).
+  // Får stämpla närvaro på telefonen (users.terminal_on_phone).
   terminalOnPhone: boolean;
   // Öppna hela Nav chosen in this browser session (FULL_NAV_COOKIE).
   fullNavChosen: boolean;
@@ -128,6 +128,16 @@ export function deviceMayOpen(device: Device, path: string, account: DeviceAccou
   if (ALWAYS_OPEN.some((p) => underPath(path, p))) return true;
   if (device === "tablet" && underPath(path, STAMP_TERMINAL)) return true;
   return fullNavAllowedOn(device, account) && account.fullNavChosen;
+}
+
+// May a link take this device to the page? It must get past both guards: the
+// proxy judges the user agent, DeviceGuard the screen (an iPad's Safari and a
+// phone's Begär datorwebbplats send a desktop user agent; an Android tablet
+// with a mouse a tablet's). For the links a page offers, so a phone or tablet
+// isn't shown one that lands on /mobil — the terminal's Körplan and Dagplan
+// (the user's choice 2026-12-14: hide them, rather than open them there).
+export function linkOpensOn(devices: { userAgent: Device; screen: Device }, path: string, account: DeviceAccount): boolean {
+  return deviceMayOpen(devices.userAgent, path, account) && deviceMayOpen(devices.screen, path, account);
 }
 
 // Where a phone or tablet goes instead of a page it may not open: a terminal

@@ -5,6 +5,8 @@ import { useScrapReasons } from "../../lib/useScrapReasons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useCanOpen } from "../PermissionsProvider";
+import { useLinkOpens } from "../PhoneGuard";
+import type { Device, DeviceAccount } from "../../lib/mobile";
 import { Wordmark } from "../ui/Wordmark";
 import { FileText, Printer } from "lucide-react";
 import { API_URL, ApiError, apiFetch } from "../../lib/api";
@@ -165,6 +167,18 @@ function stockholmDay(iso: string | number) {
   return new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
 }
 
+interface TerminalDevice {
+  userAgent: Device;
+  account: Omit<DeviceAccount, "fullNavChosen">;
+}
+
+// Without a device from the page: a desktop user agent and no settings (the
+// screen is still read, so a phone or tablet gets no Körplan or Dagplan).
+const DESKTOP: TerminalDevice = {
+  userAgent: "desktop",
+  account: { fullNavOnPhone: false, fullNavOnTablet: false, terminalOnPhone: false },
+};
+
 export function StampTerminal({
   employees: initialEmployees,
   initialOpenSessions,
@@ -175,6 +189,7 @@ export function StampTerminal({
   restSuggestStamp = false,
   pinRequired: initialPinRequired = false,
   printWorkOrder = "manual",
+  device = DESKTOP,
 }: {
   employees: EmployeeDirectoryEntry[];
   initialOpenSessions: StampSession[];
@@ -193,7 +208,13 @@ export function StampTerminal({
   // work order by itself on the order's or each operation's first stamp-in
   // (lib/terminalPrint.ts). Manuellt = only the Skriv ut arbetsorder button.
   printWorkOrder?: TerminalPrintWorkOrder;
+  // Mobildelen: the device as the server read its user agent, and the
+  // account's settings for it — Körplan and Dagplan only where the device may
+  // open them (useLinkOpens; a phone or tablet without Öppna hela Nav would
+  // land on /mobil).
+  device?: TerminalDevice;
 }) {
+  const linkOpens = useLinkOpens(device.userAgent, device.account);
   const [step, setStep] = useState<Step>({ name: "keypad" });
   // The terminal stays open for days: a number not in the list loaded with
   // the page is looked up once more before it is refused (someone hired
@@ -1792,6 +1813,7 @@ export function StampTerminal({
             busy={busy}
             error={error}
             timeKindSplit={timeKindSplit}
+            linkOpens={linkOpens}
             onStart={(timeKind) => startSelectedOperations(step.employee, selection.start, undefined, [], timeKind)}
             onBack={() => setStep({ name: "home", employee: step.employee })}
           />
@@ -2469,6 +2491,7 @@ function OperationListView({
   busy,
   error,
   timeKindSplit,
+  linkOpens,
   onStart,
   onBack,
 }: {
@@ -2499,10 +2522,13 @@ function OperationListView({
   busy: boolean;
   error: string | null;
   timeKindSplit: boolean;
+  linkOpens: (path: string) => boolean;
   onStart: (timeKind?: TimeKind) => void;
   onBack: () => void;
 }) {
   const canOpenPage = useCanOpen();
+  // Körplan and Dagplan: the account's page rules and the device.
+  const offers = (path: string) => canOpenPage(path) && linkOpens(path);
   const today = stockholmToday();
   const readinessStatus: Record<TerminalOperation["readiness"], Status> = {
     ready: "done",
@@ -2524,7 +2550,7 @@ function OperationListView({
           onApply={onStationIds}
         />
         {/* Körplan of the chosen station (one station only), in a new tab. */}
-        {stationIds.length === 1 && canOpenPage("/tillverkning/korplan") && (
+        {stationIds.length === 1 && offers("/tillverkning/korplan") && (
           <a
             href={`/tillverkning/korplan?resurs=${encodeURIComponent(stationIds[0]!)}`}
             target="_blank"
@@ -2535,7 +2561,7 @@ function OperationListView({
           </a>
         )}
         {/* Dagplan: every resource's work today — whatever stations are chosen. */}
-        {canOpenPage("/tillverkning/dagplan") && (
+        {offers("/tillverkning/dagplan") && (
           <a href="/tillverkning/dagplan" target="_blank" rel="noopener noreferrer" className={styles.stationButton}>
             Dagplan
           </a>

@@ -59,7 +59,7 @@ export const users = pgTable(
     fullNavOnTablet: boolean("full_nav_on_tablet").notNull().default(false),
     // Stämpelterminalen på telefonen (2026-12-13, the user's choice): the
     // stamp terminal — närvaro included — never opens on a phone unless this
-    // is on (Får öppna stämpelterminalen på telefonen). Per account, off by
+    // is on (Får stämpla närvaro på telefonen). Per account, off by
     // default; with it the phone's mobile start shows a Stämpelterminal tile
     // under Stämpla and the terminal opens without Öppna hela Nav. The web
     // enforces it, like the two above.

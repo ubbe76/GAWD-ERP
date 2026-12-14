@@ -9,6 +9,7 @@ import { ConfirmDialogHost } from "../../../components/ui/ConfirmDialogHost";
 import { PermissionsProvider } from "../../../components/PermissionsProvider";
 import { ReadOnlyBanner } from "../../../components/ReadOnlyBanner";
 import { PhoneTerminalBlock } from "../../../components/PhoneGuard";
+import { deviceOfUserAgent } from "../../../lib/mobile";
 import type {
   AttendanceSession,
   EmployeeDirectoryEntry,
@@ -20,7 +21,8 @@ import type {
 // deliberately rendered without AppShell/sidebar. The device runs under a
 // normal logged-in session; personnel identify per action by employee number.
 export default async function StampTerminalPage() {
-  const cookieHeader = (await headers()).get("cookie") ?? undefined;
+  const requestHeaders = await headers();
+  const cookieHeader = requestHeaders.get("cookie") ?? undefined;
   const user = await getCurrentUser(cookieHeader);
   if (!user) redirect("/login");
   // proxy.ts already guards the page; this keeps a direct render honest too.
@@ -45,11 +47,13 @@ export default async function StampTerminalPage() {
   // shortage) falls back to window.confirm, which Safari on iPhone can stop
   // showing and then silently answers Avbryt.
   // No AppShell here either, so the permissions provider (useCanOpen for the
-  // Körplan link) is mounted by the page itself.
+  // Körplan link) is mounted by the page itself. The Körplan and Dagplan links
+  // also ask the device (`device`): on a phone or tablet without Öppna hela
+  // Nav they would land on /mobil, so they aren't shown.
   return (
     <PermissionsProvider role={user.role} permissions={user.permissions}>
       <ReadOnlyBanner readOnly={user.readOnly} flush />
-      {/* Mobildelen: not on a phone (no närvaro there) without the account's Får öppna stämpelterminalen på telefonen, whatever user agent it sends (lib/mobile.ts). */}
+      {/* Mobildelen: not on a phone (no närvaro there) without the account's Får stämpla närvaro på telefonen, whatever user agent it sends (lib/mobile.ts). */}
       <PhoneTerminalBlock allowedOnPhone={user.terminalOnPhone === true}>
         <StampTerminal
           employees={employees.filter((e) => e.active)}
@@ -61,6 +65,14 @@ export default async function StampTerminalPage() {
           restSuggestStamp={suggestsRest(settings, "stamp")}
           pinRequired={settings.terminalPinRequired === true}
           printWorkOrder={terminalPrintWorkOrderOf(settings.terminalPrintWorkOrder)}
+          device={{
+            userAgent: deviceOfUserAgent(requestHeaders.get("user-agent")),
+            account: {
+              fullNavOnPhone: user.fullNavOnPhone === true,
+              fullNavOnTablet: user.fullNavOnTablet === true,
+              terminalOnPhone: user.terminalOnPhone === true,
+            },
+          }}
         />
       </PhoneTerminalBlock>
       <ConfirmDialogHost />

@@ -159,10 +159,11 @@ describe("Får öppna hela Nav på surfplattan", () => {
   });
 });
 
-// Stämpelterminalen på telefonen (2026-12-13, migration 0252): "Får öppna
-// stämpelterminalen på telefonen" — per account, off by default, set by an
+// Stämpelterminalen på telefonen (2026-12-13, migration 0252): "Får stämpla
+// närvaro på telefonen" (named Får öppna stämpelterminalen på telefonen
+// until 2026-12-14) — per account, off by default, set by an
 // admin, on the session for the web's proxy. Independent of Hela Nav.
-describe("Får öppna stämpelterminalen på telefonen", () => {
+describe("Får stämpla närvaro på telefonen", () => {
   it("is off for a new account and set and changed by an admin, on the session and logged", async () => {
     expect((await call("GET", "/auth/me", admin)).json().terminalOnPhone).toBe(false);
     const plain = await call("POST", "/auth/users", admin, { email: "t@example.com", password: PASSWORD, name: "T", role: "user" });

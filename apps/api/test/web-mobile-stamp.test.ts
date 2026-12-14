@@ -148,7 +148,7 @@ describe("the start screen", () => {
     expect(start.match(/hint: "/g)).toHaveLength(2);
   });
 
-  // Får öppna stämpelterminalen på telefonen (2026-12-13): a plain tile under
+  // Får stämpla närvaro på telefonen (2026-12-13): a plain tile under
   // Stämpla on a phone, only with the account's setting.
   it("a phone with the setting gets the terminal as a plain tile right under Stämpla", () => {
     expect(start).toMatch(/const PHONE_TERMINAL_TILE: Tile = \{ href: STAMP_TERMINAL, label: "Stämpelterminal", module: "manufacturing", icon: Tablet \};/);

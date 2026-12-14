@@ -10,7 +10,9 @@ import {
   deviceOfScreen,
   fullNavChosenIn,
   isPhoneScreen,
+  linkOpensOn,
   type Device,
+  type DeviceAccount,
 } from "../lib/mobile";
 import { useCanOpen } from "./PermissionsProvider";
 
@@ -65,10 +67,24 @@ export function useDevice(initial: Device = "desktop"): Device {
   return device;
 }
 
+// Whether a link on the page takes this device where it says (linkOpensOn),
+// so a phone or tablet isn't offered a page the guards turn back to /mobil.
+// `userAgent` is the server's reading of the request. False until the first
+// effect has read the screen — never a link that might mislead. The Öppna
+// hela Nav cookie is read at render, not once: a terminal stays open for
+// days, and Öppna hela Nav or Mobilvyn in another tab changes it.
+export function useLinkOpens(userAgent: Device, account: Omit<DeviceAccount, "fullNavChosen">): (path: string) => boolean {
+  const [screen, setScreen] = useState<Device | null>(null);
+  useEffect(() => setScreen(screenDevice()), []);
+  if (screen === null) return () => false;
+  const fullNavChosen = fullNavChosenIn(document.cookie);
+  return (path) => linkOpensOn({ userAgent, screen }, path, { ...account, fullNavChosen });
+}
+
 // The stamp terminal (decision 1: no närvaro on a phone), whatever user agent
 // the phone sends: on a phone screen a message instead of the terminal, with
 // the way to the mobile part's Stämpla (work only) — unless the account has
-// Får öppna stämpelterminalen på telefonen (`allowedOnPhone`). The server
+// Får stämpla närvaro på telefonen (`allowedOnPhone`). The server
 // can't see the screen, so the terminal waits for the first effect.
 export function PhoneTerminalBlock({ allowedOnPhone, children }: { allowedOnPhone: boolean; children: ReactNode }) {
   const [phone, setPhone] = useState<boolean | null>(null);
