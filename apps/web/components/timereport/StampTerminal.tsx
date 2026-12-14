@@ -1048,8 +1048,10 @@ export function StampTerminal({
         setNotice(`Närvaron är rättad och du är instämplad igen, ${employee.name.split(" ")[0]}.`);
         setStep({ name: "home", employee });
       } else if (reason) {
+        // Back to the home view like a plain Kom (which never leaves it) —
+        // the person usually goes on to stamp in on work.
         setNotice(`Välkommen ${employee.name.split(" ")[0]} — närvaron är instämplad.`);
-        resetToKeypad();
+        setStep({ name: "home", employee });
       }
     } catch (err) {
       const required = inputRequiredBody(err);

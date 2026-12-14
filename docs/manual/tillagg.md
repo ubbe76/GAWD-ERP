@@ -8,14 +8,20 @@ Ett **tillägg** är ett externt program som kopplas till Nav utan att Nav ändr
 - **Ta emot händelser** — Nav skickar ett litet meddelande (en *webbhook*) när till exempel en kundorder bekräftas eller en artikel ändras.
 - **Visa egna sidor och flikar** — en sida i en modulmeny, eller en flik på artikel-, kund- och leverantörskortet. Tilläggets sidor ritas i Nav men körs hos tillägget.
 
-Tillägget körs alltså på en egen adress, hos dig eller hos en leverantör. Nav kör aldrig tilläggets kod. Installation och hantering görs under **System → Tillägg** och är bara till för administratörer.
+Tillägget körs alltså på en egen adress, hos dig eller hos en leverantör. Nav kör aldrig tilläggets kod.
 
-Ett tillägg ändrar aldrig sig självt: nyckeln kan inte användas mot inloggning, kontoinställningar eller **Tillägg** själva.
+- Installation och hantering görs under **System → Tillägg** och är bara till för administratörer.
+- Ett tillägg ändrar aldrig sig självt: nyckeln kan inte användas mot inloggning, kontoinställningar eller **Tillägg** själva.
+
+> **Exempel:** Tillägget Lagerstatistik körs på en egen server, `https://tillagg.example.net`. Det läser artiklar och lager via API:t, får en händelse när en artikel ändras, och visar en egen sida under **Lager** och en flik på artikelkortet.
 
 ## Installera
 
 1. Gå till **System → Tillägg** och välj **Installera tillägg…**.
-2. Ange tilläggets **Adress** — den adress där tillägget körs, till exempel `https://tillagg.example.net`. Adressen måste vara en http- eller https-adress (utan användarnamn, frågedel eller fragment) och **ha en annan värd än Nav**. En annan port på samma värd räcker inte: webbläsaren skickar Navs inloggningscookie till alla portar på samma värd, så tillägget skulle kunna agera som den som tittar. Låt tillägget ha en egen domän, inte en underdomän till Navs (se [Säkerhet](#sakerhet)).
+2. Ange tilläggets **Adress** — den adress där tillägget körs, till exempel `https://tillagg.example.net`.
+   - Adressen måste vara en http- eller https-adress, utan användarnamn, frågedel eller fragment.
+   - Den måste **ha en annan värd än Nav**. En annan port på samma värd räcker inte: webbläsaren skickar Navs inloggningscookie till alla portar på samma värd, så tillägget skulle kunna agera som den som tittar.
+   - Låt tillägget ha en egen domän, inte en underdomän till Navs (se [Säkerhet](#sakerhet)).
 3. Välj **Hämta manifest**. Nav hämtar `<adress>/nav-plugin.json`. Kan tillägget inte nås härifrån väljer du i stället **Ladda upp manifest…** och pekar ut manifestfilen (adressen anges ändå).
 4. Granska vad tillägget säger om sig självt: namn, beskrivning, utgivare, **Begärda rättigheter**, händelser, sidor och flikar. Eventuella varningar (till exempel okända fält) står överst.
 5. Under **Rättigheter att ge tillägget** är kryssrutorna förifyllda med det tillägget begär. Det är du som bestämmer — ta bort det tillägget inte behöver. Kryssa i **Endast läsning** om tillägget inte ska få ändra något.
@@ -24,13 +30,18 @@ Ett tillägg ändrar aldrig sig självt: nyckeln kan inte användas mot inloggni
 
 Har ett tillägg med samma nyckel redan installerats går det inte att installera igen.
 
+> **Exempel:** Nav körs på `https://erp.example.se`. Ett tillägg för orderstatistik körs på `https://tillagg.example.net`, och du anger den adressen och väljer **Hämta manifest**. Tillägget begär **Försäljning** och **Inköp**, men ska bara läsa kundordrar, så du tar bort **Inköp** och kryssar i **Endast läsning**. Efter **Installera** kopierar du nyckeln och hemligheten till tillägget och väljer **Klar**. Hade du angett `https://erp.example.se:4300` hade Nav vägrat, eftersom det är samma värd som Nav.
+
 ## Rättigheter och Endast läsning
 
-Varje tillägg får en egen behörighetsgrupp, **Tillägg: \<namn\>**, och en teknisk användare i den. Gruppen fungerar precis som en vanlig [behörighetsgrupp](/hjalp/system#behorighetsgrupper): en meny (till exempel **Försäljning**) ger tillägget rätt att läsa och ändra i den modulen. Läsa i andra moduler får alla med minst en meny.
+Varje tillägg får en egen behörighetsgrupp, **Tillägg: \<namn\>**, och en teknisk användare i den. Gruppen fungerar precis som en vanlig [behörighetsgrupp](/hjalp/system#behorighetsgrupper):
+
+- En meny (till exempel **Försäljning**) ger tillägget rätt att läsa och ändra i den modulen.
+- Läsa i andra moduler får alla med minst en meny.
 
 På tilläggets kort under **System → Tillägg** ändrar du kryssrutorna under **Rättigheter** och väljer **Spara rättigheter**. Ändringen gäller direkt — även för händelser som redan väntar på leverans.
 
-**Endast läsning** gör att tillägget kan läsa men aldrig ändra något via API:t (det får svaret 403 `read-only-account`), precis som kontot med samma namn under [Användare](/hjalp/system#endast-lasning).
+**Endast läsning** gör att tillägget kan läsa men aldrig ändra något via API:t. Det får svaret 403 `read-only-account`, precis som kontot med samma namn under [Användare](/hjalp/system#endast-lasning).
 
 Rättigheterna styr också vad tillägget får se i Nav:
 
@@ -38,27 +49,42 @@ Rättigheterna styr också vad tillägget får se i Nav:
 - En **flik** på artikelkortet kräver **Artiklar**, på kundkortet **Försäljning** och på leverantörskortet **Inköp** — både hos tillägget och hos den som tittar.
 - En **sida** visas bara för användare som får öppna modulen sidan hör till.
 
-Manifestet *begär* rättigheter, men ger dem aldrig. När du **Uppdatera manifest** och tillägget begär något nytt läggs det inte till av sig självt; kortet visar en notering om vad som begärs men inte har getts, och du kryssar i det själv.
+Manifestet *begär* rättigheter, men ger dem aldrig. När du väljer **Uppdatera manifest** och tillägget begär något nytt läggs det inte till av sig självt. Kortet visar en notering om vad som begärs men inte har getts, och du kryssar i det själv.
+
+> **Exempel:** Orderstatistiken har **Försäljning** och **Endast läsning**. Försöker den ändra en kundorder får den 403 `read-only-account`. Den får händelsen `sales_order.confirmed`, men aldrig `purchase_order.created`, som kräver **Inköp**. Har den en flik på kundkortet syns fliken bara för användare som själva har **Försäljning**.
 
 ## Pausa och avinstallera
 
-- **Pausa** stänger av tillägget utan att ta bort något. Dess sidor och flikar visas inte, och händelserna köas medan tillägget är pausat och levereras när du väljer **Aktivera** — inget tappas.
-- **Uppdatera manifest** hämtar manifestet igen (och låter dig ändra adressen). Nav visar skillnaderna — tillkommande och försvinnande rättigheter, händelser, sidor och flikar — innan du väljer **Spara manifest**.
-- **Ny API-nyckel** ersätter nyckeln direkt; den gamla slutar fungera i samma stund. Nav frågar först. Den nya nyckeln visas en gång.
-- **Ny webbhookshemlighet** ersätter hemligheten (som signerar händelserna och som kontexttokenets nyckel härleds ur) på samma sätt. Tills tillägget fått den nya kan det inte verifiera något.
+- **Pausa** stänger av tillägget utan att ta bort något. Dess sidor och flikar visas inte. Händelserna köas medan tillägget är pausat och levereras när du väljer **Aktivera** — inget tappas.
+- **Uppdatera manifest** hämtar manifestet igen och låter dig ändra adressen. Nav visar skillnaderna — tillkommande och försvinnande rättigheter, händelser, sidor och flikar — innan du väljer **Spara manifest**.
+- **Ny API-nyckel** ersätter nyckeln direkt, och den gamla slutar fungera i samma stund. Nav frågar först. Den nya nyckeln visas en gång.
+- **Ny webbhookshemlighet** ersätter hemligheten på samma sätt. Hemligheten signerar händelserna, och kontexttokenets nyckel härleds ur den. Tills tillägget fått den nya kan det inte verifiera något.
 - **Avinstallera** tar bort tillägget, dess händelser och leveranser och behörighetsgruppen. Den tekniska användaren tas bort ur användarregistret (händelseloggen behåller dess namn), och nyckeln slutar fungera direkt. Nav frågar först.
 
 Allt detta loggas i [Händelseloggen](/hjalp/system#handelselogg) (`plugin_installed`, `plugin_updated`, `plugin_paused`, `plugin_activated`, `plugin_key_rotated`, `plugin_secret_rotated`, `plugin_uninstalled`).
 
+> **Exempel:** Orderstatistiken ska flyttas till en ny server. Du väljer **Pausa** före flytten. Under tiden bekräftas tre kundordrar, och händelserna köas. När tillägget kör på den nya servern väljer du **Uppdatera manifest**, anger den nya adressen och väljer **Spara manifest**. Sedan väljer du **Aktivera**. De tre händelserna levereras då.
+
 ## Leveranser och felsökning
 
-Listan **Tillägg** visar per tillägg **Status** (**Aktiv** eller **Pausad**), **Senaste leverans** och **Misslyckade (7 dagar)**. Tilläggets kort har sektionen **Leveranser** med de senaste 100 händelserna: händelse, post, tid, status (**Väntar**, **Levererad**, **Misslyckad**), antal försök och det senaste svaret eller felet.
+Listan **Tillägg** visar per tillägg **Status** (**Aktiv** eller **Pausad**), **Senaste leverans** och **Misslyckade (7 dagar)**.
+
+Tilläggets kort har sektionen **Leveranser** med de senaste 100 händelserna: händelse, post, tid, status (**Väntar**, **Levererad**, **Misslyckad**), antal försök och det senaste svaret eller felet.
 
 - **Skicka testhändelse** skickar en testhändelse (`plugin.test`) direkt och visar svaret — ett snabbt sätt att se att adress, signatur och hemlighet stämmer. Testhändelsen kräver ingen rättighet och ingår inte i katalogen.
 - **Skicka igen** på en misslyckad leverans försöker på nytt direkt.
-- Felen är korta och aldrig själva svaret från tillägget: *Svarade 500*, *Tidsgränsen (10 s) överskreds*, *Kunde inte ansluta till tillägget*, *Omdirigering (302) följs inte* eller *Saknar rättighet* (tillägget har inte längre rättigheten till händelsen; sådana leveranser skickas aldrig och ger ingen avisering).
+
+Felen är korta och aldrig själva svaret från tillägget:
+
+- *Svarade 500*
+- *Tidsgränsen (10 s) överskreds*
+- *Kunde inte ansluta till tillägget*
+- *Omdirigering (302) följs inte*
+- *Saknar rättighet* — tillägget har inte längre rättigheten till händelsen. Sådana leveranser skickas aldrig och ger ingen avisering.
 
 Tillägg som har misslyckade leveranser de senaste 7 dagarna utan en lyckad efteråt syns som aviseringen **Tillägg som inte tar emot händelser** (se [Aviseringar](/hjalp/aviseringar)).
+
+> **Exempel:** Efter installationen väljer du **Skicka testhändelse** och får *Svarade 401*. Exempeltillägget svarar så när signaturen inte stämmer, och här har det fått fel webbhookshemlighet. Du kopierar in rätt hemlighet i tillägget, skickar testhändelsen igen och får ett 2xx-svar.
 
 ## Manifestet
 
@@ -73,7 +99,7 @@ Manifestet är en JSON-fil som tillägget serverar på `<adress>/nav-plugin.json
   "description": "Sammanställer lagerrörelser.",
   "author": "Exempel AB",
   "homepage": "https://example.se",
-  "permissions": ["artiklar", "lager"],
+  "permissions": ["artiklar", "lager", "forsaljning"],
   "readOnly": true,
   "webhook": {
     "path": "/webhook",
@@ -96,11 +122,13 @@ Manifestet är en JSON-fil som tillägget serverar på `<adress>/nav-plugin.json
 | `description`, `author`, `homepage` | Valfria. |
 | `permissions` | Det tillägget **begär** (menyerna `artiklar`, `inkop`, `forsaljning`, `tillverkning`, `lager`, `personal`, `ekonomi`, `rapporter` och verkstadsrättigheterna). Administratören beslutar. |
 | `readOnly` | `true` om tillägget bara behöver läsa. |
-| `webhook` | `path` (relativ) och `events` (ur katalogen nedan). Utelämnas om tillägget inte tar emot händelser. |
+| `webhook` | `path` (relativ) och `events` (ur katalogen nedan). Varje händelse kräver en rättighet ([Katalogen](#katalogen)) som också ska stå i `permissions` — i exemplet kräver `sales_order.confirmed` **Försäljning**. Utelämnas om tillägget inte tar emot händelser. |
 | `pages` | Högst 10. `key` (unik inom tillägget), `title` (högst 40 tecken), valfri `description`, `module` (en av modulerna ovan) och `path`. |
 | `tabs` | Högst 10. `key`, `title`, `on` (`article`, `customer` eller `supplier`) och `path`. |
 
 Alla `path` är **relativa** (börjar med `/`, aldrig `//` eller en hel adress) och läggs efter tilläggets adress. Okända fält ignoreras med en varning.
+
+> **Exempel:** Med manifestet ovan och adressen `https://tillagg.example.net` skickas händelserna till `https://tillagg.example.net/webhook`, sidan Översikt hämtas från `https://tillagg.example.net/sida` och fliken Saldo från `https://tillagg.example.net/flik`.
 
 ## API-nyckeln
 
@@ -110,7 +138,11 @@ Tillägget anropar Navs API med nyckeln som huvud:
 Authorization: Bearer nav_plg_…
 ```
 
-Anropet utförs som tilläggets tekniska användare, så det kan göra precis det gruppens rättigheter och **Endast läsning** tillåter — ett anrop utanför gruppen får 403. Nyckeln fungerar inte mot `/auth/*`, `/me/*`, `/oauth/*` och `/plugins*` (403 `plugin-route-forbidden`), och ett anrop som också har en inloggningscookie avvisas. Ett pausat tillägg eller en avstängd användare får 401. Kortet visar nyckelns första tecken så att du kan känna igen den; hela nyckeln visas bara när den skapas.
+- Anropet utförs som tilläggets tekniska användare, så det kan göra precis det gruppens rättigheter och **Endast läsning** tillåter. Ett anrop utanför gruppen får 403.
+- Nyckeln fungerar inte mot `/auth/*`, `/me/*`, `/oauth/*` och `/plugins*` (403 `plugin-route-forbidden`).
+- Ett anrop som också har en inloggningscookie avvisas.
+- Ett pausat tillägg eller en avstängd användare får 401.
+- Kortet visar nyckelns första tecken så att du kan känna igen den. Hela nyckeln visas bara när den skapas.
 
 ## Händelser
 
@@ -137,7 +169,10 @@ Nav skickar en händelse som en `POST` till `<adress><webhook.path>` när något
 | `manufacturing_order.created` | Tillverkningsorder skapad | Tillverkning | |
 | `manufacturing_order.completed` | Tillverkningsorder klar | Tillverkning | |
 
-Händelsen skrivs i samma transaktion som ändringen, så den skickas aldrig för något som rullades tillbaka och går inte förlorad. Prenumererar inget tillägg på en typ skrivs ingenting, och en leverans skapas bara för tillägg vars rättigheter tillåter händelsen. Importer och exempeldata skickar inga händelser.
+- Händelsen skrivs i samma transaktion som ändringen. Den skickas alltså aldrig för något som rullades tillbaka, och den går inte förlorad.
+- Prenumererar inget tillägg på en typ skrivs ingenting.
+- En leverans skapas bara för tillägg vars rättigheter tillåter händelsen.
+- Importer och exempeldata skickar inga händelser.
 
 ### Kroppen
 
@@ -151,7 +186,25 @@ Händelsen skrivs i samma transaktion som ändringen, så den skickas aldrig fö
 }
 ```
 
-`data.id` är postens id och `data.number` dess nummer — artikelnummer, kund- eller leverantörsnummer, ordernummer (offertens OF-nummer för `quote.created`, kundorderns nummer för de övriga `sales_order.*`), fakturanummer eller tillverkningsorderns nummer. Utleverans och inleverans gäller ordern (`id`/`number` är orderns) och har fler referenser: `sales_order.delivered` har `deliveryId` (följesedelns id) och `deliveryNumber` (följesedelns nummer), `purchase_order.received` har `receiptId` (inleveransens id) och `rowId` (orderradens id). Testhändelsen `plugin.test` pekar på tillägget självt. Ingen händelse har belopp eller personuppgifter. Rubrikerna `Nav-Event-Id` och `Nav-Event-Type` upprepar `id` och `type`. Samma händelse kan komma mer än en gång — använd `id` för att hoppa över dubbletter — och ordningen garanteras inte.
+`data.id` är postens id och `data.number` dess nummer:
+
+- artikelnummer, kund- eller leverantörsnummer
+- ordernummer: offertens OF-nummer för `quote.created`, kundorderns nummer för de övriga `sales_order.*`
+- fakturanummer eller tillverkningsorderns nummer.
+
+Utleverans och inleverans gäller ordern (`id`/`number` är orderns) och har fler referenser:
+
+- `sales_order.delivered` har `deliveryId` (följesedelns id) och `deliveryNumber` (följesedelns nummer)
+- `purchase_order.received` har `receiptId` (inleveransens id) och `rowId` (orderradens id).
+
+Övrigt om kroppen:
+
+- Testhändelsen `plugin.test` pekar på tillägget självt.
+- Ingen händelse har belopp eller personuppgifter.
+- Rubrikerna `Nav-Event-Id` och `Nav-Event-Type` upprepar `id` och `type`.
+- Samma händelse kan komma mer än en gång — använd `id` för att hoppa över dubbletter — och ordningen garanteras inte.
+
+> **Exempel:** KO-1043 bekräftas, och orderstatistiken får en kropp som den ovan med `"number": "KO-1043"`. Den hämtar ordern via API:t med `data.id` för att se raderna. Kommer samma `id` en gång till hoppar den över händelsen, eftersom ordern redan är räknad.
 
 ### Signaturen
 
@@ -172,7 +225,12 @@ function verify(secret, rawBody, header, now = Date.now() / 1000) {
 
 ### Svar och nya försök
 
-Svara med en 2xx-kod inom **10 sekunder**; då är händelsen levererad. Omdirigeringar följs inte. Allt annat räknas som misslyckat och försöks igen efter 1 minut, 5 minuter, 30 minuter, 2 timmar, 6 timmar och 12 timmar. Efter det sjunde försöket ger Nav upp (status **Misslyckad**) och du kan välja **Skicka igen**. Levererade och misslyckade händelser rensas efter 30 dagar.
+- Svara med en 2xx-kod inom **10 sekunder**; då är händelsen levererad. Omdirigeringar följs inte.
+- Allt annat räknas som misslyckat och försöks igen efter 1 minut, 5 minuter, 30 minuter, 2 timmar, 6 timmar och 12 timmar.
+- Efter det sjunde försöket ger Nav upp (status **Misslyckad**), och du kan välja **Skicka igen**.
+- Levererade och misslyckade händelser rensas efter 30 dagar.
+
+> **Exempel:** Tillägget är nere när en händelse skickas 08:00. Nav försöker igen ungefär 08:01, 08:06, 08:36, 10:36, 16:36 och 04:36 nästa morgon, varje gång räknat från det förra försöket. Svarar tillägget fortfarande inte blir leveransen **Misslyckad** efter det sjunde försöket, och du väljer **Skicka igen** när tillägget är igång.
 
 ## Sidor och flikar
 
@@ -186,11 +244,21 @@ Innehållet ritas i en iframe hos tillägget:
         referrerpolicy="no-referrer">
 ```
 
-Att tillägget måste köras på en annan värd än Nav är det som gör att `allow-same-origin` tillsammans med `allow-scripts` ändå är en avskild sandlåda. Nav kontrollerar det tre gånger: när adressen anges (mot **Navs adress** under System → Inställningar och webbens adress), när en sida eller flik öppnas (mot adressen användaren har öppnat Nav på — annars 409 `plugin-same-host`), och i webbläsaren, som vägrar visa iframen om tillägget har samma värd som sidan.
+Att tillägget måste köras på en annan värd än Nav är det som gör att `allow-same-origin` tillsammans med `allow-scripts` ändå är en avskild sandlåda. Nav kontrollerar det tre gånger:
+
+1. När adressen anges — mot **Navs adress** under System → Inställningar och webbens adress.
+2. När en sida eller flik öppnas — mot adressen användaren har öppnat Nav på, annars 409 `plugin-same-host`.
+3. I webbläsaren, som vägrar visa iframen om tillägget har samma värd som sidan.
 
 ### Kontexttokenet
 
-`nav_context` är en JWT (HS256) signerad med en nyckel som härleds ur **webbhookshemligheten**: `HMAC-SHA256(hemlighet, "nav-context")` skrivet som hex-text (64 tecken) — den texten, som UTF-8, är HS256-nyckeln. I Node: `createHmac("sha256", hemlighet).update("nav-context").digest("hex")`. Händelsernas signatur använder däremot hemligheten direkt. Tokenet berättar vem som tittar — men ger **inga** API-rättigheter; API:t nås bara med tilläggets nyckel. Anspråk:
+`nav_context` är en JWT (HS256) signerad med en nyckel som härleds ur **webbhookshemligheten**:
+
+- Nyckeln är `HMAC-SHA256(hemlighet, "nav-context")` skrivet som hex-text (64 tecken). Den texten, som UTF-8, är HS256-nyckeln.
+- I Node: `createHmac("sha256", hemlighet).update("nav-context").digest("hex")`.
+- Händelsernas signatur använder däremot hemligheten direkt.
+
+Tokenet berättar vem som tittar — men ger **inga** API-rättigheter. API:t nås bara med tilläggets nyckel. Anspråk:
 
 | Anspråk | Innehåll |
 |---|---|
@@ -206,9 +274,16 @@ Nav hämtar tokenet med `POST /plugins/:id/context` och kroppen `{ page }` för 
 
 Verifiera signaturen med den härledda nyckeln och kontrollera `aud` och `exp` innan du litar på något. Nav hämtar ett nytt token när sidan öppnas och skickar sedan ett färskt strax före utgång (se `nav:context` nedan).
 
+> **Exempel:** Anna öppnar artikeln 3004 och fliken Saldo från Lagerstatistik. Tokenet har `aud` `lagerstatistik`, Annas namn och rättigheter och `entity` med typen `article` och artikelns id. Tillägget kontrollerar signaturen, `aud` och `exp` och hämtar sedan saldot för artikeln med sin egen API-nyckel — inte med Annas rättigheter.
+
 ### postMessage
 
-Tillägget och Nav pratar via `window.parent.postMessage`. Nav lyssnar bara på meddelanden som kommer från iframens eget fönster **och** tilläggets ursprung. Gör likadant i tillägget: ta bara emot meddelanden där `event.source === window.parent` **och** `event.origin` är Navs ursprung, och skicka med Navs ursprung som mål i stället för `"*"`:
+Tillägget och Nav pratar via `window.parent.postMessage`. Nav lyssnar bara på meddelanden som kommer från iframens eget fönster **och** tilläggets ursprung.
+
+Gör likadant i tillägget:
+
+- ta bara emot meddelanden där `event.source === window.parent` **och** `event.origin` är Navs ursprung
+- skicka med Navs ursprung som mål i stället för `"*"`:
 
 ```js
 const NAV_ORIGIN = "https://erp.example.se";
@@ -234,16 +309,33 @@ Länka Navs stilmall så ser tillägget ut som Nav i alla teman:
 <link rel="stylesheet" href="https://din-nav/api/v1/plugin-kit.css">
 ```
 
-Sätt `data-theme` på `<html>` från `theme` i tokenet (och uppdatera det vid `nav:theme`). Stilmallen innehåller alla teman och en liten basstil som bara använder Navs färgtokens: klasserna `nav-card`, `nav-button` och `nav-button--primary`, `nav-table`, `nav-field`, `nav-badge` (med `--running`, `--delayed`, `--stopped`, `--done`) och `nav-muted`. Den är offentlig och kräver ingen inloggning.
+Sätt `data-theme` på `<html>` från `theme` i tokenet, och uppdatera det vid `nav:theme`.
+
+Stilmallen innehåller alla teman och en liten basstil som bara använder Navs färgtokens: klasserna `nav-card`, `nav-button` och `nav-button--primary`, `nav-table`, `nav-field`, `nav-badge` (med `--running`, `--delayed`, `--stopped`, `--done`) och `nav-muted`. Den är offentlig och kräver ingen inloggning.
 
 ## Säkerhet
 
-- **Egen värd, helst egen domän.** Tillägget måste köras på en annan värd än Nav — en annan port räcker inte, eftersom webbläsarens cookies inte skiljer på portar. I drift bör tillägget ha en **egen domän** (till exempel `tillagg.example.net` när Nav är `erp.example.se`), inte en underdomän till Navs (`tillagg.example.se`): en underdomän räknas som samma webbplats och kan bland annat sätta cookies för hela domänen. För lokala prov går det att öppna Nav på `http://localhost:3000` och köra tillägget på `http://127.0.0.1:4300` — två olika värdar.
+- **Egen värd, helst egen domän.** Tillägget måste köras på en annan värd än Nav — en annan port räcker inte, eftersom webbläsarens cookies inte skiljer på portar.
+  - I drift bör tillägget ha en **egen domän** (till exempel `tillagg.example.net` när Nav är `erp.example.se`), inte en underdomän till Navs (`tillagg.example.se`). En underdomän räknas som samma webbplats och kan bland annat sätta cookies för hela domänen.
+  - För lokala prov går det att öppna Nav på `http://localhost:3000` och köra tillägget på `http://127.0.0.1:4300` — två olika värdar.
 - **Bara Nav får rama in sidorna.** Låt tilläggets sidor skicka `Content-Security-Policy: frame-ancestors <Navs adress>` (till exempel `frame-ancestors https://erp.example.se`), så kan ingen annan webbplats visa dem i en iframe. Exempeltillägget gör det.
 - **Kontrollera avsändaren av meddelanden.** Se [postMessage](#postmessage): både `event.source` och `event.origin`, och skicka aldrig till `"*"`.
-- **Skrivanrop från andra webbplatser vägras.** Nav vägrar (403 `cross-site-request`) varje ändrande anrop (allt utom GET, HEAD och OPTIONS) som görs med en inloggningscookie och som webbläsaren märkt som kommande från en annan webbplats eller en annan värd på samma webbplats (rubriken `Sec-Fetch-Site` är `same-site` eller `cross-site`), om det inte kommer från webbens egen adress (`WEB_ORIGIN`). Det gäller även inloggning, registrering och utloggning. Ett tillägg på en grannunderdomän kan alltså inte ändra något i Nav i användarens namn. Anrop med tilläggets API-nyckel, OAuth-klienter och anrop utan rubriken (server till server) berörs inte.
-- **Kontexttokenet ger inga rättigheter.** Det berättar bara vem som tittar; tillägget når API:t enbart med sin egen nyckel och sina egna rättigheter.
+- **Skrivanrop från andra webbplatser vägras.** Nav vägrar (403 `cross-site-request`) varje ändrande anrop (allt utom GET, HEAD och OPTIONS) som:
+  - görs med en inloggningscookie, och
+  - av webbläsaren märkts som kommande från en annan webbplats eller en annan värd på samma webbplats (rubriken `Sec-Fetch-Site` är `same-site` eller `cross-site`), och
+  - inte kommer från webbens egen adress (`WEB_ORIGIN`).
+
+  Det gäller även inloggning, registrering och utloggning. Ett tillägg på en grannunderdomän kan alltså inte ändra något i Nav i användarens namn. Anrop med tilläggets API-nyckel, OAuth-klienter och anrop utan rubriken (server till server) berörs inte.
+- **Kontexttokenet ger inga rättigheter.** Det berättar bara vem som tittar. Tillägget når API:t enbart med sin egen nyckel och sina egna rättigheter.
 
 ## Exempeltillägget
 
-I repot finns `examples/nav-plugin-exempel/`: en enda fil, `server.mjs`, utan beroenden. Den serverar ett manifest, tar emot och verifierar händelser, visar en sida under **Lager** och en flik på artikelkortet som läser artikelns saldo med tilläggets API-nyckel. Som förval lyssnar den på `http://127.0.0.1:4300` och räknar med att Nav öppnas på `http://localhost:3000` (ändras med `NAV_PUBLIC_URL`); därifrån tar den emot meddelanden och bara den adressen får rama in sidorna. Läs `README.md` där för hur den startas och installeras — den är tänkt som utgångspunkt för ditt eget tillägg.
+I repot finns `examples/nav-plugin-exempel/`: en enda fil, `server.mjs`, utan beroenden. Den:
+
+- serverar ett manifest
+- tar emot och verifierar händelser
+- visar en sida under **Lager** och en flik på artikelkortet som läser artikelns saldo med tilläggets API-nyckel.
+
+Som förval lyssnar den på `http://127.0.0.1:4300` och räknar med att Nav öppnas på `http://localhost:3000` (ändras med `NAV_PUBLIC_URL`). Därifrån tar den emot meddelanden, och bara den adressen får rama in sidorna.
+
+Läs `README.md` där för hur den startas och installeras — den är tänkt som utgångspunkt för ditt eget tillägg.

@@ -4,31 +4,76 @@
 
 Varje import i Nav har en **Excelmall** att utgå från. Mallen laddas ned med **Ladda ned mall** i importguidens flik, eller här nedan. Den har två blad:
 
-- **Import** — en rad med kolumnrubriker, i fetstil. Varje rubrik har en kommentar som förklarar kolumnen (håll muspekaren över cellen); kommentaren börjar med *Obligatorisk.* när kolumnen måste finnas med. Fyll i dina rader under rubrikerna.
+- **Import** — en rad med kolumnrubriker, i fetstil. Fyll i dina rader under rubrikerna. Varje rubrik har en kommentar som förklarar kolumnen (håll muspekaren över cellen). Kommentaren börjar med *Obligatorisk.* när kolumnen måste finnas med.
 - **Instruktioner** — samma förklaringar i en tabell, med ett exempelvärde per kolumn. Bladet läses aldrig in.
 
 Att känna till:
 
-- Importen läser bara det **första bladet** i en arbetsbok — låt **Import** ligga först.
-- **Ta bort kolumner du inte använder.** Kolumnernas **ordning spelar ingen roll** — guiden känner igen rubrikerna och kopplar dem till rätt fält.
+- Importen läser bara det **första bladet** i en arbetsbok. Låt **Import** ligga först.
+- **Ta bort kolumner du inte använder.** Kolumnernas **ordning spelar ingen roll**: guiden känner igen rubrikerna och kopplar dem till rätt fält.
 - En **tom cell** lämnar normalt värdet orört på en befintlig post, **utom** i kolumner där tomt betyder något: Huvudleverantör och Staffel: från antal/Staffel: pris (Inköpspriser), Partiformningsregel (Artiklar) samt Kalkyl och Tidsenhet med Uppdatera befintliga operationer (Operationer). Vad tomt betyder står vid varje kolumn nedan.
 - Tal skrivs med **decimalkomma eller punkt** (1 250,50 eller 1250.50).
-- Ja/Nej-kolumner förstår **Ja/Nej**, **1/0** och **true/false** (de flesta även **X** för Ja); exakt vilka ord som gäller står vid kolumnen.
-- Mallens nummer- och kodkolumner (artikelnummer, resursnummer, postnummer, telefonnummer, procent med flera) är **textformaterade**, så att Excel inte tar bort inledande nollor eller gör om värdet till ett tal eller datum. Bygger du en egen fil bör du textformatera samma kolumner.
+- Ja/Nej-kolumner förstår **Ja/Nej**, **1/0** och **true/false** (de flesta även **X** för Ja). Exakt vilka ord som gäller står vid kolumnen.
+- Mallens nummer- och kodkolumner (artikelnummer, resursnummer, postnummer, telefonnummer, procent med flera) är **textformaterade**. Då tar Excel inte bort inledande nollor eller gör om värdet till ett tal eller datum. Bygger du en egen fil bör du textformatera samma kolumner.
 
-Förklaringarna nedan visas också i importguidens steg **Kolumner**, under det fält kolumnen är kopplad till, när **Visa förklaringar** är ikryssad (av på smala skärmar). Reglerna för själva importen — vad som skapas, uppdateras eller hoppas över — står i respektive kapitel, länkat från varje avsnitt.
+> **Exempel:** Tre befintliga artiklar ska få nya benämningar. Ladda ned artikelmallen, behåll kolumnerna **Artikelnummer** och **Benämning**, ta bort resten och fyll i tre rader. Efter importen har artiklarna de nya benämningarna, och inget annat på artikelkorten har ändrats.
+
+Förklaringarna nedan visas också i importguidens steg **Kolumner**, under det fält kolumnen är kopplad till, när **Visa förklaringar** är ikryssad (av på smala skärmar).
+
+Reglerna för själva importen — vad som skapas, uppdateras eller hoppas över — står i respektive kapitel, länkat från varje avsnitt.
 
 ## Exportera registren som importfiler
 
-Bredvid **Ladda ned mall** har varje importflik knappen **Exportera**. Den hämtar det som redan finns i registret som en fil med **mallens kolumner**, ifylld så att importen läser tillbaka samma värden: exportera, ändra i Excel och läs in filen igen på samma flik. En export som läses in oförändrad ändrar ingenting.
+Bredvid **Ladda ned mall** har varje importflik knappen **Exportera**. Den hämtar det som redan finns i registret som en fil med **mallens kolumner**, ifylld så att importen läser tillbaka samma värden. En export som läses in oförändrad ändrar ingenting.
 
-- **Format** — **Excel (.xlsx)** eller **CSV**. I Excel-filen är tal riktiga tal, och nummer- och kodkolumnerna är textformaterade som i mallen.
-- **Urval** (flikarna på **Artiklar → Importera**) — **Alla artiklar**, **Kopierat** (din egen lista från artikelregistret) eller **Urval** med **Artikelnummer från**/**till**, **Varugrupp** och **Typ**. Strukturen följer den överordnade artikeln. **Bara aktiva** finns på alla flikar; kontakter och leveransadresser följer då sin kund eller leverantör.
-- **Fler än 10 000 rader** delas upp i flera filer (…-del-1, …-del-2) i en zip-fil, eftersom en importfil rymmer högst 10 000 rader. Packa upp zip-filen och läs in filerna en i taget, eller alla på en gång på fliken **Alla filer**. En artikels operationer, strukturrader och priser hamnar alltid i samma fil.
-- **Operationer** och **Struktur** lägger normalt bara till: kryssa i **Uppdatera befintliga operationer** respektive **Uppdatera befintliga strukturrader** när en ändrad export läses in, annars är varje rad som redan finns ett fel. **Kontakter** och **leveransadresser** som redan finns hoppas alltid över — bara nya rader i filen läggs till.
-- **Så är filerna uppställda:** enhetsfilen har grundenhetens rad (omräkningsfaktor 1) först för varje artikel; operationernas tider står i operationens egen tidsenhet; strukturens **Antal** står i radens enhet; inköps- och kundprisernas staffelsteg står på egna rader under parets första rad; lagersaldots **Antal** är dagens saldo per lagerplats och **À-pris** lämnas tomt.
-- **Följer inte med:** det som importen inte har någon kolumn för — till exempel fler än ett ritningsnummer per artikel (det första exporteras), operationernas alternativa resurser, kundprisregler som bara är en rabatt, kundens engångsadresser och rabatter per varugrupp. Ett negativt lagersaldo exporteras som det är, men kan inte läsas in.
-- Exporten kräver, som importen, en administratör.
+Så ändrar du många poster på en gång:
+
+1. Klicka **Exportera** på fliken.
+2. Ändra i filen i Excel.
+3. Läs in filen igen på samma flik.
+
+> **Exempel:** Alla hyllplan ska få ett nytt säkerhetslager. Exportera artiklarna med **Urval** och hyllplanens **Varugrupp**, ändra kolumnen **Säkerhetslager** i Excel och läs in filen på fliken **Artiklar**. Övriga kolumner har samma värden som i registret, så de ändras inte.
+
+**Format** — **Excel (.xlsx)** eller **CSV**. I Excel-filen är tal riktiga tal, och nummer- och kodkolumnerna är textformaterade som i mallen.
+
+**Urval** (flikarna på **Artiklar → Importera**):
+
+- **Alla artiklar**
+- **Kopierat** — din egen lista från artikelregistret
+- **Urval** med **Artikelnummer från**/**till**, **Varugrupp** och **Typ**.
+
+Strukturen följer den överordnade artikeln. **Bara aktiva** finns på alla flikar; kontakter och leveransadresser följer då sin kund eller leverantör.
+
+**Fler än 10 000 rader** delas upp i flera filer (…-del-1, …-del-2) i en zip-fil, eftersom en importfil rymmer högst 10 000 rader. Packa upp zip-filen och läs in filerna en i taget, eller alla på en gång på fliken **Alla filer**. En artikels operationer, strukturrader och priser hamnar alltid i samma fil.
+
+**Rader som redan finns:**
+
+- **Operationer** och **Struktur** lägger normalt bara till. Kryssa i **Uppdatera befintliga operationer** respektive **Uppdatera befintliga strukturrader** när en ändrad export läses in, annars är varje rad som redan finns ett fel.
+- **Kontakter** och **leveransadresser** som redan finns hoppas alltid över. Bara nya rader i filen läggs till.
+- Allt annat som redan finns — artiklar, kunder, leverantörer, enheter, priser och lagersaldon — uppdateras med filens värden.
+- **Hoppa över rader som redan finns** i steget **Kolumner** lämnar i stället allt som redan finns orört och listar raderna som överhoppade i resultatet. Operationer och strukturrader som redan finns blir då inget fel. Rutan går inte att kombinera med **Uppdatera befintliga operationer** eller **Uppdatera befintliga strukturrader**.
+
+> **Exempel:** Du läser in en artikelexport från ett annat Nav, och hälften av artiklarna finns redan hos dig med egna priser och benämningar. Med **Hoppa över rader som redan finns** skapas bara de nya artiklarna, och dina befintliga behåller sina värden.
+
+**Så är filerna uppställda:**
+
+- Enhetsfilen har grundenhetens rad (omräkningsfaktor 1) först för varje artikel.
+- Operationernas tider står i operationens egen tidsenhet.
+- Strukturens **Antal** står i radens enhet.
+- Inköps- och kundprisernas staffelsteg står på egna rader under parets första rad.
+- Lagersaldots **Antal** är dagens saldo per lagerplats, och **À-pris** lämnas tomt.
+
+**Följer inte med:** det som importen inte har någon kolumn för, till exempel
+
+- fler än ett ritningsnummer per artikel (det första exporteras)
+- operationernas alternativa resurser
+- kundprisregler som bara är en rabatt
+- kundens engångsadresser
+- rabatter per varugrupp.
+
+Ett negativt lagersaldo exporteras som det är, men kan inte läsas in.
+
+Exporten kräver, som importen, en administratör.
 
 ## Artiklar
 

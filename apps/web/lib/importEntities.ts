@@ -202,7 +202,7 @@ export const CUSTOMER_IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
     tabNotice:
       "Importera kundfliken först — en kontakt kopplas till en befintlig kund via kundnumret och raden blir ett fel om kunden inte finns än.",
     skipExistingHint:
-      "Kontakter som redan finns hos kunden (samma namn) hoppas över i stället för att stoppa hela importen. Befintliga kontakter ändras aldrig — det finns ingen uppdatering, bara skapande.",
+      "Kontakter som redan finns hos kunden (samma namn) hoppas alltid över och listas i resultatet, med eller utan kryss. Befintliga kontakter ändras aldrig — det finns ingen uppdatering, bara skapande.",
   },
   customerDeliveryAddresses: {
     entity: "customerDeliveryAddresses",
@@ -216,7 +216,7 @@ export const CUSTOMER_IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
       "Importera kundfliken först — en leveransadress kopplas till en befintlig kund via kundnumret. En adress som är identisk med kundens egen adress hoppas alltid över.",
     notice: "En adress som är identisk med kundens egen adress hoppas alltid över.",
     skipExistingHint:
-      "Leveransadresser som redan finns på kunden (samma adress, postnummer, ort och land) hoppas över i stället för att stoppa hela importen. Befintliga leveransadresser ändras aldrig.",
+      "Leveransadresser som redan finns på kunden (samma adress, postnummer, ort och land) hoppas alltid över och listas i resultatet, med eller utan kryss. Befintliga leveransadresser ändras aldrig.",
     extraOptions: [
       {
         key: "setAsDefault",
@@ -260,7 +260,7 @@ export const SUPPLIER_IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
     tabNotice:
       "Importera leverantörsfliken först — en kontakt kopplas till en befintlig leverantör via leverantörsnumret och raden blir ett fel om leverantören inte finns än.",
     skipExistingHint:
-      "Kontakter som redan finns hos leverantören (samma namn) hoppas över i stället för att stoppa hela importen. Befintliga kontakter ändras aldrig — det finns ingen uppdatering, bara skapande.",
+      "Kontakter som redan finns hos leverantören (samma namn) hoppas alltid över och listas i resultatet, med eller utan kryss. Befintliga kontakter ändras aldrig — det finns ingen uppdatering, bara skapande.",
   },
   supplierDeliveryAddresses: {
     entity: "supplierDeliveryAddresses",
@@ -274,7 +274,7 @@ export const SUPPLIER_IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
       "Importera leverantörsfliken först — en leveransadress kopplas till en befintlig leverantör via leverantörsnumret. En adress som är identisk med leverantörens egen adress hoppas alltid över.",
     notice: "En adress som är identisk med leverantörens egen adress hoppas alltid över.",
     skipExistingHint:
-      "Leveransadresser som redan finns på leverantören (samma adress, postnummer och ort) hoppas över i stället för att stoppa hela importen. Befintliga leveransadresser ändras aldrig.",
+      "Leveransadresser som redan finns på leverantören (samma adress, postnummer och ort) hoppas alltid över och listas i resultatet, med eller utan kryss. Befintliga leveransadresser ändras aldrig.",
     extraOptions: [
       {
         key: "setAsDefault",

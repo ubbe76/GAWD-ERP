@@ -82,7 +82,10 @@ export function suggestionText(s: DueDateSuggestion): string {
   if (s.documentNumber === null) return "Saldot är redan negativt — föreslår idag.";
   const what =
     s.source === "sales_order_row"
-      ? `kundorderns leveransdatum ${s.demandDate} (${s.documentNumber})`
+      ? // The KO row's demand is dated on its avsändningsdag (the delivery
+        // date moved back by the customer's transport/delivery days), not
+        // on the delivery date itself.
+        `kundorderns avsändningsdag ${s.demandDate} (${s.documentNumber})`
       : `första bristen ${s.demandDate} (${s.documentNumber})`;
   return s.late
     ? `Färdigdatumet hinner inte före behovet (${s.demandDate}) — tidigast möjliga med ledtiden.`

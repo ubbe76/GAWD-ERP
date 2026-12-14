@@ -234,7 +234,7 @@ export function buildImportTemplateManual(): string {
   );
   lines.push("");
   lines.push(
-    "- **Import** — en rad med kolumnrubriker, i fetstil. Varje rubrik har en kommentar som förklarar kolumnen (håll muspekaren över cellen); kommentaren börjar med *Obligatorisk.* när kolumnen måste finnas med. Fyll i dina rader under rubrikerna."
+    "- **Import** — en rad med kolumnrubriker, i fetstil. Fyll i dina rader under rubrikerna. Varje rubrik har en kommentar som förklarar kolumnen (håll muspekaren över cellen). Kommentaren börjar med *Obligatorisk.* när kolumnen måste finnas med."
   );
   lines.push(
     "- **Instruktioner** — samma förklaringar i en tabell, med ett exempelvärde per kolumn. Bladet läses aldrig in."
@@ -242,50 +242,104 @@ export function buildImportTemplateManual(): string {
   lines.push("");
   lines.push("Att känna till:");
   lines.push("");
-  lines.push("- Importen läser bara det **första bladet** i en arbetsbok — låt **Import** ligga först.");
-  lines.push("- **Ta bort kolumner du inte använder.** Kolumnernas **ordning spelar ingen roll** — guiden känner igen rubrikerna och kopplar dem till rätt fält.");
+  lines.push("- Importen läser bara det **första bladet** i en arbetsbok. Låt **Import** ligga först.");
+  lines.push("- **Ta bort kolumner du inte använder.** Kolumnernas **ordning spelar ingen roll**: guiden känner igen rubrikerna och kopplar dem till rätt fält.");
   lines.push(
     `- En **tom cell** lämnar normalt värdet orört på en befintlig post, **utom** i kolumner där tomt betyder något: ${EMPTY_MEANS_SOMETHING}. Vad tomt betyder står vid varje kolumn nedan.`
   );
   lines.push("- Tal skrivs med **decimalkomma eller punkt** (1 250,50 eller 1250.50).");
   lines.push(
-    "- Ja/Nej-kolumner förstår **Ja/Nej**, **1/0** och **true/false** (de flesta även **X** för Ja); exakt vilka ord som gäller står vid kolumnen."
+    "- Ja/Nej-kolumner förstår **Ja/Nej**, **1/0** och **true/false** (de flesta även **X** för Ja). Exakt vilka ord som gäller står vid kolumnen."
   );
   lines.push(
-    "- Mallens nummer- och kodkolumner (artikelnummer, resursnummer, postnummer, telefonnummer, procent med flera) är **textformaterade**, så att Excel inte tar bort inledande nollor eller gör om värdet till ett tal eller datum. Bygger du en egen fil bör du textformatera samma kolumner."
+    "- Mallens nummer- och kodkolumner (artikelnummer, resursnummer, postnummer, telefonnummer, procent med flera) är **textformaterade**. Då tar Excel inte bort inledande nollor eller gör om värdet till ett tal eller datum. Bygger du en egen fil bör du textformatera samma kolumner."
   );
   lines.push("");
   lines.push(
-    "Förklaringarna nedan visas också i importguidens steg **Kolumner**, under det fält kolumnen är kopplad till, när **Visa förklaringar** är ikryssad (av på smala skärmar). Reglerna för själva importen — vad som skapas, uppdateras eller hoppas över — står i respektive kapitel, länkat från varje avsnitt."
+    "> **Exempel:** Tre befintliga artiklar ska få nya benämningar. Ladda ned artikelmallen, behåll kolumnerna **Artikelnummer** och **Benämning**, ta bort resten och fyll i tre rader. Efter importen har artiklarna de nya benämningarna, och inget annat på artikelkorten har ändrats."
+  );
+  lines.push("");
+  lines.push(
+    "Förklaringarna nedan visas också i importguidens steg **Kolumner**, under det fält kolumnen är kopplad till, när **Visa förklaringar** är ikryssad (av på smala skärmar)."
+  );
+  lines.push("");
+  lines.push(
+    "Reglerna för själva importen — vad som skapas, uppdateras eller hoppas över — står i respektive kapitel, länkat från varje avsnitt."
   );
 
   lines.push("");
   lines.push("## Exportera registren som importfiler");
   lines.push("");
   lines.push(
-    "Bredvid **Ladda ned mall** har varje importflik knappen **Exportera**. Den hämtar det som redan finns i registret som en fil med **mallens kolumner**, ifylld så att importen läser tillbaka samma värden: exportera, ändra i Excel och läs in filen igen på samma flik. En export som läses in oförändrad ändrar ingenting."
+    "Bredvid **Ladda ned mall** har varje importflik knappen **Exportera**. Den hämtar det som redan finns i registret som en fil med **mallens kolumner**, ifylld så att importen läser tillbaka samma värden. En export som läses in oförändrad ändrar ingenting."
+  );
+  lines.push("");
+  lines.push("Så ändrar du många poster på en gång:");
+  lines.push("");
+  lines.push("1. Klicka **Exportera** på fliken.");
+  lines.push("2. Ändra i filen i Excel.");
+  lines.push("3. Läs in filen igen på samma flik.");
+  lines.push("");
+  lines.push(
+    "> **Exempel:** Alla hyllplan ska få ett nytt säkerhetslager. Exportera artiklarna med **Urval** och hyllplanens **Varugrupp**, ändra kolumnen **Säkerhetslager** i Excel och läs in filen på fliken **Artiklar**. Övriga kolumner har samma värden som i registret, så de ändras inte."
   );
   lines.push("");
   lines.push(
-    "- **Format** — **Excel (.xlsx)** eller **CSV**. I Excel-filen är tal riktiga tal, och nummer- och kodkolumnerna är textformaterade som i mallen."
+    "**Format** — **Excel (.xlsx)** eller **CSV**. I Excel-filen är tal riktiga tal, och nummer- och kodkolumnerna är textformaterade som i mallen."
+  );
+  lines.push("");
+  lines.push("**Urval** (flikarna på **Artiklar → Importera**):");
+  lines.push("");
+  lines.push("- **Alla artiklar**");
+  lines.push("- **Kopierat** — din egen lista från artikelregistret");
+  lines.push("- **Urval** med **Artikelnummer från**/**till**, **Varugrupp** och **Typ**.");
+  lines.push("");
+  lines.push(
+    "Strukturen följer den överordnade artikeln. **Bara aktiva** finns på alla flikar; kontakter och leveransadresser följer då sin kund eller leverantör."
+  );
+  lines.push("");
+  lines.push(
+    "**Fler än 10 000 rader** delas upp i flera filer (…-del-1, …-del-2) i en zip-fil, eftersom en importfil rymmer högst 10 000 rader. Packa upp zip-filen och läs in filerna en i taget, eller alla på en gång på fliken **Alla filer**. En artikels operationer, strukturrader och priser hamnar alltid i samma fil."
+  );
+  lines.push("");
+  lines.push("**Rader som redan finns:**");
+  lines.push("");
+  lines.push(
+    "- **Operationer** och **Struktur** lägger normalt bara till. Kryssa i **Uppdatera befintliga operationer** respektive **Uppdatera befintliga strukturrader** när en ändrad export läses in, annars är varje rad som redan finns ett fel."
   );
   lines.push(
-    "- **Urval** (flikarna på **Artiklar → Importera**) — **Alla artiklar**, **Kopierat** (din egen lista från artikelregistret) eller **Urval** med **Artikelnummer från**/**till**, **Varugrupp** och **Typ**. Strukturen följer den överordnade artikeln. **Bara aktiva** finns på alla flikar; kontakter och leveransadresser följer då sin kund eller leverantör."
+    "- **Kontakter** och **leveransadresser** som redan finns hoppas alltid över. Bara nya rader i filen läggs till."
   );
   lines.push(
-    "- **Fler än 10 000 rader** delas upp i flera filer (…-del-1, …-del-2) i en zip-fil, eftersom en importfil rymmer högst 10 000 rader. Packa upp zip-filen och läs in filerna en i taget, eller alla på en gång på fliken **Alla filer**. En artikels operationer, strukturrader och priser hamnar alltid i samma fil."
+    "- Allt annat som redan finns — artiklar, kunder, leverantörer, enheter, priser och lagersaldon — uppdateras med filens värden."
   );
   lines.push(
-    "- **Operationer** och **Struktur** lägger normalt bara till: kryssa i **Uppdatera befintliga operationer** respektive **Uppdatera befintliga strukturrader** när en ändrad export läses in, annars är varje rad som redan finns ett fel. **Kontakter** och **leveransadresser** som redan finns hoppas alltid över — bara nya rader i filen läggs till."
+    "- **Hoppa över rader som redan finns** i steget **Kolumner** lämnar i stället allt som redan finns orört och listar raderna som överhoppade i resultatet. Operationer och strukturrader som redan finns blir då inget fel. Rutan går inte att kombinera med **Uppdatera befintliga operationer** eller **Uppdatera befintliga strukturrader**."
   );
+  lines.push("");
   lines.push(
-    "- **Så är filerna uppställda:** enhetsfilen har grundenhetens rad (omräkningsfaktor 1) först för varje artikel; operationernas tider står i operationens egen tidsenhet; strukturens **Antal** står i radens enhet; inköps- och kundprisernas staffelsteg står på egna rader under parets första rad; lagersaldots **Antal** är dagens saldo per lagerplats och **À-pris** lämnas tomt."
+    "> **Exempel:** Du läser in en artikelexport från ett annat Nav, och hälften av artiklarna finns redan hos dig med egna priser och benämningar. Med **Hoppa över rader som redan finns** skapas bara de nya artiklarna, och dina befintliga behåller sina värden."
   );
-  lines.push(
-    "- **Följer inte med:** det som importen inte har någon kolumn för — till exempel fler än ett ritningsnummer per artikel (det första exporteras), operationernas alternativa resurser, kundprisregler som bara är en rabatt, kundens engångsadresser och rabatter per varugrupp. Ett negativt lagersaldo exporteras som det är, men kan inte läsas in."
-  );
-  lines.push("- Exporten kräver, som importen, en administratör.");
-
+  lines.push("");
+  lines.push("**Så är filerna uppställda:**");
+  lines.push("");
+  lines.push("- Enhetsfilen har grundenhetens rad (omräkningsfaktor 1) först för varje artikel.");
+  lines.push("- Operationernas tider står i operationens egen tidsenhet.");
+  lines.push("- Strukturens **Antal** står i radens enhet.");
+  lines.push("- Inköps- och kundprisernas staffelsteg står på egna rader under parets första rad.");
+  lines.push("- Lagersaldots **Antal** är dagens saldo per lagerplats, och **À-pris** lämnas tomt.");
+  lines.push("");
+  lines.push("**Följer inte med:** det som importen inte har någon kolumn för, till exempel");
+  lines.push("");
+  lines.push("- fler än ett ritningsnummer per artikel (det första exporteras)");
+  lines.push("- operationernas alternativa resurser");
+  lines.push("- kundprisregler som bara är en rabatt");
+  lines.push("- kundens engångsadresser");
+  lines.push("- rabatter per varugrupp.");
+  lines.push("");
+  lines.push("Ett negativt lagersaldo exporteras som det är, men kan inte läsas in.");
+  lines.push("");
+  lines.push("Exporten kräver, som importen, en administratör.");
   for (const info of IMPORT_TEMPLATES) {
     const fields = IMPORT_FIELD_HELP[info.entity];
     lines.push("");
