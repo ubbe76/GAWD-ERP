@@ -483,9 +483,13 @@ export function ListExportLink({
   endpoint,
   renameParams,
   filter,
+  transform,
 }: {
   endpoint: string;
   renameParams?: Record<string, string>;
+  // A page that translates its address before asking the API (Leasingavtal:
+  // no status = Ej avslutade, status=all = no filter) does the same here.
+  transform?: (params: URLSearchParams) => void;
   // A list that hides its finished orders (Visa avslutade): the export
   // asks for the same rows as the list.
   filter?: MultiFilter;
@@ -501,6 +505,7 @@ export function ListExportLink({
     for (const [key, value] of Object.entries(ruled)) if (typeof value === "string" && value !== "") params.set(key, value);
   }
   params.delete("page");
+  transform?.(params);
   // The list's sort (Sortering, förslag 4): the address's or the saved one —
   // the export comes in the order the list shows; "standard" is the web's.
   const sort = effectiveSort(params.get("sort"), listKey ? listColumns[listKey]?.sort : null);

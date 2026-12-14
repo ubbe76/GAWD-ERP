@@ -95,6 +95,7 @@ Varje fil har `paths:` i sin frontmatter och läses bara in när du läser en fi
 | `vat.md` | momskoder, momsrapport och omföring, periodisk sammanställning, importmoms |
 | `currency.md` | valuta på dokument och betalningar, kurser, priskedjan |
 | `year-end.md` | anläggningsregister, avskrivningar, årsbokslut, produkter i arbete, valutaomvärdering |
+| `leasing.md` | leasingavtal: genererade datum, betalningsplanen, status = avisering, kopplingen till återkommande verifikat, filerna |
 | `banking.md` | betalfiler (pain.001), camt.054, utlandsbetalningar, bankavstämning |
 | `shipping.md` | frakt via Sendify, bokning/avbokning, spårning, frakt på offert och faktura |
 | `einvoice.md` | e-faktura via Peppol (UBL, B2Brouter, sändningsloggen) |

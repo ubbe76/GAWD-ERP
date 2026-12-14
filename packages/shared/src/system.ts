@@ -294,6 +294,9 @@ const systemSettingsFieldsSchema = z.object({
     // Batcher som går ut inom (dagar) — the batch_expiry alert's window
     // (#8 etapp 2; default 30).
     alertBatchExpiryDays: z.number().int().min(0).max(365).optional(),
+    // Leasingavtal: påminn dagar före — the leasing_contract_due alert's
+    // window and the register's Löper ut snart (default 30).
+    alertLeasingDays: z.number().int().min(0).max(365).optional(),
     // Offertens giltighetstid (dagar): the default Giltig t.o.m. of a new
     // quote = today + N; 0 = no validity date.
     quoteValidityDays: z.number().int().min(0).max(365).optional(),
@@ -409,6 +412,7 @@ export const numberSeriesKeys = [
   "supplier",
   "stock_count",
   "fixed_asset",
+  "leasing_contract",
   "payment_batch",
   "invoice_scan",
   "deviation",

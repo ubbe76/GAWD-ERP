@@ -72,6 +72,11 @@ describe("händelseloggens etiketter", () => {
     // Byt resurs i beredningen (Resursens operationer, 2026-12-09).
     ["entity", "work_center"],
     ["action", "routing_switched"],
+    // Leasingavtal (Ekonomi).
+    ["entity", "leasing_contract"],
+    ["action", "ended"],
+    ["action", "file_added"],
+    ["action", "file_deleted"],
   ])("labels the %s %s on both sides", (kind, key) => {
     const api = kind === "entity" ? AUDIT_ENTITY_TYPE_LABELS : AUDIT_ACTION_LABELS;
     expect(api[key]).toMatch(/\S/);

@@ -615,6 +615,11 @@ export const EKONOMI_SECTIONS: ModuleNavSection[] = [
         description: "Anläggningstillgångar med planenlig avskrivning i serie AV.",
       },
       {
+        href: "/ekonomi/leasingavtal",
+        title: "Leasingavtal",
+        description: "Leasade maskiner, fordon och utrustning — avgifter, kvar att betala, restvärde, avtalstid och avtalet som fil.",
+      },
+      {
         href: "/ekonomi/bokslut",
         title: "Bokslut",
         description: "Årsbokslut steg för steg — lager, avskrivningar, periodiseringar, valutaomvärdering, resultatöverföring och stängning av räkenskapsåret.",

@@ -16,6 +16,7 @@ import { stockholmNow } from "../../shipping/service/pickup.js";
 import { dueDateFromTerm } from "../../system/service/due-date.js";
 import type { AlertsRepository } from "../repository/alerts.repository.js";
 import { PURCHASE_ORDER_STATUS_LABELS } from "../../purchase/service/export-columns.js";
+import { leasingAlert } from "../../economy/service/leasing-calc.js";
 import { alertKindDef, batchExpirySeverity, quoteFollowupSeverity, sortKinds, supplierInvoiceSeverity, visibleKinds, type AlertUser } from "./alert-kinds.js";
 
 // Aviseringar — computeAlerts runs the readers of the requested kinds in
@@ -126,6 +127,8 @@ export interface AlertSettingsReader {
   quoteFollowupDays(): Promise<number>;
   // Batcher som går ut inom (dagar).
   batchExpiryDays(): Promise<number>;
+  // Leasingavtal: påminn dagar före.
+  leasingDays(): Promise<number>;
 }
 
 // Utskick som misslyckades looks this far back.
@@ -394,6 +397,28 @@ export function createAlertsService(deps: {
           date: r.validUntil,
         };
       });
+    },
+
+    // Leasingavtal att säga upp eller avsluta: the register's status
+    // `attention` (leasing-status.ts), one row per contract — the last day to
+    // give notice while it is ahead, otherwise the end date (leasingAlert).
+    async leasing_contract_due(today) {
+      const horizon = addDays(today, await deps.settings.leasingDays());
+      const rows = await repo.leasingContractsDue(today, horizon);
+      const items: AlertItem[] = [];
+      for (const r of rows) {
+        const alert = leasingAlert({ endDate: r.endDate, noticeDate: r.noticeDate, endedOn: null }, today, horizon);
+        if (!alert) continue;
+        items.push({
+          key: r.contractId,
+          severity: alert.severity,
+          href: `/ekonomi/leasingavtal/${r.contractId}`,
+          primary: `${r.contractNumber} ${r.objectName}${r.supplierName ? ` · ${r.supplierName}` : ""}`,
+          secondary: alert.text,
+          date: alert.date,
+        });
+      }
+      return items.sort((a, b) => a.date!.localeCompare(b.date!) || a.primary.localeCompare(b.primary, "sv"));
     },
 
     async recurring_verification_failed() {

@@ -126,6 +126,18 @@ export const ALERT_KIND_CATALOG: readonly AlertKindDef[] = [
     listHref: "/ekonomi/aterkommande-verifikat",
     area: "ekonomi",
   },
+  // Leasingavtal att säga upp eller avsluta: the last day to give notice or
+  // the end date within N days (yellow), or an end date that has passed
+  // without the contract being ended (red) — the register filtered on the
+  // same contracts (leasing-status.ts).
+  {
+    kind: "leasing_contract_due",
+    label: "Leasingavtal att säga upp eller avsluta",
+    severity: "red",
+    rule: ["ekonomi"],
+    listHref: "/ekonomi/leasingavtal?status=attention",
+    area: "ekonomi",
+  },
   {
     kind: "sales_order_late",
     label: "Försenade kundordrar",

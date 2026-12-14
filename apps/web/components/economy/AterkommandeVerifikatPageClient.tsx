@@ -26,6 +26,7 @@ import type {
 import shellStyles from "../AppShell.module.css";
 import { AllocateDialog } from "./AllocateDialog";
 import { stockholmToday } from "../../lib/date";
+import { useNewFromQuery } from "../../lib/useNewFromQuery";
 
 const MODE_LABELS = { draft: "Utkast", book: "Bokför direkt" } as const;
 
@@ -74,6 +75,8 @@ export function AterkommandeVerifikatPageClient({
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
+  // + Ny … from a link elsewhere (?ny=1), e.g. the leasing card.
+  useNewFromQuery(() => setNewOpen(true));
   const [allocateOpen, setAllocateOpen] = useState(false);
   const [selected, setSelected] = useState<RecurringVerificationDetail | null>(null);
 

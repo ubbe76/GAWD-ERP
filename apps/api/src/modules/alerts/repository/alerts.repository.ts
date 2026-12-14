@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { listLeasingAttention, type LeasingAttentionRow } from "../../economy/repository/leasing-status.js";
 import {
   accounts,
   articles,
@@ -166,6 +167,12 @@ export function createAlertsRepository(db: Db) {
     // `expiry=due` shares — the list is the group. Shortest date first.
     async expiringBatches(horizon: string): Promise<ExpiringBatchRow[]> {
       return (await listExpiringBatches(db, horizon, EXPIRING_BATCHES_MAX)).rows;
+    },
+    // Leasingavtal att säga upp eller avsluta: the ONE definition in the
+    // economy module's leaf (leasing-status.ts), which the register's filter
+    // `status=attention` shares — the list is the group.
+    async leasingContractsDue(today: string, horizon: string): Promise<LeasingAttentionRow[]> {
+      return listLeasingAttention(db, today, horizon);
     },
     async unreconciledBankEntries(before: string) {
       return bankReconciliation.unreconciledEntriesBefore(before);

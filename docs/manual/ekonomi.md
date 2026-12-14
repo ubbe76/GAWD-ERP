@@ -1468,6 +1468,132 @@ En skillnad betyder typiskt att ett köp bokförts på tillgångskontot utan att
 
 > **Exempel:** Varningen säger att konto 1210 har 520 000 kr i huvudboken men 480 000 kr i registret. En svetsrobot för 40 000 kr bokfördes på 1210 via leverantörsfakturan men lades aldrig upp i registret. Du lägger upp den med **+ Ny anläggning**, och avstämningen stämmer.
 
+## Leasingavtal
+
+**Ekonomi → Leasingavtal** är förteckningen över det som företaget leasar: maskiner, fordon, datorer och annan utrustning. För varje avtal ser du:
+
+- vad det kostar och hur mycket som är kvar att betala;
+- restvärdet när avtalet tar slut;
+- när avtalet måste sägas upp.
+
+Själva avtalet ligger som fil på kortet.
+
+- Registret bokför ingenting. Avgifterna bokförs som förut, via leasegivarens leverantörsfaktura eller ett [återkommande verifikat](#aterkommande-verifikat). Ett återkommande verifikat kan kopplas till avtalet, så att kortet visar vilka månader som är bokförda.
+- Ett köpt objekt hör hemma i [Anläggningsregistret](#anlaggningsregister), inte här.
+
+### Listan över leasingavtal
+
+Överst summeras alla avtal som inte är avslutade:
+
+- **Aktiva avtal**
+- **Per månad** — vad avtalen kostar tillsammans per månad. En kvartals- eller årsavgift räknas om till månad.
+- **Kvar att betala**
+- **Restvärden**
+
+Kolumnerna är **Nummer**, **Objekt**, **Typ**, **Leasegivare**, **Slutdatum**, **Per månad**, **Kvar att betala**, **Restvärde** och **Status**.
+
+Filtret visar **Ej avslutade** som förval. De andra valen är **Att åtgärda** (status **Löper ut snart** eller **Utgånget** — samma avtal som [påminnelsen](#paminnelse-om-leasingavtal) visar), **Avslutade** och **Alla**. Sökningen letar i nummer, objekt, reg.- eller serienummer, leasegivare och leasegivarens avtalsnummer.
+
+> **Exempel:** Företaget leasar en kantpress för 4 000,00 kr i månaden och två bilar för 3 200,00 kr i månaden var. Summeringen visar **Aktiva avtal** 3 och **Per månad** 10 400,00 kr. Säg att bilarna istället betalas kvartalsvis med 9 600,00 kr: **Per månad** blir ändå 10 400,00 kr, eftersom kvartalsavgiften räknas om till 3 200,00 kr i månaden.
+
+### Nytt leasingavtal
+
+**Nytt leasingavtal** frågar efter:
+
+| Fält | Exempel |
+| --- | --- |
+| **Objekt** | Kantpress |
+| **Typ** | **Maskin**, **Fordon**, **IT och kontor** eller **Övrigt** |
+| **Reg.-/serienummer** | ABC 123 eller maskinens serienummer |
+| **Leasegivare** | En leverantör ur leverantörsregistret |
+| **Leasegivarens avtalsnummer** | 2027-00481 |
+| **Startdatum** | 2027-01-01 |
+| **Avtalstid (månader)** | 36 |
+| **Betalas per** | **Månad**, **Kvartal** eller **År** |
+| **Avgift exkl. moms** | 4 000,00 — per betalning |
+| **Första avgiften (om förhöjd)** | 40 000,00 — tomt fält betyder samma som övriga |
+| **Restvärde** | 60 000,00 |
+| **Uppsägningstid (månader)** | 3 — tomt fält betyder ingen uppsägningstid |
+| **Anteckning** | Fri text |
+
+- Avtalet får nästa nummer i serien **LE**: LE-1, LE-2 …
+- Avtalstiden måste gå jämnt upp med betalningarna. Med **Kvartal** fungerar till exempel 36 månader (12 betalningar), men inte 32.
+- Uppsägningstiden måste vara kortare än avtalstiden.
+- Alla belopp anges exklusive moms.
+
+### Belopp och datum på avtalet
+
+Kortet räknar fram resten ur fälten, så siffrorna stämmer alltid med det som står på avtalet:
+
+- **Slutdatum** — avtalets sista dag, alltså startdatumet plus avtalstiden minus en dag.
+- **Sista dag att säga upp** — slutdatumet minus uppsägningstiden.
+- **Betalningsplan** — avgifterna betalas i förskott. Den första förfaller på startdatumet, sedan en varje månad, kvartal eller år. Varje rad står som **Betald** eller **Kommande**, och en avgift som förfaller i dag räknas som betald.
+- **Total kostnad** — alla avgifter tillsammans. Restvärdet ingår inte.
+- **Betalt hittills** och **Kvar att betala** — avgifterna som har förfallit respektive förfaller efter i dag, med antalet betalningar som är kvar.
+
+> **Exempel:** Kantpressen leasas från 2027-01-01 i 36 månader för 4 000,00 kr i månaden. Den första avgiften är förhöjd till 40 000,00 kr, restvärdet är 60 000,00 kr och uppsägningstiden 3 månader. Kortet visar:
+>
+> - **Slutdatum** 2029-12-31 och **Sista dag att säga upp** 2029-09-30.
+> - **Total kostnad** 180 000,00 kr (40 000 + 35 × 4 000).
+> - Den 15 mars 2028 har 15 avgifter förfallit, så **Kvar att betala** är 84 000,00 kr (21 betalningar) och **Betalt hittills** 96 000,00 kr.
+
+**Status** står i listan och på kortet:
+
+| Status | Betyder |
+| --- | --- |
+| **Aktivt** | Avtalet löper. |
+| **Löper ut snart** | Sista dag att säga upp eller slutdatumet infaller inom så många dagar som [påminnelsen](#paminnelse-om-leasingavtal) anger. |
+| **Utgånget** | Slutdatumet har passerat, men avtalet är inte avslutat. Avsluta eller förläng det. |
+| **Avslutat** | Avtalet är avslutat med **Avsluta avtal…**. |
+
+### Bokföringen av avtalet
+
+Under **Bokföring** på kortet väljer du det [återkommande verifikat](#aterkommande-verifikat) som bokför avgiften. **Nytt återkommande verifikat** öppnar rutinen om du inte har skapat det än. Ett återkommande verifikat kan bara höra till ett avtal.
+
+När ett verifikat är kopplat visar kortet:
+
+- mallen, dagen i månaden, läget och perioden;
+- en rad per körning, med månaden, utfallet (**Skapad**, **Misslyckades** eller **Hoppades över**), verifikatet och beloppet;
+- **Bokfört hittills** — hur många verifikat som har skapats och vad de är på tillsammans.
+
+Kortet varnar när bokföringen inte följer avtalet:
+
+- *"Det återkommande verifikatet fortsätter efter avtalets slut (2029-12). Sätt en slutmånad på det."*
+- *"Det återkommande verifikatet börjar först 2027-03, avtalet 2027-01."*
+- *"Avtalet är avslutat men det återkommande verifikatet skapar fortfarande verifikat."*
+
+> **Exempel:** Mallen *Leasing kantpress* bokför 4 000,00 kr på 5220 plus moms, och det återkommande verifikatet har startmånad 2027-01 och ingen slutmånad. När du kopplar det till kantpressens avtal varnar kortet att verifikatet fortsätter efter avtalets slut. Du sätter slutmånaden 2029-12 på det återkommande verifikatet, och varningen försvinner. Den förhöjda första avgiften bokförs för sig, oftast via leverantörsfakturan.
+
+### Filer på avtalet
+
+Under **Filer** laddar du upp avtalet och annat som hör till, till exempel försäkringsbrev, bilder eller leasegivarens villkor.
+
+- En fil öppnas i en ny flik när du klickar på den.
+- **Ta bort** tar bort filen efter en fråga.
+- Filerna räknas i lagringsutrymmet under **System → Säkerhetskopiering** som **Leasingavtal**.
+
+Leasingavtalet räknas som räkenskapsinformation och ska sparas i sju år. Filen i Nav går att ta bort, så den ersätter inte arkivet där företaget sparar originalet.
+
+### Avsluta ett leasingavtal
+
+**Avsluta avtal…** frågar efter datumet och **Utfall**: **Återlämnat**, **Utköpt** eller **Annat**. Ett avslutat avtal har inget kvar att betala och ger ingen påminnelse. Avslutas avtalet i förtid står avgifterna efter avslutsdatumet som **Utgår** i betalningsplanen, och de räknas inte i **Betalt hittills**. **Öppna igen** ångrar avslutet.
+
+Förlängs avtalet ändrar du **Avtalstid (månader)**, så flyttas slutdatumet. Ändra också slutmånaden på det kopplade återkommande verifikatet.
+
+> **Exempel:** Bilavtalet tar slut 2028-06-30, och företaget köper ut bilen för restvärdet. Du väljer **Avsluta avtal…** med datumet 2028-06-30 och **Utfall** **Utköpt**. Bilen läggs sedan upp i [Anläggningsregistret](#anlaggningsregister) som en ny anläggning, eftersom den nu ägs.
+
+### Påminnelse om leasingavtal
+
+Aviseringen **Leasingavtal att säga upp eller avsluta** under Ekonomi påminner om avtal som inte är avslutade (se [Aviseringar](/hjalp/aviseringar)):
+
+- *"Sista dag att säga upp 2029-09-30"* (gul) — när sista dagen att säga upp närmar sig.
+- *"Löper ut 2029-12-31"* (gul) — när slutdatumet närmar sig.
+- *"Löpte ut 2029-12-31 — avsluta eller förläng avtalet"* (röd) — när slutdatumet har passerat.
+
+Hur långt i förväg aviseringen kommer anges i **Leasingavtal att säga upp inom (dagar)** under **System → Inställningar**, kortet **Aviseringar**. Förvalet är 30 dagar.
+
+> **Exempel:** Kantpressens sista dag att säga upp är 2029-09-30. Med förvalet 30 dagar kommer aviseringen 2029-08-31. Väljer företaget att låta avtalet löpa ut, kommer en ny påminnelse 30 dagar före slutdatumet, alltså 2029-12-01. Är avtalet inte avslutat efter 2029-12-31 blir raden röd tills du klickar **Avsluta avtal…** eller förlänger det.
+
 ## Årsbokslut
 
 **Ekonomi → Bokslut** är guiden som stänger ett räkenskapsår.

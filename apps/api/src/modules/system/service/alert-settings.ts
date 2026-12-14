@@ -9,6 +9,8 @@ export const ALERT_SUPPLIER_INVOICE_DAYS_KEY = "alert_supplier_invoice_days";
 export const ALERT_QUOTE_FOLLOWUP_DAYS_KEY = "alert_quote_followup_days";
 // Utgångna batcher (#8 etapp 2): batches whose utgångsdatum is within N days.
 export const ALERT_BATCH_EXPIRY_DAYS_KEY = "alert_batch_expiry_days";
+// Leasingavtal: påminn dagar före (the last day to give notice, the end date).
+export const ALERT_LEASING_DAYS_KEY = "alert_leasing_days";
 export const PUBLIC_BASE_URL_KEY = "public_base_url";
 
 export const DEFAULT_ALERT_DIGEST_TIME = "07:00";
@@ -18,6 +20,8 @@ export const DEFAULT_ALERT_QUOTE_FOLLOWUP_DAYS = 7;
 export const MAX_ALERT_QUOTE_FOLLOWUP_DAYS = 60;
 export const DEFAULT_ALERT_BATCH_EXPIRY_DAYS = 30;
 export const MAX_ALERT_BATCH_EXPIRY_DAYS = 365;
+export const DEFAULT_ALERT_LEASING_DAYS = 30;
+export const MAX_ALERT_LEASING_DAYS = 365;
 
 export const DIGEST_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -47,6 +51,11 @@ export function decodeAlertQuoteFollowupDays(raw: string | null | undefined): nu
 // Batcher som går ut inom (dagar).
 export function decodeAlertBatchExpiryDays(raw: string | null | undefined): number {
   return decodeDaysSetting(raw, DEFAULT_ALERT_BATCH_EXPIRY_DAYS, MAX_ALERT_BATCH_EXPIRY_DAYS);
+}
+
+// Leasingavtal: påminn dagar före.
+export function decodeAlertLeasingDays(raw: string | null | undefined): number {
+  return decodeDaysSetting(raw, DEFAULT_ALERT_LEASING_DAYS, MAX_ALERT_LEASING_DAYS);
 }
 
 // "" = not configured (the digest is sent without links). A trailing slash
