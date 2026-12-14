@@ -10,7 +10,9 @@ import {
   deviceOfScreen,
   fullNavChosenIn,
   isPhoneScreen,
+  linkOpensOn,
   type Device,
+  type DeviceAccount,
 } from "../lib/mobile";
 import { useCanOpen } from "./PermissionsProvider";
 
@@ -63,6 +65,20 @@ export function useDevice(initial: Device = "desktop"): Device {
   const [device, setDevice] = useState<Device>(initial);
   useEffect(() => setDevice(screenDevice()), []);
   return device;
+}
+
+// Whether a link on the page takes this device where it says (linkOpensOn),
+// so a phone or tablet isn't offered a page the guards turn back to /mobil.
+// `userAgent` is the server's reading of the request. False until the first
+// effect has read the screen — never a link that might mislead. The Öppna
+// hela Nav cookie is read at render, not once: a terminal stays open for
+// days, and Öppna hela Nav or Mobilvyn in another tab changes it.
+export function useLinkOpens(userAgent: Device, account: Omit<DeviceAccount, "fullNavChosen">): (path: string) => boolean {
+  const [screen, setScreen] = useState<Device | null>(null);
+  useEffect(() => setScreen(screenDevice()), []);
+  if (screen === null) return () => false;
+  const fullNavChosen = fullNavChosenIn(document.cookie);
+  return (path) => linkOpensOn({ userAgent, screen }, path, { ...account, fullNavChosen });
 }
 
 // The stamp terminal (decision 1: no närvaro on a phone), whatever user agent

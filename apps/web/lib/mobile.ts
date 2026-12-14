@@ -130,6 +130,16 @@ export function deviceMayOpen(device: Device, path: string, account: DeviceAccou
   return fullNavAllowedOn(device, account) && account.fullNavChosen;
 }
 
+// May a link take this device to the page? It must get past both guards: the
+// proxy judges the user agent, DeviceGuard the screen (an iPad's Safari and a
+// phone's Begär datorwebbplats send a desktop user agent; an Android tablet
+// with a mouse a tablet's). For the links a page offers, so a phone or tablet
+// isn't shown one that lands on /mobil — the terminal's Körplan and Dagplan
+// (the user's choice 2026-12-14: hide them, rather than open them there).
+export function linkOpensOn(devices: { userAgent: Device; screen: Device }, path: string, account: DeviceAccount): boolean {
+  return deviceMayOpen(devices.userAgent, path, account) && deviceMayOpen(devices.screen, path, account);
+}
+
 // Where a phone or tablet goes instead of a page it may not open: a terminal
 // account (no office menus, may open the stamp terminal — lib/pageAccess.ts
 // isTerminalAccount) on a tablet straight into the terminal; otherwise the

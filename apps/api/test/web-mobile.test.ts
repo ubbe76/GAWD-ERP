@@ -14,6 +14,7 @@ import {
   isPhoneScreen,
   isPhoneUserAgent,
   isTabletUserAgent,
+  linkOpensOn,
   mobileManualHtml,
   mobilePathFor,
   mobileScanHref,
@@ -169,6 +170,43 @@ describe("deviceMayOpen", () => {
   });
 });
 
+// The terminal's Körplan and Dagplan (2026-12-14, the user's choice: hide
+// them where they would land on /mobil). A link must get past both guards —
+// the proxy's user agent and DeviceGuard's screen.
+describe("linkOpensOn", () => {
+  const plain: DeviceAccount = { fullNavOnPhone: false, fullNavOnTablet: false, terminalOnPhone: false, fullNavChosen: false };
+  const both = (device: "phone" | "tablet" | "desktop") => ({ userAgent: device, screen: device });
+  const plans = ["/tillverkning/korplan", "/tillverkning/dagplan"];
+
+  it("a phone with only Får öppna stämpelterminalen på telefonen gets the terminal, not the plans", () => {
+    const terminal = { ...plain, terminalOnPhone: true };
+    expect(linkOpensOn(both("phone"), "/tillverkning/terminal", terminal)).toBe(true);
+    for (const path of plans) expect(linkOpensOn(both("phone"), path, terminal)).toBe(false);
+  });
+
+  it("a phone or tablet gets the plans with its own Får öppna hela Nav and Öppna hela Nav chosen", () => {
+    for (const path of plans) {
+      expect(linkOpensOn(both("phone"), path, { ...plain, fullNavOnPhone: true })).toBe(false);
+      expect(linkOpensOn(both("phone"), path, { ...plain, fullNavOnPhone: true, fullNavChosen: true })).toBe(true);
+      expect(linkOpensOn(both("tablet"), path, plain)).toBe(false);
+      expect(linkOpensOn(both("tablet"), path, { ...plain, fullNavOnPhone: true, fullNavChosen: true })).toBe(false);
+      expect(linkOpensOn(both("tablet"), path, { ...plain, fullNavOnTablet: true, fullNavChosen: true })).toBe(true);
+      expect(linkOpensOn(both("desktop"), path, plain)).toBe(true);
+    }
+  });
+
+  it("asks both the user agent and the screen", () => {
+    for (const path of plans) {
+      // Begär datorwebbplats on a phone, an iPad's Safari: DeviceGuard turns it back.
+      expect(linkOpensOn({ userAgent: "desktop", screen: "phone" }, path, plain)).toBe(false);
+      expect(linkOpensOn({ userAgent: "desktop", screen: "tablet" }, path, plain)).toBe(false);
+      // An Android tablet with a mouse: the proxy turns it back.
+      expect(linkOpensOn({ userAgent: "tablet", screen: "desktop" }, path, plain)).toBe(false);
+      expect(linkOpensOn({ userAgent: "tablet", screen: "desktop" }, path, { ...plain, fullNavOnTablet: true, fullNavChosen: true })).toBe(true);
+    }
+  });
+});
+
 describe("mobileManualHtml", () => {
   it("keeps the manual's chapter links inside the mobile part", () => {
     const html = '<a href="/hjalp/lager#lagerflytt">x</a> <a href="/hjalp">y</a> <a href="/hjalpmedel">z</a> <a href="/system/anvandare">w</a>';
@@ -257,6 +295,23 @@ describe("the frame", () => {
     expect(web("app/tillverkning/terminal/page.tsx")).toMatch(/<PhoneTerminalBlock allowedOnPhone=\{user\.terminalOnPhone === true\}>/);
     // …and the block lets the terminal through with it.
     expect(web("components/PhoneGuard.tsx")).toMatch(/if \(!phone \|\| allowedOnPhone\) return <>\{children\}<\/>;/);
+  });
+
+  // The terminal's Körplan and Dagplan ask the device as well as the page
+  // rules, and show nothing until the screen is read.
+  it("the terminal offers Körplan and Dagplan only where the device may open them", () => {
+    const page = web("app/tillverkning/terminal/page.tsx");
+    expect(page).toMatch(/userAgent: deviceOfUserAgent\(requestHeaders\.get\("user-agent"\)\)/);
+    for (const flag of ["fullNavOnPhone", "fullNavOnTablet", "terminalOnPhone"]) {
+      expect(page).toMatch(new RegExp(`${flag}: user\\.${flag} === true`));
+    }
+    const terminal = web("components/timereport/StampTerminal.tsx");
+    expect(terminal).toMatch(/const linkOpens = useLinkOpens\(device\.userAgent, device\.account\);/);
+    expect(terminal).toMatch(/const offers = \(path: string\) => canOpenPage\(path\) && linkOpens\(path\);/);
+    expect(terminal).toMatch(/offers\("\/tillverkning\/korplan"\)/);
+    expect(terminal).toMatch(/offers\("\/tillverkning\/dagplan"\)/);
+    expect(terminal).not.toMatch(/canOpenPage\("\/tillverkning\/(korplan|dagplan)"\)/);
+    expect(web("components/PhoneGuard.tsx")).toMatch(/if \(screen === null\) return \(\) => false;/);
   });
 
   // Stämpla never clocks anyone in: every stamp-in it sends asks the server

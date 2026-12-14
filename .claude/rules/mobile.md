@@ -56,6 +56,7 @@ Användarens idé 2026-12-06: att hålla hela Nav mobilvänligt var begränsande
 8. **Stämpelterminalen på telefonen per konto** (2026-12-13, "Jag vill ha en inställning som tillåter det", två svar):
    - Kryssrutan **Får öppna stämpelterminalen på telefonen** per användare i System → Användare, `users.terminal_on_phone` (migration 0252, av för alla). Ett läge för hela företaget valdes bort.
    - Med den öppnas hela terminalen på telefonen, närvaro och allt, **utan** Öppna hela Nav. Startskärmen har en vanlig ruta **Stämpelterminal** (`PHONE_TERMINAL_TILE`, menyns ikon `Tablet`) direkt under Stämpla, som står kvar först och framhävd. Rutan öppnar ingenting annat av Nav.
+9. **Terminalens Körplan och Dagplan döljs där de inte går att öppna** (2026-12-14, "Rätta det med #1"): på en telefon eller surfplatta utan enhetens Får öppna hela Nav och valt Öppna hela Nav ledde knapparna till startskärmen. Att öppna sidorna där valdes bort.
 
 ## Ramen
 
@@ -77,6 +78,7 @@ Användarens idé 2026-12-06: att hålla hela Nav mobilvänligt var begränsande
   - `proxy.ts` gör det på user-agent före rendering och faller tillbaka till `/mobil` om `canOpen` nekar målet.
   - `DeviceGuard` (`components/PhoneGuard.tsx`) i AppShell gör det på skärmen efter laddningen, eftersom iPadens förval och telefonens Begär datorwebbplats skickar en datorsträng. Den gör en hel omladdning. `useDevice` säger vad skärmen är, för det en skärm visar: startskärmens ruta **Stämpelterminal** i stället för **Stämpla** på en surfplatta, **Öppna hela Nav** efter enhetens flagga och **Mobilvyn** i UserMenu.
   - `PhoneTerminalBlock` runt stämpelterminalen, med `allowedOnPhone` = sessionens `terminalOnPhone` (terminalsidan har ingen AppShell och alltså ingen DeviceGuard). **Alla tre** måste få flaggan — proxyn, DeviceGuard och blocket; `web-mobile.test.ts` ("the frame") vaktar källtexten. Terminalens **Till systemet** (`/tillverkning`) skickas av proxyn tillbaka till `/mobil` på telefonen.
+  - **En länk som sidan erbjuder** frågar `linkOpensOn` (båda spärrarna: user-agent **och** skärm, för proxyn och DeviceGuard kan svara olika) via `useLinkOpens` i PhoneGuard, som svarar nej tills skärmen är läst och läser Hela Nav-kakan vid varje rendering (terminalen står öppen i dagar). Terminalsidan skickar `device` (user-agentens enhet och kontots tre flaggor) till `StampTerminal`, och `OperationListView` visar Körplan och Dagplan med `offers` = `canOpenPage && linkOpens`. `web-mobile.test.ts` ("linkOpensOn", "the frame").
   - Det är bekvämlighet och ram, ingen säkerhetsgräns: API:ts regler är desamma på alla enheter. Undantaget är Stämplas `requireAttendance`, som servern prövar.
 - **Större format** (`Mobile.module.css`, `@media (min-width: 760px) and (min-height: 560px)`, alltså inte en telefon på tvären):
   - Innehållet är en kolumn på högst 760 px i mitten. Huvudet och bottenraden följer den.

@@ -34,7 +34,7 @@ Bara mobildelen går att öppna, om inte en administratör har kryssat i **Får 
 
 [Stämpelterminalen](/hjalp/terminal) går inte att öppna på en telefon, inte heller med **Får öppna hela Nav på telefonen**. Närvaro stämplas på terminalen i verkstaden. Adressen till terminalen öppnar i stället [Stämpla](#stampla), där du stämplar in och ut på arbeten.
 
-Undantaget är ett konto där en administratör har kryssat i **Får öppna stämpelterminalen på telefonen** under [System → Användare](/hjalp/system#far-oppna-stampelterminalen-pa-telefonen). Då finns rutan **Stämpelterminal** under Stämpla på startskärmen, och den öppnar hela terminalen med närvaro och allt, utan att du behöver välja **Öppna hela Nav**. Det gör också terminalens länk i menyn när du har öppnat hela Nav. **Till systemet** i terminalen tar dig tillbaka till mobildelen.
+Undantaget är ett konto där en administratör har kryssat i **Får öppna stämpelterminalen på telefonen** under [System → Användare](/hjalp/system#far-oppna-stampelterminalen-pa-telefonen). Då finns rutan **Stämpelterminal** under Stämpla på startskärmen, och den öppnar hela terminalen med närvaro och allt, utan att du behöver välja **Öppna hela Nav**. Det gör också terminalens länk i menyn när du har öppnat hela Nav. **Till systemet** i terminalen tar dig tillbaka till mobildelen. Terminalens knappar **Körplan** och **Dagplan** visas bara när du har öppnat hela Nav, eftersom de öppnar sidor i hela Nav.
 
 ## Inleverans
 
