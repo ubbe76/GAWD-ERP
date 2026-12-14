@@ -361,7 +361,7 @@ describe("Radera meddelanden", () => {
     const terminal = await makeUser("Terminal Verkstad", ["terminal"]);
     const bo = await makeEmployee("201", "Bo Berg");
     const created = await start(stina, { recipientUserIds: [ivar.id, terminal.id], recipientEmployeeIds: [bo] });
-    const second = (await call(stina, "POST", `/conversations/${created.id}/messages`, { body: "Hemligt: koden är 4711." })).json() as Detail;
+    const second = (await call(stina, "POST", `/conversations/${created.id}/messages`, { body: "Hemligt: koden heter Kolibri." })).json() as Detail;
     const secret = second.messages.at(-1)!;
     const reply = (await call(terminal, "POST", `/messages/employees/${bo}/conversations/${created.id}/messages`, { body: "Uppfattat." })).json() as { id: string };
     const withEvent = (await call(stina, "POST", `/conversations/${created.id}/participants`, { recipientUserIds: [outsider.id] })).json() as Detail;
@@ -385,8 +385,9 @@ describe("Radera meddelanden", () => {
     // The text is gone from the database, not just hidden.
     const [stored] = await db.select().from(messages).where(eq(messages.id, secret.id));
     expect([stored!.body, stored!.deletedAt instanceof Date]).toEqual([null, true]);
-    expect(JSON.stringify((await call(ivar, "GET", `/conversations/${created.id}`)).json())).not.toContain("4711");
-    expect((await call(ivar, "GET", "/conversations?search=4711")).json().total).toBe(0);
+    // A word, not digits: a random uuid in the answer can contain "4711" (it did, 2026-12-14).
+    expect(JSON.stringify((await call(ivar, "GET", `/conversations/${created.id}`)).json())).not.toContain("Kolibri");
+    expect((await call(ivar, "GET", "/conversations?search=Kolibri")).json().total).toBe(0);
     // Deleting it again changes nothing.
     expect(codeOf(await del(stina, secret.id))).toEqual([200, undefined]);
 
