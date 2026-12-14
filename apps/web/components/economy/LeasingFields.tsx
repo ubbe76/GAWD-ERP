@@ -83,7 +83,8 @@ export function leasingBodyOf(form: LeasingForm) {
     paymentInterval: form.paymentInterval,
     paymentAmount: form.paymentAmount,
     firstPaymentAmount: text(form.firstPaymentAmount),
-    residualValue: form.residualValue,
+    // Restvärde is optional in the form: blank means none (0), never a 400.
+    residualValue: form.residualValue.trim() === "" ? "0" : form.residualValue,
     noticeMonths: text(form.noticeMonths),
     note: text(form.note),
   };

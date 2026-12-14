@@ -150,10 +150,14 @@ export interface LeasingRecurringOption {
   contractNumber: string | null;
 }
 
-// The list's URL → API status filter: no parameter is the default view Ej
-// avslutade (`open`), "all" means no filter, anything else passes through.
-export function leasingListStatus(param: string | string[] | undefined): string {
-  if (param === undefined) return "open";
-  if (param === "all") return "";
-  return Array.isArray(param) ? (param[0] ?? "") : param;
+// The list's URL → API status filter. The web's four choices: Ej avslutade
+// (`open`, also no, an empty or an unknown parameter), Att åtgärda
+// (`attention`), Avslutade (`ended`) and Alla (`all` = no filter, ""). The
+// export link uses it too, so the file has the list's rows.
+const LEASING_LIST_STATUSES = ["open", "attention", "ended"] as const;
+
+export function leasingListStatus(param: string | string[] | null | undefined): string {
+  const value = Array.isArray(param) ? param[0] : param;
+  if (value === "all") return "";
+  return (LEASING_LIST_STATUSES as readonly (string | null | undefined)[]).includes(value) ? value! : "open";
 }

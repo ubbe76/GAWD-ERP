@@ -18,6 +18,7 @@ import { UNDERLAG_ACCEPT, uploadUnderlag } from "../documents/UnderlagSection";
 import { API_URL, apiFetch } from "../../lib/api";
 import { apiErrorMessage } from "../../lib/errorMessages";
 import { confirmDelete } from "../../lib/confirm";
+import { useUnsavedGuard } from "../../lib/unsavedGuard";
 import { stockholmToday, formatStockholmDateTime } from "../../lib/date";
 import { formatMoney } from "../../lib/format";
 import {
@@ -70,6 +71,12 @@ export function LeasingCard({
   const [saving, setSaving] = useState(false);
   const [endOpen, setEndOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The form as last saved: the PATCH answer until router.refresh() hands
+  // the card the new contract, so a navigation right after Spara asks nothing.
+  const [savedForm, setSavedForm] = useState<LeasingForm | null>(null);
+  const sameForm = (a: LeasingForm, b: LeasingForm | null) => b !== null && JSON.stringify(a) === JSON.stringify(b);
+  const dirty = canWrite && !sameForm(form, leasingFormOf(contract)) && !sameForm(form, savedForm);
+  useUnsavedGuard(dirty);
   const set = (patch: Partial<LeasingForm>) => {
     setNotice(null);
     setForm((current) => ({ ...current, ...patch }));
@@ -86,6 +93,7 @@ export function LeasingCard({
         body: JSON.stringify(leasingBodyOf(form)),
       });
       setForm(leasingFormOf(updated));
+      setSavedForm(leasingFormOf(updated));
       setNotice("Sparat");
       router.refresh();
     } catch (err) {

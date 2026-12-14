@@ -24,7 +24,14 @@ describe("leasing web mirror", () => {
     expect(web.LEASING_NOTICE_MONTHS_MAX).toBe(LEASING_NOTICE_MONTHS_MAX);
   });
 
-  it("defaults the list to the contracts that are not ended", () => {
+  it("maps the list's address to the API's status, unknown values to Ej avslutade", () => {
     expect(web.leasingListStatus(undefined)).toBe("open");
+    expect(web.leasingListStatus(null)).toBe("open");
+    expect(web.leasingListStatus("")).toBe("open");
+    expect(web.leasingListStatus("foo")).toBe("open");
+    expect(web.leasingListStatus("attention")).toBe("attention");
+    expect(web.leasingListStatus("ended")).toBe("ended");
+    expect(web.leasingListStatus(["ended", "open"])).toBe("ended");
+    expect(web.leasingListStatus("all")).toBe("");
   });
 });

@@ -20,6 +20,7 @@ import { useNewFromQuery } from "../../lib/useNewFromQuery";
 import {
   LEASING_OBJECT_TYPE_LABELS,
   LEASING_STATUS_LABELS,
+  leasingListStatus,
   type LeasingContractList,
   type LeasingContractListRow,
   type LeasingStatus,
@@ -116,7 +117,14 @@ export function LeasingPageClient({
             { value: "all", label: "Alla" },
           ]}
         />
-        <ListExportLink endpoint="/api/v1/leasing-contracts/csv" />
+        <ListExportLink
+          endpoint="/api/v1/leasing-contracts/csv"
+          transform={(params) => {
+            const status = leasingListStatus(params.get("status"));
+            if (status) params.set("status", status);
+            else params.delete("status");
+          }}
+        />
         {view.chooser}
       </ListToolbar>
 

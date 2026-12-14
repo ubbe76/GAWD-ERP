@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AppShell } from "../../../../components/AppShell";
 import { LeasingCard } from "../../../../components/economy/LeasingCard";
 import { HelpLink } from "../../../../components/ui/HelpLink";
-import { apiGet, getCurrentUser } from "../../../../lib/api";
+import { ApiError, apiGet, getCurrentUser } from "../../../../lib/api";
 import type { Paged, Supplier } from "../../../../lib/types";
 import shellStyles from "../../../../components/AppShell.module.css";
 import { canOpen } from "../../../../lib/pageAccess";
@@ -22,7 +22,12 @@ export default async function LeasingContractPage(props: { params: Promise<{ id:
     );
   }
 
-  const contract = await apiGet<LeasingContractDetail>(`/api/v1/leasing-contracts/${params.id}`, cookieHeader).catch(() => null);
+  // Only a missing contract (or a malformed id) is "not found" — a server or
+  // network error goes to the error page instead of pretending.
+  const contract = await apiGet<LeasingContractDetail>(`/api/v1/leasing-contracts/${params.id}`, cookieHeader).catch((err) => {
+    if (err instanceof ApiError && (err.status === 404 || err.status === 400)) return null;
+    throw err;
+  });
   if (!contract) notFound();
 
   const [suppliers, options] = await Promise.all([
