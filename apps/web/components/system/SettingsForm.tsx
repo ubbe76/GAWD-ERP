@@ -20,6 +20,7 @@ import {
 } from "../../lib/terminalPrint";
 import styles from "./SettingsForm.module.css";
 import { apiErrorMessage } from "../../lib/errorMessages";
+import { DEFAULT_LEAD_TIME_DECIMALS, QUEUE_TIME_DECIMALS, parsePlanningSettingDays } from "../../lib/planningSettingDays";
 
 type RestSuggestKey = "restSuggestReceipt" | "restSuggestDelivery" | "restSuggestReport" | "restSuggestStamp";
 const REST_SUGGEST_FIELDS: [RestSuggestKey, string][] = [
@@ -276,19 +277,9 @@ export function SettingsForm({
     }
   }
 
-  // Both lead-time settings share the server's rule: 0–60 working days with
-  // at most one decimal (the resources' Kötid (dagar) has the same precision).
-  function parseLeadTimeDays(raw: string, badInput: boolean): number | null {
-    const trimmed = raw.trim().replace(",", ".");
-    const days = trimmed === "" ? NaN : Number(trimmed);
-    if (badInput || !Number.isFinite(days) || days < 0 || days > 60) return null;
-    if (Math.round(days * 10) !== days * 10) return null;
-    return days;
-  }
-
   async function saveDefaultLeadTimeDays(badInput: boolean) {
     setDefaultLeadTimeSaved(false);
-    const days = parseLeadTimeDays(defaultLeadTimeDays, badInput);
+    const days = parsePlanningSettingDays(defaultLeadTimeDays, badInput, DEFAULT_LEAD_TIME_DECIMALS);
     if (days === null) {
       setError("Standardledtid måste vara 0–60 dagar med högst en decimal (0 = ingen standardledtid)");
       return;
@@ -303,9 +294,9 @@ export function SettingsForm({
 
   async function saveQueueTimeDays(badInput: boolean) {
     setQueueTimeSaved(false);
-    const days = parseLeadTimeDays(queueTimeDays, badInput);
+    const days = parsePlanningSettingDays(queueTimeDays, badInput, QUEUE_TIME_DECIMALS);
     if (days === null) {
-      setError("Kötid mellan operationer måste vara 0–60 dagar med högst en decimal (0 = ingen kötid)");
+      setError("Kötid mellan operationer måste vara 0–60 dagar med högst två decimaler (0 = ingen kötid)");
       return;
     }
     if (days === lastSaved.current.planningQueueTimeDays) return;

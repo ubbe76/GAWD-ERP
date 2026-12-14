@@ -224,19 +224,21 @@ describe("system service — settings", () => {
     expect(updateSystemSettingsSchema.safeParse({ planningLongOperationWeeks: 105 }).success).toBe(false);
   });
 
-  it("defaults Standardledtid and Standardkötid to 0, round-trips one decimal, and junk or out-of-range decodes to the default", async () => {
+  it("defaults Standardledtid and Standardkötid to 0, round-trips one and two decimals, and junk or out-of-range decodes to the default", async () => {
     const keys = ["planning_default_lead_time_days", "planning_queue_time_days"];
     await db.delete(systemSettings).where(inArray(systemSettings.key, keys));
     try {
       expect(await systemService.getSettings()).toMatchObject({ planningDefaultLeadTimeDays: 0, planningQueueTimeDays: 0 });
-      expect(await systemService.updateSettings({ planningDefaultLeadTimeDays: 2.5, planningQueueTimeDays: 0.5 })).toMatchObject({
+      expect(await systemService.updateSettings({ planningDefaultLeadTimeDays: 2.5, planningQueueTimeDays: 0.25 })).toMatchObject({
         planningDefaultLeadTimeDays: 2.5,
-        planningQueueTimeDays: 0.5,
+        planningQueueTimeDays: 0.25,
       });
       expect(await systemService.updateSettings({ planningDefaultLeadTimeDays: 0 })).toMatchObject({
         planningDefaultLeadTimeDays: 0,
-        planningQueueTimeDays: 0.5,
+        planningQueueTimeDays: 0.25,
       });
+      // …and the planning run reads the same two decimals.
+      expect((await systemService.getSettings()).planningQueueTimeDays).toBe(0.25);
       for (const [key, value] of [
         ["planning_default_lead_time_days", "garbage"],
         ["planning_queue_time_days", "61"],
@@ -247,18 +249,30 @@ describe("system service — settings", () => {
     } finally {
       await db.delete(systemSettings).where(inArray(systemSettings.key, keys));
     }
-    // The pure decode: blank ⇒ default, negative ⇒ default, more than one
-    // decimal is trimmed to one.
-    expect(decodeLeadTimeSettingDays("", 0)).toBe(0);
-    expect(decodeLeadTimeSettingDays("-1", 0)).toBe(0);
-    expect(decodeLeadTimeSettingDays(" 1.5 ", 0)).toBe(1.5);
-    expect(decodeLeadTimeSettingDays("1.25", 0)).toBe(1.3);
+    // The pure decode: blank ⇒ default, negative ⇒ default, more decimals
+    // than the setting has are trimmed — one for the Standardledtid, two for
+    // the Standardkötid.
+    expect(decodeLeadTimeSettingDays("", 0, 1)).toBe(0);
+    expect(decodeLeadTimeSettingDays("-1", 0, 1)).toBe(0);
+    expect(decodeLeadTimeSettingDays(" 1.5 ", 0, 1)).toBe(1.5);
+    expect(decodeLeadTimeSettingDays("1.25", 0, 1)).toBe(1.3);
+    expect(decodeLeadTimeSettingDays("1.25", 0, 2)).toBe(1.25);
+    expect(decodeLeadTimeSettingDays("1.255", 0, 2)).toBe(1.26);
     expect(decodeLeadTimeDefaults(() => null)).toEqual({ defaultLeadDays: 0, queueDays: 0 });
-    // The API's 400: 0–60 with at most one decimal.
+    expect(decodeLeadTimeDefaults((key) => (key === "planning_queue_time_days" ? "0.29" : "1.25"))).toEqual({ defaultLeadDays: 1.3, queueDays: 0.29 });
+    // The API's 400: 0–60, the Standardledtid with at most one decimal and
+    // the Standardkötid with two — every two-decimal value 0–60 passes
+    // (multipleOf with a binary 0.01).
     expect(updateSystemSettingsSchema.safeParse({ planningDefaultLeadTimeDays: -0.1 }).success).toBe(false);
     expect(updateSystemSettingsSchema.safeParse({ planningQueueTimeDays: 60.5 }).success).toBe(false);
-    expect(updateSystemSettingsSchema.safeParse({ planningQueueTimeDays: 1.25 }).success).toBe(false);
+    expect(updateSystemSettingsSchema.safeParse({ planningDefaultLeadTimeDays: 1.25 }).success).toBe(false);
+    expect(updateSystemSettingsSchema.safeParse({ planningQueueTimeDays: 1.25 }).success).toBe(true);
+    expect(updateSystemSettingsSchema.safeParse({ planningQueueTimeDays: 1.255 }).success).toBe(false);
     expect(updateSystemSettingsSchema.safeParse({ planningDefaultLeadTimeDays: 60, planningQueueTimeDays: 0.3 }).success).toBe(true);
+    const refused = Array.from({ length: 6001 }, (_, i) => Number((i / 100).toFixed(2))).filter(
+      (days) => !updateSystemSettingsSchema.safeParse({ planningQueueTimeDays: days }).success
+    );
+    expect(refused).toEqual([]);
   });
 
   it("defaults the forecast window to 12 and the horizon to 6 months, round-trips whole months, and junk or out-of-range decodes to the defaults", async () => {

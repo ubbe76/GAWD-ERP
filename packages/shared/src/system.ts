@@ -206,10 +206,12 @@ const systemSettingsFieldsSchema = z.object({
     // Standardledtid/Standardkötid för tillverkning (working days): the lead
     // time of a manufactured article with neither Ledtid (dagar) nor a
     // routing, and the waiting time between consecutive operations when the
-    // lead time comes from them. At most one decimal like a resource's Kötid
-    // (dagar); 0 = off (the default when unset).
+    // lead time comes from them. The Standardledtid with at most one decimal
+    // like a resource's Kötid (dagar), the Standardkötid with two (the user
+    // 2026-12-14: "Tillåt två decimaler på Kötid mellan operationer");
+    // 0 = off (the default when unset).
     planningDefaultLeadTimeDays: z.number().min(0).max(60).multipleOf(0.1).optional(),
-    planningQueueTimeDays: z.number().min(0).max(60).multipleOf(0.1).optional(),
+    planningQueueTimeDays: z.number().min(0).max(60).multipleOf(0.01).optional(),
     // Prognos (#10): the history window (whole months before the current one
     // the average consumption is taken over, 1–36, default 12) and the
     // horizon (the current month plus the following ones that get a forecast
