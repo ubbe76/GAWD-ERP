@@ -71,6 +71,7 @@ Områdena nedan står i samma ordning som på sidan. Varje typ har sin färg ino
   - Raden länkar till [Återkommande verifikat](/hjalp/ekonomi#aterkommande-verifikat), där **Kör nu** försöker igen.
   - Aviseringen försvinner när månaden skapats eller posten tagits bort.
 - **Omatchade bankposter** (gul) — poster på ett kontoutdrag som är äldre än 10 dagar och ännu inte är matchade mot bokföringen. Raden visar dag, text, belopp och bankkonto och länkar till [Bankavstämning](/hjalp/ekonomi#bankavstamning) för kontot, där posterna matchas eller bokförs. Aviseringen försvinner när posten matchats.
+- **Leasingavtal att säga upp eller avsluta** (röd om slutdatumet har passerat, annars gul) — [leasingavtal](/hjalp/ekonomi#leasingavtal) som inte är avslutade, där sista dagen att säga upp eller slutdatumet infaller inom så många dagar som inställningen **Leasingavtal att säga upp inom (dagar)** anger (förval 30), eller där slutdatumet redan har passerat. Raden visar avtalets nummer, objekt och leasegivare och länkar till avtalet. Aviseringen försvinner när avtalet avslutas eller förlängs.
 - **Bokningar utan kostnadsställe** (gul) — bokförda rader på ett konto med **Kräver kostnadsställe** som saknar kostnadsställe. I praktiken är det rader som automatkonteringen bokat utan, eftersom manuella verifikat inte kan bokföras utan. Raden länkar till [Verifikat](/hjalp/ekonomi#verifikat). Ekonomi-rättigheten krävs.
 
 > **Exempel:** Kontot i mallen för den återkommande hyran har inaktiverats, så april kunde inte skapas. Aviseringen visar april med orsaken. Du byter konto i mallen och klickar **Kör nu** under Återkommande verifikat. När april har skapats försvinner raden.
@@ -98,7 +99,7 @@ Du ser bara de typer som din behörighetsgrupp ger. Typen hör till området med
 - **Förfallna kundfakturor**, **E-fakturor som inte gick fram**, **Offerter att följa upp**, **Försenade kundordrar** och **Kundordrar med leverans i fara**: menyn **Försäljning**.
 - **Leverantörsfakturor att betala**, **Försenade inköpsordrar**, **Inköp som kommer för sent för behovet**, **Behöver beställas** och **Fakturor i inkorgen att granska**: menyn **Inköp**.
 - **Sena tillverkningsordrar** och **Behöver tillverkas**: menyn **Tillverkning**.
-- **Återkommande verifikat som misslyckats**, **Bokningar utan kostnadsställe** och **Omatchade bankposter**: menyn **Ekonomi**.
+- **Återkommande verifikat som misslyckats**, **Leasingavtal att säga upp eller avsluta**, **Bokningar utan kostnadsställe** och **Omatchade bankposter**: menyn **Ekonomi**.
 - **Avvikelser som passerat Åtgärd senast**: menyn **Kvalitet**.
 - **Utskick som misslyckades**, **Tillägg som inte tar emot händelser**, **E-postlådan för fakturor kunde inte läsas**, **E-postlådan för ordererkännanden kunde inte läsas** och **E-fakturor kunde inte hämtas**: bara administratörer.
 

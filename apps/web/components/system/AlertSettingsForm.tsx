@@ -14,6 +14,7 @@ export function AlertSettingsForm({ settings }: { settings: SystemSettings }) {
   const [days, setDays] = useState(String(settings.alertSupplierInvoiceDays));
   const [quoteDays, setQuoteDays] = useState(String(settings.alertQuoteFollowupDays));
   const [batchDays, setBatchDays] = useState(String(settings.alertBatchExpiryDays ?? 30));
+  const [leasingDays, setLeasingDays] = useState(String(settings.alertLeasingDays ?? 30));
   // The last values the server holds; a blur that changes nothing sends no PATCH.
   const [last, setLast] = useState({
     url: settings.publicBaseUrl,
@@ -21,6 +22,7 @@ export function AlertSettingsForm({ settings }: { settings: SystemSettings }) {
     days: settings.alertSupplierInvoiceDays,
     quoteDays: settings.alertQuoteFollowupDays,
     batchDays: settings.alertBatchExpiryDays ?? 30,
+    leasingDays: settings.alertLeasingDays ?? 30,
   });
   const [saved, setSaved] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,12 +39,14 @@ export function AlertSettingsForm({ settings }: { settings: SystemSettings }) {
       setDays(String(updated.alertSupplierInvoiceDays));
       setQuoteDays(String(updated.alertQuoteFollowupDays));
       setBatchDays(String(updated.alertBatchExpiryDays ?? 30));
+      setLeasingDays(String(updated.alertLeasingDays ?? 30));
       setLast({
         url: updated.publicBaseUrl,
         time: updated.alertDigestTime,
         days: updated.alertSupplierInvoiceDays,
         quoteDays: updated.alertQuoteFollowupDays,
         batchDays: updated.alertBatchExpiryDays ?? 30,
+        leasingDays: updated.alertLeasingDays ?? 30,
       });
       setSaved(field);
     } catch (err) {
@@ -95,6 +99,16 @@ export function AlertSettingsForm({ settings }: { settings: SystemSettings }) {
     }
     if (value === last.batchDays) return;
     void save("batchDays", { alertBatchExpiryDays: value });
+  }
+
+  function saveLeasingDays(badInput: boolean) {
+    const value = leasingDays.trim() === "" ? NaN : Number(leasingDays);
+    if (badInput || !Number.isInteger(value) || value < 0 || value > 365) {
+      setError("Antal dagar måste vara ett heltal 0–365");
+      return;
+    }
+    if (value === last.leasingDays) return;
+    void save("leasingDays", { alertLeasingDays: value });
   }
 
   return (
@@ -204,6 +218,33 @@ export function AlertSettingsForm({ settings }: { settings: SystemSettings }) {
             onBlur={(e) => saveQuoteDays(e.currentTarget.validity.badInput)}
           />
           {saved === "quoteDays" && <span className={styles.saved}>Sparat</span>}
+        </div>
+      </div>
+      <div className={styles.row}>
+        <div className={styles.texts}>
+          <div className={styles.label}>Leasingavtal att säga upp inom (dagar)</div>
+          <div className={styles.description}>
+            Hur långt framåt aviseringen Leasingavtal att säga upp eller avsluta tittar. 0 = avtal vars sista dag att
+            säga upp eller slutdatum är i dag eller har passerat.
+          </div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <input
+            type="number"
+            min="0"
+            max={365}
+            step="1"
+            aria-label="Leasingavtal att säga upp inom (dagar)"
+            className={styles.numberInput}
+            value={leasingDays}
+            disabled={pending}
+            onChange={(e) => {
+              setSaved(null);
+              setLeasingDays(e.target.value);
+            }}
+            onBlur={(e) => saveLeasingDays(e.currentTarget.validity.badInput)}
+          />
+          {saved === "leasingDays" && <span className={styles.saved}>Sparat</span>}
         </div>
       </div>
       {settings.batchTrackingEnabled && (

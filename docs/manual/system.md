@@ -1103,12 +1103,13 @@ Tabellen visar den sammanlagda kötiden efter varje operation.
 
 ### Aviseringar
 
-Kortet **Aviseringar** längre ned på sidan har fyra fält (se [Aviseringar](/hjalp/aviseringar)):
+Kortet **Aviseringar** längre ned på sidan har fem fält (se [Aviseringar](/hjalp/aviseringar)):
 
 - **Navs adress**, till exempel https://erp.foretag.se: behövs för länkarna i den dagliga sammanställningen. Tomt fält = mejlet skickas utan länkar.
 - **Skicka sammanställningen klockan**: förval 07:00, svensk tid.
 - **Leverantörsfakturor att betala inom (dagar)**: 0–60, förval 7. **0** = förfallna fakturor och de som förfaller i dag.
 - **Offerter att följa upp inom (dagar)**: 0–60, förval 7. **0** = offerter som har gått ut och de som går ut i dag.
+- **Leasingavtal att säga upp inom (dagar)**: 0–365, förval 30. **0** = avtal vars uppsägningsdag eller slutdatum är i dag, och utgångna avtal.
 
 > **Exempel:** Med klockan 06:30 och fakturor inom 3 dagar får ekonomiansvarig varje morgon ett mejl med de leverantörsfakturor som förfaller inom tre dagar, och varje rad länkar till fakturan i Nav.
 
