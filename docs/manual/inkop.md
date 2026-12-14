@@ -1091,7 +1091,7 @@ Enstaka rader kan fortfarande tas emot direkt på inköpsorderkortet med **Ta em
 
 **Spårade artiklar:**
 
-- En rad på en **serienummerstyrd** artikel (nummer vid inleverans) har fältet **Skriv eller skanna serienummer** med ett nummer per styck; alla krävs. Varje styck blir ett eget kvitto som kan ångras för sig — se [Serienummer](/hjalp/lager#serienummer).
+- En rad på en **serienummerstyrd** artikel (nummer vid inleverans) har fältet **Skanna nummer** med ett nummer per styck; alla krävs. Varje styck blir ett eget kvitto som kan ångras för sig — se [Serienummer](/hjalp/lager#serienummer).
 - En rad på en **batchstyrd** artikel har fältet **Batch** (skriv eller skanna leverantörens batchnummer; tomt blir inköpsorderns nummer) och knappen **Dela på flera batcher** för en rad som kommer i flera batcher — se [Batchnummer och spårbarhet](/hjalp/lager#batchnummer-och-sparbarhet).
 - En batchstyrd rad har också fältet **Utgångsdatum (valfritt)**.
 
