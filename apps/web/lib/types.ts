@@ -4011,6 +4011,8 @@ export interface SystemSettings {
   alertQuoteFollowupDays: number;
   // Batcher som går ut inom (dagar) — the avisering Utgångna batcher (0–365, förval 30).
   alertBatchExpiryDays?: number;
+  // Leasingavtal: påminn dagar före.
+  alertLeasingDays?: number;
   // Offertens giltighetstid (dagar), 0–365; 0 = ingen giltighetstid.
   quoteValidityDays: number;
   // Marginal i leveransprecisionen (#29), whole days 0–365 per side: Sen
@@ -4337,6 +4339,7 @@ export type NumberSeriesKey =
   | "customer"
   | "supplier"
   | "fixed_asset"
+  | "leasing_contract"
   | "payment_batch"
   | "delivery"
   | "shipment"
@@ -4363,6 +4366,7 @@ export const NUMBER_SERIES_LABELS: Record<NumberSeriesKey, string> = {
   customer: "Kundnummer",
   supplier: "Leverantörsnummer",
   fixed_asset: "Anläggning",
+  leasing_contract: "Leasingavtal",
   payment_batch: "Betalfil",
   delivery: "Följesedel",
   shipment: "Försändelse",
@@ -6063,6 +6067,8 @@ export const AUDIT_ENTITY_TYPE_LABELS: Record<string, string> = {
   fixed_asset: "Anläggning",
   fixed_asset_category: "Anläggningsgrupp",
   fixed_asset_depreciation_run: "Avskrivningskörning",
+  // Leasingavtal (Ekonomi).
+  leasing_contract: "Leasingavtal",
   // Bankfiler (ISO 20022).
   payment_batch: "Betalfil",
   bank_file: "Bankfil",
@@ -6127,6 +6133,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   production_started: "Tillverkning startad",
   created_from_quote: "Skapad från offert",
   reopened: "Öppnad igen",
+  // Leasingavtal: Avsluta avtal.
+  ended: "Avslutad",
   issued: "Utfärdad",
   released: "Frisläppt",
   component_orders_created: "Halvfabrikat skapade",

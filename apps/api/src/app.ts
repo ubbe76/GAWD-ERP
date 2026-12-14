@@ -68,6 +68,8 @@ import { createProjectReportService } from "./modules/reports/service/project-re
 import { createFixedAssetService } from "./modules/economy/service/fixed-asset.service.js";
 import { createYearEndClosingService } from "./modules/economy/service/year-end-closing.service.js";
 import { fixedAssetRoutes } from "./modules/economy/routes/fixed-asset.routes.js";
+import { createLeasingContractService } from "./modules/economy/service/leasing-contract.service.js";
+import { leasingContractRoutes } from "./modules/economy/routes/leasing-contract.routes.js";
 import { yearEndRoutes } from "./modules/economy/routes/year-end.routes.js";
 import { createMailRepository } from "./modules/mail/repository/mail.repository.js";
 import { createMailService, type MailTransportFactory } from "./modules/mail/service/mail.service.js";
@@ -977,6 +979,7 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
       supplierInvoiceDays: async () => (await systemService.getSettings()).alertSupplierInvoiceDays,
       quoteFollowupDays: async () => (await systemService.getSettings()).alertQuoteFollowupDays,
       batchExpiryDays: async () => (await systemService.getSettings()).alertBatchExpiryDays,
+      leasingDays: async () => (await systemService.getSettings()).alertLeasingDays,
     },
     log: (msg, extra) => app.log.error(extra ?? {}, msg),
   });
@@ -1165,6 +1168,10 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
     audit: auditRepository,
     pdf: documentPdfService,
   });
+  // Leasingavtal: the register of leased machines, vehicles and equipment.
+  // Books nothing — the fee is booked by the återkommande verifikat a
+  // contract may point at.
+  const leasingContractService = createLeasingContractService({ db: database, audit: auditRepository });
   // Årsbokslut (ekonomi etapp 2, delprojekt 3): the closing guide — steps in
   // series BS via the shared poster, close/reopen behind the closed-year
   // triggers of migration 0105, the valutaomvärdering (valuta steg 4).
@@ -1332,6 +1339,7 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
         // Budget: management's planning data — Ekonomi reads and writes.
         await registerModule(protectedRoutes, budgetRoutes, { service: budgetService }, { read: ["ekonomi"], write: ["ekonomi"] });
         await registerModule(protectedRoutes, fixedAssetRoutes, { service: fixedAssetService }, { read: ["ekonomi"], write: ["ekonomi"] });
+        await registerModule(protectedRoutes, leasingContractRoutes, { service: leasingContractService }, { read: ["ekonomi"], write: ["ekonomi"] });
         await registerModule(protectedRoutes, yearEndRoutes, { service: yearEndClosingService }, { read: ["ekonomi"], write: ["ekonomi"] });
         await registerModule(
           protectedRoutes,

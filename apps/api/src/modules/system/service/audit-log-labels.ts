@@ -38,6 +38,8 @@ export const AUDIT_ENTITY_TYPE_LABELS: Record<string, string> = {
   supplier: "Leverantör",
   article_group: "Varugrupp",
   material: "Material",
+  // Leasingavtal (Ekonomi).
+  leasing_contract: "Leasingavtal",
   // Manufacturing/stock-count/auth/system (G1 Agent 2).
   manufacturing_order: "Tillverkningsorder",
   // Byt resurs i beredningen (Resursens operationer).
@@ -101,6 +103,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   cancelled: "Avbruten",
   lost: "Förlorad",
   reopened: "Öppnad igen",
+  // Leasingavtal: Avsluta avtal.
+  ended: "Avslutad",
   // Skapa kundorder från offert: on the quote and on the new order.
   order_created: "Kundorder skapad",
   production_started: "Tillverkning startad",

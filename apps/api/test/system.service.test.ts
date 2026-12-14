@@ -760,6 +760,7 @@ describe("system service — number series admin API", () => {
       "inquiry",
       "invoice",
       "invoice_scan",
+      "leasing_contract",
       "manufacturing_order",
       "order_confirmation",
       "payment_batch",

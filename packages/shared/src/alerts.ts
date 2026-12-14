@@ -24,6 +24,7 @@ export const ALERT_KINDS = [
   "email_failed",
   "plugin_delivery_failed",
   "recurring_verification_failed",
+  "leasing_contract_due",
   "bank_unreconciled",
   "cost_center_missing",
   "invoice_scans_pending",

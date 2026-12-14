@@ -12,6 +12,8 @@ import {
   invoiceDocuments,
   invoices,
   invoiceScans,
+  leasingContractFiles,
+  leasingContracts,
   supplierOrderConfirmations,
   routingOperationFiles,
   routingOperations,
@@ -107,6 +109,24 @@ export const FILE_EXPORT_KINDS: ExportKind[] = [
       return rows.map((r) => ({ id: r.id, folder: ["Avvikelser", r.number], filename: r.filename, modified: r.modified }));
     },
     data: (db, ids) => db.select({ id: deviationFiles.id, data: deviationFiles.data }).from(deviationFiles).where(inArray(deviationFiles.id, ids)),
+  },
+  {
+    key: "leasingContractFiles",
+    async list(db) {
+      const rows = await db
+        .select({
+          id: leasingContractFiles.id,
+          number: leasingContracts.contractNumber,
+          filename: leasingContractFiles.filename,
+          modified: leasingContractFiles.createdAt,
+        })
+        .from(leasingContractFiles)
+        .innerJoin(leasingContracts, eq(leasingContracts.id, leasingContractFiles.contractId))
+        .orderBy(asc(leasingContracts.contractNumber), asc(leasingContractFiles.createdAt));
+      return rows.map((r) => ({ id: r.id, folder: ["Leasingavtal", r.number], filename: r.filename, modified: r.modified }));
+    },
+    data: (db, ids) =>
+      db.select({ id: leasingContractFiles.id, data: leasingContractFiles.data }).from(leasingContractFiles).where(inArray(leasingContractFiles.id, ids)),
   },
   {
     key: "supplierInvoiceFiles",

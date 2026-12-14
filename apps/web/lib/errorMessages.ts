@@ -520,6 +520,28 @@ const MESSAGES: Record<string, MessageEntry> = {
   "invalid-disposal-date": "Ogiltigt avyttringsdatum",
   "fixed-asset-verification": "Verifikatet hör till anläggningsregistret — ångra via Anläggningsregistret",
   "fixed-asset-plan-year-not-found": "Räkenskapsåret hittades inte",
+  // Leasingavtal
+  "leasing-contract-not-found": "Leasingavtalet hittades inte — det kan ha tagits bort.",
+  "leasing-supplier-not-found": "Leasegivaren finns inte i leverantörsregistret — välj en annan.",
+  "leasing-recurring-not-found": "Det återkommande verifikatet finns inte längre — välj ett annat.",
+  "leasing-recurring-already-linked": (err) => {
+    const body = err.body as { contractNumber?: unknown } | undefined;
+    return typeof body?.contractNumber === "string"
+      ? `Det återkommande verifikatet hör redan till leasingavtalet ${body.contractNumber} — ett återkommande verifikat kan bara höra till ett avtal.`
+      : "Det återkommande verifikatet hör redan till ett annat leasingavtal.";
+  },
+  "invalid-leasing-contract": (err) => {
+    const body = err.body as { field?: unknown } | undefined;
+    if (body?.field === "termMonths") return "Avtalstiden måste gå jämnt upp i betalningsintervallet — hela kvartal eller hela år.";
+    if (body?.field === "noticeMonths") return "Uppsägningstiden måste vara kortare än avtalstiden.";
+    return "Ogiltiga värden för leasingavtalet.";
+  },
+  "invalid-leasing-end-date": "Avtalet kan inte avslutas före sitt startdatum.",
+  "leasing-contract-already-ended": "Avtalet är redan avslutat.",
+  "leasing-contract-not-ended": "Avtalet är inte avslutat.",
+  "leasing-contract-file-not-found": "Filen finns inte längre — ladda om sidan.",
+  "invalid-leasing-contract-file-type": "Filtypen stöds inte — ladda upp PDF, JPEG eller PNG.",
+  "leasing-contract-file-too-large": "Filen är för stor — max 20 MB.",
   // sales / purchase
   "sales-order-row-not-found": "Orderraden hittades inte — den kan ha tagits bort.",
   // A delivery carries the order's Tillåten överleverans it broke (#24,
