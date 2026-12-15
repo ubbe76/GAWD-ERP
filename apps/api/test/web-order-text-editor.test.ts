@@ -23,6 +23,7 @@ import {
   type EditorNode,
 } from "../../web/lib/orderTextEditor.js";
 import * as webCatalog from "../../web/lib/orderTextCatalog.js";
+import { markDataAttributes } from "../../web/components/orderTexts/orderTextStyle.js";
 import {
   PURCHASE_ORDER_TEXT_EDITABLE_STATUSES,
   SALES_ORDER_TEXT_EDITABLE_STATUSES as WEB_SALES_STATUSES,
@@ -244,11 +245,18 @@ describe("pasted values", () => {
     expect(fontFromFamily("Some Unknown")).toBe("sans");
   });
 
-  it("maps a size to the nearest print size", () => {
+  it("maps a pasted size by what the source means: Word's and a web page's body text is Normal", () => {
     expect(sizeFromCss("8pt")).toBe("small");
+    expect(sizeFromCss("8.5pt")).toBe("small");
     expect(sizeFromCss("9pt")).toBe("normal");
     expect(sizeFromCss("12px")).toBe("normal");
-    expect(sizeFromCss("11pt")).toBe("large");
+    // Word's body text (Calibri 11, Times 12) and a web page's 16 px.
+    expect(sizeFromCss("11pt")).toBe("normal");
+    expect(sizeFromCss("12pt")).toBe("normal");
+    expect(sizeFromCss("16px")).toBe("normal");
+    expect(sizeFromCss("13pt")).toBe("normal");
+    expect(sizeFromCss("14pt")).toBe("large");
+    expect(sizeFromCss("18px")).toBe("large");
     expect(sizeFromCss("24px")).toBe("large");
     expect(sizeFromCss("x-small")).toBe("small");
     expect(sizeFromCss("medium")).toBe("normal");
@@ -256,7 +264,9 @@ describe("pasted values", () => {
   });
 
   it("builds text style attributes from CSS and leaves the defaults out", () => {
-    expect(textStyleFromCss({ color: "rgb(192, 57, 43)", fontFamily: "Georgia, serif", fontSize: "11pt" })).toEqual({ color: "red", font: "serif", size: "large" });
+    expect(textStyleFromCss({ color: "rgb(192, 57, 43)", fontFamily: "Georgia, serif", fontSize: "14pt" })).toEqual({ color: "red", font: "serif", size: "large" });
+    // Word's 11 pt body text is the default size, which the format leaves out.
+    expect(textStyleFromCss({ color: "rgb(192, 57, 43)", fontFamily: "Georgia, serif", fontSize: "11pt" })).toEqual({ color: "red", font: "serif" });
     expect(textStyleFromCss({ color: "#000", fontFamily: "Arial", fontSize: "9pt" })).toBeNull();
     expect(textStyleFromCss({})).toBeNull();
     expect(normalizeTextStyle({ color: "purple", font: "mono" })).toEqual({ color: "purple", font: "mono" });
@@ -281,6 +291,30 @@ describe("pasted values", () => {
       { type: "bold" },
       { type: "textStyle", attrs: { color: "blue", font: "serif", size: "large" } },
     ]);
+  });
+});
+
+describe("splitting long runs and Nav's own copied text", () => {
+  it("never splits a surrogate pair when a run is cut at the node limit", () => {
+    const doc = editorJsonToDocument({ type: "doc", content: [para([text("x".repeat(1999) + "😀" + "y".repeat(10))])] });
+    const nodes = (doc.content[0] as { content: { type: string; text?: string }[] }).content;
+    expect(nodes.length).toBeGreaterThan(1);
+    for (const node of nodes) if (node.type === "text") expect(webCatalog.ORDER_TEXT_LONE_SURROGATE.test(node.text!)).toBe(false);
+    expect(nodes.map((n) => n.text ?? "").join("")).toBe("x".repeat(1999) + "😀" + "y".repeat(10));
+  });
+
+  it("puts the exact keys on Nav's own spans, so a copy pasted back keeps Stor", () => {
+    expect(markDataAttributes([{ type: "bold" }, { type: "textStyle", attrs: { color: "red", font: "serif", size: "large" } }])).toEqual({
+      "data-color": "red",
+      "data-font": "serif",
+      "data-size": "large",
+    });
+    // A heading is always 13 pt: its size key is not carried.
+    expect(markDataAttributes([{ type: "textStyle", attrs: { size: "small" } }], true)).toEqual({});
+    expect(markDataAttributes(undefined)).toEqual({});
+    // Read back, the keys win over the CSS bands (Stor is 16,5 px, which the bands call Normal).
+    expect(normalizeTextStyle({ color: "red", font: "serif", size: "large" })).toEqual({ color: "red", font: "serif", size: "large" });
+    expect(sizeFromCss("16.5px")).toBe("normal");
   });
 });
 

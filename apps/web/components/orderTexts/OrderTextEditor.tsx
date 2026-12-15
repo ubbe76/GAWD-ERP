@@ -28,6 +28,9 @@ interface Props {
   onChange: (doc: OrderTextDocument) => void;
   // For the dialog's first focus.
   autoFocus?: boolean;
+  // Esc inside the editor: ProseMirror takes the key, so the dialog's own
+  // close (with its unsaved question) is called from here instead.
+  onEscape?: () => void;
 }
 
 interface ToolbarState {
@@ -176,20 +179,30 @@ function Toolbar({ editor }: { editor: Editor }) {
   );
 }
 
-export function OrderTextEditor({ initial, onChange, autoFocus = false }: Props) {
+export function OrderTextEditor({ initial, onChange, autoFocus = false, onEscape }: Props) {
   const [focused, setFocused] = useState(false);
-  // The latest callback without re-creating the editor.
+  // The latest callbacks without re-creating the editor.
   const onChangeRef = useRef(onChange);
+  const onEscapeRef = useRef(onEscape);
   useEffect(() => {
     onChangeRef.current = onChange;
-  }, [onChange]);
+    onEscapeRef.current = onEscape;
+  }, [onChange, onEscape]);
 
   const editor = useEditor({
     extensions: orderTextExtensions(),
     content: initial ? (documentToEditorJson(initial) as JSONContent) : "",
     immediatelyRender: false,
     autofocus: autoFocus ? "end" : false,
-    editorProps: { attributes: { "aria-label": "Text", "aria-multiline": "true", role: "textbox" } },
+    editorProps: {
+      attributes: { "aria-label": "Text", "aria-multiline": "true", role: "textbox" },
+      handleKeyDown: (_view, event) => {
+        if (event.key !== "Escape" || !onEscapeRef.current) return false;
+        event.preventDefault();
+        onEscapeRef.current();
+        return true;
+      },
+    },
     onUpdate: ({ editor: e }) => onChangeRef.current(editorJsonToDocument(e.getJSON() as EditorNode)),
     onFocus: () => setFocused(true),
     onBlur: () => setFocused(false),

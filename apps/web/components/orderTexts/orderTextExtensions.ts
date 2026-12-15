@@ -27,7 +27,13 @@ const OrderTextStyleMark = Mark.create({
       {
         tag: "span",
         getAttrs: (element) => {
-          const style = (element as HTMLElement).style;
+          const el = element as HTMLElement;
+          // Copied out of Nav: the exact keys (markDataAttributes), never the
+          // CSS read back through the paste bands.
+          if (el.hasAttribute("data-color") || el.hasAttribute("data-font") || el.hasAttribute("data-size")) {
+            return normalizeTextStyle({ color: el.dataset.color, font: el.dataset.font, size: el.dataset.size }) ?? false;
+          }
+          const style = el.style;
           const attrs = textStyleFromCss({ color: style.color, fontFamily: style.fontFamily, fontSize: style.fontSize });
           return attrs ?? false;
         },
@@ -49,10 +55,20 @@ const OrderTextStyleMark = Mark.create({
   renderHTML({ HTMLAttributes }) {
     const attrs = normalizeTextStyle(HTMLAttributes) ?? {};
     const css: string[] = [];
-    if (attrs.color) css.push(`color:${ORDER_TEXT_COLORS[attrs.color as OrderTextColor]}`);
-    if (attrs.font) css.push(`font-family:${ORDER_TEXT_FONT_STACKS[attrs.font as OrderTextFont]}`);
-    if (attrs.size) css.push(`font-size:${orderTextSizePx(attrs.size as OrderTextSize)}px`);
-    return ["span", css.length > 0 ? { style: css.join(";") } : {}, 0];
+    const data: Record<string, string> = {};
+    if (attrs.color) {
+      css.push(`color:${ORDER_TEXT_COLORS[attrs.color as OrderTextColor]}`);
+      data["data-color"] = attrs.color;
+    }
+    if (attrs.font) {
+      css.push(`font-family:${ORDER_TEXT_FONT_STACKS[attrs.font as OrderTextFont]}`);
+      data["data-font"] = attrs.font;
+    }
+    if (attrs.size) {
+      css.push(`font-size:${orderTextSizePx(attrs.size as OrderTextSize)}px`);
+      data["data-size"] = attrs.size;
+    }
+    return ["span", css.length > 0 ? { style: css.join(";"), ...data } : {}, 0];
   },
 });
 

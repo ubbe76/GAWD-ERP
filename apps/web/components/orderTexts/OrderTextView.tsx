@@ -1,6 +1,6 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import type { OrderTextBlock, OrderTextDocument, OrderTextInline, OrderTextList } from "../../lib/orderTextCatalog";
-import { markStyle } from "./orderTextStyle";
+import { markDataAttributes, markStyle } from "./orderTextStyle";
 import styles from "./OrderTexts.module.css";
 
 // Ordertexter (0254): a stored document as React elements — never HTML
@@ -14,7 +14,7 @@ function Inline({ nodes, heading }: { nodes: readonly OrderTextInline[]; heading
         node.type === "hardBreak" ? (
           <br key={index} />
         ) : (
-          <span key={index} style={markStyle(node.marks, heading)}>
+          <span key={index} style={markStyle(node.marks, heading)} {...markDataAttributes(node.marks, heading)}>
             {node.text}
           </span>
         )

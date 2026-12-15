@@ -7,6 +7,7 @@ import { Checkbox, Field, Label, Select } from "../ui/Field";
 import { Form, FormActions, FormError, FormHint } from "../ui/Form";
 import { apiFetch } from "../../lib/api";
 import { apiErrorMessage } from "../../lib/errorMessages";
+import { confirmDialog } from "../../lib/confirm";
 import { askBumpRevision } from "../../lib/revision";
 import {
   ORDER_TEXT_MAX_LENGTH,
@@ -78,6 +79,25 @@ function Inner({ side, orderId, revision, documentKind, rows, text, initialRowId
   const problem = doc ? orderTextDocumentProblem(doc) : "Skriv en text.";
   const base = side === "sales" ? "sales-orders" : "purchase-orders";
 
+  // Unsaved changes: a formatted text of up to 2 000 characters must not be
+  // lost to Esc, ✕, Avbryt or a click on the backdrop without a question.
+  const initialPlace = text ? placementValue(text.placement, text.rowId) : initialRowId ? placementValue("row", initialRowId) : "after_rows";
+  const contentChanged = text ? doc !== null && !orderTextDocumentsEqual(text.content, doc) : doc !== null && length > 0;
+  const dirty =
+    contentChanged ||
+    place !== initialPlace ||
+    onOrderDocument !== (text ? text.onOrderDocument : defaults.onOrderDocument) ||
+    onDeliveryNote !== (text ? Boolean(text.onDeliveryNote) : false) ||
+    onInvoice !== (text ? Boolean(text.onInvoice) : false);
+
+  async function requestClose() {
+    if (pending) return;
+    if (dirty && !(await confirmDialog("Texten är inte sparad. Vill du stänga utan att spara?", { confirmLabel: "Stäng utan att spara", danger: true }))) {
+      return;
+    }
+    onClose();
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!doc || problem) {
@@ -126,11 +146,11 @@ function Inner({ side, orderId, revision, documentKind, rows, text, initialRowId
   const options = placementOptions(rows);
   const overLimit = length > ORDER_TEXT_MAX_LENGTH;
   return (
-    <Modal open onClose={onClose} title="Text" wide portal>
+    <Modal open onClose={requestClose} title="Text" wide portal>
       <Form onSubmit={submit}>
         <div>
           <Label>Text</Label>
-          <OrderTextEditor initial={text?.content ?? null} onChange={setDoc} autoFocus />
+          <OrderTextEditor initial={text?.content ?? null} onChange={setDoc} onEscape={requestClose} autoFocus />
           <div className={[styles.counter, overLimit && styles.counterOver].filter(Boolean).join(" ")}>
             {length} av {ORDER_TEXT_MAX_LENGTH} tecken
           </div>
@@ -173,7 +193,7 @@ function Inner({ side, orderId, revision, documentKind, rows, text, initialRowId
           <Button type="submit" variant="primary" disabled={pending || Boolean(problem)}>
             Spara
           </Button>
-          <Button type="button" variant="ghost" onClick={onClose}>
+          <Button type="button" variant="ghost" onClick={requestClose}>
             Avbryt
           </Button>
         </FormActions>

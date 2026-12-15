@@ -109,7 +109,12 @@ export function fontFromFamily(value: string): OrderTextFont {
   return /\bserif\b/.test(family) && !/sans/.test(family) ? "serif" : "sans";
 }
 
-// A pasted font-size ⇒ the nearest of the three print sizes, by points.
+// A pasted font-size ⇒ one of the three print sizes, by points. The bands
+// follow what the source means, not the nearest print size: Word's body
+// text is 10–12 pt and a web page's 16 px (12 pt) — both are Normal here
+// (9 pt in the PDF), otherwise an ordinary Word paste came out Stor. Under
+// 9 pt is Liten, 13,5 pt (18 px) and up Stor. Nav's own copied text carries
+// its keys in data-* attributes and never comes this way (orderTextExtensions).
 // null when it says nothing usable (inherit, a percentage …).
 export function sizeFromCss(value: string): OrderTextSize | null {
   const text = value.trim().toLowerCase();
@@ -129,8 +134,8 @@ export function sizeFromCss(value: string): OrderTextSize | null {
   if (!match) return null;
   const amount = Number(match[1]);
   const points = match[2] === "pt" ? amount : match[2] === "px" ? amount * 0.75 : amount * 9;
-  if (points < 8.5) return "small";
-  if (points <= 10) return "normal";
+  if (points < 9) return "small";
+  if (points < 13.5) return "normal";
   return "large";
 }
 
@@ -219,8 +224,14 @@ function sameMarks(a: OrderTextMark[], b: OrderTextMark[]): boolean {
 function inlineOf(nodes: EditorNode[] | undefined): OrderTextInline[] {
   const out: OrderTextInline[] = [];
   const push = (text: string, marks: OrderTextMark[]) => {
-    for (let i = 0; i < text.length; i += ORDER_TEXT_MAX_LENGTH) {
-      const piece = text.slice(i, i + ORDER_TEXT_MAX_LENGTH);
+    for (let i = 0; i < text.length; ) {
+      // Never split a surrogate pair (an emoji): a lone half is not a valid
+      // string for the server (400) or Postgres' jsonb.
+      let end = Math.min(i + ORDER_TEXT_MAX_LENGTH, text.length);
+      const before = text.charCodeAt(end - 1);
+      if (end < text.length && before >= 0xd800 && before <= 0xdbff) end -= 1;
+      const piece = text.slice(i, end);
+      i = end;
       const last = out[out.length - 1];
       // Neighbouring runs with the same marks are one node.
       if (last?.type === "text" && sameMarks(last.marks ?? [], marks) && last.text.length + piece.length <= ORDER_TEXT_MAX_LENGTH) {

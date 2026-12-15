@@ -27,6 +27,21 @@ export const PX_PER_PT = 1.5;
 export const orderTextSizePx = (size: OrderTextSize): number => ORDER_TEXT_SIZES[size] * PX_PER_PT;
 export const ORDER_TEXT_HEADING_PX = ORDER_TEXT_HEADING_SIZE_PT * PX_PER_PT;
 
+// The run's colour/typeface/size keys as data-* attributes, beside the CSS:
+// text copied out of Nav (the editor or a text on a card) and pasted back
+// keeps its exact keys — the CSS read back through the paste bands would
+// turn Stor (16,5 px) into Normal. Defaults are left out, as in the format.
+export function markDataAttributes(marks: readonly OrderTextMark[] | undefined, heading = false): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const mark of marks ?? []) {
+    if (mark.type !== "textStyle") continue;
+    if (mark.attrs.color && mark.attrs.color !== ORDER_TEXT_DEFAULT_COLOR) out["data-color"] = mark.attrs.color;
+    if (mark.attrs.font && mark.attrs.font !== ORDER_TEXT_DEFAULT_FONT) out["data-font"] = mark.attrs.font;
+    if (!heading && mark.attrs.size && mark.attrs.size !== ORDER_TEXT_DEFAULT_SIZE) out["data-size"] = mark.attrs.size;
+  }
+  return out;
+}
+
 // The CSS of a text run's marks. Only what the marks say: the rest is the
 // paper's own (sans, 9 pt, black).
 export function markStyle(marks: readonly OrderTextMark[] | undefined, heading = false): CSSProperties {
