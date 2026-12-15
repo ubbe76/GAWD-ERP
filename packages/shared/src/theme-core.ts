@@ -58,13 +58,23 @@ export const THEME_TOKENS: readonly ThemeToken[] = [
   t("color-control-on", "color", "Kontroller", "Påslagen kontroll"),
   t("color-control-knob", "color", "Kontroller", "Knopp och bock"),
   t("color-overlay", "alpha", "Ytor", "Överlägg bakom dialoger"),
-  // Ordertexter (2026-12-15): the paper a formatted text is written and shown
-  // on — white with dark text in every theme, because it is the printed
-  // document, not part of the theme. A theme saved before them gets the
-  // template's.
+  // Ordertexter (2026-12-15): the surface a formatted text is written and
+  // shown on. It follows the theme (the user 2026-12-15: "Bakgrunden på
+  // textfältet är vitt även i mörkt läge") — white with black text in light,
+  // the field surface with the theme's text in dark — and the print palette
+  // is shown through paper-<key>: the print colours themselves in light,
+  // lighter versions of the same hues in dark (paperColor). The PDF always
+  // prints the print colours. A theme saved before them gets the template's.
   t("paper-bg", "color", "Ytor", "Pappersyta (utskriven text)"),
   t("paper-text", "color", "Ytor", "Text på pappersytan"),
   t("paper-edge", "color", "Ytor", "Kant runt pappersytan"),
+  t("paper-gray", "color", "Text", "Pappersytans grå"),
+  t("paper-red", "color", "Text", "Pappersytans röda"),
+  t("paper-orange", "color", "Text", "Pappersytans orange"),
+  t("paper-green", "color", "Text", "Pappersytans gröna"),
+  t("paper-blue", "color", "Text", "Pappersytans blå"),
+  t("paper-purple", "color", "Text", "Pappersytans lila"),
+  t("paper-brown", "color", "Text", "Pappersytans bruna"),
   t("status-running", "color", "Status", "Pågår"),
   t("status-running-bg", "color", "Status", "Pågår, bakgrund"),
   t("status-running-text", "color", "Status", "Pågår, text"),
@@ -160,6 +170,21 @@ export const THEME_SURFACE_TOKENS: readonly string[] = [
   "color-divider",
 ];
 
+// The ordertext print palette (order-text-catalog.ts ORDER_TEXT_COLORS —
+// this file has no imports; theme-core.test.ts holds the two equal), less
+// black, which is paper-text.
+export const PAPER_PRINT_COLORS = {
+  gray: "#555555",
+  red: "#c0392b",
+  orange: "#c25400",
+  green: "#1e7d3a",
+  blue: "#1f5fa8",
+  purple: "#7d3c98",
+  brown: "#7b4a12",
+} as const;
+export type PaperColorKey = keyof typeof PAPER_PRINT_COLORS;
+export const PAPER_COLOR_KEYS = Object.keys(PAPER_PRINT_COLORS) as PaperColorKey[];
+
 export const THEME_CONTRAST_PAIRS: readonly (readonly [fg: string, bg: string])[] = [
   ...THEME_TEXT_TOKENS.flatMap((fg) => THEME_SURFACE_TOKENS.map((bg) => [fg, bg] as const)),
   ["status-running-text", "status-running-bg"],
@@ -170,6 +195,7 @@ export const THEME_CONTRAST_PAIRS: readonly (readonly [fg: string, bg: string])[
   ["accent-text", "accent"],
   ["btn-primary-text", "btn-primary-bg"],
   ["paper-text", "paper-bg"],
+  ...PAPER_COLOR_KEYS.map((key) => [`paper-${key}`, "paper-bg"] as const),
 ];
 
 // WCAG 1.4.11 (non-text contrast) for a form field's edge, against what the
@@ -234,6 +260,13 @@ export const BUILTIN_THEME_VALUES: Readonly<Record<BuiltinThemeId, Readonly<Reco
     "paper-bg": "#ffffff",
     "paper-text": "#000000",
     "paper-edge": "#cfd4db",
+    "paper-gray": "#555555",
+    "paper-red": "#c0392b",
+    "paper-orange": "#c25400",
+    "paper-green": "#1e7d3a",
+    "paper-blue": "#1f5fa8",
+    "paper-purple": "#7d3c98",
+    "paper-brown": "#7b4a12",
     "status-running": "#4a9e77",
     "status-running-bg": "#e9f4ee",
     "status-running-text": "#2b7552",
@@ -302,9 +335,16 @@ export const BUILTIN_THEME_VALUES: Readonly<Record<BuiltinThemeId, Readonly<Reco
     "color-control-on": "#5c6470",
     "color-control-knob": "#ffffff",
     "color-overlay": "rgba(0, 0, 0, 0.6)",
-    "paper-bg": "#ffffff",
-    "paper-text": "#000000",
-    "paper-edge": "#8a929e",
+    "paper-bg": "#20242b",
+    "paper-text": "#edeef1",
+    "paper-edge": "#6b7381",
+    "paper-gray": "#a1a1a1",
+    "paper-red": "#ff7865",
+    "paper-orange": "#f48243",
+    "paper-green": "#5ab36c",
+    "paper-blue": "#64a4f2",
+    "paper-purple": "#ca87e8",
+    "paper-brown": "#cc9662",
     "status-running": "#4fb284",
     "status-running-bg": "#1b3127",
     "status-running-text": "#7dd3a8",
@@ -373,9 +413,16 @@ export const BUILTIN_THEME_VALUES: Readonly<Record<BuiltinThemeId, Readonly<Reco
     "color-control-on": "#7c59bd",
     "color-control-knob": "#f8f8f2",
     "color-overlay": "rgba(14, 15, 20, 0.65)",
-    "paper-bg": "#ffffff",
-    "paper-text": "#000000",
-    "paper-edge": "#8a929e",
+    "paper-bg": "#2d2f3d",
+    "paper-text": "#f8f8f2",
+    "paper-edge": "#6d7aa8",
+    "paper-gray": "#afafaf",
+    "paper-red": "#ff907f",
+    "paper-orange": "#ff935a",
+    "paper-green": "#69c27a",
+    "paper-blue": "#73b2ff",
+    "paper-purple": "#d994f7",
+    "paper-brown": "#dba470",
     "status-running": "#50fa7b",
     "status-running-bg": "#2e4b41",
     "status-running-text": "#50fa7b",
@@ -1158,6 +1205,16 @@ function preferContrast(fg: string, bgs: readonly string[], preferred: number): 
   return bgs.every((bg) => contrastRatio(strong, bg) >= preferred) ? strong : ensureContrast(fg, bgs);
 }
 
+// A print colour as the paper shows it (paper-<key>): on a light paper the
+// colour itself, darkened only if it would not clear AA; on a dark paper the
+// same hue lifted to 6:1 where it can be (AA at least) — the dark print
+// colours would not be readable there. The built-in themes' values are
+// exactly this of their paper (theme-core.test.ts), and deriveTheme makes a
+// custom theme's.
+export function paperColor(print: string, paperBg: string, scheme: ThemeScheme): string {
+  return scheme === "dark" ? preferContrast(print, [paperBg], 6) : ensureContrast(print, [paperBg]);
+}
+
 const lightnessDelta = (a: string, b: string) => Math.abs(hexToOklch(a).l - hexToOklch(b).l);
 
 // The editor's base colours for a theme without a source (an uploaded one):
@@ -1288,7 +1345,13 @@ export function deriveTheme(source: ThemeSource): {
   out["color-control-on"] = controlOn;
   out["color-control-knob"] = ensureContrast(resolvedTemplate["color-control-knob"]!, [controlOn], 3);
   out["color-overlay"] = template["color-overlay"]!;
-  for (const name of ["paper-bg", "paper-text", "paper-edge"]) out[name] = template[name]!;
+  // The paper (Ordertexter): white with the template's black in light, the
+  // field surface with the text in dark; the print palette through paperColor.
+  const paperBg = dark ? inputSurface : template["paper-bg"]!;
+  out["paper-bg"] = paperBg;
+  out["paper-text"] = dark ? primary : template["paper-text"]!;
+  out["paper-edge"] = dark ? out["color-border-control"]! : template["paper-edge"]!;
+  for (const key of PAPER_COLOR_KEYS) out[`paper-${key}`] = paperColor(PAPER_PRINT_COLORS[key], paperBg, scheme);
 
   // Status: the hue for dots and bars, a tint of it in the surface (12 % in
   // light; in dark the surface's lightness with a third of the hue's chroma,

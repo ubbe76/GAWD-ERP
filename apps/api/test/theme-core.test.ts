@@ -16,6 +16,10 @@ import {
   hexToOklab,
   hexToOklch,
   moduleTint,
+  ORDER_TEXT_COLORS,
+  PAPER_COLOR_KEYS,
+  PAPER_PRINT_COLORS,
+  paperColor,
   parseThemeFile,
   resolveThemeTokens,
   THEME_CONTRAST_PAIRS,
@@ -590,6 +594,43 @@ describe("module colours", () => {
     const ratios = ["color-surface", "color-bg", "color-divider"].map((bg) => contrastRatio(fixed, resolved[bg]!));
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(3);
     expect(Math.min(...ratios)).toBeLessThan(3.3);
+  });
+});
+
+describe("the ordertext paper", () => {
+  it("keeps the print palette equal to the ordertext catalogue's (black is paper-text)", () => {
+    const { black, ...rest } = ORDER_TEXT_COLORS;
+    expect(black).toBe("#000000");
+    expect(PAPER_PRINT_COLORS).toEqual(rest);
+  });
+
+  it("follows the theme: white with the print colours in light, the field surface with lighter hues in dark", () => {
+    // The user 2026-12-15: "Bakgrunden på textfältet är vitt även i mörkt läge".
+    expect(BUILTIN_THEME_VALUES.light["paper-bg"]).toBe("#ffffff");
+    for (const key of PAPER_COLOR_KEYS) expect(BUILTIN_THEME_VALUES.light[`paper-${key}`]).toBe(PAPER_PRINT_COLORS[key]);
+    for (const theme of BUILTIN_THEMES) {
+      const values = BUILTIN_THEME_VALUES[theme.id];
+      if (theme.scheme === "dark") {
+        expect(values["paper-bg"]).toBe(values["color-input-surface"]);
+        expect(values["paper-text"]).toBe(values["color-text-primary"]);
+      }
+      for (const key of PAPER_COLOR_KEYS) {
+        expect({ theme: theme.id, key, value: values[`paper-${key}`] }).toEqual({
+          theme: theme.id,
+          key,
+          value: paperColor(PAPER_PRINT_COLORS[key], values["paper-bg"]!, theme.scheme),
+        });
+        expect(contrastRatio(values[`paper-${key}`]!, values["paper-bg"]!)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("deriveTheme gives a custom dark theme a dark paper whose colours clear AA", () => {
+    const derived = deriveTheme({ base: "dark", bg: "#20160f", surface: "#2e2118", text: "#f4ece4", accent: "#d08a3c", heading: null, status: null, overrides: {} });
+    expect(derived.tokens["paper-bg"]).toBe(derived.tokens["color-input-surface"]);
+    expect(derived.tokens["paper-text"]).toBe(derived.tokens["color-text-primary"]);
+    for (const key of PAPER_COLOR_KEYS) expect(contrastRatio(derived.tokens[`paper-${key}`]!, derived.tokens["paper-bg"]!)).toBeGreaterThanOrEqual(4.5);
+    expect(derived.unmet).toEqual([]);
   });
 });
 

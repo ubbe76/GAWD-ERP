@@ -8,9 +8,9 @@ import { Extension, Mark, type Extensions } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { ListItem } from "@tiptap/extension-list";
 import Heading from "@tiptap/extension-heading";
-import { ORDER_TEXT_COLORS, ORDER_TEXT_MAX_LIST_DEPTH, type OrderTextColor, type OrderTextFont, type OrderTextSize } from "../../lib/orderTextCatalog";
+import { ORDER_TEXT_MAX_LIST_DEPTH, type OrderTextColor, type OrderTextFont, type OrderTextSize } from "../../lib/orderTextCatalog";
 import { alignFromCss, normalizeTextStyle, textStyleFromCss } from "../../lib/orderTextEditor";
-import { ORDER_TEXT_FONT_STACKS, orderTextSizePx } from "./orderTextStyle";
+import { ORDER_TEXT_COLOR_VARS, ORDER_TEXT_FONT_STACKS, orderTextSizePx } from "./orderTextStyle";
 
 // The colour, typeface and size of a run — one mark, three optional keys.
 const OrderTextStyleMark = Mark.create({
@@ -57,7 +57,7 @@ const OrderTextStyleMark = Mark.create({
     const css: string[] = [];
     const data: Record<string, string> = {};
     if (attrs.color) {
-      css.push(`color:${ORDER_TEXT_COLORS[attrs.color as OrderTextColor]}`);
+      css.push(`color:${ORDER_TEXT_COLOR_VARS[attrs.color as OrderTextColor]}`);
       data["data-color"] = attrs.color;
     }
     if (attrs.font) {

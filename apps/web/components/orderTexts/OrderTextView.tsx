@@ -4,8 +4,8 @@ import { markDataAttributes, markStyle } from "./orderTextStyle";
 import styles from "./OrderTexts.module.css";
 
 // Ordertexter (0254): a stored document as React elements — never HTML
-// strings. The paper (white, dark text in every theme: it is the printed
-// document) is the caller's wrapper, or <OrderTextPaper>.
+// strings. The paper (the --paper-* tokens, following the theme) is the
+// caller's wrapper, or <OrderTextPaper>.
 function Inline({ nodes, heading }: { nodes: readonly OrderTextInline[]; heading: boolean }) {
   if (nodes.length === 0) return <br />;
   return (

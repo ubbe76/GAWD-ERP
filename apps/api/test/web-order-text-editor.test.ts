@@ -231,6 +231,19 @@ describe("pasted values", () => {
     expect(nearestPaletteColor("rgba(10, 10, 10, 0.9)")).toBe("black");
     expect(nearestPaletteColor("green")).toBe("green");
     expect(nearestPaletteColor("inherit")).toBeNull();
+    // White and light grey are the normal text colour (they would not show on
+    // paper); RGB distance made them — and pink and light blue — purple.
+    expect(nearestPaletteColor("#ffffff")).toBe("black");
+    expect(nearestPaletteColor("#f2f2f2")).toBe("black");
+    expect(nearestPaletteColor("#cccccc")).toBe("black");
+    expect(nearestPaletteColor("#999999")).toBe("gray");
+    expect(nearestPaletteColor("#333333")).toBe("gray");
+    expect(nearestPaletteColor("#111111")).toBe("black");
+    expect(nearestPaletteColor("#ffc0cb")).toBe("red");
+    expect(nearestPaletteColor("#add8e6")).toBe("blue");
+    expect(nearestPaletteColor("#ffff00")).toBe("orange");
+    expect(nearestPaletteColor("#5a3a10")).toBe("brown");
+    expect(nearestPaletteColor("magenta")).toBe("purple");
     expect(nearestPaletteColor("hsl(10 50% 50%)")).toBeNull();
   });
 

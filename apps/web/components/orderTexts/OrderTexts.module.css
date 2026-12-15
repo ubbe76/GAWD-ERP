@@ -1,5 +1,6 @@
-/* Ordertexter (0254). The paper is the printed document: white with dark
-   text in every theme (the --paper-* tokens), 13.5 px = the PDF's 9 pt. */
+/* Ordertexter (0254). The paper follows the theme (the --paper-* tokens):
+   white with black text in light, the field surface with light text in the
+   dark themes, the palette through --paper-<colour>. 13.5 px = the PDF's 9 pt. */
 .paper {
   background: var(--paper-bg);
   color: var(--paper-text);

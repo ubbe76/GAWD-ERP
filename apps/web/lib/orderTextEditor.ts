@@ -9,9 +9,9 @@
 // `null` for unset attributes, a pasted document may carry anything, and the
 // stored format wants every obligatory attribute filled in. Whatever the
 // editor cannot express is dropped here, never sent.
+import { hexToOklch } from "./themeCore";
 import {
   ORDER_TEXT_ALIGNMENTS,
-  ORDER_TEXT_COLORS,
   ORDER_TEXT_COLOR_KEYS,
   ORDER_TEXT_CONTENT_MAX_BYTES,
   ORDER_TEXT_DEFAULT_COLOR,
@@ -77,23 +77,29 @@ export function parseCssColor(value: string): [number, number, number] | null {
   return NAMED_COLORS[text] ?? null;
 }
 
-const PALETTE_RGB = ORDER_TEXT_COLOR_KEYS.map((key) => [key, parseCssColor(ORDER_TEXT_COLORS[key])!] as const);
-
-// A pasted colour ⇒ the nearest one in the palette (squared RGB distance; the
-// first on a tie, so black before gray). null when the value is no colour.
+// A pasted colour ⇒ a palette colour by what it looks like, not by RGB
+// distance — that made white, light grey, pink and light blue purple (found
+// 2026-12-15). In OKLCH:
+// - a grey (chroma under 0.04): white and light grey (lightness over 0.75)
+//   are the normal text colour — on paper they would not show, and they
+//   mostly come from a page with a dark background; mid and dark grey are
+//   Grå, near-black Svart;
+// - a colour by its hue, light or dark alike: pink is red, light blue blue,
+//   yellow orange, and the orange/yellow band under lightness 0.5 brown.
+// null when the value is no colour.
 export function nearestPaletteColor(value: string): OrderTextColor | null {
   const rgb = parseCssColor(value);
   if (!rgb) return null;
-  let best: OrderTextColor = ORDER_TEXT_DEFAULT_COLOR;
-  let bestDistance = Infinity;
-  for (const [key, [r, g, b]] of PALETTE_RGB) {
-    const distance = (r - rgb[0]) ** 2 + (g - rgb[1]) ** 2 + (b - rgb[2]) ** 2;
-    if (distance < bestDistance) {
-      best = key;
-      bestDistance = distance;
-    }
+  const { l, c, h } = hexToOklch(`#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`);
+  if (c < 0.04) {
+    if (l > 0.75) return ORDER_TEXT_DEFAULT_COLOR;
+    return l < 0.3 ? "black" : "gray";
   }
-  return best;
+  if (h >= 345 || h < 40) return "red";
+  if (h < 115) return l < 0.5 ? "brown" : "orange";
+  if (h < 200) return "green";
+  if (h < 285) return "blue";
+  return "purple";
 }
 
 // A pasted font-family list ⇒ the family it belongs to: fixed width,
