@@ -109,7 +109,7 @@ export function MobileStart({
     <MobileScreen
       header={
         <div className={styles.wordmark}>
-          <span className={styles.wordmarkNav}>nav</span>
+          <span className={styles.wordmarkName}>gawd</span>
           <span className={styles.wordmarkMobile}>mobil</span>
         </div>
       }
@@ -159,7 +159,7 @@ export function MobileStart({
       {fullNav && (
         // A route handler (sets the choice and redirects) — a plain link, not next/link.
         <a href="/mobil/hela" className={styles.secondary} style={{ marginTop: "auto" }}>
-          Öppna hela Nav
+          Öppna hela GAWD
         </a>
       )}
     </MobileScreen>

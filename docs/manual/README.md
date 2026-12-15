@@ -1,4 +1,4 @@
-# Användarmanual för Nav|ERP
+# Användarmanual för GAWD|ERP
 
 <!-- Håll listan i takt med MANUAL_CHAPTERS i apps/web/lib/manual.ts. Webbplatsens
      synk (hemsida, npm run sync) varnar för kapitel som saknas här. -->

@@ -11,7 +11,7 @@ Menyvalet öppnar en sida med tre grupper. Utöver rättigheten kräver varje va
 | **Inställningar** | **Lönekoder** | administratör |
 | **Inställningar** | **Lön, PAXml & schema**, se [Lön, PAXml & schema](#lon-paxml-schema) | administratör (menyvalet visas bara för dem) |
 
-Lönen i Nav|ERP följer flödet frånvaro → attestering → låsning → export:
+Lönen i GAWD|ERP följer flödet frånvaro → attestering → låsning → export:
 
 1. Frånvaro och OB registreras löpande.
 2. Varje anställds underlag attesteras för en löneperiod.
@@ -67,9 +67,9 @@ Nollställningen loggas i händelseloggen, liksom när en kod väljs eller spär
 
 När en anställd har slutat och personuppgifterna inte längre behövs kan en **administratör** ta bort dem. Det görs i sektionen **Personuppgifter (GDPR)** längst ned på personalkortets flik **Allmänt**.
 
-Nav väljer åtgärd utifrån vad som finns om den anställde:
+GAWD väljer åtgärd utifrån vad som finns om den anställde:
 
-- **Radera anställd** — för en anställd som aldrig har stämplat, haft frånvaro, ATF eller fått lön i Nav.
+- **Radera anställd** — för en anställd som aldrig har stämplat, haft frånvaro, ATF eller fått lön i GAWD.
   - Den anställde tas bort helt.
   - Rapporter på tillverkningsordrar där personen var vald finns kvar utan namn.
 - **Anonymisera anställd** — för en anställd med tid eller lön.
@@ -92,7 +92,7 @@ En anonymiserad anställd:
 - har ett personalkort som bara visar datumet och inte kan ändras
 - kan inte få någon ny tid, frånvaro, ATF eller schemaändring.
 
-> **Exempel:** Erik, nummer 21, slutade i augusti efter två år. När augusti är attesterad och låst stänger administratören av **Aktiv** på hans kort och sparar. Erik har stämplat och fått lön, så Nav erbjuder **Anonymisera anställd**. Efteråt står hans tider kvar under nummer 21 med namnet **Anonymiserad anställd**. En sommarvikarie som lades upp men aldrig började har däremot ingen tid, och där erbjuder Nav **Radera anställd**.
+> **Exempel:** Erik, nummer 21, slutade i augusti efter två år. När augusti är attesterad och låst stänger administratören av **Aktiv** på hans kort och sparar. Erik har stämplat och fått lön, så GAWD erbjuder **Anonymisera anställd**. Efteråt står hans tider kvar under nummer 21 med namnet **Anonymiserad anställd**. En sommarvikarie som lades upp men aldrig började har däremot ingen tid, och där erbjuder GAWD **Radera anställd**.
 
 ## Lönekoder
 
@@ -296,11 +296,11 @@ Vad som händer beror på vad du ändrar:
 
   I tillverkningsorderns **Rapporteringar** står den gamla raden kvar som ångrad och den nya som **Rättad stämpling**.
 
-Går något steg inte sparas ingenting, och felet säger varför. Det gäller till exempel när de färdiga varorna redan har levererats, ordern är stängd eller materialet saknas. Saknas material frågar Nav som vid en utstämpling om arbetet ska rapporteras ändå.
+Går något steg inte sparas ingenting, och felet säger varför. Det gäller till exempel när de färdiga varorna redan har levererats, ordern är stängd eller materialet saknas. Saknas material frågar GAWD som vid en utstämpling om arbetet ska rapporteras ändå.
 
 En legooperation går inte att välja; den rapporteras på sin inköpsorder.
 
-> **Exempel:** Lisa stämplade ut från svetsningen på TO-1042 med 12 st OK, men det var 10. Arbetsledaren ändrar **Antal OK** till 10. Nav ångrar den gamla rapporten och gör en ny med 10 st, och på TO-1042 står den nya raden som **Rättad stämpling**. Hade hon i stället bara tagit en kvarts rast utan att pausa hade arbetsledaren skrivit **Paus (tt:mm)** 0:15. På stämplingen 07:00–11:30 blir **Tid som rapporteras** då 4:15, och rapporteringen på ordern rörs inte.
+> **Exempel:** Lisa stämplade ut från svetsningen på TO-1042 med 12 st OK, men det var 10. Arbetsledaren ändrar **Antal OK** till 10. GAWD ångrar den gamla rapporten och gör en ny med 10 st, och på TO-1042 står den nya raden som **Rättad stämpling**. Hade hon i stället bara tagit en kvarts rast utan att pausa hade arbetsledaren skrivit **Paus (tt:mm)** 0:15. På stämplingen 07:00–11:30 blir **Tid som rapporteras** då 4:15, och rapporteringen på ordern rörs inte.
 
 #### Lägga till och ta bort
 

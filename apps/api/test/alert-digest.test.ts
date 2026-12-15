@@ -160,7 +160,7 @@ describe("alert digest job", () => {
     expect(result).toMatchObject({ date: MONDAY, skipped: null, outcomes: [{ userId: user.id, status: "sent", alertCount: ALERT_KINDS.length }] });
     expect(sentMails).toHaveLength(1);
     expect(sentMails[0]!.to).toBe(user.email);
-    expect(sentMails[0]!.subject).toBe(`Nav: ${ALERT_KINDS.length} saker att bevaka — måndag 4 mars`);
+    expect(sentMails[0]!.subject).toBe(`GAWD: ${ALERT_KINDS.length} saker att bevaka — måndag 4 mars`);
     expect(sentMails[0]!.html).toContain("https://erp.test/aviseringar");
     expect(sentMails[0]!.text).toContain("https://erp.test/lager/saldon/0");
 
@@ -250,7 +250,7 @@ describe("alert digest job", () => {
       ])
     );
     const toInkop = sentMails.find((m) => m.to === inkop.email)!;
-    expect(toInkop.subject).toBe("Nav: 1 sak att bevaka — måndag 4 mars");
+    expect(toInkop.subject).toBe("GAWD: 1 sak att bevaka — måndag 4 mars");
     expect(toInkop.text).toContain("Försenade inköpsordrar (1)");
     expect(toInkop.text).not.toContain("Negativt saldo");
     const toLager = sentMails.find((m) => m.to === lager.email)!;
@@ -326,7 +326,7 @@ describe("alert digest job", () => {
     publicBaseUrl = "";
     await makeUser({ role: "admin" });
     await digest.runDigestIfDue();
-    expect(sentMails[0]!.text).toContain("Öppna Nav för att se detaljerna");
+    expect(sentMails[0]!.text).toContain("Öppna GAWD för att se detaljerna");
     expect(sentMails[0]!.text).not.toContain("http");
     expect(sentMails[0]!.html).not.toContain("<a ");
   });

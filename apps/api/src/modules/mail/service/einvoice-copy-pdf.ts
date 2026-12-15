@@ -74,8 +74,8 @@ export async function renderEInvoiceCopy(doc: ReceivedEInvoice, options: EInvoic
     bufferPages: true,
     info: {
       Title: `${credit ? "Kreditfaktura" : "Faktura"} ${doc.number}`,
-      Producer: "Nav ERP",
-      Creator: "Nav ERP",
+      Producer: "GAWD ERP",
+      Creator: "GAWD ERP",
       CreationDate: new Date(`${doc.issueDate}T00:00:00Z`),
     },
   });

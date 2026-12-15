@@ -123,7 +123,7 @@ export const OUTGOING_STATE: Record<string, { pill: Pill; label: string }> = {
   not_waiting: { pill: "stopped", label: "Väntar inte på banken" },
   unknown: { pill: "draft", label: "Okänd" },
   booked: { pill: "done", label: "Bokförd" },
-  ignored: { pill: "draft", label: "Hanterad utanför Nav" },
+  ignored: { pill: "draft", label: "Hanterad utanför GAWD" },
 };
 export const INCOMING_STATE: Record<string, { pill: Pill; label: string }> = {
   matched: { pill: "running", label: "Matchad" },
@@ -131,5 +131,5 @@ export const INCOMING_STATE: Record<string, { pill: Pill; label: string }> = {
   unmatched: { pill: "stopped", label: "Omatchad" },
   not_sek: { pill: "stopped", label: "Annan valuta" },
   booked: { pill: "done", label: "Bokförd" },
-  ignored: { pill: "draft", label: "Hanterad utanför Nav" },
+  ignored: { pill: "draft", label: "Hanterad utanför GAWD" },
 };

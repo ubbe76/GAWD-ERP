@@ -1,6 +1,6 @@
-# Bidra till Nav|ERP
+# Bidra till GAWD|ERP
 
-Tack för att du vill hjälpa till! Nav|ERP är en alfaversion, och just nu är återkoppling från den som provar systemet det mest värdefulla.
+Tack för att du vill hjälpa till! GAWD|ERP är en alfaversion, och just nu är återkoppling från den som provar systemet det mest värdefulla.
 
 ## Återkoppling
 
@@ -36,4 +36,4 @@ Utvecklingsmiljön beskrivs i README:s [Komma igång](README.md#komma-igång). `
 
 ## Licens
 
-Nav|ERP är licensierat under [GPL-3.0-or-later](LICENSE). Genom att skicka ett bidrag godkänner du att det licensieras under samma villkor.
+GAWD|ERP är licensierat under [GPL-3.0-or-later](LICENSE). Genom att skicka ett bidrag godkänner du att det licensieras under samma villkor.

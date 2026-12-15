@@ -23,7 +23,7 @@ body:
     id: idag
     attributes:
       label: Hur gör du i dag?
-      description: Hur löser du det nu — i Nav|ERP, i ett annat system eller för hand?
+      description: Hur löser du det nu — i GAWD|ERP, i ett annat system eller för hand?
     validations:
       required: false
   - type: checkboxes

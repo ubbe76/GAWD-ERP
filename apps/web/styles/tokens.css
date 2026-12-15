@@ -113,7 +113,7 @@
   --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.12);
   --shadow-knob: 0 1px 3px rgba(0, 0, 0, 0.25);
 
-  /* Brand logo colors (from Design/logo/nav-erp-logo.svg) */
+  /* Brand logo colors (from docs/assets/gawd-erp-logo.svg) */
   --wordmark-color: #22312a;
   --wordmark-divider: #2e9e6b;
   --wordmark-erp: #6e7d74;
@@ -212,7 +212,7 @@
   --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.45);
   --shadow-knob: 0 1px 3px rgba(0, 0, 0, 0.5);
 
-  /* Brand logo colors (from Design/logo/nav-erp-logo-dark.svg) */
+  /* Brand logo colors (from docs/assets/gawd-erp-logo-dark.svg) */
   --wordmark-color: #f1eee7;
   --wordmark-divider: #48c58c;
   --wordmark-erp: #a7b3aa;

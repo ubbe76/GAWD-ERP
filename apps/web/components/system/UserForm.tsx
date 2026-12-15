@@ -153,20 +153,20 @@ export function UserForm({
       {/* Mobildelen (lib/mobile.ts): admins too — a phone or tablet opens the mobile part for everyone. */}
       <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <Checkbox id="user-full-nav-on-phone" checked={fullNavOnPhone} onChange={(e) => setFullNavOnPhone(e.target.checked)} />
-        <span>Får öppna hela Nav på telefonen</span>
+        <span>Får öppna hela GAWD på telefonen</span>
       </label>
       <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <Checkbox id="user-full-nav-on-tablet" checked={fullNavOnTablet} onChange={(e) => setFullNavOnTablet(e.target.checked)} />
-        <span>Får öppna hela Nav på surfplattan</span>
+        <span>Får öppna hela GAWD på surfplattan</span>
       </label>
       <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <Checkbox id="user-terminal-on-phone" checked={terminalOnPhone} onChange={(e) => setTerminalOnPhone(e.target.checked)} />
         <span>Får stämpla närvaro på telefonen</span>
       </label>
       <FormHint attached>
-        En telefon och en surfplatta öppnar alltid mobildelen. Med rutan för enheten ikryssad finns också Öppna hela Nav där, annars bara
+        En telefon och en surfplatta öppnar alltid mobildelen. Med rutan för enheten ikryssad finns också Öppna hela GAWD där, annars bara
         mobildelen. En telefon stämplar arbeten, och närvaro bara med den sista rutan — då öppnas hela stämpelterminalen och närvaro kan
-        stämplas var telefonen än är. En surfplatta öppnar alltid stämpelterminalen. Datorer visar alltid hela Nav.
+        stämplas var telefonen än är. En surfplatta öppnar alltid stämpelterminalen. Datorer visar alltid hela GAWD.
       </FormHint>
 
       <Field label={user ? "Nytt lösenord" : "Lösenord"} htmlFor="user-password">

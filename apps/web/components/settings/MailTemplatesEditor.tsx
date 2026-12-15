@@ -187,7 +187,7 @@ export function MailTemplatesEditor({ initial }: { initial: MailTemplateView[] }
   }
 
   async function reset() {
-    if (!(await confirmDialog("Återställa Navs förvalda text för den här mallen? Din egen text tas bort.", { confirmLabel: "Återställ" }))) {
+    if (!(await confirmDialog("Återställa GAWD:s förvalda text för den här mallen? Din egen text tas bort.", { confirmLabel: "Återställ" }))) {
       return;
     }
     setError(null);
@@ -236,7 +236,7 @@ export function MailTemplatesEditor({ initial }: { initial: MailTemplateView[] }
         </Field>
       </div>
       <FormHint>
-        {current.custom ? "Din egen text." : "Navs förvalda text."} Mallen gäller bara dig. Texten kan fortfarande
+        {current.custom ? "Din egen text." : "GAWD:s förvalda text."} Mallen gäller bara dig. Texten kan fortfarande
         ändras i varje utskick.
       </FormHint>
 

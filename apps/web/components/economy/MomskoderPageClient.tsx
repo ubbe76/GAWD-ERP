@@ -384,7 +384,7 @@ function VatCodeForm({ code, accounts, onClose }: { code: VatCodeView; accounts:
         />
       </Field>
       {domesticInUse && (
-        <FormHint attached>Används när Nav väljer momskod automatiskt — kan inte inaktiveras.</FormHint>
+        <FormHint attached>Används när GAWD väljer momskod automatiskt — kan inte inaktiveras.</FormHint>
       )}
       {!active && code.ruleCount > 0 && (
         <FormHint attached>

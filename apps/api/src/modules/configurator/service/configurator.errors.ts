@@ -236,7 +236,7 @@ export class ConfiguratorInvalidConfigurationError extends Error {
 // them to Nav users instead.
 export class ConfiguratorVariantNotDerivableError extends Error {
   constructor() {
-    super("Kombinationen kan inte tillverkas — kontrollera mallens struktur i Nav");
+    super("Kombinationen kan inte tillverkas — kontrollera mallens struktur i GAWD");
     this.name = "ConfiguratorVariantNotDerivableError";
   }
 }
@@ -290,7 +290,7 @@ export class ConfiguratorModeChangedError extends Error {
 // not touched.
 export class ConfigurationNotDerivableError extends Error {
   constructor(public readonly details: string[]) {
-    super("Kombinationen kan inte tillverkas — åtgärda mallens struktur i Nav");
+    super("Kombinationen kan inte tillverkas — åtgärda mallens struktur i GAWD");
     this.name = "ConfigurationNotDerivableError";
   }
 }

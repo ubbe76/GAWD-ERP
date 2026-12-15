@@ -70,7 +70,7 @@ export const IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
     anchor: "importera-alternativa-enheter",
     fields: ARTICLE_UNIT_IMPORT_FIELDS,
     notice:
-      "Raden med omräkningsfaktor 1 är artikelns grundenhet och hoppas över — bara alternativa enheter importeras. Filens omräkningsfaktor (Omr.faktor) är antal grundenheter per alternativ enhet; Nav lagrar det omvända (alternativa enheter per grundenhet), så faktorn inverteras.",
+      "Raden med omräkningsfaktor 1 är artikelns grundenhet och hoppas över — bara alternativa enheter importeras. Filens omräkningsfaktor (Omr.faktor) är antal grundenheter per alternativ enhet; GAWD lagrar det omvända (alternativa enheter per grundenhet), så faktorn inverteras.",
     skipExistingHint:
       "Alternativa enheter som redan finns på artikeln behåller sin faktor. Utan kryss uppdateras faktorn med filens värde.",
   },

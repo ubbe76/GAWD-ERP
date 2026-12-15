@@ -230,7 +230,7 @@ function ImportForm({
               <FormHint attached>
                 {isCsv
                   ? "En CSV-fil saknar kontonummer — välj vilket bankkonto den gäller. Mappningen sparas på kontot."
-                  : `Kontoutdraget gäller ett konto som Nav inte känner igen (${preview.unknownAccounts.join(", ")}). Välj vilket bankkonto det är — numret sparas på kontot.`}
+                  : `Kontoutdraget gäller ett konto som GAWD inte känner igen (${preview.unknownAccounts.join(", ")}). Välj vilket bankkonto det är — numret sparas på kontot.`}
               </FormHint>
             </>
           )}

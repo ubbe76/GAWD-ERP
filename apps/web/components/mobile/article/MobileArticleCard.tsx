@@ -218,7 +218,7 @@ export function MobileArticleCard({
                 })}
               </MobileList>
               {overviewRows.length > OVERVIEW_ROWS && (
-                <p className={styles.muted}>{overviewRows.length - OVERVIEW_ROWS} rader till — se Artikelöversikten i hela Nav.</p>
+                <p className={styles.muted}>{overviewRows.length - OVERVIEW_ROWS} rader till — se Artikelöversikten i hela GAWD.</p>
               )}
             </>
           )}

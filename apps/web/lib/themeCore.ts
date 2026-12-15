@@ -1015,7 +1015,7 @@ export function normalizeThemeSource(raw: unknown): { source: ThemeSource | null
     for (const [name, value] of Object.entries(raw.overrides)) {
       const token = TOKEN_BY_NAME.get(name);
       if (!token) {
-        warnings.push(issue(null, `Överskrivningen av --${name} ignoreras — den tokenen finns inte i den här versionen av Nav.`));
+        warnings.push(issue(null, `Överskrivningen av --${name} ignoreras — den tokenen finns inte i den här versionen av GAWD.`));
         continue;
       }
       const check = checkTokenValue(token.kind, value);
@@ -1058,11 +1058,11 @@ export function validateTheme(input: unknown): ThemeValidationResult {
     return result(null, "", fillThemeTokens(null, {}).tokens, null);
   }
   if (input.format !== undefined && input.format !== THEME_FILE_FORMAT) {
-    errors.push(issue(null, `Filen är ingen Nav-temafil (format ska vara "${THEME_FILE_FORMAT}").`));
+    errors.push(issue(null, `Filen är ingen GAWD-temafil (format ska vara "${THEME_FILE_FORMAT}").`));
   }
   if (input.version !== undefined && input.version !== THEME_FILE_VERSION) {
     errors.push(
-      issue(null, `Temafilen har version ${String(input.version).slice(0, 10)} — den här versionen av Nav läser version ${THEME_FILE_VERSION}.`)
+      issue(null, `Temafilen har version ${String(input.version).slice(0, 10)} — den här versionen av GAWD läser version ${THEME_FILE_VERSION}.`)
     );
   }
   const name = typeof input.name === "string" ? input.name.trim() : "";
@@ -1098,7 +1098,7 @@ export function validateTheme(input: unknown): ThemeValidationResult {
   if (given) {
     for (const name of Object.keys(given)) {
       if (!TOKEN_BY_NAME.has(name)) {
-        warnings.push(issue(null, `Okänd token --${name.slice(0, 64)} ignoreras (filen kan komma från en nyare version av Nav).`));
+        warnings.push(issue(null, `Okänd token --${name.slice(0, 64)} ignoreras (filen kan komma från en nyare version av GAWD).`));
       }
     }
   }

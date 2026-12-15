@@ -186,8 +186,8 @@ Så fungerar utskicket:
 - Mejlet skickas klockan **Skicka sammanställningen klockan** (förval 07:00, svensk tid) på arbetsdagar, alltså måndag till fredag utom heldagshelger.
 - Har servern varit nere skickas dagens mejl så fort den är igång igen, men aldrig för tidigare dagar.
 - Finns inget att bevaka skickas inget mejl.
-- Ämnet är t.ex. "Nav: 5 saker att bevaka — tisdag 21 oktober". Mejlet har en rubrik per typ med antal och högst 20 rader, och sist en länk till **Aviseringar** med texten "Ändra vad du får".
-- Raderna länkar till korten om **Navs adress** är angiven, annars står texten "Öppna Nav för att se detaljerna".
+- Ämnet är t.ex. "GAWD: 5 saker att bevaka — tisdag 21 oktober". Mejlet har en rubrik per typ med antal och högst 20 rader, och sist en länk till **Aviseringar** med texten "Ändra vad du får".
+- Raderna länkar till korten om **GAWD:s adress** är angiven, annars står texten "Öppna GAWD för att se detaljerna".
 - Ett misslyckat mejl försöks inte igen samma dag. Det syns dagen därpå som **Utskick som misslyckades** för administratörer.
 - Alla sammanställningar loggas i [E-postloggen](/hjalp/system#e-postlogg) med dokumenttypen **Daglig sammanställning**. **Skicka om** finns inte för dem, eftersom innehållet vore inaktuellt.
 

@@ -14,7 +14,7 @@ export const DIGEST_ROWS_PER_KIND = 20;
 // Where the recipient changes what the digest contains.
 export const DIGEST_SETTINGS_HREF = "/aviseringar";
 export const DIGEST_SETTINGS_TEXT = "Ändra vad du får";
-export const DIGEST_NO_LINKS_TEXT = "Öppna Nav för att se detaljerna";
+export const DIGEST_NO_LINKS_TEXT = "Öppna GAWD för att se detaljerna";
 
 export interface DigestMailInput {
   // The Stockholm day (YYYY-MM-DD) the digest is for.
@@ -45,7 +45,7 @@ export function digestItemCount(groups: readonly AlertGroup[]): number {
 }
 
 export function digestSubject(count: number, date: string): string {
-  return `Nav: ${count === 1 ? "1 sak" : `${count} saker`} att bevaka — ${formatDigestDay(date)}`;
+  return `GAWD: ${count === 1 ? "1 sak" : `${count} saker`} att bevaka — ${formatDigestDay(date)}`;
 }
 
 export { escapeHtml };

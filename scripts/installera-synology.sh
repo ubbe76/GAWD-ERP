@@ -129,14 +129,14 @@ confirm() { # confirm "Fråga" ja|nej → status 0 for yes
 
 usage() {
   cat << 'HELP'
-Installerar Nav|ERP på den här Synology-NAS:en (med Container Manager).
+Installerar GAWD|ERP på den här Synology-NAS:en (med Container Manager).
 
   sudo bash installera-synology.sh [val]
 
   --version <version>    en viss version (v0.8.45) i stället för den senaste
   --adress <adress>      adressen användarna öppnar, t.ex. 192.168.1.20
   --port <nummer>        webbens port på NAS:en (förval 3000)
-  --katalog <mapp>       var Nav installeras (förval <volym>/docker/nav-erp)
+  --katalog <mapp>       var GAWD installeras (förval <volym>/docker/nav-erp)
   --ja                   inga frågor — förvalen gäller
   --hjalp                den här hjälpen
 HELP
@@ -168,10 +168,10 @@ done
 }
 : > "$LOG"
 chmod 600 "$LOG"
-echo "Nav|ERP installation $(date '+%Y-%m-%dT%H:%M:%S%z')" >> "$LOG"
+echo "GAWD|ERP installation $(date '+%Y-%m-%dT%H:%M:%S%z')" >> "$LOG"
 
 printf '%sNav|ERP — installation på Synology NAS%s\n' "$BOLD" "$RESET"
-printf 'Skriptet installerar Nav på den här NAS:en för ert lokala nätverk.\n'
+printf 'Skriptet installerar GAWD på den här NAS:en för ert lokala nätverk.\n'
 
 step "Kontrollerar NAS:en"
 
@@ -189,17 +189,17 @@ ok "${MODEL:-Synology} med DSM ${DSM_VERSION:-$DSM_MAJOR.$DSM_MINOR}"
 case "$(uname -m)" in
   x86_64 | amd64) ok "x86-processor (amd64)" ;;
   aarch64 | arm64) ok "ARM-processor (arm64)" ;;
-  *) die "Processorn ($(uname -m)) stöds inte — Nav finns för x86 (amd64) och 64-bitars ARM (arm64)." ;;
+  *) die "Processorn ($(uname -m)) stöds inte — GAWD finns för x86 (amd64) och 64-bitars ARM (arm64)." ;;
 esac
 
 MEMORY_MB=$(awk '/^MemTotal:/ { printf "%d", $2 / 1024 }' /proc/meminfo)
 if [ "$MEMORY_MB" -lt "$MIN_MEMORY_MB" ]; then
-  warn "NAS:en har $MEMORY_MB MB minne — DSM och Nav behöver tillsammans minst 2 GB."
+  warn "NAS:en har $MEMORY_MB MB minne — DSM och GAWD behöver tillsammans minst 2 GB."
   confirm "Fortsätta ändå?" nej || die "För lite minne."
 else
   ok "Minne $MEMORY_MB MB"
   [ "$MEMORY_MB" -ge 3500 ] ||
-    note "Det räcker för Nav, men DSM och NAS:ens andra paket delar på minnet. Kör NAS:en mycket annat är mer minne bra."
+    note "Det räcker för GAWD, men DSM och NAS:ens andra paket delar på minnet. Kör NAS:en mycket annat är mer minne bra."
 fi
 
 # --- Container Manager ------------------------------------------------------
@@ -233,7 +233,7 @@ ok "Container Manager ${CM_VERSION:+$CM_VERSION }är igång ($(docker --version 
 
 # --- Where Nav goes ---------------------------------------------------------
 
-step "Var Nav installeras"
+step "Var GAWD installeras"
 if [ -z "$NAV_DIR" ]; then
   # Container Manager's shared folder, on whichever volume it was made.
   for share in /volume[0-9]*/docker; do
@@ -251,7 +251,7 @@ NAV_DIR=${NAV_DIR%/}
 # replaces it.
 case "$NAV_DIR" in
   /volume[0-9]*/?*) ;;
-  *) die "Installera Nav i en delad mapp på en volym (/volume1/…), inte på DSM:s systemdisk: $NAV_DIR" ;;
+  *) die "Installera GAWD i en delad mapp på en volym (/volume1/…), inte på DSM:s systemdisk: $NAV_DIR" ;;
 esac
 [ -d "$(dirname "$NAV_DIR")" ] || die "Mappen $(dirname "$NAV_DIR") finns inte — skapa den delade mappen i DSM först."
 BACKUP_DIR=$NAV_DIR-backups
@@ -264,7 +264,7 @@ if [ -f "$NAV_DIR/.env" ]; then
   exit 0
 fi
 if [ -e "$NAV_DIR" ] && [ -n "$(ls -A "$NAV_DIR" 2> /dev/null)" ] && [ ! -f "$NAV_DIR/scripts/installera-synology.sh" ]; then
-  die "$NAV_DIR finns redan och är inte en installation av Nav. Välj en annan mapp med --katalog."
+  die "$NAV_DIR finns redan och är inte en installation av GAWD. Välj en annan mapp med --katalog."
 fi
 
 # The images and the database live in Docker's own folder (@docker on the
@@ -278,7 +278,7 @@ if [ "$DISK_GB" -lt "$MIN_DISK_GB" ]; then
 else
   ok "Ledigt på volymen $DISK_GB GB"
 fi
-ok "Nav installeras i $NAV_DIR, säkerhetskopiorna i $BACKUP_DIR"
+ok "GAWD installeras i $NAV_DIR, säkerhetskopiorna i $BACKUP_DIR"
 
 # Compose names the project after the directory, and the database volume
 # after the project: a volume left from an earlier installation in the same
@@ -306,7 +306,7 @@ if [ -z "$PORT" ]; then
     candidate=3001
     while port_busy "$candidate" && [ "$candidate" -lt 3100 ]; do candidate=$((candidate + 1)); done
     warn "Port 3000 används redan av ett annat program på NAS:en."
-    PORT=$(ask "Port för Nav" "$candidate")
+    PORT=$(ask "Port för GAWD" "$candidate")
   fi
 fi
 [[ "$PORT" =~ ^[0-9]+$ ]] && [ "$PORT" -ge 1 ] && [ "$PORT" -le 65535 ] || die "Ogiltig port: $PORT"
@@ -321,8 +321,8 @@ free_port() {
 }
 POSTGRES_PORT=$(free_port 5432)
 API_PORT=$(free_port 4000)
-[ "$POSTGRES_PORT" = 5432 ] || note "Port 5432 används redan (DSM:s eller ett pakets PostgreSQL?) — Navs databas får port $POSTGRES_PORT."
-[ "$API_PORT" = 4000 ] || note "Port 4000 används redan — Navs API får port $API_PORT."
+[ "$POSTGRES_PORT" = 5432 ] || note "Port 5432 används redan (DSM:s eller ett pakets PostgreSQL?) — GAWD:s databas får port $POSTGRES_PORT."
+[ "$API_PORT" = 4000 ] || note "Port 4000 används redan — GAWD:s API får port $API_PORT."
 
 # --- The address users open -------------------------------------------------
 
@@ -352,7 +352,7 @@ is_public_ipv4() {
 step "Adress"
 NAS_IP=$(detect_ip)
 if [ -z "$ADDRESS" ]; then
-  note "Användarna öppnar Nav i webbläsaren på NAS:ens adress i ert nätverk."
+  note "Användarna öppnar GAWD i webbläsaren på NAS:ens adress i ert nätverk."
   ADDRESS=$(ask "Adress (IP-adress eller namn)" "$NAS_IP")
 fi
 # Accept "192.168.1.20", "nas.lokal", "http://nas.lokal:3000" alike.
@@ -364,21 +364,21 @@ HOST=${HOST%%:*}
 WEB_ORIGIN="http://$HOST:$PORT"
 for ip in $HOST $NAS_IP; do
   if is_public_ipv4 "$ip"; then
-    warn "NAS:en har en publik adress ($ip). Nav blir då nåbart från hela internet på port $PORT."
-    note "Nav är gjort för det lokala nätverket. Nå det hellre på distans via ett privat nät som"
+    warn "NAS:en har en publik adress ($ip). GAWD blir då nåbart från hela internet på port $PORT."
+    note "GAWD är gjort för det lokala nätverket. Nå det hellre på distans via ett privat nät som"
     note "Tailscale — se guiderna på naverp.se/guider/."
     confirm "Installera ändå?" nej || die "NAS:en har en publik adress."
     break
   fi
 done
-ok "Nav öppnas på $WEB_ORIGIN"
+ok "GAWD öppnas på $WEB_ORIGIN"
 
 # --- 2. The program ---------------------------------------------------------
 
-step "Hämtar Nav"
+step "Hämtar GAWD"
 if [ -z "$NAV_REF" ]; then
   NAV_REF=$(curl -fsSL "$RELEASES_API" 2>> "$LOG" | sed -n 's/^ *"tag_name": *"\([^"]*\)".*/\1/p' | head -1 || true)
-  [ -n "$NAV_REF" ] || die "Hittar ingen version av Nav — har NAS:en kontakt med internet?"
+  [ -n "$NAV_REF" ] || die "Hittar ingen version av GAWD — har NAS:en kontakt med internet?"
 fi
 # The images are tagged without the v (v0.8.45 ⇒ 0.8.45).
 IMAGE_TAG=${NAV_IMAGE_TAG:-${NAV_REF#v}}
@@ -389,15 +389,15 @@ mkdir -p "$NAV_DIR"
 echo "\$ curl $ARCHIVE_URL | tar -x" >> "$LOG"
 curl -fsSL "$ARCHIVE_URL" 2>> "$LOG" | tar -xzf - -C "$NAV_DIR" --strip-components 1 2>> "$LOG" || {
   rm -rf "$NAV_DIR"
-  die "Kunde inte hämta Nav $NAV_REF ($ARCHIVE_URL)."
+  die "Kunde inte hämta GAWD $NAV_REF ($ARCHIVE_URL)."
 }
 # Versions before this script have no nav command for a Synology — refused
 # rather than half installed.
 [ -f "$NAV_DIR/scripts/installera-synology.sh" ] || {
   rm -rf "$NAV_DIR"
-  die "Nav $NAV_REF är äldre än Synology-installationen och kan inte installeras med det här skriptet. Välj en nyare version med --version."
+  die "GAWD $NAV_REF är äldre än Synology-installationen och kan inte installeras med det här skriptet. Välj en nyare version med --version."
 }
-ok "Nav $NAV_REF i $NAV_DIR"
+ok "GAWD $NAV_REF i $NAV_DIR"
 
 # --- 3. The settings (.env) -------------------------------------------------
 
@@ -476,10 +476,10 @@ if images_present; then
   ok "Hämtat"
 else
   # A NAS is slow at building (and a 2 GB one runs out of memory) — no build.
-  die "Det finns inga färdigbyggda images för Nav $NAV_REF. Välj en annan version med --version."
+  die "Det finns inga färdigbyggda images för GAWD $NAV_REF. Välj en annan version med --version."
 fi
 
-step "Startar Nav"
+step "Startar GAWD"
 echo "\$ docker compose up -d --no-build" >> "$LOG"
 if ! in_nav docker compose up -d --no-build >> "$LOG" 2>&1; then
   # The first start migrates the empty database before the api answers.
@@ -502,9 +502,9 @@ done
 if [ "$healthy" != 1 ]; then
   in_nav docker compose ps >> "$LOG" 2>&1 || true
   in_nav docker compose logs --tail 50 api web >> "$LOG" 2>&1 || true
-  die "Nav svarade inte inom åtta minuter. Se loggarna med: sudo $NAV_DIR/scripts/nav.sh loggar"
+  die "GAWD svarade inte inom åtta minuter. Se loggarna med: sudo $NAV_DIR/scripts/nav.sh loggar"
 fi
-ok "Nav svarar"
+ok "GAWD svarar"
 
 # --- 5. The first backup and the nav command --------------------------------
 
@@ -529,9 +529,9 @@ fi
 
 cat << EOF
 
-${GREEN}${BOLD}Nav är installerat — version ${NAV_REF#v}${RESET}
+${GREEN}${BOLD}GAWD är installerat — version ${NAV_REF#v}${RESET}
 
-  Öppna Nav:     ${BOLD}$WEB_ORIGIN/register${RESET}
+  Öppna GAWD:     ${BOLD}$WEB_ORIGIN/register${RESET}
                  och skapa den första användaren, som blir administratör.
   Engångskod:    ${BOLD}$SETUP_CODE${RESET}
                  Sidan frågar efter den. Visas igen med: $NAV kod
@@ -539,13 +539,13 @@ ${GREEN}${BOLD}Nav är installerat — version ${NAV_REF#v}${RESET}
   Krypteringsnyckeln (SECRETS_KEY):
                  ${BOLD}$SECRETS_KEY${RESET}
                  Spara den i en lösenordshanterare, utanför NAS:en. Den låser
-                 upp API-nycklar och lösenord som sparas i Nav, och en
+                 upp API-nycklar och lösenord som sparas i GAWD, och en
                  återställning på en annan server behöver den.
 
   ${BOLD}Säkerhetskopia varje natt — lägg in den i DSM en gång:${RESET}
                  Control Panel → Task Scheduler → Create → Scheduled Task →
                  User-defined script.
-                 General:        ett namn, t.ex. Nav säkerhetskopia, och User: root
+                 General:        ett namn, t.ex. GAWD säkerhetskopia, och User: root
                  Schedule:       Run on the following days: Daily, kl. 02:30
                  Task Settings:  User-defined script:
                                  bash $NAV_DIR/scripts/nav.sh backup
@@ -560,20 +560,20 @@ ${GREEN}${BOLD}Nav är installerat — version ${NAV_REF#v}${RESET}
                  $NAV börja-om      töm databasen när ni vill börja på riktigt
 
   Bra att veta:
-  - Nav startar av sig självt när NAS:en startar. I Container Manager syns
-    Navs containrar (${PROJECT}-…). Sköt dem med kommandot nav, inte där.
+  - GAWD startar av sig självt när NAS:en startar. I Container Manager syns
+    GAWD:s containrar (${PROJECT}-…). Sköt dem med kommandot nav, inte där.
   - Bokföringslagen kräver en säkerhetskopia på en annan plats än NAS:en.
     Lägg till $BACKUP_DIR i en Hyper Backup-uppgift
     till en extern disk eller en molntjänst.
   - Ge NAS:en en fast adress (Control Panel → Network), eller en reservation
     i routern. Ändras adressen: $NAV adress <ny adress>
   - Har du slagit på DSM:s brandvägg: tillåt port $PORT, annars når de andra
-    datorerna inte Nav.
+    datorerna inte GAWD.
   - Kommandot nav körs över SSH. Behöver du inte SSH däremellan kan du stänga
     av det i Control Panel → Terminal & SNMP.
-  - Nå Nav hemifrån eller på resa utan att öppna NAS:en mot internet:
+  - Nå GAWD hemifrån eller på resa utan att öppna NAS:en mot internet:
     se guiderna på https://naverp.se/guider/
-  - Komma igång i Nav: Hjälp i menyn, eller https://naverp.se/kom-igang/
+  - Komma igång i GAWD: Hjälp i menyn, eller https://naverp.se/kom-igang/
 
 Installationens logg: $LOG
 EOF

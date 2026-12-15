@@ -59,7 +59,7 @@ async function printSetupCode() {
   console.log(
     [
       line,
-      "Nav|ERP har inga användare än. Skapa det första kontot",
+      "GAWD|ERP har inga användare än. Skapa det första kontot",
       "(administratör) på /register med engångskoden.",
       fromEnvironment
         ? "Engångskoden är SETUP_CODE i .env."

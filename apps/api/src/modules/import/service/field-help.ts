@@ -1879,7 +1879,7 @@ export const IMPORT_FIELD_HELP: Record<ImportEntity, FieldHelpEntry[]> = {
       header: "Lager",
       text: true,
       description:
-        "Lagrets namn, max 100 tecken. Ett lager som saknas skapas. Kräver Lagerplats. Lämna både Lager och Lagerplats tomma för att lägga saldot där en inleverans utan vald plats hamnar (se Lagerplats). När Flera lager är avstängt (System → Inställningar) kan kolumnen lämnas tom: Nav har då ett lager, och ett annat lagernamn än det är ett radfel.",
+        "Lagrets namn, max 100 tecken. Ett lager som saknas skapas. Kräver Lagerplats. Lämna både Lager och Lagerplats tomma för att lägga saldot där en inleverans utan vald plats hamnar (se Lagerplats). När Flera lager är avstängt (System → Inställningar) kan kolumnen lämnas tom: GAWD har då ett lager, och ett annat lagernamn än det är ett radfel.",
       example: "Huvudlager",
     },
     {

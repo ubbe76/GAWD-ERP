@@ -70,7 +70,7 @@ describe("validatePluginManifest", () => {
   });
 
   it("refuses a newer manifest version with 'kräver en nyare Nav'", () => {
-    expect(errorsOf(valid({ version: 2 }))).toEqual(["Tillägget kräver en nyare Nav (manifestversion 2)."]);
+    expect(errorsOf(valid({ version: 2 }))).toEqual(["Tillägget kräver en nyare version av GAWD (manifestversion 2)."]);
     expect(errorsOf(valid({ format: "other" }))[0]).toMatch(/format/);
     expect(errorsOf("not an object")).toEqual(["Manifestet måste vara ett JSON-objekt."]);
   });

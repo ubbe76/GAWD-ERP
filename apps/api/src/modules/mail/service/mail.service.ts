@@ -207,8 +207,8 @@ export function createMailService(
         documentType: "test",
         documentId: null,
         to,
-        subject: "Testmejl från Nav-ERP",
-        message: "SMTP-inställningarna fungerar — det här är ett testmejl från Nav-ERP.",
+        subject: "Testmejl från GAWD",
+        message: "SMTP-inställningarna fungerar — det här är ett testmejl från GAWD.",
       });
     },
 

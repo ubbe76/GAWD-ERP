@@ -6,6 +6,8 @@ Detta är kontextfilen för Claude Code i det här projektet. Läs `docs/archite
 
 Ett öppet källkod-ERP för mindre/medelstora svenska tillverkande företag. Byggs av en person med daglig praktisk erfarenhet av affärssystem i tillverkande industri (inköp, tillverkning, lager, kalkyl).
 
+**Namnet:** systemet heter **GAWD** (Gratis Affärssystem för Werkstad och Drift; användarens val 2026-12-15, tidigare Nav — för nära Microsoft Dynamics NAV). I allt användaren ser skrivs det GAWD, genitiv GAWD:s, och logotypen är `gawd | ERP` (`components/ui/Wordmark.tsx`, `docs/assets/gawd-erp-logo*.svg`). Interna namn ligger kvar för att skydda data och kopplingar: katalogen och repot `Nav-ERP`, kontot och kommandot `nav`, `@navet/*`, webhookhuvudena `Nav-Event-*`/`Nav-Signature`, fakturalådans `Nav/Inlästa`, `nav-plugin.json`, temafilens format, databas- och containernamnen, naverp.se tills domänen flyttats — och kodkommentarer som säger Nav.
+
 **Mål:** Ett självhostat, Docker-baserat system som täcker kärnflödet artikel → lager → inköp/försäljning → tillverkningsorder → tidrapportering → kalkyl, utan onödig komplexitet kring t.ex. fleranvändarrättigheter, EDI och avancerad kapacitetsplanering.
 
 ## Teknikstack

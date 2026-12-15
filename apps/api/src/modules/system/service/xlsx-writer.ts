@@ -414,7 +414,7 @@ function stylesXml(typed: boolean): string {
 }
 
 export function writeXlsx(workbook: XlsxWorkbook): Buffer {
-  const author = workbook.commentAuthor ?? "Nav";
+  const author = workbook.commentAuthor ?? "GAWD";
   const entries: ZipEntry[] = [];
   const overrides: string[] = [];
   let hasAnyComments = false;

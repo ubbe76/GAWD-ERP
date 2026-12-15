@@ -106,5 +106,5 @@ a { color: var(--accent-fg); }
 .nav-badge--done { background: var(--status-done-bg); color: var(--status-done-text); }`;
 
 export function buildPluginKitCss(customThemeCss: string): string {
-  return ["/* Nav plugin kit — themes and base style */", builtinBlocks(), customThemeCss, BASE].filter((part) => part.length > 0).join("\n");
+  return ["/* GAWD plugin kit — themes and base style */", builtinBlocks(), customThemeCss, BASE].filter((part) => part.length > 0).join("\n");
 }

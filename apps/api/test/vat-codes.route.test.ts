@@ -224,7 +224,7 @@ describe("PATCH /vat-codes/:id", () => {
       expect([res.statusCode, res.json().code, res.json().error]).toEqual([
         400,
         "vat-code-required",
-        "Momskoden används när Nav väljer momskod automatiskt och kan inte inaktiveras",
+        "Momskoden används när GAWD väljer momskod automatiskt och kan inte inaktiveras",
       ]);
     }
     const [mp25] = await db.select().from(vatCodes).where(eq(vatCodes.code, "MP25"));

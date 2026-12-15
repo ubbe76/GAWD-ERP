@@ -229,7 +229,7 @@ function InstallBody({
         />
       </Field>
       <FormHint attached className={styles.attachedHint}>
-        Tilläggets adress. Nav hämtar manifestet från adressen följt av /nav-plugin.json. Adressen måste skilja sig från Navs egen.
+        Tilläggets adress. GAWD hämtar manifestet från adressen följt av /nav-plugin.json. Adressen måste skilja sig från GAWD:s egen.
       </FormHint>
       <FormActions style={{ justifyContent: "space-between" }}>
         <Button type="button" variant="secondary" disabled={pending || baseUrl.trim() === ""} onClick={() => fileInput.current?.click()}>
@@ -239,7 +239,7 @@ function InstallBody({
           {pending ? "Hämtar…" : "Hämta manifest"}
         </Button>
       </FormActions>
-      <FormHint>Ladda upp manifest används när tillägget inte kan nås från Nav – ange ändå dess adress ovan.</FormHint>
+      <FormHint>Ladda upp manifest används när tillägget inte kan nås från GAWD – ange ändå dess adress ovan.</FormHint>
       <input
         ref={fileInput}
         type="file"

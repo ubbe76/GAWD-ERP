@@ -207,7 +207,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "vat-code-amount-mismatch":
     "Fakturaraden har moms trots att momskoden är momsfri, eller en annan sats än momskoden — rätta raden.",
   "vat-code-not-applicable": "Momskoden kan inte användas på den här typen av dokument.",
-  "vat-code-required": "Momskoden används när Nav väljer momskod automatiskt och kan inte inaktiveras.",
+  "vat-code-required": "Momskoden används när GAWD väljer momskod automatiskt och kan inte inaktiveras.",
   "invalid-vat-code": "Momskoden finns inte, är inaktiv eller kan inte användas här — välj en annan momskod.",
   // The server's sentence names which rule failed (missing number, wrong
   // country prefix, not SE + ten digits + 01) — it is Swedish already.
@@ -656,7 +656,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "plugin-manifest-unreachable": "Manifestet kunde inte hämtas från tilläggets adress.",
   "plugin-key-taken": "Ett tillägg med samma nyckel är redan installerat.",
   "plugin-same-host":
-    "Tillägget måste köras på en annan värd än Nav — samma värd med en annan port räcker inte, eftersom inloggningen då skulle följa med till tillägget.",
+    "Tillägget måste köras på en annan värd än GAWD — samma värd med en annan port räcker inte, eftersom inloggningen då skulle följa med till tillägget.",
   "plugin-invalid-address": "Adressen måste vara en http- eller https-adress utan användarnamn, frågedel eller fragment.",
   "plugin-delivery-not-found": "Leveransen finns inte (längre).",
   "plugin-delivery-not-retryable": "Bara misslyckade leveranser kan skickas igen.",
@@ -664,7 +664,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "plugin-route-forbidden": "Tilläggets API-nyckel kan inte användas mot den här adressen.",
   "plugin-key-with-session": "En tilläggsnyckel kan inte skickas tillsammans med en inloggning.",
   "plugin-user-managed": "Tilläggets användare hanteras under System → Tillägg.",
-  "cross-site-request": "Anropet kom från en annan webbplats och vägrades. Öppna Nav direkt och försök igen.",
+  "cross-site-request": "Anropet kom från en annan webbplats och vägrades. Öppna GAWD direkt och försök igen.",
   "permission-group-owned-by-plugin": "Behörighetsgruppen hör till ett tillägg och ändras under System → Tillägg.",
   // Only `nav exempeldata` on the server meets it since 2026-12-10; kept
   // because every API error class has an entry (error-dictionary.test.ts).
@@ -723,7 +723,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "bank-entry-already-booked": "Posten är redan bokförd eller hanterad.",
   "bank-entry-amount-mismatch": "Fördelningen ska bli exakt postens belopp.",
   "bank-entry-direction": serverMessage("Posten hör till den andra riktningen."),
-  "bank-entry-not-matched": "Posten hör inte till någon betalfil — markera den som Hanterad utanför Nav om den är bokförd på annat sätt.",
+  "bank-entry-not-matched": "Posten hör inte till någon betalfil — markera den som Hanterad utanför GAWD om den är bokförd på annat sätt.",
   "bank-entry-amount-differs":
     "Bankens belopp skiljer sig från betalfilens (en betalning i utländsk valuta jämförs på beloppet i fakturans valuta, och avin måste ange det). Kontrollera i internetbanken och hantera posten manuellt.",
   // Per-row booking results (bank files / Bekräfta utförd) carry the code of
@@ -833,7 +833,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "delivery-not-found": "Följesedeln finns inte — ladda om sidan.",
   "delivery-row-not-found": "Följesedelsraden finns inte — ladda om sidan.",
   "delivery-row-already-undone": "Raden är redan ångrad — ladda om sidan.",
-  "delivery-row-not-undoable": "Leveransen gjordes innan Nav sparade lagerplatsen och kan inte ångras.",
+  "delivery-row-not-undoable": "Leveransen gjordes innan GAWD sparade lagerplatsen och kan inte ångras.",
   "delivery-on-shipment": serverMessage("Följesedeln ligger på en försändelse — ta bort den därifrån eller avboka först."),
   "delivery-row-invoiced": serverMessage("Raden är fakturerad — kreditera fakturan eller ta bort fakturautkastet först."),
   "delivery-undone": "Följesedeln är ångrad — pallkort kan inte skrivas ut.",
@@ -907,7 +907,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "einvoice-already-sent": "Fakturan har redan en pågående eller godkänd e-fakturasändning.",
   "einvoice-other-environment": serverMessage("Raden hör till den andra miljön — välj den miljön under System → E-faktura för att hantera den."),
   "einvoice-key-environment-mismatch": serverMessage("Nyckeln hör inte till vald miljö — välj samma miljö som nyckeln."),
-  "einvoice-document-invalid": "E-fakturan klarade inte Navs egen kontroll och skickades inte",
+  "einvoice-document-invalid": "E-fakturan klarade inte GAWD:s egen kontroll och skickades inte",
   "einvoice-provider-rejected": "Mottagande tjänst (B2Brouter) avvisade e-fakturan",
   "einvoice-provider-unauthorized": "B2Brouter nekade åtkomst — kontrollera API-nyckeln och miljön under System → E-faktura.",
   "einvoice-provider-unavailable": "B2Brouter svarar inte just nu — försök igen om en stund.",
@@ -918,7 +918,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "invoice-scan-einvoice-no-ai": "En e-faktura är redan tolkad ur XML-filen och kan inte tolkas med AI.",
   "invoice-scan-einvoice-original-not-found": "E-fakturans originalfil finns inte längre.",
   "einvoice-transmission-not-found": "Sändningen finns inte — ladda om sidan.",
-  "einvoice-webhook-public-url": "Ange Navs adress med https under System → Inställningar innan statusbesked kan slås på.",
+  "einvoice-webhook-public-url": "Ange GAWD:s adress med https under System → Inställningar innan statusbesked kan slås på.",
   // Snabbare manuell bokföring: verifikatmallar, återkommande verifikat, SIE-import av verifikat
   "verification-template-not-found": "Mallen finns inte — ladda om sidan.",
   "verification-template-name-taken": "Det finns redan en mall med det namnet — välj ett annat namn.",
@@ -1000,8 +1000,8 @@ const MESSAGES: Record<string, MessageEntry> = {
   "material-replacement-invalid": serverMessage("Välj ett annat material att flytta artiklarna till."),
   "article-material-inactive": serverMessage("Materialet är inaktivt och kan inte väljas."),
   // Återställ (Navs materiallista)
-  "material-not-in-library": serverMessage("Materialet är ett eget material och finns inte i Navs materiallista."),
-  "material-library-entry-missing": serverMessage("Materialet finns inte längre i Navs materiallista — ändra fältet för hand i stället."),
+  "material-not-in-library": serverMessage("Materialet är ett eget material och finns inte i GAWD:s materiallista."),
+  "material-library-entry-missing": serverMessage("Materialet finns inte längre i GAWD:s materiallista — ändra fältet för hand i stället."),
   "project-code-taken": "Koden används redan av ett annat projekt — välj en annan kod.",
   "project-closed": "Projektet är stängt och kan inte väljas på nya rader — öppna projektet igen eller välj ett annat.",
   "cost-center-inactive": serverMessage("Kostnadsstället är inaktivt och kan inte väljas på nya rader — välj ett annat."),
