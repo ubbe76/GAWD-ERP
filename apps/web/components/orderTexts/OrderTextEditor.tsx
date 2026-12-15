@@ -6,23 +6,25 @@ import type { Editor, JSONContent } from "@tiptap/core";
 import { AlignCenter, AlignLeft, AlignRight, Bold, Heading2, Italic, List, ListOrdered, Redo2, Strikethrough, Underline, Undo2 } from "lucide-react";
 import {
   ORDER_TEXT_ALIGN_LABELS,
-  ORDER_TEXT_COLORS,
   ORDER_TEXT_COLOR_KEYS,
   ORDER_TEXT_COLOR_LABELS,
+  ORDER_TEXT_DEFAULT_COLOR,
   ORDER_TEXT_FONTS,
   ORDER_TEXT_FONT_LABELS,
   ORDER_TEXT_SIZE_KEYS,
   ORDER_TEXT_SIZE_LABELS,
   type OrderTextAlign,
+  type OrderTextColor,
   type OrderTextDocument,
 } from "../../lib/orderTextCatalog";
 import { documentToEditorJson, editorJsonToDocument, type EditorNode } from "../../lib/orderTextEditor";
 import { orderTextExtensions } from "./orderTextExtensions";
+import { ORDER_TEXT_COLOR_VARS } from "./orderTextStyle";
 import styles from "./OrderTexts.module.css";
 
 // Ordertexter (0254): the editor of a text — TipTap (ProseMirror) limited to
-// what the stored format holds, on the paper (white, dark text in every
-// theme). Reports the stored document on every change; the dialog saves it.
+// what the stored format holds, on the paper (the theme's --paper-* tokens).
+// Reports the stored document on every change; the dialog saves it.
 interface Props {
   initial: OrderTextDocument | null;
   onChange: (doc: OrderTextDocument) => void;
@@ -139,10 +141,10 @@ function Toolbar({ editor }: { editor: Editor }) {
             key={key}
             type="button"
             className={styles.swatch}
-            style={{ background: ORDER_TEXT_COLORS[key] }}
+            style={{ background: ORDER_TEXT_COLOR_VARS[key] }}
             aria-pressed={state.color === key}
-            aria-label={`Textfärg ${ORDER_TEXT_COLOR_LABELS[key]}`}
-            title={ORDER_TEXT_COLOR_LABELS[key]}
+            aria-label={`Textfärg ${swatchLabel(key)}`}
+            title={swatchLabel(key)}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => setStyle(editor, "color", key)}
           />
@@ -177,6 +179,12 @@ function Toolbar({ editor }: { editor: Editor }) {
       </span>
     </div>
   );
+}
+
+// Black is the paper's own text colour, which a dark theme shows light —
+// the swatch says so rather than show a white "Svart".
+function swatchLabel(key: OrderTextColor): string {
+  return key === ORDER_TEXT_DEFAULT_COLOR ? `${ORDER_TEXT_COLOR_LABELS[key]} (vanlig textfärg)` : ORDER_TEXT_COLOR_LABELS[key];
 }
 
 export function OrderTextEditor({ initial, onChange, autoFocus = false, onEscape }: Props) {

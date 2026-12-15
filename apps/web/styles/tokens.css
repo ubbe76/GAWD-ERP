@@ -53,9 +53,21 @@
   --color-control-knob: #ffffff;
   /* Modal/drawer backdrop. */
   --color-overlay: rgba(15, 17, 21, 0.45);
+  /* Ordertexter's paper: white with black text here, the field surface with
+     the theme's text in the dark themes (the user 2026-12-15). paper-<key> is
+     the print palette as shown: the print colours here, lighter versions of
+     the same hues at 6:1 in dark (paperColor in theme-core). The PDF always
+     prints the print colours. */
   --paper-bg: #ffffff;
   --paper-text: #000000;
   --paper-edge: #cfd4db;
+  --paper-gray: #555555;
+  --paper-red: #c0392b;
+  --paper-orange: #c25400;
+  --paper-green: #1e7d3a;
+  --paper-blue: #1f5fa8;
+  --paper-purple: #7d3c98;
+  --paper-brown: #7b4a12;
 
   /* Status colors — machine/order state only, never decorative. The plain
      token is for dots, bars and strokes only — never text; -text is the
@@ -159,9 +171,16 @@
   --color-control-on: #5c6470;
   --color-control-knob: #ffffff;
   --color-overlay: rgba(0, 0, 0, 0.6);
-  --paper-bg: #ffffff;
-  --paper-text: #000000;
-  --paper-edge: #8a929e;
+  --paper-bg: #20242b;
+  --paper-text: #edeef1;
+  --paper-edge: #6b7381;
+  --paper-gray: #a1a1a1;
+  --paper-red: #ff7865;
+  --paper-orange: #f48243;
+  --paper-green: #5ab36c;
+  --paper-blue: #64a4f2;
+  --paper-purple: #ca87e8;
+  --paper-brown: #cc9662;
 
   /* Tints darkened onto the surface, text and strokes lightened. */
   --status-running: #4fb284;
@@ -249,9 +268,16 @@
   --color-control-on: #7c59bd;
   --color-control-knob: #f8f8f2;
   --color-overlay: rgba(14, 15, 20, 0.65);
-  --paper-bg: #ffffff;
-  --paper-text: #000000;
-  --paper-edge: #8a929e;
+  --paper-bg: #2d2f3d;
+  --paper-text: #f8f8f2;
+  --paper-edge: #6d7aa8;
+  --paper-gray: #afafaf;
+  --paper-red: #ff907f;
+  --paper-orange: #ff935a;
+  --paper-green: #69c27a;
+  --paper-blue: #73b2ff;
+  --paper-purple: #d994f7;
+  --paper-brown: #dba470;
 
   --status-running: #50fa7b;
   --status-running-bg: #2e4b41;

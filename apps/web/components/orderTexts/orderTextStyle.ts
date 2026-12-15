@@ -5,7 +5,6 @@
 // function, shared by the viewer and the editor's mark rendering.
 import type { CSSProperties } from "react";
 import {
-  ORDER_TEXT_COLORS,
   ORDER_TEXT_DEFAULT_COLOR,
   ORDER_TEXT_DEFAULT_FONT,
   ORDER_TEXT_DEFAULT_SIZE,
@@ -21,6 +20,20 @@ export const ORDER_TEXT_FONT_STACKS: Record<OrderTextFont, string> = {
   sans: '"Liberation Sans", Arial, Helvetica, sans-serif',
   serif: '"Liberation Serif", "Times New Roman", Times, serif',
   mono: '"Liberation Mono", "Courier New", Courier, monospace',
+};
+
+// The palette as the paper shows it: theme tokens (paper-<key>, black =
+// paper-text), so a dark theme gets lighter versions of the same hues. The
+// PDF prints ORDER_TEXT_COLORS; only the screen goes through these.
+export const ORDER_TEXT_COLOR_VARS: Record<OrderTextColor, string> = {
+  black: "var(--paper-text)",
+  gray: "var(--paper-gray)",
+  red: "var(--paper-red)",
+  orange: "var(--paper-orange)",
+  green: "var(--paper-green)",
+  blue: "var(--paper-blue)",
+  purple: "var(--paper-purple)",
+  brown: "var(--paper-brown)",
 };
 
 export const PX_PER_PT = 1.5;
@@ -62,7 +75,7 @@ export function markStyle(marks: readonly OrderTextMark[] | undefined, heading =
     }
   }
   if (lines.length > 0) style.textDecoration = lines.join(" ");
-  if (color !== ORDER_TEXT_DEFAULT_COLOR) style.color = ORDER_TEXT_COLORS[color];
+  if (color !== ORDER_TEXT_DEFAULT_COLOR) style.color = ORDER_TEXT_COLOR_VARS[color];
   if (font !== ORDER_TEXT_DEFAULT_FONT) style.fontFamily = ORDER_TEXT_FONT_STACKS[font];
   // A heading is always 13 pt bold, whatever its marks say about size.
   if (!heading && size !== ORDER_TEXT_DEFAULT_SIZE) style.fontSize = `${orderTextSizePx(size)}px`;
