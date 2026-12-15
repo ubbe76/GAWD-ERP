@@ -15,6 +15,7 @@ import {
   formatContrastFailure,
   hexToOklab,
   hexToOklch,
+  moduleTint,
   parseThemeFile,
   resolveThemeTokens,
   THEME_CONTRAST_PAIRS,
@@ -542,14 +543,44 @@ describe("module colours", () => {
   it("advice names each weak module colour once, against its worst surface; the built-in themes have none", () => {
     const weak = { ...light, "module-stock": "#c8b89a", "module-sales": "#9db4d6" };
     const failures = themeModuleContrastFailures(weak);
+    // The worst background of a weak colour is its own tile (2026-12-15).
     expect(failures.map((f) => [f.fg, f.bg])).toEqual([
-      ["module-sales", "color-bg"],
-      ["module-stock", "color-bg"],
+      ["module-sales", "module-sales-tint"],
+      ["module-stock", "module-stock-tint"],
     ]);
     expect(failures.every((f) => f.required === 3 && f.ratio < 3)).toBe(true);
     for (const theme of BUILTIN_THEMES) expect(themeModuleContrastFailures(BUILTIN_THEME_VALUES[theme.id])).toEqual([]);
     // Advice only: the theme still validates.
     expect(validateTheme(themeWith(weak)).ok).toBe(true);
+  });
+
+  it("each has a tile, moduleTint of the surface and the colour; the icon clears 3:1 on it", () => {
+    // The tiles behind the rail icons (2026-12-15, the user's choice B).
+    for (const theme of BUILTIN_THEMES) {
+      const values = BUILTIN_THEME_VALUES[theme.id];
+      for (const name of THEME_MODULE_TOKENS) {
+        expect({ theme: theme.id, name, tint: values[`${name}-tint`] }).toEqual({
+          theme: theme.id,
+          name,
+          tint: moduleTint(values["color-surface"]!, values[name]!, theme.scheme),
+        });
+        expect(contrastRatio(values[name]!, values[`${name}-tint`]!)).toBeGreaterThanOrEqual(3);
+      }
+    }
+    // A theme saved before the tiles gets the built-in ones for its scheme.
+    const saved = Object.fromEntries(Object.entries(BUILTIN_THEME_VALUES.light).filter(([name]) => !name.endsWith("-tint")));
+    const result = validateTheme({ name: "Prov", scheme: "light", tokens: saved });
+    expect(result.ok).toBe(true);
+    for (const name of THEME_MODULE_TOKENS) expect(result.tokens[`${name}-tint`]).toBe(BUILTIN_THEME_VALUES.light[`${name}-tint`]);
+    // On the built-in surfaces deriveTheme gives exactly the built-in tiles.
+    for (const scheme of ["light", "dark"] as const) {
+      const plain = deriveTheme({ ...themeSourceFromTokens(scheme, BUILTIN_THEME_VALUES[scheme]), overrides: {} });
+      for (const name of THEME_MODULE_TOKENS) expect(plain.tokens[`${name}-tint`]).toBe(BUILTIN_THEME_VALUES[scheme][`${name}-tint`]);
+    }
+    // A custom surface gets its own tiles, and the colours clear 3:1 on them.
+    const derived = deriveTheme({ base: "dark", bg: "#20160f", surface: "#2e2118", text: "#f4ece4", accent: "#d08a3c", heading: null, status: null, overrides: {} });
+    expect(themeModuleContrastFailures(derived.tokens)).toEqual([]);
+    expect(derived.tokens["module-sales-tint"]).not.toBe(BUILTIN_THEME_VALUES.dark["module-sales-tint"]);
   });
 
   it("Justera lifts a weak module colour to 3:1, not to 4.5", () => {

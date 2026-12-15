@@ -105,20 +105,35 @@
   --wordmark-symbol: #2e9e6b;
   --wordmark-symbol-center: #1f7a50;
 
-  /* Module colours (2026-12-03, "veta var jag är"): one muted hue per
-     module for the rail icon, the tab's top line and the panel's marker —
-     never text, never a status. Same lightness in OKLCH, at least 3:1
-     against the surfaces the marks sit on (theme-tokens.test.ts). */
-  --module-articles: #007c77;
-  --module-purchase: #705f9f;
-  --module-sales: #426da5;
-  --module-manufacturing: #9b5738;
-  --module-stock: #846632;
-  --module-staff: #8f5483;
-  --module-quality: #9b5164;
-  --module-finance: #4b7a40;
-  --module-reports: #34758c;
-  --module-system: #656d76;
+  /* Module colours (2026-12-03, "veta var jag är"): one hue per module for
+     the rail icon, the tab's top line and the panel's marker — never text,
+     never a status (the hues keep clear of the statuses' red and yellow).
+     Same lightness in OKLCH, at least 3:1 against the surfaces the marks
+     sit on (theme-tokens.test.ts). Saturated 2026-12-15 (chroma 0.15, was
+     0.10): the muted ones were hard to tell apart on the thin icons. */
+  --module-articles: #00807a;
+  --module-purchase: #7758bb;
+  --module-sales: #286ec3;
+  --module-manufacturing: #b24a0d;
+  --module-stock: #8d671d;
+  --module-staff: #a14791;
+  --module-quality: #b24163;
+  --module-finance: #378222;
+  --module-reports: #007a9a;
+  --module-system: #66707a;
+  /* The tile behind each module's rail icon (2026-12-15): moduleTint of
+     the surface and the colour (theme-core.ts) — the icon clears 3:1 on
+     it, and the active module fills the tile with its colour. */
+  --module-articles-tint: #d8e8e6;
+  --module-purchase-tint: #e5e0f4;
+  --module-sales-tint: #d8e5f6;
+  --module-manufacturing-tint: #f4ded5;
+  --module-stock-tint: #eae3d7;
+  --module-staff-tint: #f0ddeb;
+  --module-quality-tint: #f5dde1;
+  --module-finance-tint: #dbe8d7;
+  --module-reports-tint: #d7e6ed;
+  --module-system-tint: #e2e4e6;
 }
 
 :root[data-theme="dark"] {
@@ -180,16 +195,26 @@
   --wordmark-symbol-center: #8fd8b4;
 
   /* Module colours: the light theme's hues, lighter. */
-  --module-articles: #66c4be;
-  --module-purchase: #b5a6e5;
-  --module-sales: #8ab4ea;
-  --module-manufacturing: #e29f81;
-  --module-stock: #c9ad7d;
-  --module-staff: #d59cc8;
-  --module-quality: #e299a9;
-  --module-finance: #93c089;
-  --module-reports: #82bbd2;
-  --module-system: #aab2bb;
+  --module-articles: #47d6cf;
+  --module-purchase: #c3afff;
+  --module-sales: #91c1ff;
+  --module-manufacturing: #fea47c;
+  --module-stock: #dcb87a;
+  --module-staff: #eea0dd;
+  --module-quality: #ff9cb3;
+  --module-finance: #94d186;
+  --module-reports: #58cef8;
+  --module-system: #b6bfc9;
+  --module-articles-tint: #0d3e40;
+  --module-purchase-tint: #37324f;
+  --module-sales-tint: #26374f;
+  --module-manufacturing-tint: #4a2f26;
+  --module-stock-tint: #3e3526;
+  --module-staff-tint: #452d44;
+  --module-quality-tint: #4a2c37;
+  --module-finance-tint: #263d29;
+  --module-reports-tint: #133c4d;
+  --module-system-tint: #32373e;
 }
 
 /* Dracula (https://draculatheme.com) — the official spec palette, used under
@@ -257,16 +282,26 @@
   --wordmark-symbol-center: #8fd8b4;
 
   /* Module colours: the light theme's hues, lighter and a little brighter. */
-  --module-articles: #5cd0c9;
-  --module-purchase: #bfadf7;
-  --module-sales: #8cbefd;
-  --module-manufacturing: #f3a582;
-  --module-stock: #d7b57c;
-  --module-staff: #e5a1d5;
-  --module-quality: #f49eb1;
-  --module-finance: #96cb8b;
-  --module-reports: #82c6e1;
-  --module-system: #b3bbc7;
+  --module-articles: #50ddd5;
+  --module-purchase: #c8b7ff;
+  --module-sales: #9cc7ff;
+  --module-manufacturing: #ffae89;
+  --module-stock: #e3be80;
+  --module-staff: #f5a6e3;
+  --module-quality: #ffa7ba;
+  --module-finance: #99d78d;
+  --module-reports: #60d4fe;
+  --module-system: #bdc5d0;
+  --module-articles-tint: #1e4c51;
+  --module-purchase-tint: #44405f;
+  --module-sales-tint: #36455f;
+  --module-manufacturing-tint: #573d39;
+  --module-stock-tint: #4d4337;
+  --module-staff-tint: #533a56;
+  --module-quality-tint: #573b49;
+  --module-finance-tint: #344b3b;
+  --module-reports-tint: #23495f;
+  --module-system-tint: #404450;
 }
 
 /* Theme-independent tokens. The neutral scale is a palette PRIMITIVE for

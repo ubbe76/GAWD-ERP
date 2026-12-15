@@ -61,7 +61,7 @@ Du ser bara de moduler din behörighetsgrupp ger dig (se [Behörighetsgrupper](/
 - **Översikt**, **Aviseringar** och **Hjälp** öppnas direkt.
 - Det du använder ofta kan du lägga som genvägar under [Favoriter](#favoriter), stjärnan i ikonlisten.
 
-**Varje modul har en egen färg:** Försäljning är blå, Lager brun, Tillverkning rostfärgad och så vidare. Ikonen i ikonlisten har modulens färg, och modulen du står i är fylld med den. Panelen har en markering i samma färg före modulens namn och vid funktionen du står i.
+**Varje modul har en egen färg:** Försäljning är blå, Lager brun, Tillverkning rostfärgad och så vidare. I ikonlisten står modulens ikon i sin färg på en ruta i en ton av färgen, ljus i de ljusa temana och mörk i de mörka. Modulen du står i har rutan fylld med färgen. Översikt, Favoriter, Aviseringar och Hjälp hör inte till någon modul och har ingen ruta. Panelen har en markering i samma färg före modulens namn och vid funktionen du står i.
 
 > **Exempel:** Du står i KO-5008 och vill se saldot på diskhon. Klicka på Lager i ikonlisten. Panelen visar nu Lagers funktioner, men kundordern står kvar på skärmen. Klicka på **Saldon** i panelen så öppnas saldolistan.
 

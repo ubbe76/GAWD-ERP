@@ -1224,10 +1224,11 @@ Varje textfärg måste ha kontrasten 4,5:1 mot de ytor den ligger på (WCAG AA),
 - Det är ett råd och hindrar inte **Spara**.
 - Klarar kanterna kravet står det "Fältens kanter klarar 3:1."
 
-**Modulfärgerna.** Modulfärgerna (en per modul, i ikonlisten, på flikarna och i modulpanelen) bör på samma sätt ha minst 3:1 mot menyn, flikraden och sidans bakgrund.
+**Modulfärgerna.** Modulfärgerna (en per modul, i ikonlisten, på flikarna och i modulpanelen) bör på samma sätt ha minst 3:1 mot menyn, flikraden, sidans bakgrund och sin egen ruta i ikonlisten.
 
 - Nav räknar fram dem ur de inbyggda temanas färger och ändrar bara ljusheten när temats ytor kräver det.
-- Ett tema som sparats innan modulfärgerna fanns får de inbyggda färgerna för sitt ljusa eller mörka läge.
+- Rutorna bakom ikonerna (**Modulruta, Artiklar** och så vidare) räknar Nav fram ur modulfärgen och temats ytor.
+- Ett tema som sparats innan modulfärgerna eller rutorna fanns får de inbyggda för sitt ljusa eller mörka läge.
 - Är någon för svag står "Modulfärgerna syns svagt. Temat går att spara ändå, men färgerna i menyn och på flikarna syns tydligt först vid 3:1." med en rad per modulfärg och **Justera**. Annars står det "Modulfärgerna klarar 3:1."
 - Färgerna kan ändras en och en under **Avancerat**, i gruppen **Moduler**.
 

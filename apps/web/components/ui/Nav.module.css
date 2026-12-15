@@ -62,23 +62,40 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-/* Färg per modul (2026-12-03): a module's icon in its colour, and the
-   page's module filled with it — the icon and the name in the surface
-   colour, which clears 3:1 against the fill in every theme (the module
-   colours are held to 3:1 against the surface, theme-tokens.test.ts). */
-.railItem[data-module] :global(svg) {
+/* Färg per modul (2026-12-03) on a tile (2026-12-15, the user's choice B —
+   "svårt att se färgerna på ikonerna"): a module's icon in its colour on a
+   tint of it (--module-tint; the icon clears 3:1 on it), and the page's
+   module's tile filled with the colour under an icon in the surface colour
+   (4.5:1) — theme-tokens.test.ts holds both. The entry itself stays
+   unfilled: the filled tile is the mark. Översikt, Favoriter, Aviseringar
+   and Hjälp have no module and no tile. */
+.railTile {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--module-tint);
   color: var(--module-color);
+  transition: background 150ms ease, color 150ms ease;
 }
 .railItem[data-module][data-active] {
-  background: var(--module-color);
-  color: var(--color-surface);
+  background: none;
+  color: var(--color-text-primary);
 }
-.railItem[data-module][data-active] :global(svg) {
+.railItem[data-module][data-active] .railTile {
+  background: var(--module-color);
   color: var(--color-surface);
 }
 .railItem :global(svg) {
   width: 20px;
   height: 20px;
+}
+.railItem .railTile :global(svg) {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.9;
 }
 /* The name is the tooltip (title) — unless the user shows the names. */
 .railLabel {
@@ -115,10 +132,17 @@
   width: 100%;
   height: auto;
   min-height: 40px;
-  padding: 5px 2px 4px;
+  padding: 3px 2px;
 }
 .sidebar[data-rail-labels] .railItem :global(svg) {
   flex-shrink: 0;
+}
+/* With the names the tile is lower and wider, so the small size still fits
+   the 768 px window with all ten modules (a 32 px tile would not). */
+.sidebar[data-rail-labels] .railTile {
+  width: 36px;
+  height: 26px;
+  border-radius: 8px;
 }
 .sidebar[data-rail-labels] .railLabel {
   display: block;

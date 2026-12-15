@@ -167,34 +167,45 @@ button,
 /* Färg per modul (2026-12-03, the user: "svårt att … veta var jag är"):
    an element carrying data-module="<key>" (NAV_MODULES' key) gets its
    module's colour as --module-color — the rail icon, the tab's top line and
-   the panel's marker read it. Marks only, never text. */
+   the panel's marker read it. Marks only, never text. --module-tint is the
+   tile behind the rail icon (2026-12-15). */
 [data-module="articles"] {
   --module-color: var(--module-articles);
+  --module-tint: var(--module-articles-tint);
 }
 [data-module="purchase"] {
   --module-color: var(--module-purchase);
+  --module-tint: var(--module-purchase-tint);
 }
 [data-module="sales"] {
   --module-color: var(--module-sales);
+  --module-tint: var(--module-sales-tint);
 }
 [data-module="manufacturing"] {
   --module-color: var(--module-manufacturing);
+  --module-tint: var(--module-manufacturing-tint);
 }
 [data-module="stock"] {
   --module-color: var(--module-stock);
+  --module-tint: var(--module-stock-tint);
 }
 [data-module="staff"] {
   --module-color: var(--module-staff);
+  --module-tint: var(--module-staff-tint);
 }
 [data-module="quality"] {
   --module-color: var(--module-quality);
+  --module-tint: var(--module-quality-tint);
 }
 [data-module="finance"] {
   --module-color: var(--module-finance);
+  --module-tint: var(--module-finance-tint);
 }
 [data-module="reports"] {
   --module-color: var(--module-reports);
+  --module-tint: var(--module-reports-tint);
 }
 [data-module="system"] {
   --module-color: var(--module-system);
+  --module-tint: var(--module-system-tint);
 }
