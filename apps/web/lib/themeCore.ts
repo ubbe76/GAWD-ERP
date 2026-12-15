@@ -99,6 +99,20 @@ export const THEME_TOKENS: readonly ThemeToken[] = [
   t("module-finance", "color", "Moduler", "Modulfärg, Ekonomi"),
   t("module-reports", "color", "Moduler", "Modulfärg, Rapporter"),
   t("module-system", "color", "Moduler", "Modulfärg, System"),
+  // The tile behind each module's rail icon (2026-12-15, the user's choice B:
+  // "svårt att se färgerna på ikonerna"): a tint of the module colour in the
+  // surface (moduleTint). A theme saved before them gets the built-in
+  // theme's for its scheme, like the colours.
+  t("module-articles-tint", "color", "Moduler", "Modulruta, Artiklar"),
+  t("module-purchase-tint", "color", "Moduler", "Modulruta, Inköp"),
+  t("module-sales-tint", "color", "Moduler", "Modulruta, Försäljning"),
+  t("module-manufacturing-tint", "color", "Moduler", "Modulruta, Tillverkning"),
+  t("module-stock-tint", "color", "Moduler", "Modulruta, Lager"),
+  t("module-staff-tint", "color", "Moduler", "Modulruta, Personal & lön"),
+  t("module-quality-tint", "color", "Moduler", "Modulruta, Kvalitet"),
+  t("module-finance-tint", "color", "Moduler", "Modulruta, Ekonomi"),
+  t("module-reports-tint", "color", "Moduler", "Modulruta, Rapporter"),
+  t("module-system-tint", "color", "Moduler", "Modulruta, System"),
 ];
 
 const TOKEN_BY_NAME: ReadonlyMap<string, ThemeToken> = new Map(THEME_TOKENS.map((token) => [token.name, token]));
@@ -163,14 +177,16 @@ export const THEME_CONTROL_CONTRAST_PAIRS: readonly (readonly [fg: string, bg: s
   ["color-border-control", "color-input-surface"],
 ];
 
-// The module colours (2026-12-03): marks, not text — the rail icon on the
-// menu and its hover, the tab's top line on the strip and the page. Same
-// 3:1, same status: a requirement for the built-in themes, advice for a
-// custom one.
-export const THEME_MODULE_TOKENS: readonly string[] = THEME_TOKENS.filter((token) => token.group === "Moduler").map((token) => token.name);
+// The module colours (2026-12-03): marks, not text — the rail icon on its
+// tile (`<colour>-tint`, 2026-12-15) and the menu's hover, the tab's top line
+// on the strip and the page. Same 3:1, same status: a requirement for the
+// built-in themes, advice for a custom one.
+export const THEME_MODULE_TOKENS: readonly string[] = THEME_TOKENS.filter(
+  (token) => token.group === "Moduler" && !token.name.endsWith("-tint")
+).map((token) => token.name);
 
 export const THEME_MODULE_CONTRAST_PAIRS: readonly (readonly [fg: string, bg: string])[] = THEME_MODULE_TOKENS.flatMap((fg) =>
-  ["color-surface", "color-bg", "color-divider"].map((bg) => [fg, bg] as const)
+  ["color-surface", "color-bg", "color-divider", `${fg}-tint`].map((bg) => [fg, bg] as const)
 );
 
 // --- Built-in themes ------------------------------------------------------
@@ -236,16 +252,26 @@ export const BUILTIN_THEME_VALUES: Readonly<Record<BuiltinThemeId, Readonly<Reco
     "wordmark-erp": "#6e7d74",
     "wordmark-symbol": "#2e9e6b",
     "wordmark-symbol-center": "#1f7a50",
-    "module-articles": "#007c77",
-    "module-purchase": "#705f9f",
-    "module-sales": "#426da5",
-    "module-manufacturing": "#9b5738",
-    "module-stock": "#846632",
-    "module-staff": "#8f5483",
-    "module-quality": "#9b5164",
-    "module-finance": "#4b7a40",
-    "module-reports": "#34758c",
-    "module-system": "#656d76",
+    "module-articles": "#00807a",
+    "module-purchase": "#7758bb",
+    "module-sales": "#286ec3",
+    "module-manufacturing": "#b24a0d",
+    "module-stock": "#8d671d",
+    "module-staff": "#a14791",
+    "module-quality": "#b24163",
+    "module-finance": "#378222",
+    "module-reports": "#007a9a",
+    "module-system": "#66707a",
+    "module-articles-tint": "#d8e8e6",
+    "module-purchase-tint": "#e5e0f4",
+    "module-sales-tint": "#d8e5f6",
+    "module-manufacturing-tint": "#f4ded5",
+    "module-stock-tint": "#eae3d7",
+    "module-staff-tint": "#f0ddeb",
+    "module-quality-tint": "#f5dde1",
+    "module-finance-tint": "#dbe8d7",
+    "module-reports-tint": "#d7e6ed",
+    "module-system-tint": "#e2e4e6",
   },
   dark: {
     "color-bg": "#0e1013",
@@ -294,16 +320,26 @@ export const BUILTIN_THEME_VALUES: Readonly<Record<BuiltinThemeId, Readonly<Reco
     "wordmark-erp": "#a7b3aa",
     "wordmark-symbol": "#48c58c",
     "wordmark-symbol-center": "#8fd8b4",
-    "module-articles": "#66c4be",
-    "module-purchase": "#b5a6e5",
-    "module-sales": "#8ab4ea",
-    "module-manufacturing": "#e29f81",
-    "module-stock": "#c9ad7d",
-    "module-staff": "#d59cc8",
-    "module-quality": "#e299a9",
-    "module-finance": "#93c089",
-    "module-reports": "#82bbd2",
-    "module-system": "#aab2bb",
+    "module-articles": "#47d6cf",
+    "module-purchase": "#c3afff",
+    "module-sales": "#91c1ff",
+    "module-manufacturing": "#fea47c",
+    "module-stock": "#dcb87a",
+    "module-staff": "#eea0dd",
+    "module-quality": "#ff9cb3",
+    "module-finance": "#94d186",
+    "module-reports": "#58cef8",
+    "module-system": "#b6bfc9",
+    "module-articles-tint": "#0d3e40",
+    "module-purchase-tint": "#37324f",
+    "module-sales-tint": "#26374f",
+    "module-manufacturing-tint": "#4a2f26",
+    "module-stock-tint": "#3e3526",
+    "module-staff-tint": "#452d44",
+    "module-quality-tint": "#4a2c37",
+    "module-finance-tint": "#263d29",
+    "module-reports-tint": "#133c4d",
+    "module-system-tint": "#32373e",
   },
   dracula: {
     "color-bg": "#1a1b22",
@@ -352,16 +388,26 @@ export const BUILTIN_THEME_VALUES: Readonly<Record<BuiltinThemeId, Readonly<Reco
     "wordmark-erp": "#a7b3aa",
     "wordmark-symbol": "#48c58c",
     "wordmark-symbol-center": "#8fd8b4",
-    "module-articles": "#5cd0c9",
-    "module-purchase": "#bfadf7",
-    "module-sales": "#8cbefd",
-    "module-manufacturing": "#f3a582",
-    "module-stock": "#d7b57c",
-    "module-staff": "#e5a1d5",
-    "module-quality": "#f49eb1",
-    "module-finance": "#96cb8b",
-    "module-reports": "#82c6e1",
-    "module-system": "#b3bbc7",
+    "module-articles": "#50ddd5",
+    "module-purchase": "#c8b7ff",
+    "module-sales": "#9cc7ff",
+    "module-manufacturing": "#ffae89",
+    "module-stock": "#e3be80",
+    "module-staff": "#f5a6e3",
+    "module-quality": "#ffa7ba",
+    "module-finance": "#99d78d",
+    "module-reports": "#60d4fe",
+    "module-system": "#bdc5d0",
+    "module-articles-tint": "#1e4c51",
+    "module-purchase-tint": "#44405f",
+    "module-sales-tint": "#36455f",
+    "module-manufacturing-tint": "#573d39",
+    "module-stock-tint": "#4d4337",
+    "module-staff-tint": "#533a56",
+    "module-quality-tint": "#573b49",
+    "module-finance-tint": "#344b3b",
+    "module-reports-tint": "#23495f",
+    "module-system-tint": "#404450",
   },
 };
 
@@ -1066,16 +1112,26 @@ const lighten = (hex: string, amount: number) => {
   return oklchToHex({ ...c, l: c.l + amount });
 };
 
-// A dark theme's status tint: the surface a little lighter, with a third of
-// the hue's chroma and its hue angle.
-function darkTint(surface: string, colour: string): string {
+// A dark theme's status tint: the surface a little lighter (`lift`), with a
+// share of the hue's chroma (`share`, a third for the statuses) and its hue
+// angle.
+function darkTint(surface: string, colour: string, lift = 0.04, share = 0.3): string {
   const s = hexToOklab(surface);
   const c = hexToOklab(colour);
   return toHex(
-    oklabToLinear({ l: s.l + 0.04, a: s.a + (c.a - s.a) * 0.3, b: s.b + (c.b - s.b) * 0.3 }).map((v) =>
+    oklabToLinear({ l: s.l + lift, a: s.a + (c.a - s.a) * share, b: s.b + (c.b - s.b) * share }).map((v) =>
       linearToSrgb(Math.min(1, Math.max(0, v)))
     ) as Rgb
   );
+}
+
+// A module's tile in the rail (--module-<key>-tint): in light 18 % of the
+// colour in the surface; in dark the surface lifted a step with 40 % of the
+// colour's chroma — a deeper tile than a status tint, so it reads as a shape
+// on the menu. The built-in themes' tints are exactly this of their surface
+// and colour (theme-core.test.ts), and deriveTheme makes a custom theme's.
+export function moduleTint(surface: string, colour: string, scheme: ThemeScheme): string {
+  return scheme === "dark" ? darkTint(surface, colour, 0.1, 0.4) : mixColors(surface, colour, 0.18);
 }
 
 // ensureContrast towards a higher ratio for looks, falling back to AA when
@@ -1266,9 +1322,13 @@ export function deriveTheme(source: ThemeSource): {
   for (const name of ["wordmark-divider", "wordmark-erp", "wordmark-symbol", "wordmark-symbol-center"]) out[name] = template[name]!;
 
   // Module colours: the template's hues, moved in lightness only where the
-  // chosen surfaces need it to clear 3:1.
+  // chosen surfaces need it to clear 3:1 — on the module's own tile too,
+  // which is a tint of the colour in the surface (moduleTint).
   for (const name of THEME_MODULE_TOKENS) {
-    out[name] = ensureContrast(template[name]!, [surface, bg, divider], THEME_MIN_CONTROL_CONTRAST);
+    const colour = ensureContrast(template[name]!, [surface, bg, divider], THEME_MIN_CONTROL_CONTRAST);
+    const tint = moduleTint(surface, colour, scheme);
+    out[name] = ensureContrast(colour, [surface, bg, divider, tint], THEME_MIN_CONTROL_CONTRAST);
+    out[`${name}-tint`] = tint;
   }
 
   // Overrides win, one at a time so a broken reference only drops itself.

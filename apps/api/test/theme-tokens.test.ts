@@ -126,10 +126,11 @@ describe("colour themes", () => {
     expect(failures).toEqual([]);
   });
 
-  it("module colours clear 3:1 against the menu, the strip and the page, and carry the active entry's name", () => {
-    // Färg per modul (2026-12-03): marks (the rail icon, the tab's line), and
-    // the rail's active module is filled with its colour under a name in the
-    // surface colour — so the built-in themes hold that at 4.5:1 too.
+  it("module colours clear 3:1 against the menu, the strip, the page and their tile, and carry the active entry's icon", () => {
+    // Färg per modul (2026-12-03): marks (the rail icon on its tile, the
+    // tab's line), and the rail's active module fills its tile with the colour
+    // under an icon in the surface colour (2026-12-15) — held at 4.5:1 as when
+    // the name stood on the fill.
     const failures: string[] = [];
     for (const [id, decls] of themeBlocks) {
       const resolve = (name: string): string => {
@@ -150,11 +151,13 @@ describe("colour themes", () => {
     expect(failures).toEqual([]);
   });
 
-  it("every module in the menu has its colour, and globals.css maps data-module to it", () => {
+  it("every module in the menu has its colour and tile, and globals.css maps data-module to both", () => {
     const globals = stripComments(readFileSync(join(WEB, "app/globals.css"), "utf8"));
     expect(NAV_MODULES.map((m) => `module-${m.key}`).sort()).toEqual([...THEME_MODULE_TOKENS].sort());
     for (const m of NAV_MODULES) {
-      const rule = new RegExp(`\\[data-module="${m.key}"\\]\\s*\\{\\s*--module-color:\\s*var\\(--module-${m.key}\\);\\s*\\}`);
+      const rule = new RegExp(
+        `\\[data-module="${m.key}"\\]\\s*\\{\\s*--module-color:\\s*var\\(--module-${m.key}\\);\\s*--module-tint:\\s*var\\(--module-${m.key}-tint\\);\\s*\\}`
+      );
       expect({ module: m.key, mapped: rule.test(globals) }).toEqual({ module: m.key, mapped: true });
     }
   });

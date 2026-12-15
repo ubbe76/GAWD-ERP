@@ -592,6 +592,10 @@ button.row:hover {
   /* data-module on the box (globals.css) gives the module's colour. */
   color: var(--module-color);
 }
+/* A module's box in its tint, as the rail's tiles (2026-12-15). */
+.tileIcon[data-module] {
+  background: var(--module-tint);
+}
 /* Stämpla (Stämpelterminal on a tablet): first, across the row, in the
    primary colour — the routine a workshop phone is opened for. */
 .tileFeatured {

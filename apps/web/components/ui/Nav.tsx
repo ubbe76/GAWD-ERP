@@ -217,7 +217,8 @@ export function Nav({ role, permissions, modules }: NavProps) {
           title={mod.title}
           onClick={() => pick(key)}
         >
-          {MODULE_ICONS[key]}
+          {/* The tile in the module's tint (Nav.module.css, the user's choice B 2026-12-15). */}
+          <span className={styles.railTile}>{MODULE_ICONS[key]}</span>
           <span className={styles.railLabel}>{mod.title}</span>
         </button>
       </li>
