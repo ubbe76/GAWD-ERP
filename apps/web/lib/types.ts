@@ -10,6 +10,7 @@ import type { PurchaseOrderConfirmationRef } from "./orderConfirmation";
 import type { MarkupLevel } from "./markupLevels";
 import type { TerminalPrintWorkOrder } from "./terminalPrint";
 import type { VatBoxSetting, VatDeclarationBoxes, VatReportingPeriod } from "./vatBoxes";
+import type { OrderTextDocument } from "./orderTextCatalog";
 import type {
   BuyerVatNumberProblem,
   BuyerVatNumberWarning,
@@ -1132,8 +1133,26 @@ export const PURCHASE_ORDER_STATUS_PILL: Record<PurchaseOrderStatus, { status: "
   cancelled: { status: "stopped", label: "Avbruten" },
 };
 
+// Ordertexter (0254): a text on a quote/sales order or purchase order, as
+// GET :id carries it in `texts` (print order). Purchase texts have no
+// onDeliveryNote/onInvoice.
+export interface OrderText {
+  id: string;
+  placement: "before_rows" | "after_rows" | "row";
+  rowId: string | null;
+  content: OrderTextDocument;
+  text: string;
+  onOrderDocument: boolean;
+  onDeliveryNote?: boolean;
+  onInvoice?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PurchaseOrder extends DocumentTermsFields {
   id: string;
+  // GET :id only: the order's texts (Ordertexter).
+  texts?: OrderText[];
   // Supplier's document language (GET :id only).
   supplierLanguage?: DocumentLanguage;
   // GET :id only: who a sent order goes to — the supplier's E-post för
@@ -2043,6 +2062,8 @@ export const SALES_ORDER_REGISTER_STATUSES = ["confirmed", "in_production", "del
 
 export interface SalesOrder extends DocumentTermsFields {
   id: string;
+  // GET :id only: the order's texts (Ordertexter), in print order.
+  texts?: OrderText[];
   // Customer's document language (GET :id only).
   customerLanguage?: DocumentLanguage;
   orderNumber: string;
@@ -6163,6 +6184,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   row_added: "Rad tillagd",
   row_updated: "Rad ändrad",
   row_deleted: "Rad borttagen",
+  text_added: "Text tillagd",
+  text_updated: "Text ändrad",
+  text_deleted: "Text borttagen",
   material_added: "Material tillagt",
   material_changed: "Material ändrat",
   material_removed: "Material borttaget",

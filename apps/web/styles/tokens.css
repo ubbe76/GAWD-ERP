@@ -53,6 +53,9 @@
   --color-control-knob: #ffffff;
   /* Modal/drawer backdrop. */
   --color-overlay: rgba(15, 17, 21, 0.45);
+  --paper-bg: #ffffff;
+  --paper-text: #000000;
+  --paper-edge: #cfd4db;
 
   /* Status colors — machine/order state only, never decorative. The plain
      token is for dots, bars and strokes only — never text; -text is the
@@ -156,6 +159,9 @@
   --color-control-on: #5c6470;
   --color-control-knob: #ffffff;
   --color-overlay: rgba(0, 0, 0, 0.6);
+  --paper-bg: #ffffff;
+  --paper-text: #000000;
+  --paper-edge: #8a929e;
 
   /* Tints darkened onto the surface, text and strokes lightened. */
   --status-running: #4fb284;
@@ -243,6 +249,9 @@
   --color-control-on: #7c59bd;
   --color-control-knob: #f8f8f2;
   --color-overlay: rgba(14, 15, 20, 0.65);
+  --paper-bg: #ffffff;
+  --paper-text: #000000;
+  --paper-edge: #8a929e;
 
   --status-running: #50fa7b;
   --status-running-bg: #2e4b41;

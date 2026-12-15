@@ -1105,11 +1105,31 @@ Knappen **Ändra status manuellt** i orderkortets knapprad (under **⋯** när r
 - Statusbytet bokför **aldrig** lager. Utleveranser som redan är bokförda ligger kvar, och inget levereras ut av att sätta status Levererad.
 - Att sätta **Fakturerad** manuellt skapar **ingen** faktura — skapa och utfärda en faktura i fakturamodulen i stället (se [Fakturor](#fakturor)). Äldre ordrar som redan bär ett fakturanummer (fakturerade innan fakturamodulen fanns) behåller det även om statusen backas.
 
+### Texter på offert och kundorder
+
+Vill du skriva något som inte hör till en artikelrad — leveransvillkor, en upplysning om montaget, ett tack — lägger du en **text** på offerten eller kundordern. Orderns **Notering** är däremot intern och skrivs aldrig ut.
+
+Klicka **+ Ny text** under raderna, eller **⋯** → **Lägg till text…** på en rad. Dialogen **Text** har tre delar:
+
+- **Text:** skriv i rutan, som är vit med mörk text i alla teman eftersom den visar hur texten ser ut på pappret. Verktygsraden ger **typsnitt** (Sans, Serif eller Fast bredd), **storlek** (Liten, Normal, Stor), **fet**, **kursiv**, **understruken**, **genomstruken**, **textfärg** ur åtta färger, **rubrik**, **punktlista**, **numrerad lista** (upp till tre nivåer, **Tab** flyttar in en punkt) och **justering** vänster, centrerad eller höger. **Skift+Enter** ger en radbrytning inom stycket. Det du klistrar in från Word eller en webbsida behåller det som stöds: färgen blir närmaste färg i paletten, typsnittet sans, serif eller fast bredd och storleken närmaste av de tre — resten tas bort. Texten får vara högst 2 000 tecken.
+- **Placering:** **Före raderna**, **Efter raderna** eller **Under rad …** (raderna är numrerade med artikel). En text under en rad skrivs direkt under raden; så får du text mitt i listan. Flera texter på samma plats står i den ordning de skrevs.
+- **Skrivs ut på:** **Offert** (på en offert) eller **Orderbekräftelse** (på en order) — förvalt — samt **Följesedel** och **Faktura**. Är ingen ikryssad syns texten bara i Nav, och kortet märker den **Intern**. Varje text har en liten etikett på kortet som säger var den skrivs ut.
+
+Klicka på en text, eller **⋯** → **Ändra…**, för att ändra den, och **⋯** → **Ta bort** för att ta bort den. Texterna går att lägga till och ändra på en offert, en bekräftad order och en order under tillverkning, och även när ordern är **Levererad**, så att du kan lägga till en text till fakturan efteråt. Användare med endast läsrätt ser texterna men inga knappar.
+
+- **Revisionen:** frågan om ny revision (se [Revision](#revision)) kommer bara när ändringen rör det som skrivs ut på offerten eller orderbekräftelsen — en ny, ändrad eller borttagen text med **Offert**/**Orderbekräftelse** ikryssad. En intern text eller en text bara för följesedel eller faktura ger aldrig någon fråga.
+- **Följesedeln** skriver radtexterna för raderna som är med på följesedeln och de fristående texterna. **Fakturan** skriver sina texter, men inte **kreditfakturan**. Har en samlingsfaktura rader från flera ordrar börjar varje fristående text med orderns nummer, till exempel *KO-5012:*.
+- **Fakturan fryser texten:** fakturans texter läses när fakturan utfärdas och sparas med fakturans PDF. Ändrar du en text därefter ändras inte den utfärdade fakturan.
+- **Skapa kundorder från offerten** kopierar texterna med alla kryssrutor; texten under en rad hamnar under radens kopia.
+- **Ta bort en rad** tar bort radens texter med den, och bekräftelsen säger det ("Raden har 1 text som också tas bort.").
+
+> **Exempel:** På offert OF-1042 till Storkök Norr skriver du en rubrik **Montage** i fetstil och en punktlista med två punkter — *Ni ordnar el och vatten* och *Vi monterar måndag–tisdag* — **Efter raderna**, med **Offert** ikryssad. Under raden för diskbänken lägger du texten *Levereras demonterad* i kursiv, och en text *Kunden vill ha tillbaka emballaget* med ingen kryssruta alls, som bara syns i Nav. Svarar kunden ja och du skapar en kundorder av offerten följer båda utskrivna texterna med, och du kryssar **Faktura** på Montage-texten så att den också står på fakturan.
+
 ### Revision
 
 Ordern har ett revisionsnummer (**Rev** i orderkortets huvud) som börjar på 1.
 
-- Varje gång orderns innehåll sparas — ändringar i orderhuvudet (referenser, leveransadress, villkor) och på raderna (lägg till, ändra, ta bort) — ställs frågan **"Ska ordern få en ny revision?"**. **OK** räknar upp revisionen med 1, **Avbryt** sparar ändringen utan att revisionen ändras.
+- Varje gång orderns innehåll sparas — ändringar i orderhuvudet (referenser, leveransadress, villkor), på raderna (lägg till, ändra, ta bort) och i texter som skrivs ut på offerten eller orderbekräftelsen — ställs frågan **"Ska ordern få en ny revision?"**. **OK** räknar upp revisionen med 1, **Avbryt** sparar ändringen utan att revisionen ändras.
 - Hela orderhuvudet sparas i ett svep, så frågan kommer en gång även om du ändrar flera fält samtidigt.
 - Statusändringar, utleveranser och e-postutskick påverkar inte revisionen.
 - Revisionen skrivs ut direkt efter ordernumret på offerten och orderbekräftelsen (t.ex. **Orderbekräftelse KO-1024 / 2**, inte på fakturan), så mottagaren ser vilken version av ordern de har. Utskriften kan stängas av med inställningen **Visa orderns revision på dokument** (se [System](/hjalp/system)).

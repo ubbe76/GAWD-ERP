@@ -9,6 +9,8 @@ import Link from "next/link";
 import { RowDeviationLink } from "../quality/RowDeviationLink";
 import { newDeviationHref, type NewDeviationParams } from "../../lib/quality";
 import { RowMenu } from "../ui/RowMenu";
+import { useOrderTexts } from "../orderTexts/OrderTexts";
+import { PURCHASE_ORDER_TEXT_EDITABLE_STATUSES, rowTextsWarning } from "../../lib/orderTextLabels";
 import { PurchaseReminderDialog } from "./PurchaseReminderDialog";
 import { lastReminderText } from "../../lib/purchaseReminderText";
 import { DeliveryAddressForm, formatDeliveryAddress } from "./DeliveryAddressForm";
@@ -323,6 +325,19 @@ export function PurchaseOrderDetail({ order, rows, locations, registers, pageTit
       setModal("addRow");
     },
   });
+  // Ordertexter: the texts before/after the rows and under a row, and the
+  // dialog Text.
+  const canEditTexts = canInkop && PURCHASE_ORDER_TEXT_EDITABLE_STATUSES.includes(order.status);
+  const texts = useOrderTexts({
+    side: "purchase",
+    orderId: order.id,
+    revision: order.revision,
+    documentKind: "order",
+    texts: order.texts,
+    rows: rows.map((r) => ({ id: r.id, articleNumber: r.articleNumber, articleName: r.articleName })),
+    canEdit: canEditTexts,
+    onError: setRowError,
+  });
   const entryAlready = alreadyOnDocumentText(rows, entry.article?.id, "ordern");
   const hasLego = rows.some((r) => r.moOperationId !== null);
   const receivable = rows.filter((r) => Number(r.quantityReceived) < Number(r.quantityOrdered));
@@ -420,7 +435,12 @@ export function PurchaseOrderDetail({ order, rows, locations, registers, pageTit
   }
 
   async function removeRow(row: PurchaseOrderRow) {
-    if (!(await confirmDelete(`Ta bort ${row.articleNumber} ur ordern?`))) return;
+    if (
+      !(await confirmDelete(
+        `Ta bort ${row.articleNumber} ur ordern?${texts.rowTextCount(row.id) > 0 ? ` ${rowTextsWarning(texts.rowTextCount(row.id))}` : ""}`
+      ))
+    )
+      return;
     const bumpRevision = await askBumpRevision(order.revision);
     setRowError(null);
     setRowPending(true);
@@ -643,6 +663,7 @@ export function PurchaseOrderDetail({ order, rows, locations, registers, pageTit
             node: (
               <>
 
+      {texts.before}
       {rows.length > 0 || entryEnabled ? (
         <Table<PurchaseOrderRow>
           columns={[
@@ -672,6 +693,7 @@ export function PurchaseOrderDetail({ order, rows, locations, registers, pageTit
               : []),
           ]}
           rows={rows}
+          rowDetail={texts.count > 0 ? (row) => texts.forRow(row.id) : undefined}
           entryRow={entryEnabled ? { cells: entry.cells, span: entry.span } : undefined}
           // The totals box under the table carries the sum when the order has VAT.
           footer={order.vat ? undefined : { unitPrice: "Summa", lineAmount: `${formatMoney(total)} ${order.currency}` }}
@@ -682,6 +704,13 @@ export function PurchaseOrderDetail({ order, rows, locations, registers, pageTit
                   <>
                     <ArticleLink articleId={row.articleId}>{row.articleNumber}</ArticleLink>
                     <ArticleOverviewButton articleId={row.articleId} articleNumber={row.articleNumber} />
+                  </>
+                );
+              case "articleName":
+                return (
+                  <>
+                    {row.articleName}
+                    {texts.forRowNarrow(row.id)}
                   </>
                 );
               case "quantityOrdered":
@@ -872,6 +901,7 @@ export function PurchaseOrderDetail({ order, rows, locations, registers, pageTit
                     <RowMenu
                       label={`Fler åtgärder för ${row.articleNumber}`}
                       items={[
+                        canEditTexts && { label: "Lägg till text…", onSelect: () => texts.openNew(row.id) },
                         canDeviate && { label: "Avvikelse", href: newDeviationHref(deviationParams(row)) },
                         Number(row.quantityReceived) === 0 && {
                           label: "Ta bort",
@@ -891,6 +921,14 @@ export function PurchaseOrderDetail({ order, rows, locations, registers, pageTit
         />
       ) : (
         <p>Inga rader tillagda än.</p>
+      )}
+      {texts.after}
+      {canEditTexts && (
+        <div style={{ margin: "4px 0" }}>
+          <Button type="button" size="small" variant="ghost" onClick={() => texts.openNew()}>
+            + Ny text
+          </Button>
+        </div>
       )}
       {coverage?.rows.some((r) => r.targets.length > 0) && (
         <FormHint>
@@ -946,6 +984,7 @@ export function PurchaseOrderDetail({ order, rows, locations, registers, pageTit
         ]}
       />
 
+      {texts.dialog}
       <Modal open={modal === "changeSupplier"} onClose={() => setModal(null)} title="Byt leverantör">
         {modal === "changeSupplier" && (
           <ChangeSupplierDialog
