@@ -12,6 +12,15 @@ import {
   type SupplierPriceBlocker,
 } from "../service/order-confirmation/price-updates.js";
 import { dispatchedQuantitySql } from "./dispatched-quantity.js";
+import {
+  createPurchaseOrderTextInTx,
+  deletePurchaseOrderTextInTx,
+  listPurchaseOrderTexts,
+  purchaseTextsForDocument,
+  updatePurchaseOrderTextInTx,
+  type PurchaseTextDocument,
+} from "./order-texts.js";
+import type { CreatePurchaseOrderTextInput, UpdatePurchaseOrderTextInput } from "@navet/shared";
 import { lastReminderAtSql, lastReminderSql } from "./last-reminder.js";
 import { loadSupplierOrderDefaults, resolveOrderDefaults } from "./supplier-order-defaults.js";
 import { changeOrderSupplier, loadSupplierChangeFacts } from "./supplier-change.js";
@@ -1856,6 +1865,19 @@ export function createPurchaseRepository(db: Db, periods: PostingPeriodReader = 
       const [row] = await db.select().from(purchaseOrderRows).where(eq(purchaseOrderRows.id, rowId));
       return row ?? null;
     },
+
+    // Ordertexter (0254): the order's texts in print order (the card), the
+    // texts for the inköpsorder PDF, and the three writes — each in one
+    // transaction, row → header → text (order-texts.ts), with this
+    // module's own revision bump.
+    listOrderTexts: (orderId: string) => listPurchaseOrderTexts(db, orderId),
+    textsForDocument: (orderIds: readonly string[], document: PurchaseTextDocument) => purchaseTextsForDocument(db, orderIds, document),
+    createOrderText: (orderId: string, input: CreatePurchaseOrderTextInput, userId: string | null) =>
+      db.transaction((tx) => createPurchaseOrderTextInTx(tx, orderId, input, userId, bumpRevision)),
+    updateOrderText: (orderId: string, textId: string, patch: UpdatePurchaseOrderTextInput) =>
+      db.transaction((tx) => updatePurchaseOrderTextInTx(tx, orderId, textId, patch, bumpRevision)),
+    deleteOrderText: (orderId: string, textId: string, bump: boolean) =>
+      db.transaction((tx) => deletePurchaseOrderTextInTx(tx, orderId, textId, bump, bumpRevision)),
 
     // Atomic like receiveGoods: locks the row so a concurrent receipt can't
     // slip past the quantity-vs-received guard, then recomputes the order

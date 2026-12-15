@@ -79,6 +79,16 @@ import {
   isSalesOrderDeliverableStatus,
 } from "@navet/shared";
 import { orderHasProduction } from "./order-production.js";
+import {
+  copySalesOrderTexts,
+  createSalesOrderTextInTx,
+  deleteSalesOrderTextInTx,
+  listSalesOrderTexts,
+  salesTextsForDocument,
+  updateSalesOrderTextInTx,
+  type SalesTextDocument,
+} from "./order-texts.js";
+import type { CreateSalesOrderTextInput, UpdateSalesOrderTextInput } from "@navet/shared";
 import { salesOrderLate } from "../../planning/repository/late-orders.js";
 import { documentKindSql } from "./document-kind.js";
 import { changeOrderCustomer, loadCustomerChangeFacts } from "./customer-change.js";
@@ -1821,6 +1831,10 @@ export function createSalesRepository(db: Db) {
                 )
                 .returning();
 
+        // Ordertexter: the quote's texts follow, a row text onto its row's
+        // copy (order-texts.ts — read under the quote's header lock).
+        await copySalesOrderTexts(tx, quoteId, order!.id, newIds, createdBy);
+
         // Tillägg: a new order exists — the same event Ny kundorder and
         // Bekräfta send (updateStatus).
         await pluginEvents.emit(tx, { type: "sales_order.confirmed", entityId: order!.id, entityNumber: order!.orderNumber });
@@ -1833,6 +1847,19 @@ export function createSalesRepository(db: Db) {
         };
       });
     },
+
+    // Ordertexter (0254): the order's texts in print order (the card), the
+    // texts per document for the PDFs, and the three writes — each in one
+    // transaction, row → header → text (order-texts.ts), with this
+    // module's own revision bump.
+    listOrderTexts: (orderId: string) => listSalesOrderTexts(db, orderId),
+    textsForDocument: (orderIds: readonly string[], document: SalesTextDocument) => salesTextsForDocument(db, orderIds, document),
+    createOrderText: (orderId: string, input: CreateSalesOrderTextInput, userId: string | null) =>
+      db.transaction((tx) => createSalesOrderTextInTx(tx, orderId, input, userId, bumpRevision)),
+    updateOrderText: (orderId: string, textId: string, patch: UpdateSalesOrderTextInput) =>
+      db.transaction((tx) => updateSalesOrderTextInTx(tx, orderId, textId, patch, bumpRevision)),
+    deleteOrderText: (orderId: string, textId: string, bump: boolean) =>
+      db.transaction((tx) => deleteSalesOrderTextInTx(tx, orderId, textId, bump, bumpRevision)),
 
     // The orders Skapa kundorder made from this quote, oldest first.
     async listOrdersFromQuote(quoteId: string) {
@@ -2883,6 +2910,8 @@ export function createSalesRepository(db: Db) {
         undoneAt,
         rows: rows.map((r) => ({
           deliveryRowId: r.deliveryRowId,
+          // The order row — the följesedel reads its texts (Ordertexter).
+          salesOrderRowId: r.salesOrderRowId,
           articleNumber: r.articleNumber,
           articleId: r.articleId,
           articleName: r.articleName,

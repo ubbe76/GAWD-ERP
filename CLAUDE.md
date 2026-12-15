@@ -80,7 +80,7 @@ Varje fil har `paths:` i sin frontmatter och läses bara in när du läser en fi
 | `stock.md` | lagerplatser, resolvern, flytt, tomma platser, kostnad på lagerraden |
 | `purchase.md` | förfrågan, IO, inleverans och ångra, leverantörskatalog, staffel, leverantörsfaktura |
 | `invoice-scan.md` | fakturaskanning: Fakturainkorgen, regeltolkning, konvertering till LF-utkast, inlärning, IO-matchning, AI-tolkning, e-postlådan |
-| `sales.md` | offert/kundorder, OF-/KO-nummer, Förlorad, kunder och adresser, utleverans och ångra, samlingsfaktura |
+| `sales.md` | offert/kundorder, OF-/KO-nummer, Förlorad, kunder och adresser, utleverans och ångra, samlingsfaktura, texter på order (ordertexter: dokumentformatet, låsordningen, frysningen på fakturan) |
 | `order-dates.md` | önskat/bekräftat leveransdatum på order och rader, effektiva datum |
 | `ledgers.md` | kund- och leverantörsreskontra, betalningar, `paid` som sidoeffekt |
 | `manufacturing.md` | frisläpp, rapportering, top-up, delinleverans, ångra, materialbrist, ändra TO, terminalens lista |

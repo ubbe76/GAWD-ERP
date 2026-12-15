@@ -1,3 +1,4 @@
+import { prefixOrderTextDocument } from "../../system/service/order-texts.js";
 import type { Db, Tx } from "@navet/db";
 import { linkDeviationInTx } from "../../quality/repository/deviation-link-tx.js";
 import type {
@@ -629,6 +630,28 @@ export function createInvoiceService(
       : await repo.deliveredSerialsForOrderRows(rows.flatMap((r) => (r.salesOrderRowId ? [r.salesOrderRowId] : [])));
     const serialInfoFor = (r: { salesOrderRowId: string | null }): string | null =>
       formatSerialInfo((r.salesOrderRowId ? deliveredSerials.get(r.salesOrderRowId) : undefined) ?? []);
+    // Ordertexter (0254): the orders' texts ticked for Faktura, read when
+    // the PDF is built — i.e. FROZEN AT UTFÄRDA, like the batches above:
+    // nothing is stored on the invoice, and a text changed afterwards never
+    // changes an issued invoice (the archive serves the bytes). A row text
+    // follows invoice_rows.sales_order_row_id; the freestanding texts of
+    // every order the invoice has rows from are printed, each led by its
+    // order's number when the invoice mixes orders (samlingsfaktura). Never
+    // on a credit note (the source invoice's archived PDF has the text) —
+    // and a räntefaktura has no order rows, so it gets none.
+    const textOrders = isCredit
+      ? []
+      : [...new Map(rows.flatMap((r) => (r.salesOrderId ? [[r.salesOrderId, r.salesOrderNumber ?? ""] as const] : []))).entries()];
+    const orderTexts = await repo.orderTextsForInvoice(textOrders.map(([orderId]) => orderId));
+    const freestanding = (place: "before" | "after") =>
+      textOrders.flatMap(([orderId, orderNumber]) =>
+        (orderTexts.get(orderId)?.[place] ?? []).map((text) =>
+          textOrders.length > 1 ? prefixOrderTextDocument(text, orderNumber) : text
+        )
+      );
+    const rowTextsFor = (r: { salesOrderRowId: string | null; salesOrderId: string | null }) =>
+      r.salesOrderRowId && r.salesOrderId ? orderTexts.get(r.salesOrderId)?.byRowId.get(r.salesOrderRowId) : undefined;
+
     // Credits: quantities stay positive, unit prices (and thus every
     // downstream line amount / total / Att betala) are negated — the
     // renderer itself never restructures its arithmetic for this, it just
@@ -748,7 +771,10 @@ export function createInvoiceService(
         setupForArticleNumber: r.setupForArticleNumber,
         batchInfo: batchInfoFor(r),
         serialInfo: serialInfoFor(r),
+        texts: rowTextsFor(r),
       })),
+      textsBefore: freestanding("before"),
+      textsAfter: freestanding("after"),
       showTotal: true,
       vat: { perRow: true },
       vatInSek,

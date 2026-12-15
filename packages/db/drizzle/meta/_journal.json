@@ -1779,6 +1779,13 @@
       "when": 1797261325244,
       "tag": "0253_leasing_contracts",
       "breakpoints": true
+    },
+    {
+      "idx": 254,
+      "version": "7",
+      "when": 1797314870827,
+      "tag": "0254_order_texts",
+      "breakpoints": true
     }
   ]
 }

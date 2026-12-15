@@ -544,6 +544,10 @@ const MESSAGES: Record<string, MessageEntry> = {
   "leasing-contract-file-too-large": "Filen är för stor — max 20 MB.",
   // sales / purchase
   "sales-order-row-not-found": "Orderraden hittades inte — den kan ha tagits bort.",
+  // Ordertexter: texts on the quote/sales order and the purchase order.
+  "order-text-not-found": "Texten finns inte längre — den kan ha tagits bort. Ladda om sidan.",
+  "order-text-row-not-found": "Orderraden som texten ska stå under finns inte längre på ordern — ladda om sidan.",
+  "order-text-locked": "Orderns texter kan inte ändras i den här statusen.",
   // A delivery carries the order's Tillåten överleverans it broke (#24,
   // allowedPercent > 0 ⇒ name it); a row edit below the delivered quantity
   // and a delivery at 0 % read the plain sentence.
