@@ -171,7 +171,7 @@ Nav varnar innan du tappar något du har skrivit. Har du ändrat en rad med **Ä
 - **Favoriter**: var dina favoriter visas (se [Favoriter](#favoriter))
 - länken **Mina inställningar** (se [Mina inställningar](#mina-installningar))
 - väljaren för färgtema: **Ljust**, **Mörkt** och **Dracula** (ett mörkt tema i lila och rosa efter [Dracula](https://draculatheme.com), som används under MIT-licensen)
-- vilken version av Nav|ERP du använder, till exempel **Version 0.8.47**
+- vilken version av Nav|ERP du använder, till exempel **Version 0.8.48**
 - **Logga ut**.
 
 Klickar du på versionen öppnas versionssidan på naverp.se med vad som är nytt i varje version. Versionen syns också i API:ets `GET /health`.

@@ -679,7 +679,7 @@ för detaljer, återställning och krav på förvaringsort.
 
 ## Status
 
-**Version 0.8.47 — inte redo för produktion**, se varningen överst. En tidig version (0.x) är till för den som vill prova systemet och ge återkoppling. Funktionerna nedan är
+**Version 0.8.48 — inte redo för produktion**, se varningen överst. En tidig version (0.x) är till för den som vill prova systemet och ge återkoppling. Funktionerna nedan är
 byggda och testade, men systemet har ännu inte använts i skarp drift.
 
 Backend (Fas 1–5 enligt byggordningen) är klart, testat och kör: Article/BOM,
@@ -794,8 +794,11 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   skrivas in direkt på ordern, som engångsadress eller sparad på kunden); orderrader redigerbara
   tills ordern är levererad (antal spärras mot redan levererat) och med
   eget **leveransdatum** per rad, där samma artikel får ligga på flera
-  rader; kund- och leverantörsdokumenten skrivs på **svenska eller
-  engelska** efter motpartens **Språk**;
+  rader; **texter** på offert, kundorder och inköpsorder — före eller
+  efter raderna eller under en rad, fritt formaterade (typsnitt, storlek,
+  färg, listor) och utskrivna på de dokument man kryssar i (orderbekräftelse,
+  följesedel, faktura, inköpsorder); kund- och leverantörsdokumenten skrivs
+  på **svenska eller engelska** efter motpartens **Språk**;
   **utleveransrutin** som rapporterar leverans av hela ordern på en
   gång (med **rest** per rad, saldot **I lager** och radens
   tillverkningsorder, och en varning innan något levereras som inte är
@@ -937,7 +940,8 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   tolerans, kvittning) och betalningspåminnelser, **Momsrapport** per
   månad/kvartal med Skatteverkets rutor och bokförd momsomföring, härledda
   **Balansräkning** och **Resultaträkning**, **Anläggningsregister** med
-  planenliga avskrivningar, **Bokslut** (en guide i sex steg som stänger
+  planenliga avskrivningar, **Leasingavtal** (kvar att betala, restvärde,
+  uppsägningsdag, avtalet som fil och avisering före uppsägningen), **Bokslut** (en guide i sex steg som stänger
   räkenskapsåret, med lagerförändring och produkter i arbete) samt **SIE-filer** (SIE4-export per räkenskapsår och
   import av ingående balanser). Anpassat efter **bokföringslagen**:
   **underlag** (kvitto, kontoutdrag) kan bifogas verifikat, och bokförda
