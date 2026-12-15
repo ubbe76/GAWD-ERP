@@ -139,7 +139,12 @@ async function setStatus(orderId: string, status: SalesOrderStatus) {
   await db.update(salesOrders).set({ status }).where(eq(salesOrders.id, orderId));
 }
 async function audits(entityId: string, action: string) {
-  return db.select().from(auditLog).where(and(eq(auditLog.entityId, entityId), eq(auditLog.action, action)));
+  // Oldest first: the tests take [0] as the first change (no ORDER BY gave either row).
+  return db
+    .select()
+    .from(auditLog)
+    .where(and(eq(auditLog.entityId, entityId), eq(auditLog.action, action)))
+    .orderBy(asc(auditLog.createdAt));
 }
 
 // One warehouse per test (Flera lager is off by default).
