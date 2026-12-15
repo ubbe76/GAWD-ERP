@@ -972,6 +972,7 @@ export interface SalesOrderDateWriter {
 // service logs them after the commit.
 export interface SalesFollowUpWriters {
   sales: {
+    lockRowForRemovalInTx(tx: Tx, salesOrderId: string, rowId: string): Promise<void>;
     deleteRowInTx(tx: Tx, salesOrderId: string, rowId: string, bumpRevision: boolean, userId: string | null): Promise<AuditEntry>;
     cancelInTx(tx: Tx, salesOrderId: string, userId: string | null): Promise<AuditEntry>;
   };
@@ -990,6 +991,7 @@ export interface SalesFollowUpWriters {
     ): Promise<AuditEntry[]>;
   };
   purchase: {
+    lockRowsInTx(tx: Tx, rowIds: readonly string[]): Promise<void>;
     deleteRowInTx(tx: Tx, purchaseOrderId: string, rowId: string, context: { forOrder: string }, userId: string | null): Promise<AuditEntry[]>;
   };
 }
@@ -5059,8 +5061,9 @@ export function createPlanningService(
     // transaction. Unlocked first: the dialog's picture (`expected`) and
     // the choice. Then the production_plan lock (every TO and supply
     // creation takes it first, so none runs beside this) → the kundorder
-    // rows (FOR UPDATE, sorted) → the follow-up again under the locks →
-    // the Utkast IO rows (row → IO) → the chosen TOs cancelled → the other
+    // rows (FOR UPDATE, sorted; a removed row with its Ställkostnad rows) →
+    // the follow-up again under the locks → the Utkast IO rows (all of
+    // them FOR UPDATE in id order, then each IO) → the chosen TOs cancelled → the other
     // linked TOs let go of the row (Behåll till lager) → the row removed or
     // the order cancelled (its header last). The IO rows come before the
     // TOs like a lego receipt (IO → TO operation → TO), the kundorder's
@@ -5083,7 +5086,10 @@ export function createPlanningService(
 
       const done = await repo.transaction(async (tx) => {
         await lockProductionPlan(tx);
-        await rowLocks.lockRowsInTx(tx, [...choiceOf(before).removedRowIds].sort());
+        // The kundorder's rows first — a removed row with its Ställkostnad
+        // rows, which its removal deletes or lets go of.
+        if (input.action === "remove_row") await writers.sales.lockRowForRemovalInTx(tx, salesOrderId, input.rowId);
+        else await rowLocks.lockRowsInTx(tx, [...choiceOf(before).removedRowIds].sort());
         const locked = await loadSalesFollowUp(salesOrderId, rowId, tx);
         if (!sameFollowUpExpected(locked.expected, input.expected) || followUpChoiceProblem(locked, choiceOf(locked))) {
           throw new SalesFollowUpChangedError(locked);
@@ -5091,6 +5097,10 @@ export function createPlanningService(
         const forOrder = locked.orderNumber;
         const entries: AuditEntry[] = [];
         const purchaseById = new Map(locked.purchaseRows.map((r) => [r.rowId, r]));
+        // Every IO row before the first IO header (rows → order): removed
+        // one by one, the first row's header was held when the second row
+        // of the same IO was asked for.
+        await writers.purchase.lockRowsInTx(tx, input.removePurchaseRowIds);
         for (const id of [...input.removePurchaseRowIds].sort()) {
           entries.push(...(await writers.purchase.deleteRowInTx(tx, purchaseById.get(id)!.purchaseOrderId, id, { forOrder }, userId)));
         }

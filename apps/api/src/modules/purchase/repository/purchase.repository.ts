@@ -12,6 +12,15 @@ import {
   type SupplierPriceBlocker,
 } from "../service/order-confirmation/price-updates.js";
 import { dispatchedQuantitySql } from "./dispatched-quantity.js";
+import {
+  createPurchaseOrderTextInTx,
+  deletePurchaseOrderTextInTx,
+  listPurchaseOrderTexts,
+  purchaseTextsForDocument,
+  updatePurchaseOrderTextInTx,
+  type PurchaseTextDocument,
+} from "./order-texts.js";
+import type { CreatePurchaseOrderTextInput, UpdatePurchaseOrderTextInput } from "@navet/shared";
 import { lastReminderAtSql, lastReminderSql } from "./last-reminder.js";
 import { loadSupplierOrderDefaults, resolveOrderDefaults } from "./supplier-order-defaults.js";
 import { changeOrderSupplier, loadSupplierChangeFacts } from "./supplier-change.js";
@@ -1857,6 +1866,19 @@ export function createPurchaseRepository(db: Db, periods: PostingPeriodReader = 
       return row ?? null;
     },
 
+    // Ordertexter (0254): the order's texts in print order (the card), the
+    // texts for the inköpsorder PDF, and the three writes — each in one
+    // transaction, row → header → text (order-texts.ts), with this
+    // module's own revision bump.
+    listOrderTexts: (orderId: string) => listPurchaseOrderTexts(db, orderId),
+    textsForDocument: (orderIds: readonly string[], document: PurchaseTextDocument) => purchaseTextsForDocument(db, orderIds, document),
+    createOrderText: (orderId: string, input: CreatePurchaseOrderTextInput, userId: string | null) =>
+      db.transaction((tx) => createPurchaseOrderTextInTx(tx, orderId, input, userId, bumpRevision)),
+    updateOrderText: (orderId: string, textId: string, patch: UpdatePurchaseOrderTextInput) =>
+      db.transaction((tx) => updatePurchaseOrderTextInTx(tx, orderId, textId, patch, bumpRevision)),
+    deleteOrderText: (orderId: string, textId: string, bump: boolean) =>
+      db.transaction((tx) => deletePurchaseOrderTextInTx(tx, orderId, textId, bump, bumpRevision)),
+
     // Atomic like receiveGoods: locks the row so a concurrent receipt can't
     // slip past the quantity-vs-received guard, then recomputes the order
     // status — lowering a quantity to exactly what's received can complete
@@ -1915,6 +1937,21 @@ export function createPurchaseRepository(db: Db, periods: PostingPeriodReader = 
     // row bought for the removed row or cancelled TO, inside the planning
     // transaction — the same checks and write.
     deleteRowInTx: (tx: Tx, orderId: string, rowId: string, bump = true) => deletePurchaseRowInTx(tx, orderId, rowId, bump),
+    // Several rows' removals in ONE transaction: every row FOR UPDATE in id
+    // order before the first order header is taken. Row by row
+    // (row → order, row → order) the header is held when the next row is
+    // asked for — and a writer on that row (updateRow, a new text under it:
+    // row first, then the header) waits on the header while holding the row
+    // (40P01).
+    async lockRowsInTx(tx: Tx, rowIds: readonly string[]): Promise<void> {
+      if (rowIds.length === 0) return;
+      await tx
+        .select({ id: purchaseOrderRows.id })
+        .from(purchaseOrderRows)
+        .where(inArray(purchaseOrderRows.id, [...new Set(rowIds)]))
+        .orderBy(asc(purchaseOrderRows.id))
+        .for("update");
+    },
 
     async listRowsByOrder(purchaseOrderId: string) {
       const rowUnits = alias(units, "row_units");

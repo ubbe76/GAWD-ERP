@@ -58,6 +58,13 @@ export const THEME_TOKENS: readonly ThemeToken[] = [
   t("color-control-on", "color", "Kontroller", "Påslagen kontroll"),
   t("color-control-knob", "color", "Kontroller", "Knopp och bock"),
   t("color-overlay", "alpha", "Ytor", "Överlägg bakom dialoger"),
+  // Ordertexter (2026-12-15): the paper a formatted text is written and shown
+  // on — white with dark text in every theme, because it is the printed
+  // document, not part of the theme. A theme saved before them gets the
+  // template's.
+  t("paper-bg", "color", "Ytor", "Pappersyta (utskriven text)"),
+  t("paper-text", "color", "Ytor", "Text på pappersytan"),
+  t("paper-edge", "color", "Ytor", "Kant runt pappersytan"),
   t("status-running", "color", "Status", "Pågår"),
   t("status-running-bg", "color", "Status", "Pågår, bakgrund"),
   t("status-running-text", "color", "Status", "Pågår, text"),
@@ -162,6 +169,7 @@ export const THEME_CONTRAST_PAIRS: readonly (readonly [fg: string, bg: string])[
   ["status-draft-text", "status-draft-bg"],
   ["accent-text", "accent"],
   ["btn-primary-text", "btn-primary-bg"],
+  ["paper-text", "paper-bg"],
 ];
 
 // WCAG 1.4.11 (non-text contrast) for a form field's edge, against what the
@@ -223,6 +231,9 @@ export const BUILTIN_THEME_VALUES: Readonly<Record<BuiltinThemeId, Readonly<Reco
     "color-control-on": "#1c2026",
     "color-control-knob": "#ffffff",
     "color-overlay": "rgba(15, 17, 21, 0.45)",
+    "paper-bg": "#ffffff",
+    "paper-text": "#000000",
+    "paper-edge": "#cfd4db",
     "status-running": "#4a9e77",
     "status-running-bg": "#e9f4ee",
     "status-running-text": "#2b7552",
@@ -291,6 +302,9 @@ export const BUILTIN_THEME_VALUES: Readonly<Record<BuiltinThemeId, Readonly<Reco
     "color-control-on": "#5c6470",
     "color-control-knob": "#ffffff",
     "color-overlay": "rgba(0, 0, 0, 0.6)",
+    "paper-bg": "#ffffff",
+    "paper-text": "#000000",
+    "paper-edge": "#8a929e",
     "status-running": "#4fb284",
     "status-running-bg": "#1b3127",
     "status-running-text": "#7dd3a8",
@@ -359,6 +373,9 @@ export const BUILTIN_THEME_VALUES: Readonly<Record<BuiltinThemeId, Readonly<Reco
     "color-control-on": "#7c59bd",
     "color-control-knob": "#f8f8f2",
     "color-overlay": "rgba(14, 15, 20, 0.65)",
+    "paper-bg": "#ffffff",
+    "paper-text": "#000000",
+    "paper-edge": "#8a929e",
     "status-running": "#50fa7b",
     "status-running-bg": "#2e4b41",
     "status-running-text": "#50fa7b",
@@ -1271,6 +1288,7 @@ export function deriveTheme(source: ThemeSource): {
   out["color-control-on"] = controlOn;
   out["color-control-knob"] = ensureContrast(resolvedTemplate["color-control-knob"]!, [controlOn], 3);
   out["color-overlay"] = template["color-overlay"]!;
+  for (const name of ["paper-bg", "paper-text", "paper-edge"]) out[name] = template[name]!;
 
   // Status: the hue for dots and bars, a tint of it in the surface (12 % in
   // light; in dark the surface's lightness with a third of the hue's chroma,

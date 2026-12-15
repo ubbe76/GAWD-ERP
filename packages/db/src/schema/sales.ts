@@ -562,6 +562,9 @@ export const salesOrderRows = pgTable(
     // freight row is guarded by setFreightRow's find-or-add under the
     // order's row lock, not by the database.
     index("idx_sales_order_rows_order_article").on(table.salesOrderId, table.articleId),
+    // Ordertexter (0254): the target of sales_order_texts' composite FK
+    // (row, order) — a text can never point at another order's row.
+    uniqueIndex("sales_order_rows_id_order_unique").on(table.id, table.salesOrderId),
   ]
 );
 

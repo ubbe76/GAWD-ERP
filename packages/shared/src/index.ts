@@ -11,6 +11,7 @@ export * from "./budget.js";
 export * from "./error-codes.js";
 export * from "./fixed-asset.js";
 export * from "./leasing.js";
+export * from "./order-texts.js";
 export * from "./year-end.js";
 export * from "./work-in-progress.js";
 export * from "./import.js";

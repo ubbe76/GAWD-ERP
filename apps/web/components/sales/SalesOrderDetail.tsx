@@ -28,6 +28,8 @@ import Link from "next/link";
 import { RowDeviationLink } from "../quality/RowDeviationLink";
 import { newDeviationHref, type NewDeviationParams } from "../../lib/quality";
 import { RowMenu } from "../ui/RowMenu";
+import { useOrderTexts } from "../orderTexts/OrderTexts";
+import { SALES_ORDER_TEXT_EDITABLE_STATUSES, rowTextsWarning } from "../../lib/orderTextLabels";
 import { ArticleOverviewButton } from "../articles/ArticleOverviewButton";
 import { ArticleLink } from "../articles/ArticleLink";
 import { GatedLink } from "../ui/GatedLink";
@@ -314,6 +316,19 @@ export function SalesOrderDetail({
       setAddRowInitial({ article, quantity });
       setModal("addRow");
     },
+  });
+  // Ordertexter: the texts before/after the rows and under a row, and the
+  // dialog Text (a delivered order too — a text for the invoice).
+  const canEditTexts = canSell && SALES_ORDER_TEXT_EDITABLE_STATUSES.includes(order.status);
+  const texts = useOrderTexts({
+    side: "sales",
+    orderId: order.id,
+    revision: order.revision,
+    documentKind: salesDocumentKind(order),
+    texts: order.texts,
+    rows: rows.map((r) => ({ id: r.id, articleNumber: r.articleNumber, articleName: r.articleName })),
+    canEdit: canEditTexts,
+    onError: setRowError,
   });
   const entryAlready = alreadyOnDocumentText(rows, entry.article?.id, salesDocumentKind(order) === "quote" ? "offerten" : "ordern");
   // The tracks that hold inputs widen while a row is edited (the entry row's
@@ -663,7 +678,9 @@ export function SalesOrderDetail({
     );
     if (
       !(await confirmDelete(
-        `Ta bort ${row.articleNumber} ur ordern?${hasChargeRow ? " Den tillhörande ställkostnadsraden tas bort med den." : ""}`
+        `Ta bort ${row.articleNumber} ur ordern?${hasChargeRow ? " Den tillhörande ställkostnadsraden tas bort med den." : ""}${
+          texts.rowTextCount(row.id) > 0 ? ` ${rowTextsWarning(texts.rowTextCount(row.id))}` : ""
+        }`
       ))
     )
       return;
@@ -1116,6 +1133,7 @@ export function SalesOrderDetail({
         <FormNotice>{calculatedUnavailableText(editQuote)}</FormNotice>
       )}
 
+      {texts.before}
       {rows.length > 0 || entryEnabled ? (
         <Table<SalesOrderRow>
           columns={[
@@ -1158,7 +1176,20 @@ export function SalesOrderDetail({
               : []),
           ]}
           rows={rows}
-          rowDetail={showOutlook ? (row) => deliveryOutlookDetail(deliveryOutlook, row) : undefined}
+          rowDetail={
+            showOutlook || texts.count > 0
+              ? (row) => {
+                  const outlook = showOutlook ? deliveryOutlookDetail(deliveryOutlook, row) : null;
+                  const rowTexts = texts.forRow(row.id);
+                  return outlook || rowTexts ? (
+                    <>
+                      {outlook}
+                      {rowTexts}
+                    </>
+                  ) : null;
+                }
+              : undefined
+          }
           entryRow={entryEnabled ? { cells: entry.cells, span: entry.span } : undefined}
           // The totals box under the table carries Netto/Moms/Totalt; the
           // table's own sum only when there is no VAT summary.
@@ -1177,6 +1208,7 @@ export function SalesOrderDetail({
                   <>
                     {row.articleName}
                     <ConfigurationLines configuration={row.configuration} />
+                    {texts.forRowNarrow(row.id)}
                     {/* Ställkostnad: the charge row says which article row it belongs to
                         (nothing if that row is gone). */}
                     {row.setupForRowId &&
@@ -1371,6 +1403,7 @@ export function SalesOrderDetail({
                             label: "Ändra konfiguration",
                             onSelect: () => openReconfigure(row),
                           },
+                        canEditTexts && { label: "Lägg till text…", onSelect: () => texts.openNew(row.id) },
                         canReclaim && { label: "Reklamera", href: newDeviationHref(reclaimParams(row)) },
                         Number(row.quantityDelivered) === 0 && {
                           label: "Ta bort",
@@ -1394,6 +1427,14 @@ export function SalesOrderDetail({
         />
       ) : (
         <p>Inga rader tillagda än.</p>
+      )}
+      {texts.after}
+      {canEditTexts && (
+        <div style={{ margin: "4px 0" }}>
+          <Button type="button" size="small" variant="ghost" onClick={() => texts.openNew()}>
+            + Ny text
+          </Button>
+        </div>
       )}
       {/* Under the table, next to the rows' Spara and ⋯ → Ta bort — above it
           the error sat 40 rows away (webbgranskningen 2026-11-11). */}
@@ -1499,6 +1540,7 @@ export function SalesOrderDetail({
         ]}
       />
 
+      {texts.dialog}
       <SupplyDialog open={supplyOpen} onClose={() => setSupplyOpen(false)} salesOrderId={order.id} onCreated={() => router.refresh()} />
       <SalesFollowUpDialog
         target={followUpTarget}

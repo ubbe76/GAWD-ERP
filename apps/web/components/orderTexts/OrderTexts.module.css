@@ -1,0 +1,232 @@
+/* Ordertexter (0254). The paper is the printed document: white with dark
+   text in every theme (the --paper-* tokens), 13.5 px = the PDF's 9 pt. */
+.paper {
+  background: var(--paper-bg);
+  color: var(--paper-text);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-swatch);
+  padding: 8px 12px;
+  font-family: "Liberation Sans", Arial, Helvetica, sans-serif;
+  font-size: 13.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.body p,
+.body h3,
+.body ul,
+.body ol {
+  margin: 0;
+}
+.body p + p,
+.body * + h3,
+.body h3 + *,
+.body p + ul,
+.body p + ol,
+.body ul + p,
+.body ol + p {
+  margin-top: 4px;
+}
+.body h3 {
+  font-size: 19.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.body ul,
+.body ol {
+  padding-left: 22px;
+}
+.body li > p {
+  margin: 0;
+}
+
+/* The editor: a ProseMirror document inside the paper. */
+.editor {
+  min-height: 140px;
+  max-height: 320px;
+  overflow-y: auto;
+  cursor: text;
+}
+.editor :global(.ProseMirror) {
+  outline: none;
+  min-height: 120px;
+}
+.editor :global(.ProseMirror) p,
+.editor :global(.ProseMirror) h2,
+.editor :global(.ProseMirror) ul,
+.editor :global(.ProseMirror) ol {
+  margin: 0;
+}
+.editor :global(.ProseMirror) p + p,
+.editor :global(.ProseMirror) * + h2,
+.editor :global(.ProseMirror) h2 + *,
+.editor :global(.ProseMirror) p + ul,
+.editor :global(.ProseMirror) p + ol,
+.editor :global(.ProseMirror) ul + p,
+.editor :global(.ProseMirror) ol + p {
+  margin-top: 4px;
+}
+.editor :global(.ProseMirror) h2 {
+  font-size: 19.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.editor :global(.ProseMirror) ul,
+.editor :global(.ProseMirror) ol {
+  padding-left: 22px;
+}
+.editorFocus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-bottom: 6px;
+}
+.toolbarGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.toolbarSep {
+  width: 1px;
+  align-self: stretch;
+  background: var(--color-divider);
+  margin: 2px 2px;
+}
+.toolButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-swatch);
+  background: transparent;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+.toolButton:hover:not(:disabled):not([aria-pressed="true"]) {
+  background: var(--color-input-focus);
+  border-color: var(--color-border-control);
+}
+.toolButton[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.toolButton:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-control);
+  cursor: pointer;
+  padding: 0;
+}
+.swatch[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.toolSelect {
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-swatch);
+  background: var(--color-input-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+/* The texts on the card. */
+.texts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+}
+.rowTexts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 0 6px;
+  width: 600px;
+  max-width: 100%;
+  min-width: 0;
+}
+.textItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.textMain {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.textButton {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.textButton:focus-visible .paper,
+.textButton:hover .paper {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.textLabel {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.textHeading {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-label);
+}
+.textMenu {
+  flex: 0 0 auto;
+}
+.counter {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  text-align: right;
+}
+.counterOver {
+  color: var(--status-stopped-text);
+}
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Table hides its unfolded part on a phone (stacked row cards at 640 px): the
+   row's texts are then drawn inside the card instead. */
+.narrowOnly {
+  display: none;
+}
+@media (max-width: 640px) {
+  .narrowOnly {
+    display: block;
+    margin-top: 6px;
+  }
+}

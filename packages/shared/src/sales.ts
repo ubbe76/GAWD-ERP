@@ -55,6 +55,18 @@ export function isSalesOrderEditableStatus(status: string): boolean {
   return (SALES_ORDER_EDITABLE_STATUSES as readonly string[]).includes(status);
 }
 
+// Ordertexter (0254): the statuses in which an order's texts can be added,
+// changed and removed — the editable ones plus Levererad, so a text for the
+// invoice can still be written after the delivery. A whitelist: Fakturerad,
+// Makulerad and Förlorad are closed.
+export const SALES_ORDER_TEXT_EDITABLE_STATUSES = [
+  ...SALES_ORDER_EDITABLE_STATUSES,
+  "delivered",
+] as const satisfies readonly SalesOrderStatus[];
+export function isSalesOrderTextEditableStatus(status: string): boolean {
+  return (SALES_ORDER_TEXT_EDITABLE_STATUSES as readonly string[]).includes(status);
+}
+
 // The statuses in which a kundorder can be delivered (and a delivery undone
 // while rows remain): Bekräftad and Under tillverkning (the user's choice
 // 2026-11-29 — an order of purchased articles is delivered straight from

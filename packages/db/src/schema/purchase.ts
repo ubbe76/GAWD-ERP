@@ -374,7 +374,12 @@ export const purchaseOrderRows = pgTable(
     confirmedDeliveryDate: date("confirmed_delivery_date"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("idx_purchase_order_rows_order_article").on(table.purchaseOrderId, table.articleId)]
+  (table) => [
+    index("idx_purchase_order_rows_order_article").on(table.purchaseOrderId, table.articleId),
+    // Ordertexter (0254): the target of purchase_order_texts' composite FK
+    // (row, order) — a text can never point at another order's row.
+    uniqueIndex("purchase_order_rows_id_order_unique").on(table.id, table.purchaseOrderId),
+  ]
 );
 
 // Inleveranslogg per inköpsorder: one row per receipt (Ta emot leverans /

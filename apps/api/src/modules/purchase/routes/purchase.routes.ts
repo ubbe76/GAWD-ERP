@@ -99,6 +99,8 @@ import { registerListCsvRoute } from "../../system/routes/csv-export.js";
 import { contentDisposition } from "../../system/service/content-disposition.js";
 import { CostCenterInactiveError, CostCenterNotFoundError, ProjectClosedError, ProjectNotFoundError } from "../../economy/service/dimension-check.js";
 import { errorBody } from "../../system/service/error-body.js";
+import { orderTextErrorReply } from "../../system/routes/order-text-errors.js";
+import { createPurchaseOrderTextSchema, updatePurchaseOrderTextSchema } from "@navet/shared";
 import { SeriesExhaustedError } from "../../system/service/number-series.js";
 import {
   GOODS_RECEIPT_CSV_COLUMNS,
@@ -622,6 +624,44 @@ export async function purchaseRoutes(app: FastifyInstance, opts: { service: Purc
           return reply.code(409).send(errorBody(err));
         }
         throw err;
+      }
+    }
+  );
+
+  // Ordertexter (0254): texts on the purchase order — freestanding or under a row,
+  // with the documents they are printed on. The module's write rule, like
+  // the row routes; the texts are read with the order (GET /purchase-orders/:id →
+  // texts). `textId` is a uuid (the id guard). DELETE has no body —
+  // ?bumpRevision=false skips the revision bump.
+  app.post<{ Params: { id: string } }>("/purchase-orders/:id/texts", async (req, reply) => {
+    const input = createPurchaseOrderTextSchema.parse(req.body);
+    try {
+      return reply.code(201).send(await service.addText(req.params.id, input, req.user!.id));
+    } catch (err) {
+      if (err instanceof PurchaseOrderNotFoundError) return reply.code(404).send(errorBody(err));
+      return orderTextErrorReply(err, reply) ?? Promise.reject(err);
+    }
+  });
+
+  app.patch<{ Params: { id: string; textId: string } }>("/purchase-orders/:id/texts/:textId", async (req, reply) => {
+    const input = updatePurchaseOrderTextSchema.parse(req.body);
+    try {
+      return await service.updateText(req.params.id, req.params.textId, input, req.user!.id);
+    } catch (err) {
+      if (err instanceof PurchaseOrderNotFoundError) return reply.code(404).send(errorBody(err));
+      return orderTextErrorReply(err, reply) ?? Promise.reject(err);
+    }
+  });
+
+  app.delete<{ Params: { id: string; textId: string }; Querystring: { bumpRevision?: string } }>(
+    "/purchase-orders/:id/texts/:textId",
+    async (req, reply) => {
+      try {
+        await service.deleteText(req.params.id, req.params.textId, req.query.bumpRevision !== "false", req.user!.id);
+        return reply.code(204).send();
+      } catch (err) {
+        if (err instanceof PurchaseOrderNotFoundError) return reply.code(404).send(errorBody(err));
+        return orderTextErrorReply(err, reply) ?? Promise.reject(err);
       }
     }
   );

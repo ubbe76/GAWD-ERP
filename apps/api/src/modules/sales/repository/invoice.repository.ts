@@ -4,6 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { customerArticleNumberMap } from "./customer-article-numbers.js";
 import { billToCustomerIdSql } from "./invoice-customer.js";
 import { deliveredBatchesForOrderRows, deliveredSerialsForOrderRows } from "./delivered-batches.js";
+import { salesTextsForDocument } from "./order-texts.js";
 import {
   articleGroups,
   articles,
@@ -1164,6 +1165,12 @@ export function createInvoiceRepository(db: Db) {
       return deliveredBatchesForOrderRows(db, salesOrderRowIds);
     },
 
+    // Ordertexter (0254): the orders' texts ticked for Faktura, for the
+    // invoice PDF (order-texts.ts, the one reader).
+    async orderTextsForInvoice(orderIds: readonly string[]) {
+      return salesTextsForDocument(db, orderIds, "invoice");
+    },
+
     // Serienummer: the order rows' delivered (not undone) serial numbers.
     async deliveredSerialsForOrderRows(salesOrderRowIds: string[]) {
       return deliveredSerialsForOrderRows(db, salesOrderRowIds);
@@ -1186,6 +1193,8 @@ export function createInvoiceRepository(db: Db) {
           articleNameEn: articles.nameEn,
           articleExtraDescriptionEn: articles.extraDescriptionEn,
           salesOrderNumber: salesOrders.orderNumber,
+          // Ordertexter: the row's order — the invoice PDF reads its texts.
+          salesOrderId: salesOrderRows.salesOrderId,
           // Fakturakund (0230): the ordering customer of the row's order —
           // printed (and shown on the card) when the invoice went to
           // another customer; its Ert art.nr is the row's.

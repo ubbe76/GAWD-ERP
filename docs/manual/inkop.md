@@ -976,11 +976,27 @@ Statusbytet bokför **aldrig** lager — inleveranser som redan är bokförda li
 
 > **Exempel:** IO-1033 beställdes per telefon och mejlades aldrig, så den står i **Utkast**. Du sätter **Skickad** med **Ändra status manuellt**, och ordern kan tas emot när godset kommer.
 
+### Texter på inköpsorder
+
+Vill du skriva något till leverantören som inte hör till en artikelrad — leveransvillkor, ring före leverans, hur godset ska packas — lägger du en **text** på inköpsordern. Orderns **Anteckning** är däremot intern och skrivs aldrig ut.
+
+Klicka **+ Ny text** under raderna, eller **⋯** → **Lägg till text…** på en rad. Dialogen **Text** fungerar som den gör på kundordern (se [Texter på offert och kundorder](/hjalp/forsaljning#texter-pa-offert-och-kundorder) för verktygsraden och vad som händer med inklistrad text):
+
+- **Text:** skrivs på en vit yta som visar hur texten ser ut på pappret — typsnitt, storlek, fet, kursiv, understruken, genomstruken, färg, rubrik, listor och justering. Högst 2 000 tecken.
+- **Placering:** **Före raderna**, **Efter raderna** eller **Under rad …**. En text under en rad skrivs direkt under raden på inköpsordern.
+- **Skrivs ut på:** **Inköpsorder** är förvald. Tas kryssrutan bort är texten **Intern** och syns bara i Nav.
+
+Klicka på en text, eller **⋯** → **Ändra…** respektive **Ta bort**. Texterna kan läggas till och ändras så länge ordern går att ändra, alltså i **Utkast**, **Skickad**, **Bekräftad** och **Delvis mottagen**. En text på en **Mottagen**, **Stängd** eller **Avbruten** order kan inte ändras. Att ta bort en rad tar bort radens texter med den, och bekräftelsen säger det. Användare utan Inköp ser texterna men inga knappar.
+
+Frågan om ny revision (se [Revision](#revision)) kommer när ändringen rör det som skrivs ut på inköpsordern — en ny, ändrad eller borttagen text med **Inköpsorder** ikryssad. En intern text ger ingen fråga.
+
+> **Exempel:** På IO-1024 till Exempel Fästelement lägger du en rubrik **Leveransvillkor** och en numrerad lista — *1. Ring före leverans*, *2. Lasta av vid port 3* — **Före raderna**. Under raden med plåten skriver du *Leverera på pall, max 800 kg* med **Inköpsorder** ikryssad. Du svarar **OK** på revisionsfrågan, och PDF:en får **Inköpsorder IO-1024 / 2** med båda texterna.
+
 ### Revision
 
 Ordern har ett revisionsnummer (**Rev** i orderkortets huvud) som börjar på 1.
 
-- Varje gång orderns innehåll sparas — ändringar i orderhuvudet (leveransdatum, växelkurs, referenser, anteckning, villkor) och på raderna (lägg till, ändra, ta bort) — ställs frågan **"Ska ordern få en ny revision?"**. **OK** räknar upp revisionen med 1, och **Avbryt** sparar ändringen utan att revisionen ändras.
+- Varje gång orderns innehåll sparas — ändringar i orderhuvudet (leveransdatum, växelkurs, referenser, anteckning, villkor) på raderna (lägg till, ändra, ta bort) och i texter som skrivs ut på inköpsordern — ställs frågan **"Ska ordern få en ny revision?"**. **OK** räknar upp revisionen med 1, och **Avbryt** sparar ändringen utan att revisionen ändras.
 - Hela orderhuvudet sparas i ett svep, så frågan kommer en gång även om du ändrar flera fält samtidigt.
 - Statusändringar, inleveranser och e-postutskick påverkar inte revisionen.
 - Revisionen skrivs ut direkt efter ordernumret på inköpsorderns PDF (till exempel **Inköpsorder IO-1024 / 2**), så att leverantören ser vilken version av ordern de har. Utskriften kan stängas av med inställningen **Visa orderns revision på dokument** (se [System](/hjalp/system)).

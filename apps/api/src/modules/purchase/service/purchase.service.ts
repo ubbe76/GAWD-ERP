@@ -1,3 +1,6 @@
+import { orderTextDocumentsEqual } from "@navet/shared";
+import { purchaseDocumentTextsOf } from "../repository/order-texts.js";
+import { assertOrderTextWritten, orderTextAuditDetail } from "../../system/service/order-texts.js";
 import {
   chargedVatRate,
   normalizeSupplierPaymentDetails,
@@ -31,6 +34,8 @@ import type {
   CreateInquiryRowInput,
   CreatePurchaseOrderInput,
   CreatePurchaseOrderRowInput,
+  CreatePurchaseOrderTextInput,
+  UpdatePurchaseOrderTextInput,
   CreateSupplierInput,
   ListGoodsReceiptsQuery,
   ListInquiriesQuery,
@@ -1086,12 +1091,15 @@ export function createPurchaseService(
   async function renderPurchaseOrderPdf(
     order: NonNullable<Awaited<ReturnType<PurchaseRepository["findPurchaseOrderById"]>>>
   ) {
-    const [supplier, rows, documentSettings, book] = await Promise.all([
+    const [supplier, rows, documentSettings, book, textsByOrder] = await Promise.all([
       repo.findSupplierById(order.supplierId),
       repo.listRowsByOrder(order.id),
       settings.getSettings(),
       repo.vatCodeBook(),
+      // Ordertexter: the texts ticked for Inköpsorder.
+      repo.textsForDocument([order.id], "order_document"),
     ]);
+    const orderTexts = purchaseDocumentTextsOf(textsByOrder, order.id);
     const vat = purchaseOrderVat(book, supplier!);
     const { showOrderRevisionOnDocuments } = documentSettings;
     const extraDescription = extraDescriptionFor(documentSettings, "purchaseOrder");
@@ -1148,8 +1156,11 @@ export function createPurchaseService(
             r.expectedDeliveryDate && r.expectedDeliveryDate !== order.expectedDeliveryDate
               ? r.expectedDeliveryDate
               : null,
+          texts: orderTexts.byRowId.get(r.id),
         };
       }),
+      textsBefore: orderTexts.before,
+      textsAfter: orderTexts.after,
       showTotal: true,
       // Summa exkl. moms / Moms / Summa inkl. moms at the supplier's rate —
       // also 0 % for a code that charges none (EU, omvänd moms), so the
@@ -1825,15 +1836,19 @@ export function createPurchaseService(
     async getPurchaseOrder(id: string) {
       const order = await repo.findPurchaseOrderById(id);
       if (!order) return null;
-      const [supplier, book, linkedSalesOrders, defaults, orderConfirmations] = await Promise.all([
+      const [supplier, book, linkedSalesOrders, defaults, orderConfirmations, texts] = await Promise.all([
         repo.findSupplierById(order.supplierId),
         repo.vatCodeBook(),
         repo.linkedSalesOrders(id),
         repo.supplierOrderDefaults(order.supplierId),
         repo.orderConfirmations(id),
+        repo.listOrderTexts(id),
       ]);
       return {
         ...order,
+        // Ordertexter (0254): the order's texts in print order — before the
+        // rows, the row texts in the rows' order, after the rows.
+        texts,
         // Who a sent order goes to (E-post för inköpsorder → huvudkontakt →
         // the supplier's E-post) — the send dialog's Mottagare; null = none.
         defaultRecipient: defaults.purchaseOrderRecipient,
@@ -1921,6 +1936,59 @@ export function createPurchaseService(
     // Rows are editable until the order is fully received/closed/cancelled —
     // checked here for the plain answer and again under the order lock in the
     // repository (a receipt or Stäng may commit in between).
+    // Ordertexter (0254): a text on the purchase order — freestanding
+    // (before or after the rows) or under one row, printed on the
+    // inköpsorder when ticked (otherwise internal). The repository tests the
+    // status under the order's lock (PURCHASE_ORDER_OPEN_STATUSES) and bumps
+    // the revision exactly when the printed order changes
+    // (orderTextChangesOrderDocument) and the caller did not opt out.
+    async addText(purchaseOrderId: string, input: CreatePurchaseOrderTextInput, userId?: string | null) {
+      const result = await repo.createOrderText(purchaseOrderId, input, userId ?? null);
+      assertOrderTextWritten(result, { rowId: input.rowId }, () => new PurchaseOrderNotFoundError(purchaseOrderId));
+      const { articleNumber, ...text } = result.after!;
+      await audit.log({
+        entityType: "purchase_order",
+        entityId: result.orderNumber,
+        action: "text_added",
+        detail: orderTextAuditDetail(result.after!),
+        userId: userId ?? null,
+      });
+      return text;
+    },
+
+    async updateText(purchaseOrderId: string, textId: string, input: UpdatePurchaseOrderTextInput, userId?: string | null) {
+      const result = await repo.updateOrderText(purchaseOrderId, textId, input);
+      assertOrderTextWritten(result, { textId, rowId: input.rowId }, () => new PurchaseOrderNotFoundError(purchaseOrderId));
+      const { articleNumber, ...text } = result.after!;
+      if (result.changed) {
+        await audit.log({
+          entityType: "purchase_order",
+          entityId: result.orderNumber,
+          action: "text_updated",
+          detail: {
+            before: orderTextAuditDetail(result.before!),
+            after: orderTextAuditDetail(result.after!),
+            // The formatting or the wording changed (the excerpts may agree).
+            contentChanged: !orderTextDocumentsEqual(result.before!.content, result.after!.content),
+          },
+          userId: userId ?? null,
+        });
+      }
+      return text;
+    },
+
+    async deleteText(purchaseOrderId: string, textId: string, bumpRevision = true, userId?: string | null) {
+      const result = await repo.deleteOrderText(purchaseOrderId, textId, bumpRevision);
+      assertOrderTextWritten(result, { textId }, () => new PurchaseOrderNotFoundError(purchaseOrderId));
+      await audit.log({
+        entityType: "purchase_order",
+        entityId: result.orderNumber,
+        action: "text_deleted",
+        detail: orderTextAuditDetail(result.before!),
+        userId: userId ?? null,
+      });
+    },
+
     async addRow(purchaseOrderId: string, input: CreatePurchaseOrderRowInput, userId?: string | null) {
       const order = await repo.findPurchaseOrderById(purchaseOrderId);
       if (!order) throw new PurchaseOrderNotFoundError(purchaseOrderId);
@@ -2085,6 +2153,13 @@ export function createPurchaseService(
     // row removed inside the planning transaction. The same write as
     // deleteRow, never a revision bump (the IO was never sent); the entries
     // are logged by the caller after its commit.
+    // Before the first deleteRowInTx of a transaction that removes several
+    // rows: all of them locked in id order, so no order header is held when
+    // a row is asked for (rows → order).
+    async lockRowsInTx(tx: Tx, rowIds: readonly string[]): Promise<void> {
+      await repo.lockRowsInTx(tx, rowIds);
+    },
+
     async deleteRowInTx(tx: Tx, purchaseOrderId: string, rowId: string, context: { forOrder: string }, userId: string | null): Promise<AuditEntry[]> {
       const order = await repo.findPurchaseOrderById(purchaseOrderId);
       if (!order) throw new PurchaseOrderNotFoundError(purchaseOrderId);

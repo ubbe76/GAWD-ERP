@@ -8,9 +8,11 @@ import {
   VAT_CODES,
   type DocumentLanguage,
   type ExtraDescriptionDocument,
+  type OrderTextDocument,
 } from "@navet/shared";
 import { code128Width, drawCode128, drawQrCode } from "./pdf-codes.js";
-import { FONT, FONT_BOLD, FONT_ITALIC, registerDocumentFonts } from "./pdf-fonts.js";
+import { documentFont, FONT, FONT_BOLD, FONT_ITALIC, registerDocumentFonts, richFontName } from "./pdf-fonts.js";
+import { layoutRichText, type RichTextMetrics, type RichTextStyle } from "./rich-text-layout.js";
 import { DOCUMENT_TEXTS, documentTexts, type DocumentTexts } from "./document-texts.js";
 import { formatDecimals, formatNumber, formatQuantity } from "./number-format.js";
 // formatNumber and formatQuantity live in their own leaf (no pdfkit) —
@@ -123,6 +125,10 @@ export interface DocumentPdfRow {
   // (configurationLines), printed among the info lines under the name —
   // with the price additions only when the callsite put them there.
   configurationLines?: string[];
+  // Ordertexter (0254): the order's texts that belong to this row and are
+  // ticked for this document, in print order — drawn under the row's info
+  // lines, from the name column to the table's right edge (drawRichTexts).
+  texts?: OrderTextDocument[];
 }
 
 // Narrow settings view for document printing — implemented by SystemService
@@ -268,6 +274,13 @@ export function addressLines(
 }
 
 export interface DocumentPdfInput {
+  // Ordertexter (0254): the order's freestanding texts ticked for this
+  // document — before the row table and under the totals, across the page.
+  // The callsite reads them through the one reader per side
+  // (salesTextsForDocument/purchaseTextsForDocument) and decides which
+  // documents carry any at all (never the förfrågan or a credit note).
+  textsBefore?: OrderTextDocument[];
+  textsAfter?: OrderTextDocument[];
   // Dokument på engelska (#7): the language the fixed texts are printed in
   // (DOCUMENT_TEXTS). The caller resolves it — the customer's/supplier's
   // live language, or the invoice's stamped one — and hands over the
@@ -447,6 +460,8 @@ export interface DeliveryNoteRow {
   serialInfo?: string | null;
   // Ångra utleverans: the row was undone — printed as a line under the name.
   undoneAt?: Date | null;
+  // Ordertexter (0254): the order row's texts ticked for Följesedel.
+  texts?: OrderTextDocument[];
 }
 
 export interface DeliveryNotePdfInput {
@@ -457,6 +472,9 @@ export interface DeliveryNotePdfInput {
   deliveredAt: Date;
   customerName: string;
   rows: DeliveryNoteRow[];
+  // Ordertexter (0254): the order's freestanding texts ticked for Följesedel.
+  textsBefore?: OrderTextDocument[];
+  textsAfter?: OrderTextDocument[];
   // Ångra utleverans: every row undone — the header says so.
   undoneAt?: Date | null;
   customerOrderNumber?: string | null;
@@ -891,6 +909,8 @@ const PAGE_WIDTH = 595.28; // A4 portrait, points
 const PAGE_HEIGHT = 841.89; // A4 portrait, points
 const CONTENT_WIDTH = PAGE_WIDTH - PAGE_MARGIN * 2;
 const TABLE_BOTTOM = 780;
+// A row table's header: the column headings (14) and the air under the rule (8).
+const TABLE_HEADER_HEIGHT = 22;
 
 // Skanning (#4): the document number as a Code 128 at the right end of a
 // title line drawn at `titleY` (the inköpsorder, the plocklista; the
@@ -1320,6 +1340,72 @@ function drawInfoLines(
   doc.fontSize(9).fillColor("#000000");
 }
 
+// Ordertexter (0254): the formatted order texts. The layout is the pure
+// rich-text-layout.ts, measured with the document's own typefaces; this only
+// walks its lines — so what is reserved is what is drawn, a page break can
+// fall between any two lines and a long text continues on the next page
+// (`newPage` adds the page, redraws a table header where there is one and
+// answers the y to go on at). Leaves the document in the body style (FONT,
+// 9 pt, black) and answers the y under the last line.
+const RICH_TEXT_GAP = 6;
+
+function richTextMetrics(doc: PDFKit.PDFDocument): RichTextMetrics {
+  const face = (style: RichTextStyle) => documentFont(doc, richFontName(style.family, style.bold, style.italic));
+  return {
+    width: (text, style) => {
+      face(style);
+      return doc.fontSize(style.size).widthOfString(text);
+    },
+    ascent: (style) => (face(style).ascender / 1000) * style.size,
+    descent: (style) => (-face(style).descender / 1000) * style.size,
+  };
+}
+
+function drawRichTexts(
+  doc: PDFKit.PDFDocument,
+  texts: readonly OrderTextDocument[],
+  x: number,
+  startY: number,
+  width: number,
+  newPage: () => number
+): number {
+  const metrics = richTextMetrics(doc);
+  let y = startY;
+  texts.forEach((text, index) => {
+    if (index > 0) y += RICH_TEXT_GAP;
+    for (const line of layoutRichText(text, width, metrics)) {
+      // The air above a block is dropped at the top of a new page.
+      if (y + line.spaceBefore + line.height > TABLE_BOTTOM) y = newPage();
+      else y += line.spaceBefore;
+      const baseline = y + line.baseline;
+      for (const segment of line.segments) {
+        const { style } = segment;
+        const ascent = metrics.ascent(style);
+        doc.fontSize(style.size).fillColor(style.color);
+        // pdfkit puts the baseline one ascender below the y it is given.
+        doc.text(segment.text, x + segment.x, baseline - ascent, { lineBreak: false });
+        // Never past the text's box (a glyph wider than a very narrow
+        // column may be; its line is not).
+        const strokeEnd = Math.min(x + segment.x + segment.width, x + width);
+        const stroke = (lineY: number) =>
+          doc
+            .moveTo(x + segment.x, lineY)
+            .lineTo(strokeEnd, lineY)
+            .strokeColor(style.color)
+            .lineWidth(Math.max(0.4, style.size / 18))
+            .stroke();
+        if (strokeEnd > x + segment.x) {
+          if (style.underline) stroke(baseline + style.size * 0.12);
+          if (style.strike) stroke(baseline - style.size * 0.27);
+        }
+      }
+      y += line.height;
+    }
+  });
+  doc.font(FONT).fontSize(9).fillColor("#000000");
+  return y;
+}
+
 export function createDocumentPdfService(system: Pick<SystemService, "getCompanyInfo" | "getLogo">) {
   // Shared scaffolding: a new A4 document with the company header + logo
   // drawn, plus the promise that resolves to the finished buffer.
@@ -1574,6 +1660,15 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
     doc.fillColor("#000000");
     y += 6;
 
+    // Ordertexter: the freestanding texts before the rows, across the page.
+    const plainPage = () => {
+      doc.addPage();
+      return PAGE_MARGIN;
+    };
+    if (input.textsBefore && input.textsBefore.length > 0) {
+      y = drawRichTexts(doc, input.textsBefore, left, y, CONTENT_WIDTH, plainPage) + 12;
+    }
+
     // --- Row table ---
     // The Rabatt column only exists when some row carries a discount —
     // inquiry/PO rows never do, and their Benämning reclaims the width.
@@ -1593,7 +1688,12 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
       doc.fillColor("#000000").font(FONT).fontSize(9);
     };
 
-    drawTableHeader();
+    // The header is drawn with the first row, never alone at the foot of a
+    // page: after a long "before the rows" text the two move to a new page
+    // together. (Drawn below the page's bottom margin, every column heading
+    // made pdfkit add a page of its own.)
+    let headerPending = true;
+    doc.font(FONT).fontSize(9);
 
     let total = 0;
     let hasUnpricedRows = false;
@@ -1671,10 +1771,23 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
           doc.heightOfString(amountText, { width: COLS.amount.w }),
           11
         ) + 6;
-      if (y + rowHeight > TABLE_BOTTOM) {
+      // Ordertexter: the row's texts flow under it line by line (they may
+      // continue on the next page); the row itself is kept together with at
+      // least their first line.
+      const rowTexts = row.texts ?? [];
+      const rowTextsX = left + COLS.articleName.x;
+      const rowTextsWidth = CONTENT_WIDTH - COLS.articleName.x;
+      const firstTextLine =
+        rowTexts.length > 0 ? (layoutRichText(rowTexts[0]!, rowTextsWidth, richTextMetrics(doc))[0]?.height ?? 0) : 0;
+      doc.font(FONT).fontSize(9);
+      if (y + (headerPending ? TABLE_HEADER_HEIGHT : 0) + rowHeight + firstTextLine > TABLE_BOTTOM) {
         doc.addPage();
         y = PAGE_MARGIN;
+        headerPending = true;
+      }
+      if (headerPending) {
         drawTableHeader();
+        headerPending = false;
       }
 
       doc.text(row.articleNumber, left + COLS.articleNumber.x, y, { width: COLS.articleNumber.w });
@@ -1698,6 +1811,21 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
         doc.fontSize(9).fillColor("#000000");
       }
       y += rowHeight;
+      if (rowTexts.length > 0) {
+        // The row's own bottom padding (6) moves below its texts.
+        y =
+          drawRichTexts(doc, rowTexts, rowTextsX, y - 4, rowTextsWidth, () => {
+            doc.addPage();
+            y = PAGE_MARGIN;
+            drawTableHeader();
+            return y;
+          }) + 6;
+      }
+    }
+    // A document without rows still shows its columns.
+    if (headerPending) {
+      if (y + TABLE_HEADER_HEIGHT > TABLE_BOTTOM) y = plainPage();
+      drawTableHeader();
     }
 
     doc.moveTo(left, y).lineTo(left + CONTENT_WIDTH, y).strokeColor("#cccccc").lineWidth(0.5).stroke();
@@ -1834,6 +1962,14 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
         y += height + 3;
       }
       doc.fillColor("#000000");
+    }
+
+    // Ordertexter: the freestanding texts after the rows — under the totals
+    // (and the VAT texts) where there are any, otherwise right after the
+    // rows. y is the top of the last line drawn above, or already below it.
+    if (input.textsAfter && input.textsAfter.length > 0) {
+      y += vatTexts.length > 0 ? 7 : input.showTotal ? 24 : 2;
+      y = drawRichTexts(doc, input.textsAfter, left, y, CONTENT_WIDTH, plainPage);
     }
 
     // Payment box (OCR/giro/förfallodatum), shared with the payment reminder.
@@ -2200,6 +2336,15 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
       y += 16;
     }
 
+    // Ordertexter: the order's freestanding texts for Följesedel.
+    const plainPage = () => {
+      doc.addPage();
+      return PAGE_MARGIN;
+    };
+    if (input.textsBefore && input.textsBefore.length > 0) {
+      y = drawRichTexts(doc, input.textsBefore, left, y + 2, CONTENT_WIDTH, plainPage) + 12;
+    }
+
     const drawTableHeader = () => {
       doc.font(FONT_BOLD).fontSize(9).fillColor("#555555");
       doc.text(dn.columns.article, left + DELIVERY_NOTE_COLS.articleNumber.x, y, { width: DELIVERY_NOTE_COLS.articleNumber.w });
@@ -2219,7 +2364,9 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
       doc.fillColor("#000000").font(FONT).fontSize(9);
     };
 
-    drawTableHeader();
+    // As in render(): the header is drawn with the first row.
+    let headerPending = true;
+    doc.font(FONT).fontSize(9);
 
     for (const row of input.rows) {
       const nameHeight = doc.heightOfString(row.articleName, { width: DELIVERY_NOTE_COLS.articleName.w });
@@ -2241,10 +2388,22 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
           doc.heightOfString(row.articleNumber, { width: DELIVERY_NOTE_COLS.articleNumber.w }),
           11
         ) + 8;
-      if (y + rowHeight > TABLE_BOTTOM) {
+      // Ordertexter: as in render() — the row with at least the first line
+      // of its texts, the rest flowing on.
+      const rowTexts = row.texts ?? [];
+      const rowTextsX = left + DELIVERY_NOTE_COLS.articleName.x;
+      const rowTextsWidth = CONTENT_WIDTH - DELIVERY_NOTE_COLS.articleName.x;
+      const firstTextLine =
+        rowTexts.length > 0 ? (layoutRichText(rowTexts[0]!, rowTextsWidth, richTextMetrics(doc))[0]?.height ?? 0) : 0;
+      doc.font(FONT).fontSize(9);
+      if (y + (headerPending ? TABLE_HEADER_HEIGHT : 0) + rowHeight + firstTextLine > TABLE_BOTTOM) {
         doc.addPage();
         y = PAGE_MARGIN;
+        headerPending = true;
+      }
+      if (headerPending) {
         drawTableHeader();
+        headerPending = false;
       }
       doc.text(row.articleNumber, left + DELIVERY_NOTE_COLS.articleNumber.x, y, {
         width: DELIVERY_NOTE_COLS.articleNumber.w,
@@ -2271,9 +2430,26 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
         DELIVERY_NOTE_COLS.articleName.w
       );
       y += rowHeight;
+      if (rowTexts.length > 0) {
+        y =
+          drawRichTexts(doc, rowTexts, rowTextsX, y - 6, rowTextsWidth, () => {
+            doc.addPage();
+            y = PAGE_MARGIN;
+            drawTableHeader();
+            return y;
+          }) + 8;
+      }
+    }
+    if (headerPending) {
+      if (y + TABLE_HEADER_HEIGHT > TABLE_BOTTOM) y = plainPage();
+      drawTableHeader();
     }
 
     doc.moveTo(left, y).lineTo(left + CONTENT_WIDTH, y).strokeColor("#cccccc").lineWidth(0.5).stroke();
+
+    if (input.textsAfter && input.textsAfter.length > 0) {
+      drawRichTexts(doc, input.textsAfter, left, y + 10, CONTENT_WIDTH, plainPage);
+    }
 
     drawFooter(doc, company, t);
     doc.end();

@@ -1,6 +1,6 @@
 import { batchTrackedSql, trackedSql } from "../../stock/service/batch-tracking.js";
 import { randomUUID } from "node:crypto";
-import { and, asc, count, desc, eq, exists, getTableColumns, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, getTableColumns, ilike, inArray, isNull, ne, not, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { customerArticleNumberMap } from "./customer-article-numbers.js";
 import { readArticleSalesPrices, replaceArticleCustomerPrices, replaceArticlePriceListRows } from "./article-sales-prices.js";
@@ -79,6 +79,16 @@ import {
   isSalesOrderDeliverableStatus,
 } from "@navet/shared";
 import { orderHasProduction } from "./order-production.js";
+import {
+  copySalesOrderTexts,
+  createSalesOrderTextInTx,
+  deleteSalesOrderTextInTx,
+  listSalesOrderTexts,
+  salesTextsForDocument,
+  updateSalesOrderTextInTx,
+  type SalesTextDocument,
+} from "./order-texts.js";
+import type { CreateSalesOrderTextInput, UpdateSalesOrderTextInput } from "@navet/shared";
 import { salesOrderLate } from "../../planning/repository/late-orders.js";
 import { documentKindSql } from "./document-kind.js";
 import { changeOrderCustomer, loadCustomerChangeFacts } from "./customer-change.js";
@@ -722,14 +732,35 @@ async function updateStatusInTx(
   return row ? withDocumentKind(row) : null;
 }
 
-// One row's removal inside a transaction — the row lock, the header, the
-// history checks, its Ställkostnad, the DELETE and the delivered status.
+// Every row a removal of `rowId` can touch — the row and its Ställkostnad
+// rows — FOR UPDATE in id order, BEFORE the header is taken (row → header).
+// The removal used to reach the Ställkostnad row only in its DELETE, with
+// the header already held: a writer on that row (updateRow, a new text
+// under it — its row lock first, then the header) then held what the
+// removal wanted and waited on what it held (40P01). Answers the row itself,
+// or undefined when the order has no such row.
+async function lockRowWithSetupRows(tx: Tx, orderId: string, rowId: string) {
+  const lock = (where: ReturnType<typeof and>) =>
+    tx.select().from(salesOrderRows).where(where).orderBy(asc(salesOrderRows.id)).for("update");
+  const locked = await lock(
+    and(eq(salesOrderRows.salesOrderId, orderId), or(eq(salesOrderRows.id, rowId), eq(salesOrderRows.setupForRowId, rowId)))
+  );
+  const row = locked.find((r) => r.id === rowId);
+  if (!row) return undefined;
+  // A Ställkostnad row committed between that statement's snapshot and its
+  // lock on the row is not among them; with the row held no more can come
+  // (the FK's KEY SHARE waits), so one more look settles it — still before
+  // the header.
+  const held = locked.map((r) => r.id);
+  await lock(and(eq(salesOrderRows.setupForRowId, rowId), not(inArray(salesOrderRows.id, held))));
+  return row;
+}
+
+// One row's removal inside a transaction — the row locks (the row and its
+// Ställkostnad), the header, the history checks, its Ställkostnad, the
+// DELETE and the delivered status.
 async function deleteRowInTx(tx: Tx, orderId: string, rowId: string, bump: boolean): Promise<SalesRowMutationResult> {
-  const [row] = await tx
-    .select()
-    .from(salesOrderRows)
-    .where(and(eq(salesOrderRows.id, rowId), eq(salesOrderRows.salesOrderId, orderId)))
-    .for("update");
+  const row = await lockRowWithSetupRows(tx, orderId, rowId);
   if (!row) return { ok: false, reason: "row_not_found" };
   await lockOrderHeaderForRowWrite(tx, orderId);
   if (Number(row.quantityDelivered) > 0) return { ok: false, reason: "row_has_deliveries" };
@@ -1821,6 +1852,10 @@ export function createSalesRepository(db: Db) {
                 )
                 .returning();
 
+        // Ordertexter: the quote's texts follow, a row text onto its row's
+        // copy (order-texts.ts — read under the quote's header lock).
+        await copySalesOrderTexts(tx, quoteId, order!.id, newIds, createdBy);
+
         // Tillägg: a new order exists — the same event Ny kundorder and
         // Bekräfta send (updateStatus).
         await pluginEvents.emit(tx, { type: "sales_order.confirmed", entityId: order!.id, entityNumber: order!.orderNumber });
@@ -1833,6 +1868,19 @@ export function createSalesRepository(db: Db) {
         };
       });
     },
+
+    // Ordertexter (0254): the order's texts in print order (the card), the
+    // texts per document for the PDFs, and the three writes — each in one
+    // transaction, row → header → text (order-texts.ts), with this
+    // module's own revision bump.
+    listOrderTexts: (orderId: string) => listSalesOrderTexts(db, orderId),
+    textsForDocument: (orderIds: readonly string[], document: SalesTextDocument) => salesTextsForDocument(db, orderIds, document),
+    createOrderText: (orderId: string, input: CreateSalesOrderTextInput, userId: string | null) =>
+      db.transaction((tx) => createSalesOrderTextInTx(tx, orderId, input, userId, bumpRevision)),
+    updateOrderText: (orderId: string, textId: string, patch: UpdateSalesOrderTextInput) =>
+      db.transaction((tx) => updateSalesOrderTextInTx(tx, orderId, textId, patch, bumpRevision)),
+    deleteOrderText: (orderId: string, textId: string, bump: boolean) =>
+      db.transaction((tx) => deleteSalesOrderTextInTx(tx, orderId, textId, bump, bumpRevision)),
 
     // The orders Skapa kundorder made from this quote, oldest first.
     async listOrdersFromQuote(quoteId: string) {
@@ -2167,6 +2215,11 @@ export function createSalesRepository(db: Db) {
     // removal inside the planning transaction, after the linked TOs were
     // cancelled or unlinked under the same lock.
     deleteRowInTx: (tx: Tx, orderId: string, rowId: string, bump = true) => deleteRowInTx(tx, orderId, rowId, bump),
+    // The removal's row locks alone, for a transaction that takes other
+    // locks between them and the removal (Kundorderns ändringar följer med).
+    async lockRowForRemovalInTx(tx: Tx, orderId: string, rowId: string): Promise<void> {
+      await lockRowWithSetupRows(tx, orderId, rowId);
+    },
 
     // Frakt etapp 2: the shipment (if any) that already bills this order's
     // freight through an invoice row — reached over a LIVE följesedel link
@@ -2883,6 +2936,8 @@ export function createSalesRepository(db: Db) {
         undoneAt,
         rows: rows.map((r) => ({
           deliveryRowId: r.deliveryRowId,
+          // The order row — the följesedel reads its texts (Ordertexter).
+          salesOrderRowId: r.salesOrderRowId,
           articleNumber: r.articleNumber,
           articleId: r.articleId,
           articleName: r.articleName,

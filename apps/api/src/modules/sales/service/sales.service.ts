@@ -8,6 +8,8 @@ import type {
   CreatePriceListInput,
   CreateQuoteInput,
   CreateSalesOrderRowInput,
+  CreateSalesOrderTextInput,
+  UpdateSalesOrderTextInput,
   CustomerArticleNumberInput,
   CustomerPriceInput,
   DeliverBatchInput,
@@ -42,6 +44,9 @@ import type {
   PriceSource,
   SalesRowPriceOrigin,
 } from "@navet/shared";
+import { orderTextDocumentsEqual } from "@navet/shared";
+import { salesDocumentTextsOf } from "../repository/order-texts.js";
+import { assertOrderTextWritten, orderTextAuditDetail } from "../../system/service/order-texts.js";
 import { linkDeviationInTx } from "../../quality/repository/deviation-link-tx.js";
 import type { Tx } from "@navet/db";
 import type {
@@ -1237,13 +1242,16 @@ export function createSalesService(
     showConfigurationPrices: boolean,
     preloadedCustomer?: Awaited<ReturnType<SalesRepository["findCustomerById"]>>
   ) {
-    const [customer, rows, documentSettings, vatCodeTexts, freightArticleId] = await Promise.all([
+    const [customer, rows, documentSettings, vatCodeTexts, freightArticleId, textsByOrder] = await Promise.all([
       preloadedCustomer ?? repo.findCustomerById(order.customerId),
       repo.listRowsByOrder(order.id),
       settings.getSettings(),
       repo.vatCodeInvoiceTexts(),
       freight.freightArticleId(),
+      // Ordertexter: the texts ticked for Offert/orderbekräftelse.
+      repo.textsForDocument([order.id], "order_document"),
     ]);
+    const orderTexts = salesDocumentTextsOf(textsByOrder, order.id);
     const { showOrderRevisionOnDocuments } = documentSettings;
     const extraDescription = extraDescriptionFor(documentSettings, variant === "quote" ? "quote" : "orderConfirmation");
     // Dokument på engelska (#7): the customer's language, live — the quote
@@ -1318,7 +1326,10 @@ export function createSalesService(
         setupForArticleNumber: r.setupForRowId ? (articleNumberByRowId.get(r.setupForRowId) ?? null) : null,
         configurationLines: rowConfigurationLines(r.configuration, showConfigurationPrices, language),
         deliveryDate: ownDeliveryDate(r.expectedDeliveryDate, order.expectedDeliveryDate),
+        texts: orderTexts.byRowId.get(r.id),
       })),
+      textsBefore: orderTexts.before,
+      textsAfter: orderTexts.after,
       showTotal: true,
       // Summa exkl. moms / Moms (X %) på … per sats / Summa inkl. moms — the
       // invoice's lines, without Att betala. Privatperson keeps its own block
@@ -2065,7 +2076,7 @@ export function createSalesService(
       const found = await repo.findSalesOrderById(id);
       if (!found) return found;
       const { sourceQuoteNumber, invoiceCustomerNumber, invoiceCustomerName, ...order } = found;
-      const [overDeliveryPercent, customer, ordersFromQuote, rows, vatCodeTexts, freightArticleId] = await Promise.all([
+      const [overDeliveryPercent, customer, ordersFromQuote, rows, vatCodeTexts, freightArticleId, texts] = await Promise.all([
         overDeliveryPercentFor(order.customerId),
         repo.findCustomerById(order.customerId),
         // Only a quote can have given orders (source_quote_id points at one).
@@ -2073,10 +2084,14 @@ export function createSalesService(
         repo.listRowsByOrder(order.id),
         repo.vatCodeInvoiceTexts(),
         freight.freightArticleId(),
+        repo.listOrderTexts(order.id),
       ]);
       const vatCustomer = await billToCustomerOf(order, customer);
       return {
         ...order,
+        // Ordertexter (0254): the order's texts in print order — before the
+        // rows, the row texts in the rows' order, after the rows.
+        texts,
         // Skapa kundorder från offert: the quote this order was created from
         // (the card's Offertnummer) and, on the quote, the orders made from
         // it, oldest first.
@@ -2576,10 +2591,72 @@ export function createSalesService(
       }
     },
 
+    // Ordertexter (0254): a text on the quote/order — freestanding (before
+    // or after the rows) or under one row, printed on the documents it is
+    // ticked for. The repository tests the status under the order's lock
+    // (SALES_ORDER_TEXT_EDITABLE_STATUSES: editable plus Levererad, so a
+    // text for the invoice can be written after the delivery) and bumps the
+    // revision exactly when the order's own document changes
+    // (orderTextChangesOrderDocument) and the caller did not opt out.
+    async addText(salesOrderId: string, input: CreateSalesOrderTextInput, userId?: string | null) {
+      const result = await repo.createOrderText(salesOrderId, input, userId ?? null);
+      assertOrderTextWritten(result, { rowId: input.rowId }, () => new SalesOrderNotFoundError(salesOrderId));
+      const { articleNumber, ...text } = result.after!;
+      await audit.log({
+        entityType: "sales_order",
+        entityId: result.orderNumber,
+        action: "text_added",
+        detail: orderTextAuditDetail(result.after!),
+        userId: userId ?? null,
+      });
+      return text;
+    },
+
+    async updateText(salesOrderId: string, textId: string, input: UpdateSalesOrderTextInput, userId?: string | null) {
+      const result = await repo.updateOrderText(salesOrderId, textId, input);
+      assertOrderTextWritten(result, { textId, rowId: input.rowId }, () => new SalesOrderNotFoundError(salesOrderId));
+      const { articleNumber, ...text } = result.after!;
+      if (result.changed) {
+        await audit.log({
+          entityType: "sales_order",
+          entityId: result.orderNumber,
+          action: "text_updated",
+          detail: {
+            before: orderTextAuditDetail(result.before!),
+            after: orderTextAuditDetail(result.after!),
+            // The formatting or the wording changed (the excerpts may agree).
+            contentChanged: !orderTextDocumentsEqual(result.before!.content, result.after!.content),
+          },
+          userId: userId ?? null,
+        });
+      }
+      return text;
+    },
+
+    async deleteText(salesOrderId: string, textId: string, bumpRevision = true, userId?: string | null) {
+      const result = await repo.deleteOrderText(salesOrderId, textId, bumpRevision);
+      assertOrderTextWritten(result, { textId }, () => new SalesOrderNotFoundError(salesOrderId));
+      await audit.log({
+        entityType: "sales_order",
+        entityId: result.orderNumber,
+        action: "text_deleted",
+        detail: orderTextAuditDetail(result.before!),
+        userId: userId ?? null,
+      });
+    },
+
     // Kundorderns ändringar följer med (KO → TO → inköp etapp 5): the row
     // removed inside the planning transaction, after its TOs were cancelled
     // or unlinked under the same lock. The same checks and write as
     // deleteRow; the entry is logged by the caller after its commit.
+    // The row locks deleteRowInTx will take (the row and its Ställkostnad
+    // rows, id order) — taken by the planning transaction first, before its
+    // IO and TO locks, so every kundorder row is held before anything else.
+    // A row that is gone is left to deleteRowInTx's own 404.
+    async lockRowForRemovalInTx(tx: Tx, salesOrderId: string, rowId: string): Promise<void> {
+      await repo.lockRowForRemovalInTx(tx, salesOrderId, rowId);
+    },
+
     async deleteRowInTx(tx: Tx, salesOrderId: string, rowId: string, bumpRevision: boolean, userId: string | null): Promise<AuditEntry> {
       const order = await repo.findSalesOrderById(salesOrderId);
       if (!order) throw new SalesOrderNotFoundError(salesOrderId);
@@ -3133,10 +3210,20 @@ export function createSalesService(
           ? { carrierName: shipment.carrierName, trackingNumber: shipment.trackingNumber }
           : null;
 
+      // Ordertexter: the order's texts ticked for Följesedel — the
+      // freestanding ones on every note of the order, a row text under its
+      // order row when the row is on this note (an undone one too).
+      const orderTexts = salesDocumentTextsOf(
+        await repo.textsForDocument([delivery.salesOrderId], "delivery_note"),
+        delivery.salesOrderId
+      );
+
       // Dokument på engelska (#7): the customer's language, live.
       const language = documentLanguageOf(delivery.customerLanguage);
       const content = await pdf.renderDeliveryNote({
         language,
+        textsBefore: orderTexts.before,
+        textsAfter: orderTexts.after,
         documentNumber: delivery.deliveryNumber,
         orderNumber: delivery.orderNumber,
         deliveredAt: delivery.deliveredAt,
@@ -3170,6 +3257,7 @@ export function createSalesService(
           customerArticleNumber: customerArticleNumbers.get(r.articleId) ?? null,
           batchInfo: deliveryRowBatchInfo(r, language),
           serialInfo: formatSerialInfo(deliveryRowSerialNumbers(r)),
+          texts: orderTexts.byRowId.get(r.salesOrderRowId),
         })),
       });
       return {
