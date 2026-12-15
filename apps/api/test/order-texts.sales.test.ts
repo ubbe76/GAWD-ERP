@@ -248,6 +248,12 @@ describe("the routes", () => {
     await bad({ content: doc("x".repeat(2001)), placement: "before_rows" });
     await bad({ content: { type: "doc", content: [{ type: "table" }] }, placement: "before_rows" });
     await bad({ content, placement: "before_rows", color: "red" });
+    // Half a surrogate pair (a cut-off emoji) is not text — Postgres would
+    // refuse the jsonb with a 500.
+    await bad({ content: doc("abc\ud83d"), placement: "before_rows" });
+    await bad({ content: doc("\ude00abc"), placement: "before_rows" });
+    expect((await call("POST", texts(created.order.id), { content: doc("Hel \ud83d\ude00"), placement: "before_rows" })).statusCode).toBe(201);
+    await ok("DELETE", `${texts(created.order.id)}/${(await ok("GET", `/sales-orders/${created.order.id}`)).texts[0].id}`);
 
     const unknownOrder = await call("POST", texts(crypto.randomUUID()), { content, placement: "before_rows" });
     expect([unknownOrder.statusCode, unknownOrder.json().code]).toEqual([404, "sales-order-not-found"]);
@@ -522,6 +528,44 @@ describe("concurrency (row → header → text)", () => {
       () => call("PATCH", `${texts(created.order.id)}/${text.id}`, { content: doc("Ändrad") })
     );
     expect([res.statusCode, res.json().code]).toEqual([404, "order-text-not-found"]);
+  });
+
+  // Granskning 2026-12-15: the removal took the header before it reached
+  // the row's Ställkostnad row — a writer on that row (a new text under it,
+  // updateRow: the row, then the header) and the removal then each held what
+  // the other wanted (40P01). Now every row the removal touches is locked
+  // before the header.
+  it("deterministically: a row removal takes its Ställkostnad row before the header", async () => {
+    const created = await order();
+    const main = created.rows[0]!;
+    const [mainRow] = await db.select().from(salesOrderRows).where(eq(salesOrderRows.id, main.id));
+    const { id: _id, ...copy } = mainRow!;
+    const [setupRow] = await db.insert(salesOrderRows).values({ ...copy, setupForRowId: main.id }).returning();
+
+    // Like a new text under the Ställkostnad row: the row FOR KEY SHARE,
+    // then — once the removal waits — the header FOR UPDATE.
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let locked!: () => void;
+    const hasLock = new Promise<void>((resolve) => (locked = resolve));
+    const writer = db.transaction(async (tx) => {
+      await tx.select({ id: salesOrderRows.id }).from(salesOrderRows).where(eq(salesOrderRows.id, setupRow!.id)).for("key share");
+      locked();
+      await gate;
+      await tx.select({ id: salesOrders.id }).from(salesOrders).where(eq(salesOrders.id, created.order.id)).for("update");
+    });
+    await Promise.race([hasLock, writer]);
+    const removal = call("DELETE", `/sales-orders/${created.order.id}/rows/${main.id}`);
+    try {
+      await waitForLockWaiter();
+    } finally {
+      release();
+    }
+    // With the header held by the removal the writer's last lock was a
+    // deadlock; now it gets the header, commits and the removal goes on.
+    await writer;
+    expect((await removal).statusCode).toBe(204);
+    expect(await db.select().from(salesOrderRows).where(eq(salesOrderRows.salesOrderId, created.order.id))).toEqual([]);
   });
 
   it("deterministically: a new row text waits for a delivery's hold on the row and the header's status decides", async () => {

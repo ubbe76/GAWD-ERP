@@ -102,6 +102,13 @@ describe("orderTextDocumentSchema", () => {
     expect(valid(doc(p([text("rad ett\nrad två")])))).toBe(false);
     expect(valid(doc(p([text("tabb\there")])))).toBe(false);
     expect(sanitizeOrderTextNodeText("tabb\there\r\nrad\u0007")).toBe("tabb here rad");
+    // Nor half a surrogate pair (Postgres refuses it in jsonb); a whole
+    // pair is a character like any other.
+    expect(valid(doc(p([text("abc\ud83d")])))).toBe(false);
+    expect(valid(doc(p([text("\ude00abc")])))).toBe(false);
+    expect(valid(doc(p([text("abc\ud83d\ude00")])))).toBe(true);
+    expect(sanitizeOrderTextNodeText("abc\ud83d")).toBe("abc");
+    expect(sanitizeOrderTextNodeText("\ude00a\ud83d\ude00b\ud83d")).toBe("a\ud83d\ude00b");
     // A list item starts with a paragraph; a list is never empty.
     expect(valid(doc({ type: "bulletList", content: [] }))).toBe(false);
     expect(valid(doc({ type: "bulletList", content: [{ type: "listItem", content: [bullets(["x"])] }] } as never))).toBe(false);
@@ -261,6 +268,24 @@ describe("layoutRichText", () => {
     expect(lines[2]!.height).toBeCloseTo(9 * 0.9 * RICH_TEXT_LEADING, 6);
   });
 
+  it("an indent wider than the line stops at the line's edge", () => {
+    // 45 pt holds ten 9 pt characters; the underlined indent is thirty.
+    const wide = doc(p([text(" ".repeat(30), [{ type: "underline" }, { type: "strike" }]), text("ord")]));
+    const lines = layoutRichText(wide, 45, fixed);
+    expect(lines.map(lineText)).toEqual([" ".repeat(10), "ord"]);
+    for (const line of lines) for (const segment of line.segments) expect(segment.x + segment.width).toBeLessThanOrEqual(45);
+    // Several runs of spaces share the line; what is over is dropped.
+    const runs = doc(p([text("      ", [{ type: "underline" }]), text("      ", [{ type: "bold" }, { type: "underline" }]), text("x")]));
+    const [first] = layoutRichText(runs, 45, fixed);
+    // Six plain (27 pt) + three bold (16.2 pt) = 43.2; a fourth bold is over.
+    expect(first!.segments.map((s) => s.text.length)).toEqual([6, 3]);
+    expect(first!.segments[1]!.x + first!.segments[1]!.width).toBeLessThanOrEqual(45);
+    // After a line break too, and an indent that fits is left alone.
+    const broken = layoutRichText(doc(p([text("a"), { type: "hardBreak" }, text(" ".repeat(40)), text("b")])), 45, fixed);
+    expect(broken.map(lineText)).toEqual(["a", " ".repeat(10), "b"]);
+    expect(layoutRichText(doc(p("    ett")), 45, fixed).map(lineText)).toEqual(["    ett"]);
+  });
+
   it("aligns each line left, centred or right", () => {
     // "abcd" = 18 pt in a 100 pt box.
     const x = (align: "left" | "center" | "right") => layoutRichText(doc(p("abcd", align)), 100, fixed)[0]!.segments[0]!.x;
@@ -366,6 +391,77 @@ describe("the PDF", () => {
     // No line of the text is drawn in the footer's zone (below y = 780 from
     // the top, i.e. under 61.89 from the bottom).
     for (const run of pdfTextRuns(pdf).filter((r) => r.text.startsWith("Rad nummer"))) expect(run.y).toBeGreaterThan(61.89);
+  });
+
+  // Granskning 2026-12-15: a table header drawn below the page's bottom
+  // margin made pdfkit add one page per column heading (a 62-line text
+  // before three rows gave eight pages). The header now follows the first
+  // row, so growing the text a line at a time moves the table to the next
+  // page exactly once.
+  it("a text before the rows never leaves the table header alone or adds stray pages", async () => {
+    const before = (lines: number) => [
+      doc(p(Array.from({ length: lines }, (_, i): OrderTextInline[] => [...(i > 0 ? [{ type: "hardBreak" as const }] : []), text(`Rad ${i + 1}`)]).flat())),
+    ];
+    const rows = ["Diskbänk", "Blandare", "Bottenventil"].map((articleName, i) => ({ ...row, articleNumber: `A-${i + 1}`, articleName }));
+    const documents: Record<string, (lines: number) => Promise<Buffer>> = {
+      orderbekräftelse: (lines) => testDocumentPdfService.render({ ...base, rows, textsBefore: before(lines) }),
+      faktura: (lines) =>
+        testDocumentPdfService.render({
+          ...base,
+          title: "Faktura",
+          documentNumber: "9001",
+          rows,
+          textsBefore: before(lines),
+          payment: { ocrNumber: "90010", dueDate: new Date("2031-04-13T10:00:00Z") },
+        }),
+      följesedel: (lines) =>
+        testDocumentPdfService.renderDeliveryNote({
+          language: "sv",
+          documentNumber: "FS-1",
+          orderNumber: "KO-9001",
+          deliveredAt: new Date("2031-03-14T10:00:00Z"),
+          customerName: "Exempelkunden AB",
+          rows: rows.map((r) => ({ articleNumber: r.articleNumber, articleName: r.articleName, quantity: 2, unit: "st", priorDelivered: 0 })),
+          textsBefore: before(lines),
+        }),
+    };
+    for (const [name, render] of Object.entries(documents)) {
+      let previous = 0;
+      let most = 0;
+      for (let lines = 30; lines <= 75; lines++) {
+        const pages = pdfPagesText(await render(lines));
+        const where = `${name}, ${lines} rader`;
+        if (previous > 0) {
+          expect(pages.length, where).toBeGreaterThanOrEqual(previous);
+          expect(pages.length, where).toBeLessThanOrEqual(previous + 1);
+        }
+        previous = pages.length;
+        most = Math.max(most, pages.length);
+        // The column headings stand only where a row follows them — first
+        // on the page of the first row — and once per page.
+        const withHeader = pages.filter((page) => page.includes("Benämning"));
+        expect(withHeader.length, where).toBeGreaterThanOrEqual(1);
+        expect(withHeader[0], where).toContain("Diskbänk");
+        for (const page of withHeader) {
+          expect(/Diskbänk|Blandare|Bottenventil/.test(page), where).toBe(true);
+          expect(page.split("Benämning"), where).toHaveLength(2);
+        }
+        // Every page carries a line of the text or a row — none is a
+        // leftover with a heading (or nothing) on it.
+        for (const page of pages) expect(/Rad \d+|Diskbänk|Blandare|Bottenventil|Summa|OCR/.test(page), where).toBe(true);
+        const all = pages.join("");
+        expect(all.indexOf(`Rad ${lines}`), where).toBeLessThan(all.indexOf("Diskbänk"));
+      }
+      // The sweep crossed the page break.
+      expect(most, name).toBe(2);
+    }
+  });
+
+  it("a document without rows still prints its column headings, once", async () => {
+    const pdf = await testDocumentPdfService.render({ ...base, rows: [], textsBefore: [doc(p("Bara text"))] });
+    const pages = pdfPagesText(pdf);
+    expect(pages).toHaveLength(1);
+    expect(pages[0]!.split("Benämning")).toHaveLength(2);
   });
 
   it("the delivery note takes the three kinds of texts too", async () => {

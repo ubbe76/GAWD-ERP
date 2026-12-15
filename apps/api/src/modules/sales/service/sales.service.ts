@@ -2649,6 +2649,14 @@ export function createSalesService(
     // removed inside the planning transaction, after its TOs were cancelled
     // or unlinked under the same lock. The same checks and write as
     // deleteRow; the entry is logged by the caller after its commit.
+    // The row locks deleteRowInTx will take (the row and its Ställkostnad
+    // rows, id order) — taken by the planning transaction first, before its
+    // IO and TO locks, so every kundorder row is held before anything else.
+    // A row that is gone is left to deleteRowInTx's own 404.
+    async lockRowForRemovalInTx(tx: Tx, salesOrderId: string, rowId: string): Promise<void> {
+      await repo.lockRowForRemovalInTx(tx, salesOrderId, rowId);
+    },
+
     async deleteRowInTx(tx: Tx, salesOrderId: string, rowId: string, bumpRevision: boolean, userId: string | null): Promise<AuditEntry> {
       const order = await repo.findSalesOrderById(salesOrderId);
       if (!order) throw new SalesOrderNotFoundError(salesOrderId);

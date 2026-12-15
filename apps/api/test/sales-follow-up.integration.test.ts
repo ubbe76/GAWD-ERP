@@ -9,6 +9,7 @@ import {
   moOperations,
   permissionGroups,
   purchaseOrderRows,
+  purchaseOrders,
   salesOrderRows,
   salesOrders,
   suppliers,
@@ -25,6 +26,7 @@ import type { SalesFollowUp } from "../src/modules/planning/service/sales-follow
 import { testArticleService, testDocumentPdfService } from "./helpers/services.js";
 import { parsed } from "./helpers/parsed.js";
 import { unwiredSalesOrderLinks } from "./helpers/unwired.js";
+import { waitForLockWaiter } from "./helpers/year-end.js";
 
 // Kundorderns ändringar följer med (KO → TO → inköp etapp 5) against the
 // real app, on what Skapa det som saknas made for a kundorder: the
@@ -230,6 +232,50 @@ describe("Ta bort raden", () => {
     expect(await auditOf("manufacturing_order", "sales_order_unlinked")).toEqual([]);
     expect((await auditOf("purchase_order_row", "row_deleted")).length).toBe(3);
     expect((await auditOf("sales_order_row", "row_deleted")).map((a) => a.entityId)).toEqual([w.ko.orderNumber]);
+  });
+
+  // Granskning 2026-12-15: the IO rows were removed one by one (row → IO,
+  // row → IO), so the IO's header was held when its second row was asked
+  // for — and a writer on that row (updateRow, a new text under it: the
+  // row, then the header) deadlocked with it (40P01). Now every IO row is
+  // locked before the first header.
+  it("deterministically: every IO row is locked before the first IO header", async () => {
+    const w = await world();
+    const shown = await followUp(w.admin, w.ko.id, w.ko.pRow!);
+    // The two plate rows share one draft; the one removed last is held.
+    const plates = shown.purchaseRows.filter((r) => !r.lego).sort((a, b) => (a.rowId < b.rowId ? -1 : 1));
+    expect(plates).toHaveLength(2);
+    expect(plates[0]!.purchaseOrderId).toBe(plates[1]!.purchaseOrderId);
+    const last = plates[1]!;
+
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let locked!: () => void;
+    const hasLock = new Promise<void>((resolve) => (locked = resolve));
+    const writer = db.transaction(async (tx) => {
+      await tx.select({ id: purchaseOrderRows.id }).from(purchaseOrderRows).where(eq(purchaseOrderRows.id, last.rowId)).for("key share");
+      locked();
+      await gate;
+      await tx.select({ id: purchaseOrders.id }).from(purchaseOrders).where(eq(purchaseOrders.id, last.purchaseOrderId)).for("update");
+    });
+    await Promise.race([hasLock, writer]);
+    const applying = apply(w.admin, w.ko.id, shown, {
+      action: "remove_row",
+      rowId: w.ko.pRow,
+      cancelOrderIds: [w.toP!.id, w.toH!.id],
+      removePurchaseRowIds: shown.purchaseRows.map((r) => r.rowId),
+    });
+    try {
+      await waitForLockWaiter();
+    } finally {
+      release();
+    }
+    // The writer gets the header (nobody holds it yet) and commits; the
+    // follow-up then removes everything as usual.
+    await writer;
+    expect((await applying).statusCode).toBe(200);
+    expect((await db.select().from(purchaseOrderRows)).map((r) => r.articleId)).toEqual([w.k.id]);
+    expect(await db.select().from(salesOrderRows).where(eq(salesOrderRows.id, w.ko.pRow!))).toEqual([]);
   });
 
   it("Behåll till lager: the TO stays, without its link; the halvfabrikat and IO rows are untouched", async () => {

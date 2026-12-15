@@ -2153,6 +2153,13 @@ export function createPurchaseService(
     // row removed inside the planning transaction. The same write as
     // deleteRow, never a revision bump (the IO was never sent); the entries
     // are logged by the caller after its commit.
+    // Before the first deleteRowInTx of a transaction that removes several
+    // rows: all of them locked in id order, so no order header is held when
+    // a row is asked for (rows → order).
+    async lockRowsInTx(tx: Tx, rowIds: readonly string[]): Promise<void> {
+      await repo.lockRowsInTx(tx, rowIds);
+    },
+
     async deleteRowInTx(tx: Tx, purchaseOrderId: string, rowId: string, context: { forOrder: string }, userId: string | null): Promise<AuditEntry[]> {
       const order = await repo.findPurchaseOrderById(purchaseOrderId);
       if (!order) throw new PurchaseOrderNotFoundError(purchaseOrderId);

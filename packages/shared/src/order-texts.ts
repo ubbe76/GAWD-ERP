@@ -6,6 +6,7 @@ import {
   ORDER_TEXT_CONTROL_CHARACTERS,
   ORDER_TEXT_FONTS,
   ORDER_TEXT_LIST_START_MAX,
+  ORDER_TEXT_LONE_SURROGATE,
   ORDER_TEXT_MAX_LENGTH,
   ORDER_TEXT_MAX_LIST_DEPTH,
   ORDER_TEXT_PLACEMENTS,
@@ -48,7 +49,10 @@ const inlineSchema = z.discriminatedUnion("type", [
       .string()
       .min(1)
       .max(ORDER_TEXT_MAX_LENGTH)
-      .refine((text) => !ORDER_TEXT_CONTROL_CHARACTERS.test(text), { message: "A text node cannot hold control characters" }),
+      .refine((text) => !ORDER_TEXT_CONTROL_CHARACTERS.test(text), { message: "A text node cannot hold control characters" })
+      // Half a surrogate pair is not text: Postgres refuses it in jsonb (a
+      // 500 before this rule).
+      .refine((text) => !ORDER_TEXT_LONE_SURROGATE.test(text), { message: "A text node must be well-formed Unicode" }),
     // Each mark at most once.
     marks: z
       .array(markSchema)

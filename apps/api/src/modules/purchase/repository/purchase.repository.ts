@@ -1937,6 +1937,21 @@ export function createPurchaseRepository(db: Db, periods: PostingPeriodReader = 
     // row bought for the removed row or cancelled TO, inside the planning
     // transaction — the same checks and write.
     deleteRowInTx: (tx: Tx, orderId: string, rowId: string, bump = true) => deletePurchaseRowInTx(tx, orderId, rowId, bump),
+    // Several rows' removals in ONE transaction: every row FOR UPDATE in id
+    // order before the first order header is taken. Row by row
+    // (row → order, row → order) the header is held when the next row is
+    // asked for — and a writer on that row (updateRow, a new text under it:
+    // row first, then the header) waits on the header while holding the row
+    // (40P01).
+    async lockRowsInTx(tx: Tx, rowIds: readonly string[]): Promise<void> {
+      if (rowIds.length === 0) return;
+      await tx
+        .select({ id: purchaseOrderRows.id })
+        .from(purchaseOrderRows)
+        .where(inArray(purchaseOrderRows.id, [...new Set(rowIds)]))
+        .orderBy(asc(purchaseOrderRows.id))
+        .for("update");
+    },
 
     async listRowsByOrder(purchaseOrderId: string) {
       const rowUnits = alias(units, "row_units");

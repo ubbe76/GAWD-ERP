@@ -223,8 +223,21 @@ function layoutParagraph(
     }
     if (item.kind === "space") {
       if (pieces.length === 0 && wrapped) continue;
-      pending.push(item.piece);
-      pendingWidth += metrics.width(item.piece.text, item.piece.style);
+      let space = item.piece;
+      let spaceWidth = metrics.width(space.text, space.style);
+      if (pieces.length === 0 && pendingWidth + spaceWidth > width) {
+        // An indent wider than the line stops at the line's edge — the
+        // spaces beyond it would be drawn (underlined, struck through)
+        // outside the text's box and off the page.
+        const room = Math.max(0, width - pendingWidth);
+        let count = Math.min(space.text.length, Math.floor(room / (spaceWidth / space.text.length)));
+        while (count > 0 && metrics.width(" ".repeat(count), space.style) > room) count--;
+        if (count === 0) continue;
+        space = { text: " ".repeat(count), style: space.style };
+        spaceWidth = metrics.width(space.text, space.style);
+      }
+      pending.push(space);
+      pendingWidth += spaceWidth;
       continue;
     }
     const partWidths = item.parts.map((part) => metrics.width(part.text, part.style));

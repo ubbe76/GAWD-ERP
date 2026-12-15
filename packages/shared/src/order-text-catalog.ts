@@ -251,6 +251,13 @@ export function orderTextChangesOrderDocument(
 // is a hardBreak node. What a converter does with pasted text before it
 // builds the node — tabs and line breaks become spaces, the rest goes.
 export const ORDER_TEXT_CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
+// Nor half a surrogate pair (a cut-off emoji): Postgres refuses it in jsonb.
+// With the u flag a whole pair is ONE code point, so the class only meets
+// the lone halves.
+export const ORDER_TEXT_LONE_SURROGATE = /[\ud800-\udfff]/u;
 export function sanitizeOrderTextNodeText(text: string): string {
-  return text.replace(/[\t\n\r]+/g, " ").replace(/[\u0000-\u001f\u007f]/g, "");
+  return text
+    .replace(/[\t\n\r]+/g, " ")
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/[\ud800-\udfff]/gu, "");
 }

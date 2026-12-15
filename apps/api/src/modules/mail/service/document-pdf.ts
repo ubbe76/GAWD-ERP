@@ -909,6 +909,8 @@ const PAGE_WIDTH = 595.28; // A4 portrait, points
 const PAGE_HEIGHT = 841.89; // A4 portrait, points
 const CONTENT_WIDTH = PAGE_WIDTH - PAGE_MARGIN * 2;
 const TABLE_BOTTOM = 780;
+// A row table's header: the column headings (14) and the air under the rule (8).
+const TABLE_HEADER_HEIGHT = 22;
 
 // Skanning (#4): the document number as a Code 128 at the right end of a
 // title line drawn at `titleY` (the inköpsorder, the plocklista; the
@@ -1382,15 +1384,20 @@ function drawRichTexts(
         doc.fontSize(style.size).fillColor(style.color);
         // pdfkit puts the baseline one ascender below the y it is given.
         doc.text(segment.text, x + segment.x, baseline - ascent, { lineBreak: false });
+        // Never past the text's box (a glyph wider than a very narrow
+        // column may be; its line is not).
+        const strokeEnd = Math.min(x + segment.x + segment.width, x + width);
         const stroke = (lineY: number) =>
           doc
             .moveTo(x + segment.x, lineY)
-            .lineTo(x + segment.x + segment.width, lineY)
+            .lineTo(strokeEnd, lineY)
             .strokeColor(style.color)
             .lineWidth(Math.max(0.4, style.size / 18))
             .stroke();
-        if (style.underline) stroke(baseline + style.size * 0.12);
-        if (style.strike) stroke(baseline - style.size * 0.27);
+        if (strokeEnd > x + segment.x) {
+          if (style.underline) stroke(baseline + style.size * 0.12);
+          if (style.strike) stroke(baseline - style.size * 0.27);
+        }
       }
       y += line.height;
     }
@@ -1681,7 +1688,12 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
       doc.fillColor("#000000").font(FONT).fontSize(9);
     };
 
-    drawTableHeader();
+    // The header is drawn with the first row, never alone at the foot of a
+    // page: after a long "before the rows" text the two move to a new page
+    // together. (Drawn below the page's bottom margin, every column heading
+    // made pdfkit add a page of its own.)
+    let headerPending = true;
+    doc.font(FONT).fontSize(9);
 
     let total = 0;
     let hasUnpricedRows = false;
@@ -1768,10 +1780,14 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
       const firstTextLine =
         rowTexts.length > 0 ? (layoutRichText(rowTexts[0]!, rowTextsWidth, richTextMetrics(doc))[0]?.height ?? 0) : 0;
       doc.font(FONT).fontSize(9);
-      if (y + rowHeight + firstTextLine > TABLE_BOTTOM) {
+      if (y + (headerPending ? TABLE_HEADER_HEIGHT : 0) + rowHeight + firstTextLine > TABLE_BOTTOM) {
         doc.addPage();
         y = PAGE_MARGIN;
+        headerPending = true;
+      }
+      if (headerPending) {
         drawTableHeader();
+        headerPending = false;
       }
 
       doc.text(row.articleNumber, left + COLS.articleNumber.x, y, { width: COLS.articleNumber.w });
@@ -1805,6 +1821,11 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
             return y;
           }) + 6;
       }
+    }
+    // A document without rows still shows its columns.
+    if (headerPending) {
+      if (y + TABLE_HEADER_HEIGHT > TABLE_BOTTOM) y = plainPage();
+      drawTableHeader();
     }
 
     doc.moveTo(left, y).lineTo(left + CONTENT_WIDTH, y).strokeColor("#cccccc").lineWidth(0.5).stroke();
@@ -2343,7 +2364,9 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
       doc.fillColor("#000000").font(FONT).fontSize(9);
     };
 
-    drawTableHeader();
+    // As in render(): the header is drawn with the first row.
+    let headerPending = true;
+    doc.font(FONT).fontSize(9);
 
     for (const row of input.rows) {
       const nameHeight = doc.heightOfString(row.articleName, { width: DELIVERY_NOTE_COLS.articleName.w });
@@ -2373,10 +2396,14 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
       const firstTextLine =
         rowTexts.length > 0 ? (layoutRichText(rowTexts[0]!, rowTextsWidth, richTextMetrics(doc))[0]?.height ?? 0) : 0;
       doc.font(FONT).fontSize(9);
-      if (y + rowHeight + firstTextLine > TABLE_BOTTOM) {
+      if (y + (headerPending ? TABLE_HEADER_HEIGHT : 0) + rowHeight + firstTextLine > TABLE_BOTTOM) {
         doc.addPage();
         y = PAGE_MARGIN;
+        headerPending = true;
+      }
+      if (headerPending) {
         drawTableHeader();
+        headerPending = false;
       }
       doc.text(row.articleNumber, left + DELIVERY_NOTE_COLS.articleNumber.x, y, {
         width: DELIVERY_NOTE_COLS.articleNumber.w,
@@ -2412,6 +2439,10 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
             return y;
           }) + 8;
       }
+    }
+    if (headerPending) {
+      if (y + TABLE_HEADER_HEIGHT > TABLE_BOTTOM) y = plainPage();
+      drawTableHeader();
     }
 
     doc.moveTo(left, y).lineTo(left + CONTENT_WIDTH, y).strokeColor("#cccccc").lineWidth(0.5).stroke();
