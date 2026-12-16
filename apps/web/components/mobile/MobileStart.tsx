@@ -111,7 +111,7 @@ export function MobileStart({
       header={
         <div className={styles.wordmark}>
           <span className={styles.wordmarkSymbol}>
-            <Wordmark symbolOnly decorative height={30} />
+            <Wordmark symbolOnly decorative height={26.5} />
           </span>
           <span className={styles.wordmarkText}>
             <span className={styles.wordmarkName}>gawd</span>
