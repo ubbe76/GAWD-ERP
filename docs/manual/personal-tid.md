@@ -1,6 +1,6 @@
 # Personal & tid
 
-Personalregistret (se [Personal & lön](/hjalp/lon)), scheman/kalendrar och ATF utgör grunden i Nav|ERP för närvarohantering och löneunderlag.
+Personalregistret (se [Personal & lön](/hjalp/lon)), scheman/kalendrar och ATF utgör grunden i GAWD|ERP för närvarohantering och löneunderlag.
 
 ## Personal
 
@@ -93,7 +93,7 @@ Lönen, attesteringens **Ofördelat** och **Avvikelser**, stämpelterminalens fr
 #### Saldot och lönesystemet
 
 - ATF som tas ut så här dras **inte** från ATF-saldot på personalkortet och skickas inte i löneunderlaget — kontot förs i lönesystemet.
-- Ställ personalens **Uttagsläge** på **Veckouttag** (eller **ATF-intjäning** till 0) så att Nav inte visar ett eget saldo för dem.
+- Ställ personalens **Uttagsläge** på **Veckouttag** (eller **ATF-intjäning** till 0) så att GAWD inte visar ett eget saldo för dem.
 - Stäng av inställningen så följer veckoscheman bara sina dagsscheman igen. De sparade fälten ligger kvar men används inte, och olåsta löneperioder räknas om.
 
 ### Helgdagar

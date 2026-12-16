@@ -1,6 +1,6 @@
 # Rapporter
 
-**Rapporter** i Nav|ERP:s huvudmeny samlar de analyserande rapporterna.
+**Rapporter** i GAWD|ERP:s huvudmeny samlar de analyserande rapporterna.
 
 - Hela avsnittet kräver rättigheten **Rapporter** i användarens behörighetsgrupp. Administratörer har den alltid. För andra syns menyposten inte (se [Behörighetsgrupper](/hjalp/system#behorighetsgrupper)).
 - Alla rapporter räknas fram ur befintliga order-, faktura- och tillverkningsdata i det ögonblick de visas. Ingenting lagras separat.

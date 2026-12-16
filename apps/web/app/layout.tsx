@@ -28,7 +28,7 @@ const figtree = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "nav | ERP",
+  title: "gawd | ERP",
   description: "Produktions-ERP för svenska tillverkande företag",
   // A company's business system never belongs in a search engine (see
   // app/robots.ts): noindex on every page, for a crawler that ignores the

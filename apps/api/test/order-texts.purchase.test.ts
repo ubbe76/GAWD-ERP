@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { auditLog, db, permissionGroups, purchaseOrderRows, purchaseOrderTexts, purchaseOrders, type Tx } from "@navet/db";
 import { createArticleSchema, type OrderText, type OrderTextDocument, type PurchaseOrderStatus } from "@navet/shared";
 import { buildApp } from "../src/app.js";
@@ -114,7 +114,12 @@ async function setStatus(orderId: string, status: PurchaseOrderStatus) {
   await db.update(purchaseOrders).set({ status }).where(eq(purchaseOrders.id, orderId));
 }
 async function audits(entityId: string, action: string) {
-  return db.select().from(auditLog).where(and(eq(auditLog.entityId, entityId), eq(auditLog.action, action)));
+  // Oldest first: the tests take [0] as the first change (no ORDER BY gave either row).
+  return db
+    .select()
+    .from(auditLog)
+    .where(and(eq(auditLog.entityId, entityId), eq(auditLog.action, action)))
+    .orderBy(asc(auditLog.createdAt));
 }
 
 async function whileHolding<T>(lock: (tx: Tx) => Promise<unknown>, action: () => Promise<T>) {

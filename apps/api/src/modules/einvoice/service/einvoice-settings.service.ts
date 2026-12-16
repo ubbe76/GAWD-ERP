@@ -56,7 +56,7 @@ export const EINVOICE_WEBHOOK_EVENTS = ["issued_invoice.state_change", "received
 
 export class EinvoiceWebhookPublicUrlError extends Error {
   constructor() {
-    super("Ange Navs adress med https under System → Inställningar innan statusbesked kan slås på");
+    super("Ange GAWD:s adress med https under System → Inställningar innan statusbesked kan slås på");
     this.name = "EinvoiceWebhookPublicUrlError";
   }
 }
@@ -403,7 +403,7 @@ export function createEinvoiceSettingsService(deps: {
           // see above
         }
       }
-      const created = await p.createWebhook({ url, events: EINVOICE_WEBHOOK_EVENTS, description: "Nav ERP — statusbesked för e-fakturor" });
+      const created = await p.createWebhook({ url, events: EINVOICE_WEBHOOK_EVENTS, description: "GAWD ERP — statusbesked för e-fakturor" });
       await clearWebhook();
       await repo.setSetting(KEYS.webhookId, created.id);
       await repo.setSetting(KEYS.webhookSecret, created.secret);

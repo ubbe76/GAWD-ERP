@@ -1,6 +1,6 @@
 # Inköp
 
-Inköpsmodulen i Nav|ERP omfattar leverantörsregistret, inköpsförslag, förfrågningar (prisförfrågningar), inköpsorder med mottagning, fakturaunderlag, fakturainkorg och leverantörsfakturor.
+Inköpsmodulen i GAWD|ERP omfattar leverantörsregistret, inköpsförslag, förfrågningar (prisförfrågningar), inköpsorder med mottagning, fakturaunderlag, fakturainkorg och leverantörsfakturor.
 
 ## Översikt
 
@@ -79,7 +79,7 @@ Vägen åt andra hållet är **Kopiera till leverantör** på kundkortet, se [Ko
 
 Fliken **Villkor & frakt** har sektionen **Betalning**. Där väljer du **Betalningssätt** — **Bankgiro**, **Plusgiro**, **Bankkonto**, **IBAN** eller **Utländskt kontonummer** — och fyller i uppgifterna för det valda sättet. En leverantör utan betalningssätt kan inte betalas via betalfil.
 
-Nav kontrollerar siffrorna (kontrollsiffran på bankgiro och plusgiro, IBAN-kontrollen) och sparar dem utan mellanslag och bindestreck. Fel visas under respektive fält när du klickar **Spara betalningsuppgifter**.
+GAWD kontrollerar siffrorna (kontrollsiffran på bankgiro och plusgiro, IBAN-kontrollen) och sparar dem utan mellanslag och bindestreck. Fel visas under respektive fält när du klickar **Spara betalningsuppgifter**.
 
 - **Bankkonto** (svenskt konto) tar **Clearingnummer** och **Kontonummer**.
   - Clearingnummer i 8-serien (Swedbank) ska vara 5 siffror, till exempel 8327-9. Övriga banker har 4 siffror (*Clearingnumret ska vara 4 siffror (bara 8-serien, Swedbank, har 5)*).
@@ -145,7 +145,7 @@ Språket gäller varje utskrift direkt — ett utskickat leverantörsdokument ar
 
 Leverantörens **Land** (fliken **Allmänt**) och **Momskod (förval)** (fliken **Villkor & frakt**) styr hur en ny leverantörsfaktura från leverantören beskattas, se [Momskod och omvänd moms](#momskod-och-omvand-moms).
 
-**Momskod (förval)** är en lista över aktiva momskoder för inköp. Lämnar du den på **Härleds ur landet** väljer Nav koden efter landet, och hjälptexten under fältet säger vilken:
+**Momskod (förval)** är en lista över aktiva momskoder för inköp. Lämnar du den på **Härleds ur landet** väljer GAWD koden efter landet, och hjälptexten under fältet säger vilken:
 
 | Land | Förvald momskod |
 |---|---|
@@ -163,7 +163,7 @@ Köper du tjänster från leverantören, eller varor med en annan momssats, väl
 
 ### Leveransdagar
 
-Vissa leverantörer levererar bara vissa veckodagar, eller skickar varor bara vissa dagar. Det anger du på leverantörskortets flik **Villkor & frakt**, och Nav använder det för att föreslå datum och varna när ett datum inte passar. Förslagen och varningarna är bara stöd — de spärrar aldrig något, och du kan alltid skriva ett eget datum.
+Vissa leverantörer levererar bara vissa veckodagar, eller skickar varor bara vissa dagar. Det anger du på leverantörskortets flik **Villkor & frakt**, och GAWD använder det för att föreslå datum och varna när ett datum inte passar. Förslagen och varningarna är bara stöd — de spärrar aldrig något, och du kan alltid skriva ett eget datum.
 
 Fälten på fliken **Villkor & frakt**:
 
@@ -182,7 +182,7 @@ Spara med **Spara**. Förvalet för läge och transportdagar sätts för alla le
 
 > **Exempel:** Exempel Stålhandel AB har **Leveransdagar** **Mån** och **Tor** i läget **Ankomst till oss** och inga transportdagar. Plåten har **Ledtid (dagar)** 3 hos dem. En inköpsorder som görs måndag 9 november får förslaget torsdag 12 november, eftersom tre arbetsdagar räcker precis till torsdagen. Med ledtid 4 landar beräkningen på fredagen, och förslaget blir nästa leveransdag, måndag 16 november.
 
-> **Exempel:** Exempel Fästelement AB skickar måndagar och torsdagar och har 2 **Transportdagar**, i läget **Avsändning från leverantören**. Det som skickas torsdag 12 november kommer fram måndag 16 november, och det som skickas måndag 16 november kommer onsdag 18 november. Ett önskat datum tisdag 17 november passar inte, och Nav varnar.
+> **Exempel:** Exempel Fästelement AB skickar måndagar och torsdagar och har 2 **Transportdagar**, i läget **Avsändning från leverantören**. Det som skickas torsdag 12 november kommer fram måndag 16 november, och det som skickas måndag 16 november kommer onsdag 18 november. Ett önskat datum tisdag 17 november passar inte, och GAWD varnar.
 
 **Var du ser det:**
 
@@ -201,7 +201,7 @@ Fliken **Alla filer** på **Inköp → Leverantörer → Importera** (den först
    - Villkor, Övrigt och Postadress (eller en äldre exports Lista-fil) som **Leverantörer**.
    - Referenser som **Kontakter**.
    - Leveransadress som **Leveransadresser**. En mall eller egen fil med bara leverantörsnumret och adresskolumner med rubrikerna **Adressrad 1** eller **Stad** räknas också som **Leveransadresser**, även när **Adressnamn** är borttagen. Leverantörsmallens egna rubriker är **Adress** och **Postort**.
-   - Besöksadress känns inte igen — Nav har ingen besöksadress — och visas som **Okänd fil – hoppas över**, liksom en prislista, en legoresursfil eller annan fil som inte hör till leverantörssidan.
+   - Besöksadress känns inte igen — GAWD har ingen besöksadress — och visas som **Okänd fil – hoppas över**, liksom en prislista, en legoresursfil eller annan fil som inte hör till leverantörssidan.
 
    Listan visar radantal och igenkänd typ per fil. **Ta bort** plockar bort en fil.
 2. **Kolumner** — ett kort per fil, sorterat i importordning: leverantörerna först (Villkor och Övrigt före Postadress, så att det juridiska namnet står kvar), sedan kontakter och sist leveransadresser.
@@ -247,7 +247,7 @@ Att tänka på:
 - Kör filerna efter varandra genom samma flik, utan att kryssa i **Hoppa över rader som redan finns** mellan körningarna — annars skrivs Övrigt- och Postadress-filernas fält aldrig in.
 - Körs Villkor, Övrigt eller Lista i stället *efter* Postadress skriver kortnamnet över det juridiska namnet. Sätt då kolumnen "Namn" till **Importera inte** i steget **Kolumner**.
 - Kontakter och leveransadresser importeras efteråt, var för sig, på sina egna flikar. De kräver att leverantörerna redan finns.
-- Exportens Besöksadress-fil har ingen motsvarighet i Nav och hoppas över. Någon fakturaadress finns inte på leverantörer.
+- Exportens Besöksadress-fil har ingen motsvarighet i GAWD och hoppas över. Någon fakturaadress finns inte på leverantörer.
 
 > **Exempel:** I Villkor-filen heter leverantör 1015 bara *STÅLH*, och i Postadress-filen *Exempel Stålhandel AB*. Kör du Villkor, Övrigt och Postadress i den ordningen får leverantören det juridiska namnet. Ska du köra Villkor igen efteråt sätter du "Namn" till **Importera inte**, annars blir namnet *STÅLH* igen.
 
@@ -554,7 +554,7 @@ En konfigurerbar mall i läget Variantartiklar (se [Artiklar](/hjalp/artiklar#va
 
 #### Växelkurs i annan valuta
 
-Skickas ingen kurs med när ordern skapas hämtar Nav dagens kurs för leverantörens valuta — Riksbankens dagskurs eller en egen kurs från [Ekonomi → Valutakurser](/hjalp/ekonomi#valutakurser), samma källa som leverantörsfakturans **Kurs**.
+Skickas ingen kurs med när ordern skapas hämtar GAWD dagens kurs för leverantörens valuta — Riksbankens dagskurs eller en egen kurs från [Ekonomi → Valutakurser](/hjalp/ekonomi#valutakurser), samma källa som leverantörsfakturans **Kurs**.
 
 - En kurs du själv anger gäller alltid.
 - Finns ingen kurs att hämta skapas ingen order: felet *Ingen kurs för EUR … — ange kursen själv* ber dig fylla i **Växelkurs**. Detsamma gäller **Gör till inköpsorder** från en förfrågan och **Skapa ordrar** i Inköpsförslag.
@@ -581,7 +581,7 @@ Därunder ligger **orderhuvudet**. Du ändrar det direkt på kortet så länge o
 - **Leveransadress**, som har en egen **Ändra** (se nedan)
 - **Växelkurs** (bara när ordern inte är i SEK) och **Projekt**, som ligger under **Fler uppgifter**. **Fler uppgifter** är utfällt från början när något av dem är satt.
 
-När du har ändrat något visas raden *Osparade ändringar i huvudet* med **Ångra ändringar** och **Spara** (eller **Ctrl+S**). Allt sparas i ett svep, och lämnar du sidan innan du sparat frågar Nav först. Valutan är låst till leverantörens valuta vid skapandet.
+När du har ändrat något visas raden *Osparade ändringar i huvudet* med **Ångra ändringar** och **Spara** (eller **Ctrl+S**). Allt sparas i ett svep, och lämnar du sidan innan du sparat frågar GAWD först. Valutan är låst till leverantörens valuta vid skapandet.
 
 Under huvudet har kortet flikarna **Rader**, **Mottagning** (inleveranserna), **Avsändning** (bara när ordern har legorader eller avsändningar), **Dokument** (e-post och PDF), **Avvikelser** och **Historik**. Fliken du väljer står i adressen, så en omladdning eller en länk visar samma flik.
 
@@ -654,13 +654,13 @@ När leverantören har bekräftat ordern fyller du i **Bekräftat leveransdatum*
 - Saknar orderhuvudet ett bekräftat leveransdatum får det orderns **Önskat leveransdatum**, och en rad med ett eget önskat datum får det som sitt bekräftade datum.
 - Ett bekräftat datum som du redan har fyllt i, på ordern eller på en rad, ändras inte.
 - Ordern får ingen ny revision, och i **Historik** står vilka datum som fylldes i.
-- Har kortet osparade ändringar säger Nav till, eftersom datumen tas från det som är sparat.
+- Har kortet osparade ändringar säger GAWD till, eftersom datumen tas från det som är sparat.
 
 **Skicka via e-post** gör ett Utkast till **Skickad** men fyller inte i några datum, eftersom leverantören inte har svarat än.
 
 > **Exempel:** IO-1024 har önskat leveransdatum 20 november, och listens rad har sitt eget önskade datum 13 november. Leverantören bekräftar per telefon att allt kommer som önskat. Du klickar **Bekräfta**: ordern får det bekräftade datumet 20 november och listens rad 13 november.
 
-**Nytt datum i huvudet.** Har några rader som inte är mottagna ett eget bekräftat datum när du sparar ett nytt datum i huvudet, frågar Nav om de ska följa orderns nya datum. Frågan anger hur många rader det gäller och deras datum.
+**Nytt datum i huvudet.** Har några rader som inte är mottagna ett eget bekräftat datum när du sparar ett nytt datum i huvudet, frågar GAWD om de ska följa orderns nya datum. Frågan anger hur många rader det gäller och deras datum.
 
 - **Uppdatera raderna** tar bort radernas egna datum, så att de följer ordern.
 - **Avbryt** låter raderna behålla sina datum. Huvudet sparas i båda fallen.
@@ -744,7 +744,7 @@ Stålhandeln prissätter och fakturerar plåt, rör och stång per kg, efter den
 - **Priset per kg** är á-priset delat med vikten per enhet. Ett ställpris räknas inte in.
 - **Teoretisk vikt för ordern** står under radlistan: summan för raderna som har en vikt, och hur många rader det gäller när inte alla har det.
 
-I radens **Ändra** och i dialogen **Lägg till rad** finns fältet **Pris per kg**. Skriver du där leverantörens kilopris räknar Nav ut á-priset i radens enhet (fyra decimaler). Skriver du i stället ett á-pris visar fältet vilket kilopris det ger. Bredvid fältet står vikten per enhet och densiteten.
+I radens **Ändra** och i dialogen **Lägg till rad** finns fältet **Pris per kg**. Skriver du där leverantörens kilopris räknar GAWD ut á-priset i radens enhet (fyra decimaler). Skriver du i stället ett á-pris visar fältet vilket kilopris det ger. Bredvid fältet står vikten per enhet och densiteten.
 
 > **Exempel:** Plåten 1012 är en skiva 1 000 × 2 000 mm i 1,5 mm, som med handelsdensiteten 7,9 väger 23,7 kg. Stålhandeln tar 45 kr/kg. Du skriver 45 i **Pris per kg**, och á-priset blir 1 066,50 kr per skiva. En rad på 10 skivor visar *Teoretisk vikt 237 kg · 45,00 SEK/kg*, så att du kan jämföra med stålhandelns faktura per kg.
 
@@ -764,14 +764,14 @@ Vikten sparas inte på ordern utan räknas fram varje gång kortet visas. Ändra
 Leverantörens eget nummer på ordern, som brukar stå på leverantörens orderbekräftelse, följesedel och faktura. Fyll i det i fältet **Leverantörens ordernummer** i orderhuvudet (högst 50 tecken) och spara.
 
 - Fältet kan ändras så länge ordern är i status Utkast, Skickad, Bekräftad eller Delvis mottagen.
-- Ändrar du bara det här fältet frågar Nav inte om en ny revision, eftersom numret är leverantörens svar och inte en ändring av beställningen.
-- Du kan också låta Nav fylla i det genom att läsa in leverantörens ordererkännande, se [Ordererkännanden](#ordererkannanden).
+- Ändrar du bara det här fältet frågar GAWD inte om en ny revision, eftersom numret är leverantörens svar och inte en ändring av beställningen.
+- Du kan också låta GAWD fylla i det genom att läsa in leverantörens ordererkännande, se [Ordererkännanden](#ordererkannanden).
 
 Numret används på flera ställen:
 
 - **PDF:en.** Inköpsordern skriver ut numret som **Ert ordernummer**. Det är ju leverantörens eget ordernummer.
 - **Listan.** Sökningen i **Inköp → Inköpsorder** träffar numret, och exporten har kolumnen **Leverantörens ordernummer**.
-- **Fakturainkorgen.** Med **Matcha mot inköpsorder** hittar Nav inköpsordern när leverantörens ordernummer står på fakturan, se [Rader och inköpsorder](#rader-och-inkopsorder).
+- **Fakturainkorgen.** Med **Matcha mot inköpsorder** hittar GAWD inköpsordern när leverantörens ordernummer står på fakturan, se [Rader och inköpsorder](#rader-och-inkopsorder).
 - **Byt leverantör.** Numret tas bort när du byter leverantör, se [Byt leverantör](#byt-leverantor).
 
 > **Exempel:** Stålhandelns orderbekräftelse på IO-1024 har deras nummer 55871. Du skriver det i **Leverantörens ordernummer** och sparar, utan någon fråga om revision. När stålhandeln senare hänvisar till 55871 hittar du ordern genom att söka på numret i inköpsorderlistan.
@@ -884,7 +884,7 @@ Sektionen **Inleveranser** på inköpsorderkortets flik **Mottagning** listar va
 Du kan ångra på två sätt:
 
 - **Ångra** på raden i listan backar exakt den inleveransen, efter en bekräftelse.
-- Direkt efter en inleverans — **Ta emot leverans** på kortet eller **Rapportera inleverans** i rutinen — visar Nav också en notis nere till höger, till exempel *Inlevererat 4 st 1001.*, med **Ångra**. Den backar just den inleveransen (i rutinen alla rader som togs emot, den sista först) utan någon extra fråga. Kan en av dem inte ångras står det i notisen hur många som hann ångras.
+- Direkt efter en inleverans — **Ta emot leverans** på kortet eller **Rapportera inleverans** i rutinen — visar GAWD också en notis nere till höger, till exempel *Inlevererat 4 st 1001.*, med **Ångra**. Den backar just den inleveransen (i rutinen alla rader som togs emot, den sista först) utan någon extra fråga. Kan en av dem inte ångras står det i notisen hur många som hann ångras.
 
 Ångrandet går till så här:
 
@@ -908,7 +908,7 @@ Inleveranser som gjordes innan funktionen fanns (oktober 2026) finns också i li
 
 En order som ska läggas hos en annan leverantör behöver inte göras om. Knappen **Byt leverantör…** på orderkortet finns så länge ordern är **Utkast**, **Skickad** eller **Bekräftad** (och du har behörigheten Inköp) och gäller både vanliga inköpsordrar och legoinköpsordrar.
 
-1. Välj leverantören under **Ny leverantör**. Nav visar direkt vad bytet innebär — inget sparas ännu.
+1. Välj leverantören under **Ny leverantör**. GAWD visar direkt vad bytet innebär — inget sparas ännu.
 2. Läs förhandsvisningen: **Valuta och kurs**, det som hämtas **Från den nya leverantören** och varje rad med nuvarande pris → nytt pris och varifrån priset kommer.
 3. Spara med **Byt leverantör**.
 
@@ -922,7 +922,7 @@ En order som ska läggas hos en annan leverantör behöver inte göras om. Knapp
 
 **Leverantörens ordernummer tas bort** av samma skäl. Dialogen säger *Leverantörens ordernummer (…) tas bort — det hör till den gamla leverantören.* I **Historik** finns det gamla numret kvar.
 
-**En skickad eller bekräftad order går tillbaka till Utkast.** Dialogen säger *Ordern går tillbaka till Utkast. Meddela … att ordern inte gäller längre.* — Nav skickar inget till den gamla leverantören. Bekräfta och skicka sedan ordern till den nya leverantören som vanligt. Ordern behåller sitt nummer, **Rev** höjs med ett och bytet loggas i **Historik** som **Leverantör bytt**.
+**En skickad eller bekräftad order går tillbaka till Utkast.** Dialogen säger *Ordern går tillbaka till Utkast. Meddela … att ordern inte gäller längre.* — GAWD skickar inget till den gamla leverantören. Bekräfta och skicka sedan ordern till den nya leverantören som vanligt. Ordern behåller sitt nummer, **Rev** höjs med ett och bytet loggas i **Historik** som **Leverantör bytt**.
 
 > **Exempel:** IO-1024 hos Exempel Stålhandel AB är **Bekräftad**, men stålhandeln kan inte leverera i tid. Du väljer Exempel Edelstahl GmbH under **Ny leverantör**, och förhandsvisningen visar att ordern byter till EUR med dagens kurs, att plåten får Edelstahls katalogpris och att tätningslisten är märkt **Se över priset** (*omräknat*). Efter **Byt leverantör** står ordern i **Utkast** med **Rev** höjd med ett. Du meddelar stålhandeln själv att ordern inte gäller längre.
 
@@ -953,7 +953,7 @@ Inköpsordern bifogas som PDF. Påminnelsen ändrar inte orderns status.
 
 1. **Påminn leverantör…** öppnar en dialog där du väljer **Om ordererkännande** eller **Om leverans**. Den som inte gäller ordern är avstängd.
 2. **Ämne** och **Meddelande** förifylls ur din e-postmall för påminnelsen, se [E-postmallar](/hjalp/komma-igang#e-postmallar). **Mottagare** är inköpsorderns mottagare. Du kan ändra allt och lägga till **Kopia**.
-3. I en påminnelse om leverans står `{rader}` kvar i meddelandet. Där skriver Nav in raderna som återstår när mejlet skickas, som de står just då, till exempel *- 1002 Plåt 2 mm: 4 st, bekräftat leveransdatum 2026-12-05 (försenad)*. Tar du bort `{rader}` skickas ingen radlista.
+3. I en påminnelse om leverans står `{rader}` kvar i meddelandet. Där skriver GAWD in raderna som återstår när mejlet skickas, som de står just då, till exempel *- 1002 Plåt 2 mm: 4 st, bekräftat leveransdatum 2026-12-05 (försenad)*. Tar du bort `{rader}` skickas ingen radlista.
 
 Efteråt står **Påmind 2026-12-08 · leverans** i orderns huvud, och påminnelsen syns i e-posthistoriken under fliken **Dokument** och som **Påminnelse skickad** i **Historik**.
 
@@ -984,7 +984,7 @@ Klicka **+ Ny text** under raderna, eller **⋯** → **Lägg till text…** på
 
 - **Text:** skrivs på en vit yta som visar hur texten ser ut på pappret — typsnitt, storlek, fet, kursiv, understruken, genomstruken, färg, rubrik, listor och justering. Högst 2 000 tecken.
 - **Placering:** **Före raderna**, **Efter raderna** eller **Under rad …**. En text under en rad skrivs direkt under raden på inköpsordern.
-- **Skrivs ut på:** **Inköpsorder** är förvald. Tas kryssrutan bort är texten **Intern** och syns bara i Nav.
+- **Skrivs ut på:** **Inköpsorder** är förvald. Tas kryssrutan bort är texten **Intern** och syns bara i GAWD.
 
 Klicka på en text, eller **⋯** → **Ändra…** respektive **Ta bort**. Texterna kan läggas till och ändras så länge ordern går att ändra, alltså i **Utkast**, **Skickad**, **Bekräftad** och **Delvis mottagen**. En text på en **Mottagen**, **Stängd** eller **Avbruten** order kan inte ändras. Att ta bort en rad tar bort radens texter med den, och bekräftelsen säger det. Användare utan Inköp ser texterna men inga knappar.
 
@@ -1007,12 +1007,12 @@ Sektionen **Historik** längst ner på orderkortet visar orderns egna händelser
 
 ## Ordererkännanden
 
-Skickar leverantören ett **ordererkännande** (orderbekräftelse) som PDF eller foto läser Nav in det, föreslår vilken inköpsorder det hör till och fyller i leverantörens ordernummer och leveransdatum. Du granskar förslaget bredvid originalet och trycker **Bekräfta ordern** — först då ändras inköpsordern.
+Skickar leverantören ett **ordererkännande** (orderbekräftelse) som PDF eller foto läser GAWD in det, föreslår vilken inköpsorder det hör till och fyller i leverantörens ordernummer och leveransdatum. Du granskar förslaget bredvid originalet och trycker **Bekräfta ordern** — först då ändras inköpsordern.
 
 Ordererkännandet kan komma in på tre sätt:
 
-- **Inköp → Ordererkännanden.** Dra och släpp filerna på uppladdningsytan eller klicka **Ladda upp filer** (PDF, JPEG eller PNG, högst 20 MB per fil och högst 20 åt gången). Nav letar upp leverantören och inköpsordern ur texten.
-- **Läs in ordererkännande…** i knappraden på inköpsorderkortet (när ordern är Utkast, Skickad, Bekräftad eller Delvis mottagen). Du väljer filen och hamnar direkt på granskningen med den ordern vald. Finns samma fil redan tar Nav dig till den befintliga posten.
+- **Inköp → Ordererkännanden.** Dra och släpp filerna på uppladdningsytan eller klicka **Ladda upp filer** (PDF, JPEG eller PNG, högst 20 MB per fil och högst 20 åt gången). GAWD letar upp leverantören och inköpsordern ur texten.
+- **Läs in ordererkännande…** i knappraden på inköpsorderkortet (när ordern är Utkast, Skickad, Bekräftad eller Delvis mottagen). Du väljer filen och hamnar direkt på granskningen med den ordern vald. Finns samma fil redan tar GAWD dig till den befintliga posten.
 - **E-post.** Med en egen e-postlåda för ordererkännanden (System → Fakturaskanning, se [E-postlåda för ordererkännanden](/hjalp/system#e-postlada-for-ordererkannanden)) läses bifogade ordererkännanden in av sig själva, med källan **E-post**.
 
 Varje fil får ett eget **OE**-nummer. Listan har:
@@ -1021,11 +1021,11 @@ Varje fil får ett eget **OE**-nummer. Listan har:
 - ett filter på **Källa** (**Uppladdad**, **Från inköpsordern**, **E-post**)
 - kolumnerna **Nr**, **Inkommen**, **Källa**, **Fil**, **Leverantör**, **Inköpsorder** (länk till ordern), **Lev. ordernr**, **Leveransdatum** och **Status** (**Ny**, **Tolkad**, **Inläst**, **Avvisad**).
 
-> **Exempel:** Exempel Stålhandel AB mejlar en PDF där det står "Er order IO-1024", deras ordernummer 55871 och "Leverans v. 47". Du drar filen till **Inköp → Ordererkännanden**. Nav föreslår IO-1024, fyller i 55871 och sätter leveransdatumet till fredag 20 november, märkt **Osäker — kontrollera mot originalet**. Stämmer det med originalet trycker du **Bekräfta ordern**.
+> **Exempel:** Exempel Stålhandel AB mejlar en PDF där det står "Er order IO-1024", deras ordernummer 55871 och "Leverans v. 47". Du drar filen till **Inköp → Ordererkännanden**. GAWD föreslår IO-1024, fyller i 55871 och sätter leveransdatumet till fredag 20 november, märkt **Osäker — kontrollera mot originalet**. Stämmer det med originalet trycker du **Bekräfta ordern**.
 
 ### Vad som läses
 
-Nav läser PDF:ens textlager och hittar:
+GAWD läser PDF:ens textlager och hittar:
 
 - leverantören
 - vårt ordernummer (till exempel IO-1005, eller leverantörens "Er order")
@@ -1040,13 +1040,13 @@ Foton och inskannade PDF utan textlager läses inte av reglerna. Då visas bilde
 - AI:n läser också raderna: leverantörens artikelnummer, antal, à-pris och leveransdatum per rad.
 - Raderna kopplas till inköpsorderns rader på leverantörens artikelnummer, vårt artikelnummer eller antal och pris. En rad som skiljer sig från ordern får **Ändra antal** / **Ändra pris** att kryssa i.
 - Med läget **Automatiskt när reglerna inte räcker** tolkar AI:n av sig själv ett ordererkännande som är ett foto eller en inskannad PDF, eller där reglerna inte hittade inköpsordern eller leveransdatumet.
-- Leverantören och inköpsordern matchas alltid här i Nav, och inget ändras på inköpsordern förrän du trycker **Bekräfta ordern**.
+- Leverantören och inköpsordern matchas alltid här i GAWD, och inget ändras på inköpsordern förrän du trycker **Bekräfta ordern**.
 
 ### Granska ett ordererkännande
 
 Klicka på en post i listan. **Originalet** ligger till vänster och förslaget till höger. Fälten är:
 
-- **Inköpsorder** — leverantörens öppna inköpsorder att välja bland, förvald till den som Nav föreslår. Byter du order visas den orderns rader. Hittades leverantören inte finns inget att välja; läs då in ordererkännandet från inköpsorderkortet i stället.
+- **Inköpsorder** — leverantörens öppna inköpsorder att välja bland, förvald till den som GAWD föreslår. Byter du order visas den orderns rader. Hittades leverantören inte finns inget att välja; läs då in ordererkännandet från inköpsorderkortet i stället.
 - **Leverantörens ordernummer** (högst 50 tecken) och **Bekräftat leveransdatum** — förifyllda ur ordererkännandet, annars ur ordern. Det du skriver skrivs aldrig över av **Tolka igen**.
 - **Raderna** — **Artikel**, **Beställt**, **Mottaget**, **À-pris**, **Önskat** och **Bekräftat**. Ett datum du skriver på en rad gäller bara den raden; lämnar du fältet tomt följer raden ordern. När ordererkännandet har rader som hör till orderraderna visas dess antal, pris och datum bredvid (märkt **Erk.**). Skiljer sig antal eller pris kan du kryssa **Ändra antal** och **Ändra pris** per rad; omarkerat ändras inget.
 - **Leverantörens pris och standardpriset** — får raden ett nytt pris (eller har den redan ordererkännandets pris) och skiljer sig det från leverantörens pris i artikelns leverantörskatalog eller från artikelns standardpris, visas en rad under orderraden. Där väljer du för varje orderrad för sig:
@@ -1274,7 +1274,7 @@ En leverantörsfaktura går igenom fyra steg, och fakturakortet visar dem övers
 1. **Registrera** fakturan — från [Fakturainkorgen](#fakturainkorg), från [Fakturaunderlag](#fakturaunderlag) eller med **+ Ny leverantörsfaktura**. Den blir ett **Utkast**.
 2. **Godkänn** den på fakturakortet. Då bokförs den och hamnar under fliken **Att betala**.
 3. **Betala** den på ett av två sätt:
-   - **Skapa betalfil** — Nav skriver en betalfil som du laddar upp i internetbanken, se [Betalfiler](#betalfiler). Fakturan står som **I betalfil BO-7** tills filen är exporterad, och sedan som **Skickad till banken**.
+   - **Skapa betalfil** — GAWD skriver en betalfil som du laddar upp i internetbanken, se [Betalfiler](#betalfiler). Fakturan står som **I betalfil BO-7** tills filen är exporterad, och sedan som **Skickad till banken**.
    - **Registrera betalning…** — när fakturan redan är betald i internetbanken.
 4. **Betald** blir fakturan av sig själv: när betalningen registreras, eller — med en betalfil — när bankens debiteringsavi läses in under **Bankfiler** eller med **Bekräfta utförd** på betalfilen, se [Bekräfta betalningar](#bekrafta-betalningar).
 
@@ -1325,7 +1325,7 @@ Kontrollera alltid beloppen mot pappersfakturan.
 
 Visas en varning under **Momskod** eller **Leverantör** är den bara en upplysning, aldrig ett hinder: *Leverantören har annan valuta än SEK men land Sverige — kontrollera landet på leverantörskortet.* betyder att leverantören troligen har fel **Land**. Landet styr den förvalda momskoden, så en utländsk leverantör som står som **SE** får svensk moms i stället för omvänd moms.
 
-> **Exempel:** Fakturan från Exempel Stålhandel AB har netto 66 000 kr. Med leverantörens **Moms 25 %** fyller Nav i **Momsbelopp** 16 500 kr och **Bruttobelopp** 82 500 kr. En faktura från Exempel Edelstahl GmbH får i stället **Inköp varor från EU 25 %**, **Momssats** låses till 0 % och **Momsbelopp** blir 0.
+> **Exempel:** Fakturan från Exempel Stålhandel AB har netto 66 000 kr. Med leverantörens **Moms 25 %** fyller GAWD i **Momsbelopp** 16 500 kr och **Bruttobelopp** 82 500 kr. En faktura från Exempel Edelstahl GmbH får i stället **Inköp varor från EU 25 %**, **Momssats** låses till 0 % och **Momsbelopp** blir 0.
 
 **Rader.** Rader kan läggas till med **Beskrivning**, **Artikel** (valfri — frakt- och avgiftsrader saknar artikel), **Antal**, **À-pris** och **Momskod**.
 
@@ -1377,7 +1377,7 @@ Under beloppsfälten visas **I SEK vid godkännande: netto … kr · moms … kr
 
 **Kursen i ett utkast.** I utkast har huvudet fältet **Kurs (SEK per 1 EUR)** och, under beloppen, raden **I SEK vid godkännande**; båda visar det som sparas. Fältet visar den sparade kursen med källan under.
 
-- Ändrar du **Fakturadatum** slår Nav upp kursen för det nya datumet — fältet visar den direkt och **Spara faktura** sparar den — utom när den sparade kursen är en som du själv har skrivit: den ligger kvar.
+- Ändrar du **Fakturadatum** slår GAWD upp kursen för det nya datumet — fältet visar den direkt och **Spara faktura** sparar den — utom när den sparade kursen är en som du själv har skrivit: den ligger kvar.
 - Skriver du en kurs i fältet gäller den (källa *manuell*) och sparas som den är. **Använd kursen för fakturadatumet** (visas när kursen är skriven eller sparad av dig) tar tillbaka den automatiska kursen — fältet visar då kursen för fakturadatumet och **Spara faktura** sparar den.
 - Byter du **Leverantör (betalas till)** till en med samma valuta behålls kursen, och en kurs du skrivit i samma sparning följer med.
 - Byter du till en leverantör med annan valuta ersätts fältet **Kurs** av en notis — fakturan får den nya valutan när du sparar och kursen hämtas för fakturadatumet. En kurs du skrivit gäller bara den gamla valutan och sparas inte. Kontrollera beloppen, som då gäller den nya valutan.
@@ -1402,11 +1402,11 @@ Fakturans **Momskod** gäller alla rader utan egen momskod och det som blir öve
 
 Under **Momskod** står en förklaring när koden inte tar någon debiterad moms:
 
-- För **Inköp varor från EU 25 %** och de andra omvända koderna: *Leverantören debiterar ingen moms med den här momskoden — Nav beräknar momsen när fakturan godkänns och bokför den som både utgående och ingående moms.*
+- För **Inköp varor från EU 25 %** och de andra omvända koderna: *Leverantören debiterar ingen moms med den här momskoden — GAWD beräknar momsen när fakturan godkänns och bokför den som både utgående och ingående moms.*
 - För **Momsfri**: *Momsfritt — leverantören debiterar ingen moms på fakturan.*
 - För **Inköp varor utanför EU (importmoms separat)** finns ingen omvänd moms — varan importeras och momsen bokförs separat — och förklaringen är i stället *Varor från ett land utanför EU: leverantören debiterar ingen svensk moms. Importmomsen redovisas separat när tullbeslutet kommer — se Bokför importmoms i Momsrapporten.* Importmomsen bokförs alltså aldrig på leverantörsfakturan utan med **Bokför importmoms** när tullbeslutet kommer, se [Importmoms](/hjalp/ekonomi#importmoms).
 
-**Beräknad moms (omvänd).** Med en omvänd momskod är **Momsbelopp** 0 — leverantören har inte debiterat någon moms. Nav beräknar i stället momsen på underlaget och visar den i avsnittet **Beräknad moms (omvänd)** på fakturakortet, med **Momskod**, **Underlag** och **Moms** per kod och en **Summa**.
+**Beräknad moms (omvänd).** Med en omvänd momskod är **Momsbelopp** 0 — leverantören har inte debiterat någon moms. GAWD beräknar i stället momsen på underlaget och visar den i avsnittet **Beräknad moms (omvänd)** på fakturakortet, med **Momskod**, **Underlag** och **Moms** per kod och en **Summa**.
 
 - Det är samma beräkning som bokförs när fakturan godkänns: momsen krediteras som utgående moms och debiteras som ingående moms (till exempel 2614 → ruta 30 och 2645 → ruta 48). Ingen moms läggs på skulden — **Bruttobelopp** är det som ska betalas.
 - Avsnittet visas bara när fakturan har omvända rader — alltså aldrig för **Inköp varor utanför EU (importmoms separat)**.
@@ -1556,7 +1556,7 @@ En dubblett eller en felaktig fil stoppar inte de övriga filerna. Samma fil kan
 
 ### E-postlådan
 
-Nav kan också läsa en e-postlåda och lägga fakturorna i brevens bilagor i inkorgen, se [Fakturaskanning](/hjalp/system#fakturaskanning). Posterna har då **E-post** som **Källa**, med avsändaren efter.
+GAWD kan också läsa en e-postlåda och lägga fakturorna i brevens bilagor i inkorgen, se [Fakturaskanning](/hjalp/system#fakturaskanning). Posterna har då **E-post** som **Källa**, med avsändaren efter.
 
 - Bilagor av typen PDF läses in. JPEG och PNG läses bara in när brevet saknar PDF, och små bilder (till exempel signaturlogotyper) hoppas över.
 - Andra filtyper, som XML, läses inte in.
@@ -1565,14 +1565,14 @@ Nav kan också läsa en e-postlåda och lägga fakturorna i brevens bilagor i in
 
 ### E-faktura
 
-Leverantörer som skickar e-faktura via Peppol hamnar i inkorgen av sig själva när **Ta emot e-faktura** är påslaget under [System → E-faktura](/hjalp/system#mottagning). Posterna har **E-faktura** som **Källa** och är redan tolkade ur e-fakturans XML — leverantör, fakturanummer, datum, belopp, betalningsreferens och rader fylls i utan att någon text behöver läsas ur en PDF. Granska och skapa leverantörsfakturan som vanligt; Nav skapar aldrig fakturan åt dig.
+Leverantörer som skickar e-faktura via Peppol hamnar i inkorgen av sig själva när **Ta emot e-faktura** är påslaget under [System → E-faktura](/hjalp/system#mottagning). Posterna har **E-faktura** som **Källa** och är redan tolkade ur e-fakturans XML — leverantör, fakturanummer, datum, belopp, betalningsreferens och rader fylls i utan att någon text behöver läsas ur en PDF. Granska och skapa leverantörsfakturan som vanligt; GAWD skapar aldrig fakturan åt dig.
 
 - **Mottagen via Peppol** visar avsändaren och när fakturan kom. En post från testmiljön märks **Testläge (sandlåda)**.
-- Skickade leverantören en PDF som bilaga visas den som originalet. Annars ritar Nav en **Visningskopia av e-faktura** att granska mot, och den blir fakturans underlag. Visningskopian skriver antal, à-pris och momssats som leverantören angav dem (upp till fyra decimaler, till exempel 25,5 %), radens rabatt och tillägg under raden och, i summeringen, fakturans **Rabatt**, **Tillägg** och **Förskott** — raderna går att räkna ihop till **Att betala**.
+- Skickade leverantören en PDF som bilaga visas den som originalet. Annars ritar GAWD en **Visningskopia av e-faktura** att granska mot, och den blir fakturans underlag. Visningskopian skriver antal, à-pris och momssats som leverantören angav dem (upp till fyra decimaler, till exempel 25,5 %), radens rabatt och tillägg under raden och, i summeringen, fakturans **Rabatt**, **Tillägg** och **Förskott** — raderna går att räkna ihop till **Att betala**.
 - **Ladda ned original (XML)** hämtar e-fakturan som den kom; bilagorna i den listas med nedladdningslänkar. XML-filen sparas som räkenskapsinformation och finns kvar även när posten är **Skapad**: leverantörsfakturan visar den under Underlag som **E-faktura (original, XML)**.
 - **Tolka med AI** finns inte för e-fakturor, eftersom uppgifterna redan är exakta. **Tolka igen** finns kvar och läser XML-filen på nytt — använd den efter **Skapa leverantör** så att en ny leverantör matchas mot fakturan.
 - Kommer samma faktura två gånger (samma avsändare och fakturanummer) skapas ingen ny post; det syns som **Dubblett** i mottagningsloggen.
-- Bifogar leverantören samma PDF på flera e-fakturor (till exempel sina allmänna villkor som första bilaga) blir varje faktura ändå en egen post. Från den andra fakturan används Navs **Visningskopia av e-faktura** som fil, med anmärkningen att den bifogade PDF:en redan finns i inkorgen för en annan e-faktura. Finns samma PDF redan som en uppladdad eller mejlad post räknas e-fakturan som dubblett, eftersom det är samma faktura.
+- Bifogar leverantören samma PDF på flera e-fakturor (till exempel sina allmänna villkor som första bilaga) blir varje faktura ändå en egen post. Från den andra fakturan används GAWD:s **Visningskopia av e-faktura** som fil, med anmärkningen att den bifogade PDF:en redan finns i inkorgen för en annan e-faktura. Finns samma PDF redan som en uppladdad eller mejlad post räknas e-fakturan som dubblett, eftersom det är samma faktura.
 
 ### Listan
 
@@ -1617,7 +1617,7 @@ Under ett fält kan det stå var värdet kommer ifrån eller att det inte är s�
 - **Osäker — kontrollera mot originalet** — värdet hittades men tolkningen är inte säker på det.
 - **Hittades inte — fyll i för hand** — fältet gick inte att läsa ut.
 - **AI** — värdet kommer från AI-tolkningen.
-- **Inlärt** — värdet hittades med en etikett som Nav lärt sig av en tidigare faktura från samma leverantör. Varje gång du skapar en leverantörsfaktura från inkorgen lär sig Nav var den leverantörens fakturanummer, datum och belopp står, så nästa faktura tolkas säkrare.
+- **Inlärt** — värdet hittades med en etikett som GAWD lärt sig av en tidigare faktura från samma leverantör. Varje gång du skapar en leverantörsfaktura från inkorgen lär sig GAWD var den leverantörens fakturanummer, datum och belopp står, så nästa faktura tolkas säkrare.
 - **Från inköpsorder** — värdet eller raden kommer från inköpsordern.
 
 Meddelandena försvinner under ett fält när du själv skrivit i det.
@@ -1635,12 +1635,12 @@ Meddelandena försvinner under ett fält när du själv skrivit i det.
 
 #### Vad som skickas till AI-tjänsten
 
-Utan en API-nyckel lämnar ingen fil Nav. Med företagets egen API-nyckel skickas **bara fakturafilen och företagets namn och organisationsnummer** till AI-tjänsten (Anthropic), och bara när AI-tolkning körs:
+Utan en API-nyckel lämnar ingen fil GAWD. Med företagets egen API-nyckel skickas **bara fakturafilen och företagets namn och organisationsnummer** till AI-tjänsten (Anthropic), och bara när AI-tolkning körs:
 
 - automatiskt i läget **Automatiskt när reglerna inte räcker** — för e-post bara när avsändaren är en känd leverantör eller användare och e-postservern har verifierat avsändarens domän, så att reklam och förfalskade avsändare inte kostar pengar; högst 100 per dag
 - annars när du trycker **Tolka med AI**.
 
-Leverantörsregistret och inköpsordrarna skickas aldrig; leverantören och inköpsordern matchas i Nav på svaret. AI:ns svar är bara ett förslag som du granskar.
+Leverantörsregistret och inköpsordrarna skickas aldrig; leverantören och inköpsordern matchas i GAWD på svaret. AI:ns svar är bara ett förslag som du granskar.
 
 #### Leverantör som saknas
 
@@ -1652,14 +1652,14 @@ Passar flera leverantörer visas *Flera leverantörer passar fakturan — välj 
 
 Har AI läst raderna visas de under **Rader**, annars är listan tom. Varje rad har **Beskrivning**, **Artikel**, **Antal**, **À-pris** och **Belopp**, kan tas bort med **Ta bort**, och nya rader läggs till med **+ Rad**. En rad som tolkningen inte är säker på märks **Osäker**.
 
-**Artikel** föreslås av Nav och kan bytas eller tömmas med artikelväljaren. En rad som kopplas till en rad på inköpsordern (nedan) får orderradens artikel. Övriga rader — när ingen inköpsorder matchades, eller raden inte finns på ordern — får sin artikel så här:
+**Artikel** föreslås av GAWD och kan bytas eller tömmas med artikelväljaren. En rad som kopplas till en rad på inköpsordern (nedan) får orderradens artikel. Övriga rader — när ingen inköpsorder matchades, eller raden inte finns på ordern — får sin artikel så här:
 
 - leverantörens artikelnummer på fakturan finns som **Leverantörens artikelnummer** hos leverantören på en artikels flik **Inköp** (se [Artiklar](/hjalp/artiklar#inkop));
 - annars står vårt eget artikelnummer i radens text. AI:n skriver det som *Ert art.nr …* när leverantören tryckt vårt nummer på fakturan.
 
 En artikel föreslås bara när träffen pekar ut exakt en artikel; annars lämnas fältet tomt. En e-faktura som anger vårt artikelnummer på raden får den artikeln, även när inköpsordern saknar den. Artiklarna föreslås också med **Matcha mot inköpsorder** avstängd. Väljer du en annan artikel på en rad som är kopplad till en orderrad försvinner kopplingen.
 
-**Matcha mot inköpsorder.** Med inställningen **Matcha mot inköpsorder** föreslår Nav vilken inlevererad inköpsorder fakturan hör till (fältet **Inköpsorder**, märkt **Från inköpsorder**).
+**Matcha mot inköpsorder.** Med inställningen **Matcha mot inköpsorder** föreslår GAWD vilken inlevererad inköpsorder fakturan hör till (fältet **Inköpsorder**, märkt **Från inköpsorder**).
 
 - Har fakturan inga rader från AI byggs raderna av inköpsordern, som med **Hämta orderrader** i **+ Ny leverantörsfaktura** — mottaget antal och inköpsorderns à-pris, märkta **Från inköpsorder**.
 - **Hämta orderrader** med **Mottaget antal** eller **Beställt antal** ersätter raderna med ordern.
@@ -1667,7 +1667,7 @@ En artikel föreslås bara när träffen pekar ut exakt en artikel; annars lämn
 - Står bara ett nummer utan inköpsorderns prefix på fakturan (till exempel *Ordernummer 1005*) märks förslaget **Osäker** — det kan vara leverantörens eget ordernummer. Är numret på fakturan precis det som står i [Leverantörens ordernummer](#leverantorens-ordernummer) på en av leverantörens inköpsordrar, föreslås den ordern utan att märkas osäker.
 - Byter du **Leverantör** töms **Inköpsorder**, raderna från ordern tas bort och övriga rader förlorar sin koppling till orderraderna.
 
-> **Exempel:** Stålhandelns faktura hänvisar till "Ordernummer 55871", som är det nummer du skrev in som **Leverantörens ordernummer** på IO-1024. Nav föreslår IO-1024 utan att märka den osäker och bygger raderna av det mottagna: 60 skivor plåt à 1 100 kr, märkta **Från inköpsorder**. Hade fakturan bara sagt "Ordernummer 1024" hade förslaget märkts **Osäker**.
+> **Exempel:** Stålhandelns faktura hänvisar till "Ordernummer 55871", som är det nummer du skrev in som **Leverantörens ordernummer** på IO-1024. GAWD föreslår IO-1024 utan att märka den osäker och bygger raderna av det mottagna: 60 skivor plåt à 1 100 kr, märkta **Från inköpsorder**. Hade fakturan bara sagt "Ordernummer 1024" hade förslaget märkts **Osäker**.
 
 #### Skapa leverantörsfaktura
 
@@ -1732,7 +1732,7 @@ En faktura i EUR betalas i EUR: **Belopp** och **Summa** är i fakturans valuta,
 
 - **Belopp i SEK (draget från kontot)** — vad som faktiskt lämnade bankkontot, inklusive bankens avgift.
   - Fältet förifylls med kursen för **Betalningsdatum** × beloppet. Hjälptexten säger vilken kurs: *Förifyllt med kursen 11,20 för 2026-10-24 × 1 000,00 EUR. Källa: Sveriges Riksbank.* — källtexten står med när kursen är Riksbankens.
-  - Det är beloppet på kontoutdraget som ska gälla — **skriv av det därifrån**. Skriver du i fältet slutar Nav att räkna om det.
+  - Det är beloppet på kontoutdraget som ska gälla — **skriv av det därifrån**. Skriver du i fältet slutar GAWD att räkna om det.
   - Hittas ingen kurs lämnas fältet tomt med en upplysning. Utan belopp avvisas betalningen (*En betalning i EUR behöver beloppet i SEK som drogs från kontot.*).
 - **Bankavgift** — bankens avgift i kronor, om du vet den. Avgiften ingår i beloppet som drogs från kontot och bokförs som **Bankkostnader** i stället för att hamna i kursdifferensen.
 
@@ -1775,7 +1775,7 @@ En kvittning utan eget verifikat kan makuleras precis som en betalning med bankb
 
 ## Betalfiler
 
-En betalfil är en betalningsomgång som Nav skriver som en pain.001-fil. Filen laddas upp i internetbankens filöverföring och attesteras där. Ingenting bokförs när filen skapas, eftersom banken kan avvisa betalningar. Utbetalningarna bokförs först när banken har bekräftat dem.
+En betalfil är en betalningsomgång som GAWD skriver som en pain.001-fil. Filen laddas upp i internetbankens filöverföring och attesteras där. Ingenting bokförs när filen skapas, eftersom banken kan avvisa betalningar. Utbetalningarna bokförs först när banken har bekräftat dem.
 
 Förutsättningar: **System → Bank** är ifyllt (administratör), leverantören har ett **Betalningssätt** och fakturan är **Godkänd**.
 
@@ -1792,7 +1792,7 @@ Omgången får ett nummer i serien **BO-** och en post per faktura, med beloppet
 
 - Betalfilens sida visar **Belopp** per valuta.
 - Tabellen **Poster** har kolumnen **Typ** — **Inrikes**, **SEPA** eller **Utland**, för en annan valuta än SEK med valutan efter punkt (**Utland · USD**).
-- Kolumnen **Referens** visar vad mottagaren får: fakturans **OCR**-nummer eller **Meddelande**, och för en faktura utan betalningsreferens det meddelande Nav skriver i filen (fakturanumret, kortat till bankens gräns för betalsättet).
+- Kolumnen **Referens** visar vad mottagaren får: fakturans **OCR**-nummer eller **Meddelande**, och för en faktura utan betalningsreferens det meddelande GAWD skriver i filen (fakturanumret, kortat till bankens gräns för betalsättet).
 
 En faktura i en levande omgång är *reserverad*: den kan inte registreras manuellt under **Betalningar**, inte makuleras och inte få ny betalningsreferens förrän omgången är klar.
 
@@ -1811,15 +1811,15 @@ Utkastet visar också i förväg vad exporten skulle vägra: under fakturan stå
 
 ### Utlandsbetalningar
 
-En betalfil kan betala utomlands, i fakturans valuta. Nav delar in varje post efter fakturans valuta och mottagarens konto:
+En betalfil kan betala utomlands, i fakturans valuta. GAWD delar in varje post efter fakturans valuta och mottagarens konto:
 
 - **Inrikes** — SEK till bankgiro, plusgiro, svenskt bankkonto eller svenskt IBAN, precis som förut.
 - **SEPA** — EUR till ett IBAN i SEPA-området (EU-länderna, Island, Liechtenstein, Norge, Schweiz, Storbritannien m.fl.). Betalningen skickas som SEPA-betalning med SEPA-avgifter.
 - **Utland** — allt annat: andra valutor än EUR, IBAN utanför SEPA, utländskt kontonummer och SEK till ett utländskt konto. Avgifterna följer leverantörens **Avgiftsfördelning**. Kolumnen **Betalsätt** visar valet (*Delade avgifter (SHA)* eller *Vi betalar alla avgifter (OUR)*, för SEPA *SEPA-avgifter (SLEV)*) och mottagarens land och bank.
 
-Betalningen dras alltid från företagets SEK-konto och banken växlar — Nav skickar fakturans belopp i fakturans valuta, och ingenting bokförs när filen skapas. Bankgiro, plusgiro och svenska bankkonton tar bara emot SEK: en faktura i annan valuta till en leverantör med ett sådant konto avvisas (*Bankgiro, plusgiro och svenska bankkonton tar bara emot SEK — leverantören behöver IBAN för en betalning i annan valuta*), så leverantören behöver IBAN eller utländskt kontonummer.
+Betalningen dras alltid från företagets SEK-konto och banken växlar — GAWD skickar fakturans belopp i fakturans valuta, och ingenting bokförs när filen skapas. Bankgiro, plusgiro och svenska bankkonton tar bara emot SEK: en faktura i annan valuta till en leverantör med ett sådant konto avvisas (*Bankgiro, plusgiro och svenska bankkonton tar bara emot SEK — leverantören behöver IBAN för en betalning i annan valuta*), så leverantören behöver IBAN eller utländskt kontonummer.
 
-**Det banken kräver.** Leverantören behöver gatuadress och ort (fliken **Allmänt**), och mottagarbanken måste kunna identifieras: IBAN, och för IBAN utanför SEPA även BIC, eller ett utländskt kontonummer med BIC och/eller bank-id. Bankerna skiljer sig åt, och Nav följer varje banks regler:
+**Det banken kräver.** Leverantören behöver gatuadress och ort (fliken **Allmänt**), och mottagarbanken måste kunna identifieras: IBAN, och för IBAN utanför SEPA även BIC, eller ett utländskt kontonummer med BIC och/eller bank-id. Bankerna skiljer sig åt, och GAWD följer varje banks regler:
 
 - **SEB** kräver mottagarbankens BIC (*SEB kräver mottagarbankens BIC för utlandsbetalningar*).
 - **Nordea** kräver bankens namn när bara bank-id anges och tar högst 105 tecken för namn, gatuadress och ort tillsammans.
@@ -1836,12 +1836,12 @@ Saknas IBAN varnar **System → Bank** (se [Bank](/hjalp/system#bank)); inrikes 
 
 **Rapportering till Skatteverket (KU81).** Banken rapporterar betalningar till utlandet över 150 000 kr till Skatteverket, och betalningen ska då bära leverantörens **Betalningskod (Skatteverket)**.
 
-- Nav räknar värdet med dagens kurs (**Ekonomi → Valutakurser**) och skriver koden i filen när värdet **överstiger** 150 000 kr.
+- GAWD räknar värdet med dagens kurs (**Ekonomi → Valutakurser**) och skriver koden i filen när värdet **överstiger** 150 000 kr.
 - Posten markeras i kolumnen **Typ** med *Rapporteras till Skatteverket, kod 101* och motvärdet i kronor, och exportdialogen listar de rapporterade posterna.
 - Går det inte att hitta någon kurs för valutan visas *Kursen för EUR saknades, så betalningen rapporteras för säkerhets skull* i kolumnen **Typ**, och utkastet varnar med *Kurs för EUR saknas — betalningen rapporteras till Skatteverket med betalningskod 101 för säkerhets skull (ange kursen under Ekonomi → Valutakurser)*. Koden skrivs då alltid, eftersom en onödig kod är ofarlig men en saknad kod ger en rättelse till Skatteverket.
 - Det gäller även betalningar i SEK till utländska konton.
 
-> **Exempel:** En betalning på 20 000 EUR till Exempel Edelstahl GmbH är med dagens kurs 11,13 värd 222 600 kr, alltså över 150 000 kr. Nav skriver leverantörens betalningskod 101 i filen, och kolumnen **Typ** visar *Rapporteras till Skatteverket, kod 101* med motvärdet i kronor. En betalning på 3 400 EUR till samma leverantör får ingen kod.
+> **Exempel:** En betalning på 20 000 EUR till Exempel Edelstahl GmbH är med dagens kurs 11,13 värd 222 600 kr, alltså över 150 000 kr. GAWD skriver leverantörens betalningskod 101 i filen, och kolumnen **Typ** visar *Rapporteras till Skatteverket, kod 101* med motvärdet i kronor. En betalning på 3 400 EUR till samma leverantör får ingen kod.
 
 ### Exportera och ladda upp
 
@@ -1854,13 +1854,13 @@ Prova den första filen i bankens testverktyg (Swedbank Validex, SEB Test Bench)
 
 ### Bekräfta betalningar
 
-Banken bekräftar betalningarna i en debiteringsavi (camt.054). Det finns två sätt att bekräfta dem i Nav.
+Banken bekräftar betalningarna i en debiteringsavi (camt.054). Det finns två sätt att bekräfta dem i GAWD.
 
 **Med debiteringsavin:**
 
 1. Under **Inköp → Bankfiler** väljer du **Läs in bankfil**. Filens sida visar vilket **Konto** avin gäller och varnar om det inte är något av företagets konton under Företagsinformation (IBAN, bankgiro eller plusgiro).
 2. Poster som hör till en betalfil och har exakt betalfilens belopp är **Matchad**. När du läser in en ny fil bokförs de direkt: de registreras som utbetalningar (serie U) på bankens bokföringsdag, en faktura som därmed är helt betald blir **Betald**, och en notis säger hur många betalningar som bokfördes.
-3. Övriga poster — **Beloppet avviker**, **Retur**, **Okänd** — väntar på filens sida. Där kryssar du i dem och trycker **Bokför valda** (eller markerar dem **Hanterad utanför Nav**).
+3. Övriga poster — **Beloppet avviker**, **Retur**, **Okänd** — väntar på filens sida. Där kryssar du i dem och trycker **Bokför valda** (eller markerar dem **Hanterad utanför GAWD**).
 
 En post som inte gick att bokföra (till exempel för att perioden är låst) visar orsaken och kan bokföras med **Bokför valda** när felet är rättat.
 
@@ -1887,7 +1887,7 @@ Omgången är **Exporterad · 2 av 3 bekräftade** tills varje post är bekräft
 - På filens sida visar kolumnen **Belopp** det utländska beloppet med **… kr från kontot**, **Bankens kurs** och **varav avgifter**, och under **Läge** står vad som bokförs (*Bokförs med 11 131,00 kr draget från kontot, varav bankavgift 95,00 kr.*).
 - Nordea anger inga avgifter i avin — då hamnar avgiften i kursdifferensen (*Banken anger ingen avgift — en eventuell avgift hamnar i kursdifferensen.*).
 - Anger avin inget belopp i fakturans valuta blir läget **Beloppet avviker**; bekräfta då för hand med **Bekräfta utförd** på betalfilen.
-- En separat avgiftspost från banken matchas inte utan visas som **Okänd** och kan markeras **Hanterad utanför Nav**.
+- En separat avgiftspost från banken matchas inte utan visas som **Okänd** och kan markeras **Hanterad utanför GAWD**.
 
 **Betalning i SEK till utlandet.** En post i kronor till ett utländskt konto (betalningstyp SEPA eller Internationell) där banken har dragit sin avgift tillsammans med betalningen känns också igen. Är avins belopp exakt betalfilens belopp plus de avgifter avin anger som inräknade, blir läget **Matchad** och under **Läge** står *Bokförs med 10 050,00 kr draget från kontot, varav bankavgift 50,00 kr.* Utbetalningen stänger fakturan med sitt eget belopp, och avgiften bokförs som bankkostnad (**Bankkostnader**, förval 6570) i samma verifikat.
 
@@ -1901,9 +1901,9 @@ En returnerad utlandsbetalning makulerar utbetalningen med en omföring av dess 
 | Läge | Betyder |
 |---|---|
 | **Beloppet avviker** | Bankens belopp skiljer sig från betalfilens — kontrollera i internetbanken och bekräfta manuellt. Gäller det en retur bokförs ingenting automatiskt, utan du makulerar utbetalningen för hand under **Betalningar** om det behövs. |
-| **Redan bekräftad** | Omgångsposten är redan bekräftad för hand. Raden visar utbetalningens UTB-nummer, och du markerar bankfilsposten med **Hanterad utanför Nav** så att den räknas som hanterad. |
+| **Redan bekräftad** | Omgångsposten är redan bekräftad för hand. Raden visar utbetalningens UTB-nummer, och du markerar bankfilsposten med **Hanterad utanför GAWD** så att den räknas som hanterad. |
 | **Okänd** | Till exempel kortköp. |
-| **Hanterad utanför Nav** | Markerad som hanterad. |
+| **Hanterad utanför GAWD** | Markerad som hanterad. |
 
 **Ångra** tar tillbaka markeringen.
 
@@ -1911,7 +1911,7 @@ En returnerad utlandsbetalning makulerar utbetalningen med en omföring av dess 
 
 - Läser du in en fil som redan är inläst visas *Filen är redan inläst* med länk till den befintliga filen.
 - Poster som fanns i en tidigare fil hoppas över med besked om vilken fil de kom från och filens egna varningar.
-- Misslyckas en enskild post (till exempel för att bokföringsperioden är låst) visas orsaken per post, och övriga bokförs ändå. Felet står kvar tills posten byter läge (bokförs, markeras **Hanterad utanför Nav** eller bekräftas för hand).
+- Misslyckas en enskild post (till exempel för att bokföringsperioden är låst) visas orsaken per post, och övriga bokförs ändå. Felet står kvar tills posten byter läge (bokförs, markeras **Hanterad utanför GAWD** eller bekräftas för hand).
 - Ett oväntat fel visas som *Ett oväntat fel inträffade — se serverns logg.* — detsamma gäller raderna i **Bekräfta utförd**.
 
 Både en bokförd utbetalning och betalfilens post får varsin rad i [Händelseloggen](/hjalp/system#handelselogg), även när bankfilen bokför dem.

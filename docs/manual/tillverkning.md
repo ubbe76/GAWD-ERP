@@ -1,6 +1,6 @@
 # Tillverkning
 
-Tillverkningsmodulen i Nav|ERP driver tillverkningsordrar (TO) genom flödet frisläppt → pågår → klar → stängd, med materialförbrukning, tidrapportering och efterkalkyl. En ny tillverkningsorder frisläpps när den skapas. Status planerad finns kvar för äldre ordrar.
+Tillverkningsmodulen i GAWD|ERP driver tillverkningsordrar (TO) genom flödet frisläppt → pågår → klar → stängd, med materialförbrukning, tidrapportering och efterkalkyl. En ny tillverkningsorder frisläpps när den skapas. Status planerad finns kvar för äldre ordrar.
 
 ## Översikt
 
@@ -47,7 +47,7 @@ Under fältet **Nummer (3 siffror)** visas en lista över redan upptagna nummer 
 
 Timkostnaden ger den direkta lönekostnaden i för- och efterkalkylen. **TO-påslaget** (tillverkningsomkostnad) räknas på den lönekostnaden.
 
-Nav sparar timkostnadens historik vid varje ändring, oavsett om den görs i listan, i formuläret eller med [resursimporten](#importera-resurser):
+GAWD sparar timkostnadens historik vid varje ändring, oavsett om den görs i listan, i formuläret eller med [resursimporten](#importera-resurser):
 
 - Efterkalkylen och [Produkter i arbete](/hjalp/rapporter#produkter-i-arbete) räknar varje dags rapporterade tid till den timkostnad som gällde den dagen.
 - En ändring gäller hela dagen den görs. En ändrad timkostnad gäller från ändringsdagen, och dagarna före behåller den gamla.
@@ -168,14 +168,14 @@ Legoresurser har ingen produktionsgrupp, timkostnad eller veckoschema. De priss�
 - Mallen laddas ned med **Ladda ned mall** i fliken. Kolumnerna förklaras i [Importmallar](/hjalp/importmallar#resurser) (legoresurser: [Legoresurser](/hjalp/importmallar#legoresurser), produktionsgrupper: [Produktionsgrupper](/hjalp/importmallar#produktionsgrupper)).
 - **Exportera** bredvid ger det som redan finns i registret i samma kolumner, se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
 
-**Begreppen skiljer sig mellan exportfilerna och Nav:**
+**Begreppen skiljer sig mellan exportfilerna och GAWD:**
 
-| I exportfilen | I Nav |
+| I exportfilen | I GAWD |
 |---|---|
 | **Produktionsgrupp** | en **resurs** (tresiffrigt nummer — en maskin eller en personalresurs) |
 | **Avdelning** | en **produktionsgrupp** |
 
-Håll isär de två när du läser rubrikerna nedan. En kolumn som heter "Prod.grupp" mappas alltså mot Navs fält **Nummer**, inte mot produktionsgrupp.
+Håll isär de två när du läser rubrikerna nedan. En kolumn som heter "Prod.grupp" mappas alltså mot GAWD:s fält **Nummer**, inte mot produktionsgrupp.
 
 Exporten **"Produktionsgruppslista"** består av tre filer — **Lista**, **Kostnader** och **Lego**. Kör flikarna i den här ordningen:
 
@@ -222,7 +222,7 @@ Kolumner som medvetet lämnas omappade: Lagerställe, Planerare namn, Kategori, 
 - Ett nummer som redan används av en legoresurs stoppar raden som ett radfel.
 - Tomma celler skriver aldrig över befintliga värden vid uppdatering. En ny resurs måste ha ett namn.
 
-> **Exempel:** En rad i Lista-filen har Prod.grupp 7, Namn Laserskärning, Typ Maskin och Avdelning PLÅT. Nav lägger upp resursen 007 Laserskärning som maskin i produktionsgruppen PLÅT, och skapar gruppen om den saknas. En rad med Typ "Lego, ytbehandling" hoppas över med en hänvisning till fliken **Legoresurser**.
+> **Exempel:** En rad i Lista-filen har Prod.grupp 7, Namn Laserskärning, Typ Maskin och Avdelning PLÅT. GAWD lägger upp resursen 007 Laserskärning som maskin i produktionsgruppen PLÅT, och skapar gruppen om den saknas. En rad med Typ "Lego, ytbehandling" hoppas över med en hänvisning till fliken **Legoresurser**.
 
 ### Fliken Legoresurser
 
@@ -352,7 +352,7 @@ När en tillverkningsorder skapas föreslås **Planerat färdigdatum** utifrån 
 - Ange **Antal** först: ledtiden räknas på antalet när den kommer ur rutten.
 - Ledtiden följer ordningen fältet → rutten med systeminställningen **Kötid mellan operationer (dagar)** → **Standardledtid (dagar)** för en artikel utan rutt (se [Inställningar](/hjalp/system#installningar)).
 
-> **Exempel:** I dag är det måndag 14 dec. Stativet 2008 har **Ledtid (dagar)** 3, och det första otäckta behovet är onsdag 16 dec. Arbetsdagen före behovet är 15 dec, men tidigast möjliga är 14 dec plus tre arbetsdagar, alltså torsdag 17 dec. Nav föreslår 17 dec och varnar att färdigdatumet inte hinner före behovet.
+> **Exempel:** I dag är det måndag 14 dec. Stativet 2008 har **Ledtid (dagar)** 3, och det första otäckta behovet är onsdag 16 dec. Arbetsdagen före behovet är 15 dec, men tidigast möjliga är 14 dec plus tre arbetsdagar, alltså torsdag 17 dec. GAWD föreslår 17 dec och varnar att färdigdatumet inte hinner före behovet.
 
 Under fältet står varifrån förslaget kommer, t.ex. *Föreslaget: arbetsdagen före första bristen 2030-03-04 (KO-1042).* — "första bristen" är det första otäckta behovet. Förslaget är bara ett förval. Skriver du ett eget datum gäller det, även om du byter artikel efteråt.
 
@@ -674,7 +674,7 @@ Fältet **Lagerplats för materialuttag** högst upp i kortet styr varifrån det
 - Rapporteras färre dras materialet proportionellt.
 - Har material redan förbrukats manuellt på raden fylls bara mellanskillnaden på — inget dubbeluttag.
 
-> **Exempel:** Kantpressen på TO-1042 har en bänkskiva per diskbänk kopplad. Johan har redan förbrukat 5 skivor för hand och rapporterar sedan 6 OK och 1 kasserad. Rapporteringen kräver 7 skivor, så Nav drar bara de 2 som fattas.
+> **Exempel:** Kantpressen på TO-1042 har en bänkskiva per diskbänk kopplad. Johan har redan förbrukat 5 skivor för hand och rapporterar sedan 6 OK och 1 kasserad. Rapporteringen kräver 7 skivor, så GAWD drar bara de 2 som fattas.
 
 **Löpande rapportering och kassationer.** Antalen kan också rapporteras löpande vid varje utstämpling i [stämpelterminalen](/hjalp/terminal). Allt ackumuleras på operationen.
 
@@ -722,14 +722,14 @@ En komponent som tas från flera platser ger en materialrad per plats i [Rapport
 - Ange antal och lagerplats. Standard är artikelns: utan val läggs de färdiga varorna på artikelns lagerplats och okopplat material tas enligt **Automatiskt**. Väljer du en plats gäller den för båda.
 - **Antal** är det som läggs i lager **nu**, utöver det som redan inlevererats från sista operationen. Det förifylls med det som återstår av orderns antal.
 - Material som **inte** är kopplat till någon operation dras upp till det totalt inlevererade antalet, och ordern blir **Klar**.
-- Skulle ordern stängas innan hela antalet är inlevererat frågar Nav först ("Ordern stängs med 0 av 5 st inlevererade … Stäng ordern ändå?").
+- Skulle ordern stängas innan hela antalet är inlevererat frågar GAWD först ("Ordern stängs med 0 av 5 st inlevererade … Stäng ordern ändå?").
 - Har kassationer gjort att sista operationen aldrig nådde orderns antal anger du **0** för att stänga ordern utan mer inleverans.
 - En order vars sista operation nått orderns antal är redan **Klar** och behöver inte slutföras.
 - En order som stängts av misstag öppnas igen med **Ångra** på raden **Slutför order** under [Rapporteringar](#rapporteringar-och-angra).
 
-> **Exempel:** TO-1042 gäller 10 diskbänkar. Två kasserades på svetsen och görs inte om, så 8 har levererats in och ordern blev aldrig **Klar**. Du skriver 0 i **Antal** på **Slutför order**. Nav frågar först (*Ordern stängs med 8 av 10 st inlevererade …*), och ordern blir **Klar** utan mer inleverans.
+> **Exempel:** TO-1042 gäller 10 diskbänkar. Två kasserades på svetsen och görs inte om, så 8 har levererats in och ordern blev aldrig **Klar**. Du skriver 0 i **Antal** på **Slutför order**. GAWD frågar först (*Ordern stängs med 8 av 10 st inlevererade …*), och ordern blir **Klar** utan mer inleverans.
 
-**Stäng order** avslutar en Klar order. Därefter går ingenting att ångra eller [efterrapportera](#efterrapportera-pa-en-klar-order), så Nav frågar först.
+**Stäng order** avslutar en Klar order. Därefter går ingenting att ångra eller [efterrapportera](#efterrapportera-pa-en-klar-order), så GAWD frågar först.
 
 ### Efterrapportera på en klar order
 
@@ -763,13 +763,13 @@ Varje rad visar operation, **OK**, **Kasserat**, **Inlevererat**, stämplingens 
 
 En **tjänst** i strukturen bokas som förbrukad utan lagerplats och utan att något dras från lagret — [tjänster lagerförs inte](/hjalp/artiklar#artikeltyper). Den räknas ändå i efterkalkylen och i produkter i arbete som annat material.
 
-**Ångra direkt i notisen.** Direkt efter **Slutför** på en operation i kortet **Rapportera** visar Nav en notis nere till höger, t.ex. *Rapporterat 5 OK på 10 — Laserskärning.* För administratörer och arbetsledare har den **Ångra**, som backar just den rapporteringen utan någon extra fråga. Samma sak gäller de andra raderna i kortet:
+**Ångra direkt i notisen.** Direkt efter **Slutför** på en operation i kortet **Rapportera** visar GAWD en notis nere till höger, t.ex. *Rapporterat 5 OK på 10 — Laserskärning.* För administratörer och arbetsledare har den **Ångra**, som backar just den rapporteringen utan någon extra fråga. Samma sak gäller de andra raderna i kortet:
 
 - **Förbruka** — *Förbrukat 2 st 1002.* **Ångra** lägger tillbaka materialet där det togs (och i samma batch om komponenten är batchstyrd).
 - **Slutför order** — *Ordern är slutförd — 5 st inlevererade.* **Ångra** tar ut det som lades in, lägger tillbaka materialet och öppnar ordern igen.
 - **Rapportera tid** — *Rapporterat 1,5 h för Anna på 10 — Laserskärning.* **Ångra** tar bort tidrapporten (inte i en låst löneperiod — då står det i notisen).
 
-**Vad Ångra gör.** **Ångra** backar exakt det den raden bokförde, i ett svep. Nav visar först vad som kommer att hända:
+**Vad Ångra gör.** **Ångra** backar exakt det den raden bokförde, i ett svep. GAWD visar först vad som kommer att hända:
 
 - Antal OK och kasserat dras av från operationen och kassationsraden tas bort. Operationen blir **Väntar** igen om den inte längre täcker orderns antal.
 - Materialet som drogs läggs tillbaka på den lagerplats det togs från. Drogs en komponent från flera platser läggs varje del tillbaka där den togs.
@@ -845,7 +845,7 @@ En makulerad order kan inte återöppnas.
 
 - Rapporteras tid på flera dagar med olika timkostnad räknas varje dag för sig, och specifikationen visar **Timkostnad** som snittet för operationen.
 - Har operationen [bytt resurs](#andra-material-och-operationer) efter att tid rapporterats får den en rad per resurs. Tiden som gjordes på den gamla resursen står kvar där, med dess timkostnad och TO-påslag.
-- Tid som rapporterades innan Nav började spara resursen på tidrapporten räknas på operationens nuvarande resurs.
+- Tid som rapporterades innan GAWD började spara resursen på tidrapporten räknas på operationens nuvarande resurs.
 - En ändrad timkostnad gäller hela dagen den ändrades och framåt, så tid som redan arbetats behåller sin timkostnad även om du efterkalkylerar om senare (se [Resurser](#resurser)).
 - Har en operation ingen rapporterad tid visas en varning. Kalkylen räknar då den operationen som 0 kronor.
 
@@ -1261,7 +1261,7 @@ För en lagerstyrd artikel jämförs beställningspunkten och säkerhetslagret m
 - Det härledda komponentbehovet räknas på det avrundade förslaget.
 - Samma avrundning görs på orderraderna när **Skapa ordrar** skapar inköps- och tillverkningsordrarna. Ett förslag du ändrat för hand i kolumnen **Förslag** avrundas alltså igen — se [Artiklar](/hjalp/artiklar#lager).
 
-> **Exempel:** Stativet 2008 är **Lagerstyrd** med beställningspunkt 20 och säkerhetslager 10. Netto blir 14, under golvet 20, så Nav föreslår 6 st för att fylla upp till 20. Med **Orderkvantitet** 25 avrundas förslaget uppåt till 25.
+> **Exempel:** Stativet 2008 är **Lagerstyrd** med beställningspunkt 20 och säkerhetslager 10. Netto blir 14, under golvet 20, så GAWD föreslår 6 st för att fylla upp till 20. Med **Orderkvantitet** 25 avrundas förslaget uppåt till 25.
 
 ### Tidsfasade förslag
 

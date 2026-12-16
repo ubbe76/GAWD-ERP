@@ -320,7 +320,7 @@ export function PeriodiskSammanstallningPageClient({
             />
             <FormHint>
               Belopp i hela kronor, summerade per köparens momsnummer; kreditfakturor räknas negativt. Trepartshandel
-              redovisas inte här — Nav har ingen momskod för den.
+              redovisas inte här — GAWD har ingen momskod för den.
             </FormHint>
           </Card>
 

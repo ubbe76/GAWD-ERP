@@ -398,7 +398,7 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
     if (hereHref() !== activeTab.href) window.history.replaceState(null, "", activeTab.href);
     // Next writes the page's own <title> after hydration and on navigation;
     // the tab's name is put back whenever that happens.
-    const wanted = activeTab.title ? `${activeTab.title} – nav | ERP` : "nav | ERP";
+    const wanted = activeTab.title ? `${activeTab.title} – gawd | ERP` : "gawd | ERP";
     const apply = () => {
       if (document.title !== wanted) document.title = wanted;
     };

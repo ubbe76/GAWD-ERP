@@ -160,7 +160,7 @@ export function MobilePurchaseHeaderForm({ order, rows }: { order: PurchaseOrder
           <textarea id="headerNote" className={frame.textarea} value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
 
-        <p className={styles.hint}>Villkor, växelkurs, projekt, frakt och leveransadress ändras på inköpsorderkortet i hela Nav.</p>
+        <p className={styles.hint}>Villkor, växelkurs, projekt, frakt och leveransadress ändras på inköpsorderkortet i hela GAWD.</p>
       </form>
     </MobileScreen>
   );

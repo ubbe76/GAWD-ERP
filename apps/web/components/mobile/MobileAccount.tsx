@@ -77,7 +77,7 @@ export function MobileAccount({ name, role, fullNav }: { name: string; role: str
           {fullNav && (
             // A route handler (sets the choice and redirects) — a plain link, not next/link.
             <a href="/mobil/hela" className={styles.accountItem}>
-              Öppna hela Nav
+              Öppna hela GAWD
             </a>
           )}
           <button type="button" className={styles.accountItem} onClick={() => void handleLogout()}>

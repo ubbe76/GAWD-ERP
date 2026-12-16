@@ -45,9 +45,9 @@ export function BankEntryIgnoreButton({ fileId, direction, entryId, ignored }: {
   return (
     <>
       <Button size="small" variant="ghost" onClick={() => setOpen(true)}>
-        Hanterad utanför Nav
+        Hanterad utanför GAWD
       </Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Hanterad utanför Nav">
+      <Modal open={open} onClose={() => setOpen(false)} title="Hanterad utanför GAWD">
         <Form
           onSubmit={(e: FormEvent) => {
             e.preventDefault();

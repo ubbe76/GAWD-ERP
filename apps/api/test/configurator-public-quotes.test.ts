@@ -226,7 +226,7 @@ describe("POST /quotes — the publishing check for API clients", () => {
     const res = await postQuote(client, { customerId: c.id, rows: [{ articleId: template.id, quantity: 1, configuration: { selection: SEL } }] });
     expect([res.statusCode, res.json()]).toEqual([
       409,
-      { error: "Kombinationen kan inte tillverkas — kontrollera mallens struktur i Nav", code: "configurator-variant-not-derivable" },
+      { error: "Kombinationen kan inte tillverkas — kontrollera mallens struktur i GAWD", code: "configurator-variant-not-derivable" },
     ]);
     expect(res.body).not.toMatch(/Strukturrad|saknar artikel|Gångjärn|details/);
     expect(await orderCount()).toBe(0);

@@ -33,7 +33,7 @@ const ALL_FILES_INTRO = (
   <p>
     Välj alla kundexporter på en gång. Varje fil känns igen på sina kolumnrubriker: Lista, Övrigt, Postadress
     och Fakturaadress som <strong>Kunder</strong>, Referenser som <strong>Kontakter</strong>, Leveransadress
-    och Alternativa leveransadresser som <strong>Leveransadresser</strong>. Besöksadress känns inte igen — Nav
+    och Alternativa leveransadresser som <strong>Leveransadresser</strong>. Besöksadress känns inte igen — GAWD
     har ingen besöksadress — och hoppas över. Filerna importeras i ordningen kunderna först (Lista och Övrigt
     före Postadress och Fakturaadress, så att det juridiska namnet står kvar), sedan kontakter och sist
     leveransadresser.

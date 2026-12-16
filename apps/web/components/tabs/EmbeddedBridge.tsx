@@ -27,7 +27,7 @@ export function EmbeddedBridge() {
 
   // Fönstertitel (Nav som program 2, förslag 3): without the tabs (a
   // narrow window, the setting off) the window is named after the page as
-  // a tab would be ("Kundorder KO-5008 – nav | ERP") — with them the frame
+  // a tab would be ("Kundorder KO-5008 – gawd | ERP") — with them the frame
   // names it after the shown tab (DocumentTabs). Next writes the page's own
   // <title> after a navigation; the name is put back whenever it does. A
   // card names itself once its data has come (data-page-title), so the name
@@ -40,7 +40,7 @@ export function EmbeddedBridge() {
     };
     const read = () => {
       const title = readPageTitle(shellStyles.title);
-      wanted = title ? `${title} – nav | ERP` : "nav | ERP";
+      wanted = title ? `${title} – gawd | ERP` : "gawd | ERP";
       apply();
     };
     const timers = [setTimeout(read, 300), setTimeout(read, 1500)];

@@ -118,16 +118,16 @@ export function AlertSettingsForm({ settings }: { settings: SystemSettings }) {
       </div>
       <div className={styles.row}>
         <div className={styles.texts}>
-          <div className={styles.label}>Navs adress</div>
+          <div className={styles.label}>GAWD:s adress</div>
           <div className={styles.description}>
-            Adressen användarna öppnar Nav på, t.ex. https://erp.foretag.se. Behövs för länkarna i den dagliga
+            Adressen användarna öppnar GAWD på, t.ex. https://erp.foretag.se. Behövs för länkarna i den dagliga
             sammanställningen; är den tom skickas mejlet utan länkar.
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexShrink: 1 }}>
           <input
             type="url"
-            aria-label="Navs adress"
+            aria-label="GAWD:s adress"
             className={styles.numberInput}
             style={{ width: 240, maxWidth: "100%", minWidth: 0 }}
             value={baseUrl}

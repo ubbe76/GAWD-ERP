@@ -157,7 +157,7 @@ export function PluginDetailClient({
 
   async function rotateKey() {
     if (
-      !(await confirmDialog("Den gamla API-nyckeln slutar fungera direkt. Tillägget måste få den nya nyckeln innan det kan läsa Nav igen.", {
+      !(await confirmDialog("Den gamla API-nyckeln slutar fungera direkt. Tillägget måste få den nya nyckeln innan det kan läsa GAWD igen.", {
         confirmLabel: "Skapa ny nyckel",
         danger: true,
       }))
@@ -337,7 +337,7 @@ export function PluginDetailClient({
         </SectionHeading>
         <FormHint attached className={styles.attachedHint}>
           De senaste 100 händelserna. {plugin.pendingDeliveries > 0 ? `${plugin.pendingDeliveries} väntar på leverans. ` : ""}Misslyckade försök görs om
-          automatiskt; efter sju försök ger Nav upp och du kan välja Skicka igen.
+          automatiskt; efter sju försök ger GAWD upp och du kan välja Skicka igen.
         </FormHint>
         <Table
           columns={[

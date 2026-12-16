@@ -43,7 +43,7 @@ export class PluginKeyTakenError extends Error {
 // iframe would be no sandbox at all.
 export class PluginSameHostError extends Error {
   constructor() {
-    super("Tillägget måste köras på en annan värd än Nav — samma värd med en annan port räcker inte.");
+    super("Tillägget måste köras på en annan värd än GAWD — samma värd med en annan port räcker inte.");
     this.name = "PluginSameHostError";
   }
 }

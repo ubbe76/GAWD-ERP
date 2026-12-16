@@ -135,13 +135,13 @@ describe("configuration-not-derivable — routes: details for a session, never f
 
     const asSession = await postQuote(session, payload);
     expect([asSession.statusCode, asSession.json().code]).toEqual([409, "configuration-not-derivable"]);
-    expect(asSession.json().error).toBe("Kombinationen kan inte tillverkas — åtgärda mallens struktur i Nav");
+    expect(asSession.json().error).toBe("Kombinationen kan inte tillverkas — åtgärda mallens struktur i GAWD");
     expect(asSession.json().details.join(" ")).toContain("saknar artikel");
 
     const asClient = await postQuote(client, payload);
     expect([asClient.statusCode, asClient.json()]).toEqual([
       409,
-      { error: "Kombinationen kan inte tillverkas — åtgärda mallens struktur i Nav", code: "configuration-not-derivable" },
+      { error: "Kombinationen kan inte tillverkas — åtgärda mallens struktur i GAWD", code: "configuration-not-derivable" },
     ]);
     expect(asClient.body).not.toMatch(STRUCTURE_TEXT);
     expect(await orderCount()).toBe(0);

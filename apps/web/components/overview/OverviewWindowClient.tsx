@@ -81,7 +81,7 @@ export function OverviewWindowClient({ initial, initialPlanned }: { initial: Ove
 
   useEffect(() => {
     const kind = target ? OVERVIEW_KIND_TITLES[target.kind] : "Översikt";
-    document.title = label ? `${label} – ${kind} – nav | ERP` : `${kind} – nav | ERP`;
+    document.title = label ? `${label} – ${kind} – gawd | ERP` : `${kind} – gawd | ERP`;
   }, [target, label]);
 
   const drill = useCallback((next: OverviewTarget) => {
@@ -136,7 +136,7 @@ export function OverviewWindowClient({ initial, initialPlanned }: { initial: Ove
             {label ? ` · ${label}` : ""}
           </h1>
           <div className={styles.subtitle}>
-            {linked ? "Följer det du klickar på i Inköpsförslag, Tillverkningsförslag och Dagplan" : "Webbläsaren kan inte länka fönstret till Nav"}
+            {linked ? "Följer det du klickar på i Inköpsförslag, Tillverkningsförslag och Dagplan" : "Webbläsaren kan inte länka fönstret till GAWD"}
           </div>
         </div>
         {cardHref && canOpen(cardHref) && (
@@ -157,7 +157,7 @@ export function OverviewWindowClient({ initial, initialPlanned }: { initial: Ove
           />
         ) : (
           <p className={styles.empty}>
-            Klicka på en rad i Inköpsförslag eller Tillverkningsförslag, eller på en tillverkningsorder i Dagplan i Nav, så visas översikten här. Fönstret byter
+            Klicka på en rad i Inköpsförslag eller Tillverkningsförslag, eller på en tillverkningsorder i Dagplan i GAWD, så visas översikten här. Fönstret byter
             till det du klickar på.
           </p>
         )}

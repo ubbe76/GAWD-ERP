@@ -353,7 +353,7 @@ describe("inbetalningar (camt.054 kredit)", () => {
     expect(rebooked.results[0]).toMatchObject({ ok: true });
   });
 
-  it("Hanterad utanför Nav hides an entry from booking and can be undone; the direction must match", async () => {
+  it("Hanterad utanför GAWD hides an entry from booking and can be undone; the direction must match", async () => {
     const { file } = await upload(fixtureXml("camt054-swedbank-credit.xml"));
     const view = await files.incomingView(file.id);
     await files.ignore(file.id, "incoming", view[4]!.id, { reason: "Överföring mellan egna konton" }, userId);
@@ -373,7 +373,7 @@ describe("inbetalningar (camt.054 kredit)", () => {
     }).replaceAll('Ccy="SEK">777.00', 'Ccy="EUR">777.00');
     const { file } = await upload(xml);
     const [entry] = await files.incomingView(file.id);
-    expect(entry).toMatchObject({ state: "not_sek", currency: "EUR", proposal: null, warning: "Posten är i EUR — bara SEK hanteras. Markera den som Hanterad utanför Nav." });
+    expect(entry).toMatchObject({ state: "not_sek", currency: "EUR", proposal: null, warning: "Posten är i EUR — bara SEK hanteras. Markera den som Hanterad utanför GAWD." });
     const { results } = await files.bookIncoming(file.id, { entries: [{ entryId: entry!.id, customerId: entry!.id, rows: [{ invoiceId: entry!.id, appliedAmount: 777 }] }] }, userId);
     expect(results[0]).toMatchObject({ ok: false, error: { code: "bank-entry-direction" } });
   });

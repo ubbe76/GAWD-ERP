@@ -136,7 +136,7 @@ export function UserMenu({ userName, userRole }: { userName: string; userRole: s
             <div className={styles.section}>
               {install.kind === "prompt" ? (
                 <Button variant="secondary" size="small" onClick={handleInstall}>
-                  Installera Nav
+                  Installera GAWD
                 </Button>
               ) : (
                 <span className={styles.hint}>{install.text}</span>

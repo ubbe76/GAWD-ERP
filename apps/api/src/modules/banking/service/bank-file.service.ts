@@ -135,7 +135,7 @@ export interface OutgoingEntryView {
 }
 
 const NO_REFERENCE = "Banken angav ingen unik referens — posten känns igen på sitt innehåll";
-const notSek = (currency: string) => `Posten är i ${currency} — bara SEK hanteras. Markera den som Hanterad utanför Nav.`;
+const notSek = (currency: string) => `Posten är i ${currency} — bara SEK hanteras. Markera den som Hanterad utanför GAWD.`;
 
 // One live payment per bank entry (spec §1.7).
 const ENTRY_LIVE_INDEXES = ["customer_payments_entry_live", "supplier_payments_entry_live"];

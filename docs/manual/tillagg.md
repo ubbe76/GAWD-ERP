@@ -2,13 +2,13 @@
 
 ## Vad ett tillägg är
 
-Ett **tillägg** är ett externt program som kopplas till Nav utan att Nav ändras. Det kan göra tre saker:
+Ett **tillägg** är ett externt program som kopplas till GAWD utan att GAWD ändras. Det kan göra tre saker:
 
-- **Läsa och skriva i Nav via API:t** — med en egen API-nyckel och precis de rättigheter du ger det.
-- **Ta emot händelser** — Nav skickar ett litet meddelande (en *webbhook*) när till exempel en kundorder bekräftas eller en artikel ändras.
-- **Visa egna sidor och flikar** — en sida i en modulmeny, eller en flik på artikel-, kund- och leverantörskortet. Tilläggets sidor ritas i Nav men körs hos tillägget.
+- **Läsa och skriva i GAWD via API:t** — med en egen API-nyckel och precis de rättigheter du ger det.
+- **Ta emot händelser** — GAWD skickar ett litet meddelande (en *webbhook*) när till exempel en kundorder bekräftas eller en artikel ändras.
+- **Visa egna sidor och flikar** — en sida i en modulmeny, eller en flik på artikel-, kund- och leverantörskortet. Tilläggets sidor ritas i GAWD men körs hos tillägget.
 
-Tillägget körs alltså på en egen adress, hos dig eller hos en leverantör. Nav kör aldrig tilläggets kod.
+Tillägget körs alltså på en egen adress, hos dig eller hos en leverantör. GAWD kör aldrig tilläggets kod.
 
 - Installation och hantering görs under **System → Tillägg** och är bara till för administratörer.
 - Ett tillägg ändrar aldrig sig självt: nyckeln kan inte användas mot inloggning, kontoinställningar eller **Tillägg** själva.
@@ -20,17 +20,17 @@ Tillägget körs alltså på en egen adress, hos dig eller hos en leverantör. N
 1. Gå till **System → Tillägg** och välj **Installera tillägg…**.
 2. Ange tilläggets **Adress** — den adress där tillägget körs, till exempel `https://tillagg.example.net`.
    - Adressen måste vara en http- eller https-adress, utan användarnamn, frågedel eller fragment.
-   - Den måste **ha en annan värd än Nav**. En annan port på samma värd räcker inte: webbläsaren skickar Navs inloggningscookie till alla portar på samma värd, så tillägget skulle kunna agera som den som tittar.
-   - Låt tillägget ha en egen domän, inte en underdomän till Navs (se [Säkerhet](#sakerhet)).
-3. Välj **Hämta manifest**. Nav hämtar `<adress>/nav-plugin.json`. Kan tillägget inte nås härifrån väljer du i stället **Ladda upp manifest…** och pekar ut manifestfilen (adressen anges ändå).
+   - Den måste **ha en annan värd än GAWD**. En annan port på samma värd räcker inte: webbläsaren skickar GAWD:s inloggningscookie till alla portar på samma värd, så tillägget skulle kunna agera som den som tittar.
+   - Låt tillägget ha en egen domän, inte en underdomän till GAWD:s (se [Säkerhet](#sakerhet)).
+3. Välj **Hämta manifest**. GAWD hämtar `<adress>/nav-plugin.json`. Kan tillägget inte nås härifrån väljer du i stället **Ladda upp manifest…** och pekar ut manifestfilen (adressen anges ändå).
 4. Granska vad tillägget säger om sig självt: namn, beskrivning, utgivare, **Begärda rättigheter**, händelser, sidor och flikar. Eventuella varningar (till exempel okända fält) står överst.
 5. Under **Rättigheter att ge tillägget** är kryssrutorna förifyllda med det tillägget begär. Det är du som bestämmer — ta bort det tillägget inte behöver. Kryssa i **Endast läsning** om tillägget inte ska få ändra något.
-6. Välj **Installera**. Nav skapar tilläggets behörighetsgrupp, en teknisk användare och själva tillägget i ett svep.
-7. Rutan visar nu **API-nyckel** och **Webbhookshemlighet**. **De visas bara den här gången.** Välj **Kopiera** för vardera och lägg in dem i tillägget innan du väljer **Klar**. Stänger du rutan innan frågar Nav om du har kopierat dem.
+6. Välj **Installera**. GAWD skapar tilläggets behörighetsgrupp, en teknisk användare och själva tillägget i ett svep.
+7. Rutan visar nu **API-nyckel** och **Webbhookshemlighet**. **De visas bara den här gången.** Välj **Kopiera** för vardera och lägg in dem i tillägget innan du väljer **Klar**. Stänger du rutan innan frågar GAWD om du har kopierat dem.
 
 Har ett tillägg med samma nyckel redan installerats går det inte att installera igen.
 
-> **Exempel:** Nav körs på `https://erp.example.se`. Ett tillägg för orderstatistik körs på `https://tillagg.example.net`, och du anger den adressen och väljer **Hämta manifest**. Tillägget begär **Försäljning** och **Inköp**, men ska bara läsa kundordrar, så du tar bort **Inköp** och kryssar i **Endast läsning**. Efter **Installera** kopierar du nyckeln och hemligheten till tillägget och väljer **Klar**. Hade du angett `https://erp.example.se:4300` hade Nav vägrat, eftersom det är samma värd som Nav.
+> **Exempel:** GAWD körs på `https://erp.example.se`. Ett tillägg för orderstatistik körs på `https://tillagg.example.net`, och du anger den adressen och väljer **Hämta manifest**. Tillägget begär **Försäljning** och **Inköp**, men ska bara läsa kundordrar, så du tar bort **Inköp** och kryssar i **Endast läsning**. Efter **Installera** kopierar du nyckeln och hemligheten till tillägget och väljer **Klar**. Hade du angett `https://erp.example.se:4300` hade GAWD vägrat, eftersom det är samma värd som GAWD.
 
 ## Rättigheter och Endast läsning
 
@@ -43,7 +43,7 @@ På tilläggets kort under **System → Tillägg** ändrar du kryssrutorna under
 
 **Endast läsning** gör att tillägget kan läsa men aldrig ändra något via API:t. Det får svaret 403 `read-only-account`, precis som kontot med samma namn under [Användare](/hjalp/system#endast-lasning).
 
-Rättigheterna styr också vad tillägget får se i Nav:
+Rättigheterna styr också vad tillägget får se i GAWD:
 
 - En **händelse** skickas bara om tilläggets grupp har den rättighet händelsen kräver (se katalogen under [Händelser](#handelser)).
 - En **flik** på artikelkortet kräver **Artiklar**, på kundkortet **Försäljning** och på leverantörskortet **Inköp** — både hos tillägget och hos den som tittar.
@@ -56,10 +56,10 @@ Manifestet *begär* rättigheter, men ger dem aldrig. När du väljer **Uppdater
 ## Pausa och avinstallera
 
 - **Pausa** stänger av tillägget utan att ta bort något. Dess sidor och flikar visas inte. Händelserna köas medan tillägget är pausat och levereras när du väljer **Aktivera** — inget tappas.
-- **Uppdatera manifest** hämtar manifestet igen och låter dig ändra adressen. Nav visar skillnaderna — tillkommande och försvinnande rättigheter, händelser, sidor och flikar — innan du väljer **Spara manifest**.
-- **Ny API-nyckel** ersätter nyckeln direkt, och den gamla slutar fungera i samma stund. Nav frågar först. Den nya nyckeln visas en gång.
+- **Uppdatera manifest** hämtar manifestet igen och låter dig ändra adressen. GAWD visar skillnaderna — tillkommande och försvinnande rättigheter, händelser, sidor och flikar — innan du väljer **Spara manifest**.
+- **Ny API-nyckel** ersätter nyckeln direkt, och den gamla slutar fungera i samma stund. GAWD frågar först. Den nya nyckeln visas en gång.
 - **Ny webbhookshemlighet** ersätter hemligheten på samma sätt. Hemligheten signerar händelserna, och kontexttokenets nyckel härleds ur den. Tills tillägget fått den nya kan det inte verifiera något.
-- **Avinstallera** tar bort tillägget, dess händelser och leveranser och behörighetsgruppen. Den tekniska användaren tas bort ur användarregistret (händelseloggen behåller dess namn), och nyckeln slutar fungera direkt. Nav frågar först.
+- **Avinstallera** tar bort tillägget, dess händelser och leveranser och behörighetsgruppen. Den tekniska användaren tas bort ur användarregistret (händelseloggen behåller dess namn), och nyckeln slutar fungera direkt. GAWD frågar först.
 
 Allt detta loggas i [Händelseloggen](/hjalp/system#handelselogg) (`plugin_installed`, `plugin_updated`, `plugin_paused`, `plugin_activated`, `plugin_key_rotated`, `plugin_secret_rotated`, `plugin_uninstalled`).
 
@@ -116,8 +116,8 @@ Manifestet är en JSON-fil som tillägget serverar på `<adress>/nav-plugin.json
 
 | Fält | Betydelse |
 |---|---|
-| `format`, `version` | Alltid `"nav-plugin"` och `1`. En högre version avvisas med *kräver en nyare Nav*. |
-| `key` | Tilläggets nyckel: 2–40 tecken, små bokstäver a–z, siffror och bindestreck, börjar med en bokstav. Unik i Nav. |
+| `format`, `version` | Alltid `"nav-plugin"` och `1`. En högre version avvisas med *kräver en nyare version av GAWD*. |
+| `key` | Tilläggets nyckel: 2–40 tecken, små bokstäver a–z, siffror och bindestreck, börjar med en bokstav. Unik i GAWD. |
 | `name` | Namnet, högst 60 tecken. |
 | `description`, `author`, `homepage` | Valfria. |
 | `permissions` | Det tillägget **begär** (menyerna `artiklar`, `inkop`, `forsaljning`, `tillverkning`, `lager`, `personal`, `ekonomi`, `rapporter` och verkstadsrättigheterna). Administratören beslutar. |
@@ -132,7 +132,7 @@ Alla `path` är **relativa** (börjar med `/`, aldrig `//` eller en hel adress) 
 
 ## API-nyckeln
 
-Tillägget anropar Navs API med nyckeln som huvud:
+Tillägget anropar GAWD:s API med nyckeln som huvud:
 
 ```
 Authorization: Bearer nav_plg_…
@@ -146,7 +146,7 @@ Authorization: Bearer nav_plg_…
 
 ## Händelser
 
-Nav skickar en händelse som en `POST` till `<adress><webhook.path>` när något händer. Händelserna är **tunna**: bara typ, tid och en referens till posten. Hämta posten via API:t.
+GAWD skickar en händelse som en `POST` till `<adress><webhook.path>` när något händer. Händelserna är **tunna**: bara typ, tid och en referens till posten. Hämta posten via API:t.
 
 ### Katalogen
 
@@ -227,10 +227,10 @@ function verify(secret, rawBody, header, now = Date.now() / 1000) {
 
 - Svara med en 2xx-kod inom **10 sekunder**; då är händelsen levererad. Omdirigeringar följs inte.
 - Allt annat räknas som misslyckat och försöks igen efter 1 minut, 5 minuter, 30 minuter, 2 timmar, 6 timmar och 12 timmar.
-- Efter det sjunde försöket ger Nav upp (status **Misslyckad**), och du kan välja **Skicka igen**.
+- Efter det sjunde försöket ger GAWD upp (status **Misslyckad**), och du kan välja **Skicka igen**.
 - Levererade och misslyckade händelser rensas efter 30 dagar.
 
-> **Exempel:** Tillägget är nere när en händelse skickas 08:00. Nav försöker igen ungefär 08:01, 08:06, 08:36, 10:36, 16:36 och 04:36 nästa morgon, varje gång räknat från det förra försöket. Svarar tillägget fortfarande inte blir leveransen **Misslyckad** efter det sjunde försöket, och du väljer **Skicka igen** när tillägget är igång.
+> **Exempel:** Tillägget är nere när en händelse skickas 08:00. GAWD försöker igen ungefär 08:01, 08:06, 08:36, 10:36, 16:36 och 04:36 nästa morgon, varje gång räknat från det förra försöket. Svarar tillägget fortfarande inte blir leveransen **Misslyckad** efter det sjunde försöket, och du väljer **Skicka igen** när tillägget är igång.
 
 ## Sidor och flikar
 
@@ -244,10 +244,10 @@ Innehållet ritas i en iframe hos tillägget:
         referrerpolicy="no-referrer">
 ```
 
-Att tillägget måste köras på en annan värd än Nav är det som gör att `allow-same-origin` tillsammans med `allow-scripts` ändå är en avskild sandlåda. Nav kontrollerar det tre gånger:
+Att tillägget måste köras på en annan värd än GAWD är det som gör att `allow-same-origin` tillsammans med `allow-scripts` ändå är en avskild sandlåda. GAWD kontrollerar det tre gånger:
 
-1. När adressen anges — mot **Navs adress** under System → Inställningar och webbens adress.
-2. När en sida eller flik öppnas — mot adressen användaren har öppnat Nav på, annars 409 `plugin-same-host`.
+1. När adressen anges — mot **GAWD:s adress** under System → Inställningar och webbens adress.
+2. När en sida eller flik öppnas — mot adressen användaren har öppnat GAWD på, annars 409 `plugin-same-host`.
 3. I webbläsaren, som vägrar visa iframen om tillägget har samma värd som sidan.
 
 ### Kontexttokenet
@@ -262,7 +262,7 @@ Tokenet berättar vem som tittar — men ger **inga** API-rättigheter. API:t n�
 
 | Anspråk | Innehåll |
 |---|---|
-| `iss` | Navs adress (**Navs adress** under System → Inställningar), annars `nav`. |
+| `iss` | GAWD:s adress (**GAWD:s adress** under System → Inställningar), annars `nav`. |
 | `aud` | Tilläggets `key`. Kontrollera den. |
 | `sub`, `name` | Användarens id och namn. |
 | `permissions`, `readOnly` | Användarens rättigheter och om kontot är Endast läsning. |
@@ -270,20 +270,20 @@ Tokenet berättar vem som tittar — men ger **inga** API-rättigheter. API:t n�
 | `theme` | Användarens tema (id), för `data-theme`. |
 | `iat`, `exp` | Utfärdat och utgår (5 minuter). |
 
-Nav hämtar tokenet med `POST /plugins/:id/context` och kroppen `{ page }` för en sida eller `{ tab, entityId }` för en flik.
+GAWD hämtar tokenet med `POST /plugins/:id/context` och kroppen `{ page }` för en sida eller `{ tab, entityId }` för en flik.
 
-Verifiera signaturen med den härledda nyckeln och kontrollera `aud` och `exp` innan du litar på något. Nav hämtar ett nytt token när sidan öppnas och skickar sedan ett färskt strax före utgång (se `nav:context` nedan).
+Verifiera signaturen med den härledda nyckeln och kontrollera `aud` och `exp` innan du litar på något. GAWD hämtar ett nytt token när sidan öppnas och skickar sedan ett färskt strax före utgång (se `nav:context` nedan).
 
 > **Exempel:** Anna öppnar artikeln 3004 och fliken Saldo från Lagerstatistik. Tokenet har `aud` `lagerstatistik`, Annas namn och rättigheter och `entity` med typen `article` och artikelns id. Tillägget kontrollerar signaturen, `aud` och `exp` och hämtar sedan saldot för artikeln med sin egen API-nyckel — inte med Annas rättigheter.
 
 ### postMessage
 
-Tillägget och Nav pratar via `window.parent.postMessage`. Nav lyssnar bara på meddelanden som kommer från iframens eget fönster **och** tilläggets ursprung.
+Tillägget och GAWD pratar via `window.parent.postMessage`. GAWD lyssnar bara på meddelanden som kommer från iframens eget fönster **och** tilläggets ursprung.
 
 Gör likadant i tillägget:
 
-- ta bara emot meddelanden där `event.source === window.parent` **och** `event.origin` är Navs ursprung
-- skicka med Navs ursprung som mål i stället för `"*"`:
+- ta bara emot meddelanden där `event.source === window.parent` **och** `event.origin` är GAWD:s ursprung
+- skicka med GAWD:s ursprung som mål i stället för `"*"`:
 
 ```js
 const NAV_ORIGIN = "https://erp.example.se";
@@ -294,16 +294,16 @@ window.addEventListener("message", (event) => {
 window.parent.postMessage({ type: "nav:theme" }, NAV_ORIGIN);
 ```
 
-| Tillägget skickar | Nav gör |
+| Tillägget skickar | GAWD gör |
 |---|---|
 | `{ "type": "nav:resize", "height": 640 }` | Sätter flikens höjd (pixlar). Sidor fyller ytan och ignorerar den. |
-| `{ "type": "nav:navigate", "path": "/artiklar" }` | Går till en sida i Nav. Bara interna sökvägar som börjar med `/` (aldrig `//`) godtas, och aldrig `/api/` eller `/_next/`. |
+| `{ "type": "nav:navigate", "path": "/artiklar" }` | Går till en sida i GAWD. Bara interna sökvägar som börjar med `/` (aldrig `//`) godtas, och aldrig `/api/` eller `/_next/`. |
 | `{ "type": "nav:theme" }` | Svarar `{ "type": "nav:theme", "id": "dark", "css": "…" }` med användarens tema, och skickar samma meddelande igen när temat byts. |
-| `{ "type": "nav:context" }` | Svarar `{ "type": "nav:context", "token": "…", "expiresAt": "…" }` med ett giltigt token; Nav skickar också ett nytt strax före utgång. |
+| `{ "type": "nav:context" }` | Svarar `{ "type": "nav:context", "token": "…", "expiresAt": "…" }` med ett giltigt token; GAWD skickar också ett nytt strax före utgång. |
 
 ### plugin-kit.css
 
-Länka Navs stilmall så ser tillägget ut som Nav i alla teman:
+Länka GAWD:s stilmall så ser tillägget ut som GAWD i alla teman:
 
 ```html
 <link rel="stylesheet" href="https://din-nav/api/v1/plugin-kit.css">
@@ -311,21 +311,21 @@ Länka Navs stilmall så ser tillägget ut som Nav i alla teman:
 
 Sätt `data-theme` på `<html>` från `theme` i tokenet, och uppdatera det vid `nav:theme`.
 
-Stilmallen innehåller alla teman och en liten basstil som bara använder Navs färgtokens: klasserna `nav-card`, `nav-button` och `nav-button--primary`, `nav-table`, `nav-field`, `nav-badge` (med `--running`, `--delayed`, `--stopped`, `--done`) och `nav-muted`. Den är offentlig och kräver ingen inloggning.
+Stilmallen innehåller alla teman och en liten basstil som bara använder GAWD:s färgtokens: klasserna `nav-card`, `nav-button` och `nav-button--primary`, `nav-table`, `nav-field`, `nav-badge` (med `--running`, `--delayed`, `--stopped`, `--done`) och `nav-muted`. Den är offentlig och kräver ingen inloggning.
 
 ## Säkerhet
 
-- **Egen värd, helst egen domän.** Tillägget måste köras på en annan värd än Nav — en annan port räcker inte, eftersom webbläsarens cookies inte skiljer på portar.
-  - I drift bör tillägget ha en **egen domän** (till exempel `tillagg.example.net` när Nav är `erp.example.se`), inte en underdomän till Navs (`tillagg.example.se`). En underdomän räknas som samma webbplats och kan bland annat sätta cookies för hela domänen.
-  - För lokala prov går det att öppna Nav på `http://localhost:3000` och köra tillägget på `http://127.0.0.1:4300` — två olika värdar.
-- **Bara Nav får rama in sidorna.** Låt tilläggets sidor skicka `Content-Security-Policy: frame-ancestors <Navs adress>` (till exempel `frame-ancestors https://erp.example.se`), så kan ingen annan webbplats visa dem i en iframe. Exempeltillägget gör det.
+- **Egen värd, helst egen domän.** Tillägget måste köras på en annan värd än GAWD — en annan port räcker inte, eftersom webbläsarens cookies inte skiljer på portar.
+  - I drift bör tillägget ha en **egen domän** (till exempel `tillagg.example.net` när GAWD är `erp.example.se`), inte en underdomän till GAWD:s (`tillagg.example.se`). En underdomän räknas som samma webbplats och kan bland annat sätta cookies för hela domänen.
+  - För lokala prov går det att öppna GAWD på `http://localhost:3000` och köra tillägget på `http://127.0.0.1:4300` — två olika värdar.
+- **Bara GAWD får rama in sidorna.** Låt tilläggets sidor skicka `Content-Security-Policy: frame-ancestors <Navs adress>` (till exempel `frame-ancestors https://erp.example.se`), så kan ingen annan webbplats visa dem i en iframe. Exempeltillägget gör det.
 - **Kontrollera avsändaren av meddelanden.** Se [postMessage](#postmessage): både `event.source` och `event.origin`, och skicka aldrig till `"*"`.
-- **Skrivanrop från andra webbplatser vägras.** Nav vägrar (403 `cross-site-request`) varje ändrande anrop (allt utom GET, HEAD och OPTIONS) som:
+- **Skrivanrop från andra webbplatser vägras.** GAWD vägrar (403 `cross-site-request`) varje ändrande anrop (allt utom GET, HEAD och OPTIONS) som:
   - görs med en inloggningscookie, och
   - av webbläsaren märkts som kommande från en annan webbplats eller en annan värd på samma webbplats (rubriken `Sec-Fetch-Site` är `same-site` eller `cross-site`), och
   - inte kommer från webbens egen adress (`WEB_ORIGIN`).
 
-  Det gäller även inloggning, registrering och utloggning. Ett tillägg på en grannunderdomän kan alltså inte ändra något i Nav i användarens namn. Anrop med tilläggets API-nyckel, OAuth-klienter och anrop utan rubriken (server till server) berörs inte.
+  Det gäller även inloggning, registrering och utloggning. Ett tillägg på en grannunderdomän kan alltså inte ändra något i GAWD i användarens namn. Anrop med tilläggets API-nyckel, OAuth-klienter och anrop utan rubriken (server till server) berörs inte.
 - **Kontexttokenet ger inga rättigheter.** Det berättar bara vem som tittar. Tillägget når API:t enbart med sin egen nyckel och sina egna rättigheter.
 
 ## Exempeltillägget
@@ -336,6 +336,6 @@ I repot finns `examples/nav-plugin-exempel/`: en enda fil, `server.mjs`, utan be
 - tar emot och verifierar händelser
 - visar en sida under **Lager** och en flik på artikelkortet som läser artikelns saldo med tilläggets API-nyckel.
 
-Som förval lyssnar den på `http://127.0.0.1:4300` och räknar med att Nav öppnas på `http://localhost:3000` (ändras med `NAV_PUBLIC_URL`). Därifrån tar den emot meddelanden, och bara den adressen får rama in sidorna.
+Som förval lyssnar den på `http://127.0.0.1:4300` och räknar med att GAWD öppnas på `http://localhost:3000` (ändras med `NAV_PUBLIC_URL`). Därifrån tar den emot meddelanden, och bara den adressen får rama in sidorna.
 
 Läs `README.md` där för hur den startas och installeras — den är tänkt som utgångspunkt för ditt eget tillägg.

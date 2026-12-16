@@ -35,7 +35,7 @@ const ALL_FILES_INTRO = (
     Välj alla leverantörsexporter på en gång. Varje fil känns igen på sina kolumnrubriker: Villkor, Övrigt och
     Postadress (eller en äldre exports Lista) som <strong>Leverantörer</strong>, Referenser som{" "}
     <strong>Kontakter</strong> och Leveransadress som <strong>Leveransadresser</strong>. Besöksadress känns inte
-    igen — Nav har ingen besöksadress — och hoppas över. Filerna importeras i ordningen leverantörerna först
+    igen — GAWD har ingen besöksadress — och hoppas över. Filerna importeras i ordningen leverantörerna först
     (Villkor och Övrigt före Postadress, så att det juridiska namnet står kvar), sedan kontakter och sist
     leveransadresser.
   </p>

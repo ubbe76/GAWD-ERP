@@ -164,7 +164,7 @@ export function createSieService(deps: {
       const objects = await repo.listSieObjects();
 
       const data: SieExportData = {
-        program: { name: "Nav-ERP", version: programVersion },
+        program: { name: "GAWD", version: programVersion },
         generatedDate: stockholmToday(),
         generatedBy: signature,
         company: { name: company.name, orgNumber: company.orgNumber },

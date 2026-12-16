@@ -486,7 +486,7 @@ export function ThemeEditor({ theme, copyOf }: { theme: ThemeDetail | null; copy
             <div className={styles.advanced}>
               <FormHint>
                 Här ställer du in varje färg för sig. En ändrad färg följer inte längre grundfärgerna — välj Återställ för att
-                låta Nav räkna fram den igen.
+                låta GAWD räkna fram den igen.
               </FormHint>
               {advancedOpen &&
                 groups.map(({ group, tokens }) => (

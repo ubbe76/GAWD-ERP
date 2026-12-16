@@ -1,6 +1,6 @@
 # Stämpelterminalen
 
-**Tillverkning → Stämpelterminal** i Nav|ERP är en helskärmsvy avsedd för en delad skärm i verkstaden. Där stämplar personalen närvaro, in och ut på arbeten och tar ut ATF.
+**Tillverkning → Stämpelterminal** i GAWD|ERP är en helskärmsvy avsedd för en delad skärm i verkstaden. Där stämplar personalen närvaro, in och ut på arbeten och tar ut ATF.
 
 Terminalen körs under en vanlig inloggad session. Personalen identifierar sig per åtgärd med sitt anställningsnummer.
 
@@ -201,7 +201,7 @@ Tryck på knappen för att öppna panelen **Station**:
 - **Körplan** visas när du har valt **en** station och har behörighet att öppna sidan. Den öppnar [Körplan](/hjalp/tillverkning#korplan) för stationen: de kommande arbetena på resursen dag för dag, med möjlighet att skriva ut.
 - **Dagplan** visas när du har behörighet att öppna sidan, oavsett vilka stationer som är valda. Den öppnar [Dagplan](/hjalp/tillverkning#dagplan): dagens arbeten för alla resurser i körordning.
 
-På en telefon eller surfplatta visas **Körplan** och **Dagplan** bara när kontot får öppna hela Nav på enheten och du har valt **Öppna hela Nav** (se [Mobilen](/hjalp/mobilen)). Annars går sidorna inte att öppna där.
+På en telefon eller surfplatta visas **Körplan** och **Dagplan** bara när kontot får öppna hela GAWD på enheten och du har valt **Öppna hela GAWD** (se [Mobilen](/hjalp/mobilen)). Annars går sidorna inte att öppna där.
 
 **Material.** Välj ett material för att bara se operationer som drar det.
 
