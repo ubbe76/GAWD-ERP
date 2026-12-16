@@ -10,6 +10,7 @@ import { MobileAccount } from "./MobileAccount";
 import { MobileScanLookup } from "./MobileScanLookup";
 import { MobileList, MobileRow, MobileScreen } from "./MobileScreen";
 import { StatusPill } from "../ui/StatusPill";
+import { Wordmark } from "../ui/Wordmark";
 import styles from "./Mobile.module.css";
 
 type ModuleKey = "articles" | "purchase" | "sales" | "manufacturing" | "stock";
@@ -109,8 +110,13 @@ export function MobileStart({
     <MobileScreen
       header={
         <div className={styles.wordmark}>
-          <span className={styles.wordmarkName}>gawd</span>
-          <span className={styles.wordmarkMobile}>mobil</span>
+          <span className={styles.wordmarkSymbol}>
+            <Wordmark symbolOnly decorative height={30} />
+          </span>
+          <span className={styles.wordmarkText}>
+            <span className={styles.wordmarkName}>gawd</span>
+            <span className={styles.wordmarkMobile}>mobil</span>
+          </span>
         </div>
       }
       action={<MobileAccount name={user.name} role={user.role} fullNav={fullNav} />}

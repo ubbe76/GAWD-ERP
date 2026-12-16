@@ -85,12 +85,23 @@
   text-overflow: ellipsis;
 }
 
+/* The start screen's "gawd mobil" with the logo's symbol in front, centred
+   on the lowercase letters (1px lower than the line box's middle). */
 .wordmark {
   flex: 1;
   display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+}
+.wordmarkSymbol {
+  display: flex;
+  transform: translateY(1px);
+}
+.wordmarkText {
+  display: flex;
   align-items: baseline;
   gap: 6px;
-  font-family: var(--font-display);
 }
 .wordmarkName {
   font-size: 24px;

@@ -14,14 +14,23 @@ import styles from "./Wordmark.module.css";
 // symbolOnly renders just the symbol (cropped viewBox, no logotype) —
 // used by the collapsed icons-only sidebar. The crop is the old one scaled
 // with the symbol (74/88), so the sidebar's symbol keeps its size.
-export function Wordmark({ height = 34, symbolOnly = false }: { height?: number; symbolOnly?: boolean }) {
+// decorative hides it from screen readers, for a symbol beside the name
+// written as text (the mobile start screen's "gawd mobil").
+export function Wordmark({
+  height = 34,
+  symbolOnly = false,
+  decorative = false,
+}: {
+  height?: number;
+  symbolOnly?: boolean;
+  decorative?: boolean;
+}) {
   return (
     <svg
       className={styles.wordmark}
       viewBox={symbolOnly ? "88.32 62.91 151.36 168.18" : "88 40 716 200"}
       height={height}
-      role="img"
-      aria-label="gawd ERP"
+      {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": "gawd ERP" })}
     >
       {/* Symbol: a circumpunct, ring as thick as the letters' stems */}
       <circle className={styles.symbolRing} cx="164" cy="147" r="67.55" strokeWidth="12.9" />
