@@ -24,6 +24,9 @@ medelstora svenska tillverkande företag. Byggt för att täcka kärnflödet
 **artikel → lager → inköp/försäljning → tillverkningsorder → tidrapportering →
 kalkyl**.
 
+Namnet GAWD uttalas /ɡɑːd/ och står för **G**ratis **A**ffärssystem för
+**W**erkstad och **D**rift.
+
 Webbplats, funktionsöversikt och användarmanual: **[gawd.se](https://gawd.se)**.
 Prova utan att installera: [demon med ett besökskonto som bara kan läsa](https://gawd.se/kom-igang/#demo).
 
