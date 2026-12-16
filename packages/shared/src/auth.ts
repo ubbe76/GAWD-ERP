@@ -51,6 +51,10 @@ export const createUserSchema = z.object({
   // "Får stämpla närvaro på telefonen" — without it a phone never
   // opens the stamp terminal (närvaro), only the mobile part's Stämpla.
   terminalOnPhone: z.boolean().optional(),
+  // "Får byta sitt lösenord" — on unless left out as false; off for an
+  // account several people share (the demo's visitor account). Enforced by
+  // the API (POST /me/password).
+  mayChangePassword: z.boolean().optional(),
 });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
@@ -73,6 +77,8 @@ export const updateUserSchema = z.object({
   fullNavOnTablet: z.boolean().optional(),
   // Stämpelterminalen på telefonen — see createUserSchema.
   terminalOnPhone: z.boolean().optional(),
+  // Får byta sitt lösenord — see createUserSchema.
+  mayChangePassword: z.boolean().optional(),
 });
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 

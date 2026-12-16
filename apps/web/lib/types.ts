@@ -4614,6 +4614,8 @@ export interface AdminUser {
   fullNavOnTablet?: boolean;
   // Får stämpla närvaro på telefonen.
   terminalOnPhone?: boolean;
+  // Får byta sitt lösenord (off for an account several people share).
+  mayChangePassword?: boolean;
   // "plugin" = a Tillägg's technical user (managed under System → Tillägg).
   kind?: "person" | "plugin";
 }

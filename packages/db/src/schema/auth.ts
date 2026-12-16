@@ -64,6 +64,12 @@ export const users = pgTable(
     // under Stämpla and the terminal opens without Öppna hela Nav. The web
     // enforces it, like the two above.
     terminalOnPhone: boolean("terminal_on_phone").notNull().default(false),
+    // Får byta sitt lösenord (2026-12-16, the user: the demo's visitor
+    // account must not be able to change its password — one visitor could
+    // lock out the rest). On by default; off for an account several people
+    // share, whose password only an admin changes (Nytt lösenord). The API
+    // refuses POST /me/password without it.
+    mayChangePassword: boolean("may_change_password").notNull().default(true),
     kind: userKindEnum("kind").notNull().default("person"),
     // Sessions (granskningen 2026-11-10): stamped into every session JWT as
     // `ver`; a password change bumps it, so every session issued before the

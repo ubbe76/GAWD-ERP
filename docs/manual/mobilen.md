@@ -56,7 +56,7 @@ Under **Rutiner** finns en ruta per rutin du har behörighet till. [Stämpla](#s
 
 Knappen med dina initialer uppe till höger har **Mina inställningar**, **Hjälp**, **Öppna hela gawd** (se [nedan](#oppna-hela-gawd-pa-telefonen-eller-surfplattan)) och **Logga ut**.
 
-- **Mina inställningar** i mobildelen har **Tema** och **Byt lösenord**. E-postmallar och e-postsignatur ändrar du under Mina inställningar på datorn.
+- **Mina inställningar** i mobildelen har **Tema** och **Byt lösenord** (inte för ett konto utan [Får byta sitt lösenord](/hjalp/system#far-byta-sitt-losenord)). E-postmallar och e-postsignatur ändrar du under Mina inställningar på datorn.
 - **Hjälp** visar manualen i mobildelen.
 
 ## På surfplattan

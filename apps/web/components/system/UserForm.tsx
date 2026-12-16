@@ -34,6 +34,8 @@ export function UserForm({
   // Off for a new account (migration 0246 ticked it for the existing ones).
   const [fullNavOnTablet, setFullNavOnTablet] = useState(user?.fullNavOnTablet ?? false);
   const [terminalOnPhone, setTerminalOnPhone] = useState(user?.terminalOnPhone ?? false);
+  // On for a new account; off for one several people share (a visitor account).
+  const [mayChangePassword, setMayChangePassword] = useState(user?.mayChangePassword ?? true);
   const defaultGroupId = user ? (user.permissionGroupId ?? "") : (groups.find((g) => g.code === "ALLA")?.id ?? "");
   const [permissionGroupId, setPermissionGroupId] = useState(defaultGroupId);
   const [password, setPassword] = useState("");
@@ -61,6 +63,7 @@ export function UserForm({
         if (fullNavOnPhone !== (user.fullNavOnPhone ?? false)) changes.fullNavOnPhone = fullNavOnPhone;
         if (fullNavOnTablet !== (user.fullNavOnTablet ?? false)) changes.fullNavOnTablet = fullNavOnTablet;
         if (terminalOnPhone !== (user.terminalOnPhone ?? false)) changes.terminalOnPhone = terminalOnPhone;
+        if (mayChangePassword !== (user.mayChangePassword ?? true)) changes.mayChangePassword = mayChangePassword;
         if (password) changes.password = password;
         if (Object.keys(changes).length > 0) {
           await apiFetch(`/api/v1/auth/users/${user.id}`, { method: "PATCH", body: JSON.stringify(changes) });
@@ -78,6 +81,7 @@ export function UserForm({
             fullNavOnPhone,
             fullNavOnTablet,
             terminalOnPhone,
+            mayChangePassword,
           }),
         });
       }
@@ -181,6 +185,14 @@ export function UserForm({
         />
       </Field>
       <FormHint attached>{user ? "Lämna tomt för att behålla nuvarande lösenord." : "Minst 8 tecken."}</FormHint>
+      <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <Checkbox id="user-may-change-password" checked={mayChangePassword} onChange={(e) => setMayChangePassword(e.target.checked)} />
+        <span>Får byta sitt lösenord</span>
+      </label>
+      <FormHint attached>
+        Kryssa ur för ett konto som flera delar, till exempel ett besökskonto. Då finns inget Byt lösenord under Mina inställningar, och
+        bara en administratör byter lösenordet, här ovanför.
+      </FormHint>
 
       {user && (
         <Field label="Status" htmlFor="user-active">

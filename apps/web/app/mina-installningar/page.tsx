@@ -7,6 +7,7 @@ import { SectionHeading } from "../../components/ui/SectionHeading";
 import { FormHint, FormNotice } from "../../components/ui/Form";
 import { AppearanceControls } from "../../components/settings/AppearanceControls";
 import { PasswordForm } from "../../components/settings/PasswordForm";
+import { PASSWORD_LOCKED_TEXT } from "../../lib/errorMessages";
 import { MailTemplatesEditor, type MailTemplateView } from "../../components/settings/MailTemplatesEditor";
 import { MailSignatureEditor } from "../../components/settings/MailSignatureEditor";
 import type { MailSignatureView } from "../../lib/mailSignature";
@@ -17,7 +18,8 @@ import styles from "./page.module.css";
 // Mina inställningar (2026-11-13): the signed-in user's own settings — the
 // user menu's Tema/Täthet/Flikar/Favoriter (copied, still in the menu too),
 // Byt lösenord, E-postmallar and E-postsignatur (2026-11-14). Every
-// logged-in user (pageAccess "any").
+// logged-in user (pageAccess "any"). An account without Får byta sitt
+// lösenord (a shared visitor account) gets a line in place of Byt lösenord.
 export default async function MySettingsPage() {
   const cookieHeader = (await headers()).get("cookie") ?? undefined;
   const user = await getCurrentUser(cookieHeader);
@@ -54,7 +56,11 @@ export default async function MySettingsPage() {
           </Card>
           <Card>
             <SectionHeading>Byt lösenord</SectionHeading>
-            <PasswordForm />
+            {user.mayChangePassword === false ? (
+              <FormNotice>{PASSWORD_LOCKED_TEXT}</FormNotice>
+            ) : (
+              <PasswordForm />
+            )}
           </Card>
         </div>
         <div className={styles.column}>

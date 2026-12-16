@@ -10,6 +10,8 @@ import { createAuditRepository } from "../src/modules/system/repository/audit.re
 // signed-in user's own password behind the current one, ends the account's
 // other sessions and gives this one a fresh cookie; wrong current passwords
 // count in the login throttle; an Endast läsning account may change its own.
+// Får byta sitt lösenord (2026-12-16): an account several people share (the
+// demo's visitor account) may not — 403, and only an admin changes it.
 
 const authService = createAuthService(createAuthRepository(db), "unused", createAuditRepository(db));
 const TRUNCATE = sql`TRUNCATE user_settings, audit_log, users CASCADE`;
@@ -40,7 +42,7 @@ async function login(email: string, password = PASSWORD) {
 const cookieOf = (res: { cookies: { name: string; value: string }[] }) =>
   `session=${res.cookies.find((c) => c.name === "session")!.value}`;
 
-async function user(options: { readOnly?: boolean } = {}) {
+async function user(options: { readOnly?: boolean; mayChangePassword?: boolean } = {}) {
   const email = `losen-${crypto.randomUUID()}@example.com`;
   let permissionGroupId: string | undefined;
   if (options.readOnly) {
@@ -56,6 +58,7 @@ async function user(options: { readOnly?: boolean } = {}) {
     name: "Anna",
     role: options.readOnly ? "user" : "admin",
     ...(permissionGroupId ? { permissionGroupId, readOnly: true } : {}),
+    ...(options.mayChangePassword === undefined ? {} : { mayChangePassword: options.mayChangePassword }),
   });
   const res = await login(email);
   expect(res.statusCode).toBe(200);
@@ -115,6 +118,50 @@ describe("POST /me/password", () => {
     const { email, cookie } = await user({ readOnly: true });
     expect((await change(cookie, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD })).statusCode).toBe(204);
     expect((await login(email, NEW_PASSWORD)).statusCode).toBe(200);
+  });
+
+  it("refuses an account without Får byta sitt lösenord, whatever is typed, and never throttles it", async () => {
+    const { email, cookie } = await user({ readOnly: true, mayChangePassword: false });
+    expect((await me(cookie)).json().mayChangePassword).toBe(false);
+    for (const currentPassword of [PASSWORD, ...Array.from({ length: 11 }, (_, i) => `fel-${i}-losenord`)]) {
+      const res = await change(cookie, { currentPassword, newPassword: NEW_PASSWORD });
+      expect(res.statusCode).toBe(403);
+      expect(res.json().code).toBe("password-change-not-allowed");
+    }
+    expect((await me(cookie)).statusCode).toBe(200);
+    expect((await login(email)).statusCode).toBe(200);
+    expect((await login(email, NEW_PASSWORD)).statusCode).toBe(401);
+  });
+
+  it("is on for a new account; an admin sets it under System → Användare and still sets the password", async () => {
+    const admin = await user();
+    expect((await me(admin.cookie)).json().mayChangePassword).toBe(true);
+    const email = `losen-${crypto.randomUUID()}@example.com`;
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/users",
+      headers: { cookie: admin.cookie },
+      payload: { email, password: PASSWORD, name: "Besök", role: "user", mayChangePassword: false },
+    });
+    expect(created.statusCode).toBe(201);
+    expect(created.json().mayChangePassword).toBe(false);
+    const visitor = cookieOf(await login(email));
+    expect((await change(visitor, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD })).statusCode).toBe(403);
+
+    // The admin's Nytt lösenord is the way for such an account.
+    const patch = (payload: object) =>
+      app.inject({ method: "PATCH", url: `/api/v1/auth/users/${created.json().id}`, headers: { cookie: admin.cookie }, payload });
+    expect((await patch({ password: NEW_PASSWORD })).statusCode).toBe(200);
+    expect((await login(email, NEW_PASSWORD)).statusCode).toBe(200);
+
+    // Ticked again, the account changes its own password as before.
+    expect((await patch({ mayChangePassword: true })).statusCode).toBe(200);
+    const [audit] = await db.execute<{ detail: Record<string, unknown> }>(
+      sql`SELECT detail FROM audit_log WHERE entity_type = 'user' AND entity_id = ${email} AND action = 'updated' AND detail ? 'mayChangePassword'`
+    );
+    expect(audit!.detail.mayChangePassword).toEqual({ before: false, after: true });
+    const again = cookieOf(await login(email, NEW_PASSWORD));
+    expect((await change(again, { currentPassword: NEW_PASSWORD, newPassword: "ett-tredje-losenord" })).statusCode).toBe(204);
   });
 
   it("needs a session", async () => {

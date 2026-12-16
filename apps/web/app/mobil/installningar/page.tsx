@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "../../../lib/api";
 import { ThemeToggle } from "../../../components/ThemeToggle";
 import { PasswordForm } from "../../../components/settings/PasswordForm";
+import { PASSWORD_LOCKED_TEXT } from "../../../lib/errorMessages";
 import { MobileScreen } from "../../../components/mobile/MobileScreen";
 import styles from "../../../components/mobile/Mobile.module.css";
 import own from "../../../components/mobile/help/MobileHelp.module.css";
@@ -27,9 +28,13 @@ export default async function MobileSettingsPage() {
       </section>
       <section className={styles.card}>
         <h2 className={styles.cardTitle}>Byt lösenord</h2>
-        <div className={own.form}>
-          <PasswordForm />
-        </div>
+        {user.mayChangePassword === false ? (
+          <p className={styles.muted}>{PASSWORD_LOCKED_TEXT}</p>
+        ) : (
+          <div className={own.form}>
+            <PasswordForm />
+          </div>
+        )}
       </section>
       <p className={styles.muted}>E-postmallar och e-postsignatur ändrar du under Mina inställningar på datorn.</p>
     </MobileScreen>

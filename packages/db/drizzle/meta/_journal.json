@@ -1786,6 +1786,13 @@
       "when": 1797314870827,
       "tag": "0254_order_texts",
       "breakpoints": true
+    },
+    {
+      "idx": 255,
+      "version": "7",
+      "when": 1797433623777,
+      "tag": "0255_may_change_password",
+      "breakpoints": true
     }
   ]
 }

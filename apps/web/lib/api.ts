@@ -63,6 +63,9 @@ export interface SessionUser {
   fullNavOnTablet?: boolean;
   // Får stämpla närvaro på telefonen (lib/mobile.ts).
   terminalOnPhone?: boolean;
+  // Får byta sitt lösenord: false hides Byt lösenord (the API refuses it,
+  // 403 password-change-not-allowed). Optional like the flags above.
+  mayChangePassword?: boolean;
 }
 
 // Server Components / middleware don't auto-forward the incoming request's
