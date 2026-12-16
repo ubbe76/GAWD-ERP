@@ -1,6 +1,6 @@
 # Mobilen
 
-En telefon och en surfplatta visar inte hela GAWD i liten skala. De får **mobildelen**, med de rutiner man behöver ute i lagret, i verkstaden och hos kunden:
+En telefon och en surfplatta visar inte hela gawd i liten skala. De får **mobildelen**, med de rutiner man behöver ute i lagret, i verkstaden och hos kunden:
 
 - inleverans och utleverans
 - inköpsorder, kundorder och tillverkningsorder
@@ -9,25 +9,25 @@ En telefon och en surfplatta visar inte hela GAWD i liten skala. De får **mobil
 
 Allt annat görs på datorn.
 
-Mobildelen är en del av GAWD, ingen egen app. Den har samma inloggning, samma behörigheter och samma version som resten av GAWD, och allt du gör där syns direkt på datorn. Den når servern på samma sätt som datorn gör, via företagets nätverk eller en VPN.
+Mobildelen är en del av gawd, ingen egen app. Den har samma inloggning, samma behörigheter och samma version som resten av gawd, och allt du gör där syns direkt på datorn. Den når servern på samma sätt som datorn gör, via företagets nätverk eller en VPN.
 
 ## Så öppnas mobildelen
 
-Logga in på GAWD i telefonens eller surfplattans webbläsare som vanligt.
+Logga in på gawd i telefonens eller surfplattans webbläsare som vanligt.
 
 - En telefon och en surfplatta hamnar då alltid i mobildelen.
 - En länk till en order eller en artikel, till exempel i ett e-postmeddelande, öppnar samma order eller artikel i mobildelen.
-- En dator visar alltid hela GAWD. Det gör också en surfplatta med styrplatta eller mus.
+- En dator visar alltid hela gawd. Det gör också en surfplatta med styrplatta eller mus.
 
 | Enhet | Öppnar | Stämpelterminalen |
 |---|---|---|
-| Dator, eller surfplatta med styrplatta eller mus | hela GAWD | ja |
-| Surfplatta | mobildelen, i större format. Hela GAWD med **Får öppna hela GAWD på surfplattan** och **Öppna hela GAWD**. | alltid, med närvaro |
-| Telefon | mobildelen. Hela GAWD med **Får öppna hela GAWD på telefonen** och **Öppna hela GAWD**. | bara med **Får stämpla närvaro på telefonen**. Annars [Stämpla](#stampla), som bara stämplar arbeten. |
+| Dator, eller surfplatta med styrplatta eller mus | hela gawd | ja |
+| Surfplatta | mobildelen, i större format. Hela gawd med **Får öppna hela gawd på surfplattan** och **Öppna hela gawd**. | alltid, med närvaro |
+| Telefon | mobildelen. Hela gawd med **Får öppna hela gawd på telefonen** och **Öppna hela gawd**. | bara med **Får stämpla närvaro på telefonen**. Annars [Stämpla](#stampla), som bara stämplar arbeten. |
 
-> **Exempel:** Säljaren får ett mejl om KO-5012 och trycker på länken i telefonen. Kundordern öppnas i mobildelen, inte i hela GAWD. Samma länk på kontorsdatorn öppnar ordern i hela GAWD.
+> **Exempel:** Säljaren får ett mejl om KO-5012 och trycker på länken i telefonen. Kundordern öppnas i mobildelen, inte i hela gawd. Samma länk på kontorsdatorn öppnar ordern i hela gawd.
 
-Lägg gärna GAWD på hemskärmen, så öppnas det som en app utan adressfält:
+Lägg gärna gawd på hemskärmen, så öppnas det som en app utan adressfält:
 
 - På iPhone och iPad väljer du **Dela** och **Lägg till på hemskärmen** i Safari.
 - På Android väljer du **Installera app** eller **Lägg till på startskärmen** i webbläsarens meny.
@@ -38,7 +38,7 @@ Rutinerna visas efter din [behörighetsgrupp](/hjalp/system#behorighetsgrupper).
 
 Överst står dagens datum med veckonummer. Under det finns **Skanna eller sök**, rutan **I dag** och rutinerna.
 
-**Skanna eller sök** tar emot en handskanner, telefonens kamera (**Kamera**) eller en kod du skriver. GAWD slår upp koden som på [Lager → Skanna](/hjalp/lager#skanna) och öppnar rätt skärm:
+**Skanna eller sök** tar emot en handskanner, telefonens kamera (**Kamera**) eller en kod du skriver. gawd slår upp koden som på [Lager → Skanna](/hjalp/lager#skanna) och öppnar rätt skärm:
 
 - en inköpsorder, en kundorder, en tillverkningsorder, en artikel eller en lagerplats
 - ett batch- eller serienummer öppnar sin artikel
@@ -54,7 +54,7 @@ Rutinerna visas efter din [behörighetsgrupp](/hjalp/system#behorighetsgrupper).
 
 Under **Rutiner** finns en ruta per rutin du har behörighet till. [Stämpla](#stampla) står först, som en större ruta över hela bredden. Har ditt konto **Får stämpla närvaro på telefonen** står rutan **Stämpelterminal** direkt under (se [Stämpelterminalen på telefonen](#stampelterminalen-pa-telefonen)).
 
-Knappen med dina initialer uppe till höger har **Mina inställningar**, **Hjälp**, **Öppna hela GAWD** (se [nedan](#oppna-hela-gawd-pa-telefonen-eller-surfplattan)) och **Logga ut**.
+Knappen med dina initialer uppe till höger har **Mina inställningar**, **Hjälp**, **Öppna hela gawd** (se [nedan](#oppna-hela-gawd-pa-telefonen-eller-surfplattan)) och **Logga ut**.
 
 - **Mina inställningar** i mobildelen har **Tema** och **Byt lösenord**. E-postmallar och e-postsignatur ändrar du under Mina inställningar på datorn.
 - **Hjälp** visar manualen i mobildelen.
@@ -72,28 +72,28 @@ På en surfplatta använder mobildelen bredden:
 
 [Stämpelterminalen](/hjalp/terminal) går alltid att öppna på en surfplatta, med närvaro och allt. Startskärmen har rutan **Stämpelterminal** först i stället för [Stämpla](#stampla). Ett verkstadskonto som bara har stämpelterminalen hamnar direkt i terminalen när det loggar in på en surfplatta.
 
-## Öppna hela GAWD på telefonen eller surfplattan
+## Öppna hela gawd på telefonen eller surfplattan
 
-Bara mobildelen går att öppna, om inte en administratör har kryssat i **Får öppna hela GAWD på telefonen** eller **Får öppna hela GAWD på surfplattan** på ditt konto under [System → Användare](/hjalp/system#anvandare).
+Bara mobildelen går att öppna, om inte en administratör har kryssat i **Får öppna hela gawd på telefonen** eller **Får öppna hela gawd på surfplattan** på ditt konto under [System → Användare](/hjalp/system#anvandare).
 
 Med rutan för enheten ikryssad:
 
-- finns knappen **Öppna hela GAWD** längst ner på startskärmen och i kontomenyn
-- öppnar knappen resten av GAWD tills du stänger webbläsaren eller appen
+- finns knappen **Öppna hela gawd** längst ner på startskärmen och i kontomenyn
+- öppnar knappen resten av gawd tills du stänger webbläsaren eller appen
 - tar **Mobilvyn** i användarmenyn dig tillbaka till mobildelen.
 
-> **Exempel:** Ekonomiansvarig har **Får öppna hela GAWD på surfplattan** men inte på telefonen. På surfplattan trycker hon **Öppna hela GAWD** och arbetar i hela GAWD tills hon stänger appen. På telefonen finns ingen sådan knapp, och där ser hon bara mobildelen.
+> **Exempel:** Ekonomiansvarig har **Får öppna hela gawd på surfplattan** men inte på telefonen. På surfplattan trycker hon **Öppna hela gawd** och arbetar i hela gawd tills hon stänger appen. På telefonen finns ingen sådan knapp, och där ser hon bara mobildelen.
 
 ### Stämpelterminalen på telefonen
 
-[Stämpelterminalen](/hjalp/terminal) går inte att öppna på en telefon, inte heller med **Får öppna hela GAWD på telefonen**. Närvaro stämplas på terminalen i verkstaden. Adressen till terminalen öppnar i stället [Stämpla](#stampla), där du stämplar in och ut på arbeten.
+[Stämpelterminalen](/hjalp/terminal) går inte att öppna på en telefon, inte heller med **Får öppna hela gawd på telefonen**. Närvaro stämplas på terminalen i verkstaden. Adressen till terminalen öppnar i stället [Stämpla](#stampla), där du stämplar in och ut på arbeten.
 
 Undantaget är ett konto där en administratör har kryssat i **Får stämpla närvaro på telefonen** under [System → Användare](/hjalp/system#far-stampla-narvaro-pa-telefonen):
 
-- Rutan **Stämpelterminal** finns under Stämpla på startskärmen. Den öppnar hela terminalen med närvaro och allt, utan att du behöver välja **Öppna hela GAWD**.
-- Terminalens länk i menyn gör detsamma när du har öppnat hela GAWD.
+- Rutan **Stämpelterminal** finns under Stämpla på startskärmen. Den öppnar hela terminalen med närvaro och allt, utan att du behöver välja **Öppna hela gawd**.
+- Terminalens länk i menyn gör detsamma när du har öppnat hela gawd.
 - **Till systemet** i terminalen tar dig tillbaka till mobildelen.
-- Terminalens knappar **Körplan** och **Dagplan** visas bara när kontot får öppna hela GAWD på telefonen och du har valt **Öppna hela GAWD**, eftersom de öppnar sidor i hela GAWD.
+- Terminalens knappar **Körplan** och **Dagplan** visas bara när kontot får öppna hela gawd på telefonen och du har valt **Öppna hela gawd**, eftersom de öppnar sidor i hela gawd.
 
 > **Exempel:** Johan (7) monterar diskbänkar hos en kund i en annan stad och kommer inte åt verkstadens terminal. Hans konto har **Får stämpla närvaro på telefonen**. På morgonen trycker han **Stämpelterminal** på telefonens startskärm, slår 7 och trycker **Stämpla in närvaro**, precis som vid terminalen.
 
@@ -107,7 +107,7 @@ Undantaget är ett konto där en administratör har kryssat i **Får stämpla n�
 
 Varje kort visar ordernummer, status, leverantör, nästa leveransdatum med (bekräftat), (önskat) eller (delvis bekräftat), och hur många rader som är kvar. En sen order är märkt **Sen**.
 
-Skanna en inköpsorder i fältet överst för att öppna den. Skannar du en artikel letar GAWD upp ordrarna som väntar på den:
+Skanna en inköpsorder i fältet överst för att öppna den. Skannar du en artikel letar gawd upp ordrarna som väntar på den:
 
 - Finns den bara på en order öppnas ordern, och skanningen räknas där.
 - Annars visas ordrarna under **Ordrar som väntar på …**.
@@ -133,7 +133,7 @@ På ordern fungerar utleveransen som [Försäljning → Utleverans](/hjalp/forsa
 - **Lagerplats** överst gäller alla rader med **Som ovan**. **Automatiskt** tar från artikelns lagerplats och sedan från andra platser med saldo.
 - Varje rad visar **Beställt**, **Levererat**, **Rest** och **I lager**, och har sin egen **Lagerplats**, **Batch** och **Serienummer** när artikeln kräver det.
 - Antalet i **Leverera nu** ändrar du med **−** och **+**, eller räknar genom att skanna artiklarna. **Fyll i restantal** går tillbaka till restantalen.
-- Räcker inte saldot frågar GAWD innan något levereras, och **Leverera ändå** levererar ändå.
+- Räcker inte saldot frågar gawd innan något levereras, och **Leverera ändå** levererar ändå.
 - Avsluta med **Leverera**.
 
 Efter leveransen visas följesedeln med **Följesedel … (PDF)**, **Pallkort (PDF)** och **Ångra…**. **Nästa utleverans** går tillbaka till listan, och **Leverera mer på ordern** visas när rader har rest kvar. Frakt bokas på datorn.
@@ -158,7 +158,7 @@ Ordern visar huvudet, **Ring** och **E-post** till leverantören, och raderna me
 - **+ Ny rad** lägger till en artikel med antal, à-pris och leveransdatum. Priset fylls i från leverantörens prislista, men det du själv skriver gäller.
 - **Ändra** på en rad ändrar antal, pris och datum, och **Ta bort** tar bort en rad som inget har tagits emot på.
 - Knapparna längst ner följer statusen: **Skicka via e-post** och **Bekräfta** på ett utkast, **Ta emot** (öppnar inleveransen) när ordern kan tas emot, **Stäng order** och **Avbryt order** när det går.
-- Som på datorn frågar GAWD om ordern ska få en ny revision när raderna ändras.
+- Som på datorn frågar gawd om ordern ska få en ny revision när raderna ändras.
 
 > **Exempel:** Johan ser på hyllan att tätningslisten håller på att ta slut. Han trycker **+ Ny inköpsorder**, väljer leverantören och trycker **Skapa inköpsorder**. Med **+ Ny rad** lägger han till listen, och à-priset fylls i från leverantörens prislista. Till sist trycker han **Skicka via e-post**.
 
@@ -236,7 +236,7 @@ Utskrift av arbetsorder och ritning vid instämpling, meddelanden till den anst�
 
 Är du inte instämplad som närvarande visas en varning i stället, och du kan inte stämpla arbeten förrän du har stämplat in närvaron på terminalen. Tryck **Uppdatera** när du har gjort det. Har du glömt att stämpla ut en tidigare dag rättar du det också på terminalen först.
 
-Går du hem på terminalen medan telefonen står öppen vägrar GAWD nästa instämpling från telefonen och visar varningen.
+Går du hem på terminalen medan telefonen står öppen vägrar gawd nästa instämpling från telefonen och visar varningen.
 
 > **Exempel:** Lisa ska stämpla på telefonen men har inte varit vid terminalen än, så telefonen visar varningen. Hon går till terminalen och trycker **Stämpla in närvaro**. Tillbaka vid telefonen trycker hon **Uppdatera**, och nu står **Närvarande sedan** med klockslaget.
 

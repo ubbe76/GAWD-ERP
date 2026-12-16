@@ -87,12 +87,12 @@ Kan dölja allvarliga fel — och kan redan vara gjort.
 ### Medvetet utanför
 
 - EDI för order och fakturor — bortvalt i v1 enligt CLAUDE.md. *(hemsidan)*
-- Semester- och kompsaldo — förs i lönesystemet; GAWD registrerar semester och kompledighet som frånvaro i timmar (beslut 2026-11-07, #12 stängt). *(hemsidan)*
+- Semester- och kompsaldo — förs i lönesystemet; gawd registrerar semester och kompledighet som frånvaro i timmar (beslut 2026-11-07, #12 stängt). *(hemsidan)*
 - Lämna momsdeklarationen direkt till Skatteverket — filen från Momsrapporten laddas upp i Skatteverkets e-tjänst (beslut 2026-11-08, #20 stängt). *(hemsidan)*
 - Passerkort eller RFID-brickor i stämpelterminalen — personalen identifierar sig med anställningsnumret (beslut 2026-11-08, #22 stängt). *(hemsidan)*
 - Färdig koppling till en webbutik — externa system lägger offerter och ordrar via API:t, och tillägg får händelser som webhooks (beslut 2026-11-08, #21 stängt). *(hemsidan)*
 - Flera bolag och koncernredovisning — en installation hanterar ett företag (beslut 2026-11-08, #33 stängt). *(hemsidan)*
-- Lönesystem — GAWD räknar inte ut lön, skatteavdrag eller arbetsgivaravgifter; PAXml-filen innehåller timmar per tidkod och dag, inte belopp (se Beslut). *(hemsidan)*
+- Lönesystem — gawd räknar inte ut lön, skatteavdrag eller arbetsgivaravgifter; PAXml-filen innehåller timmar per tidkod och dag, inte belopp (se Beslut). *(hemsidan)*
 
 ## Beslut
 

@@ -72,8 +72,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   markups_changed: "Påslag ändrade",
   // Navs materiallista (0244); the FreeCAD labels name the rows written
   // before it replaced FreeCAD's library.
-  library_imported: "Hämtat från GAWD:s materiallista",
-  library_reset: "Återställt till GAWD:s materiallista",
+  library_imported: "Hämtat från gawds materiallista",
+  library_reset: "Återställt till gawds materiallista",
   freecad_imported: "Hämtat från FreeCAD",
   supplier_density_set: "Leverantörens handelsdensitet satt",
   supplier_density_removed: "Leverantörens handelsdensitet borttagen",
@@ -161,7 +161,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   entry_booked: "Post bokförd",
   booking_taken_over: "Bokning övertagen — transporten hör inte till försändelsen",
   booking_unknown: "Bokningen kan ha genomförts hos Sendify — kontrollera där",
-  entry_ignored: "Post markerad som hanterad utanför GAWD",
+  entry_ignored: "Post markerad som hanterad utanför gawd",
   entry_restored: "Post återställd",
   einvoice_sent: "E-faktura skickad",
   einvoice_failed: "E-faktura misslyckad",

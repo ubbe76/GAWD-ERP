@@ -186,7 +186,7 @@ function Inner({ side, orderId, revision, documentKind, rows, text, initialRowId
               </>
             )}
           </div>
-          <FormHint>Ingen ikryssad: texten syns bara i GAWD.</FormHint>
+          <FormHint>Ingen ikryssad: texten syns bara i gawd.</FormHint>
         </div>
         <FormError>{error}</FormError>
         <FormActions>

@@ -104,7 +104,7 @@ export function DxfAreaDialog({
   return (
     <Modal open={open} onClose={onClose} title="Läs in DXF" wide portal>
       <p className={styles.intro}>
-        DXF-filen med den utbredda plåten. GAWD räknar arean utan hål — bockningslinjer och annat som inte är en sluten kontur
+        DXF-filen med den utbredda plåten. gawd räknar arean utan hål — bockningslinjer och annat som inte är en sluten kontur
         räknas inte.
       </p>
       <div className={styles.sources}>

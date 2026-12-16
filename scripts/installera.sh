@@ -139,7 +139,7 @@ confirm() { # confirm "Fråga" ja|nej → status 0 for yes
 
 usage() {
   cat << 'HELP'
-Installerar GAWD|ERP på den här servern (Ubuntu eller Debian).
+Installerar gawd|ERP på den här servern (Ubuntu eller Debian).
 
   sudo bash installera.sh [val]
 
@@ -171,10 +171,10 @@ done
 }
 : > "$LOG"
 chmod 600 "$LOG"
-echo "GAWD|ERP installation $(date -Is)" >> "$LOG"
+echo "gawd|ERP installation $(date -Is)" >> "$LOG"
 
-printf '%sGAWD|ERP — installation%s\n' "$BOLD" "$RESET"
-printf 'Skriptet installerar GAWD på den här servern för ert lokala nätverk.\n'
+printf '%sgawd|ERP — installation%s\n' "$BOLD" "$RESET"
+printf 'Skriptet installerar gawd på den här servern för ert lokala nätverk.\n'
 
 step "Kontrollerar servern"
 
@@ -210,7 +210,7 @@ ARCH=$(dpkg --print-architecture 2>/dev/null || uname -m)
 case "$ARCH" in
   amd64 | x86_64) ARCH=amd64 ;;
   arm64 | aarch64) ARCH=arm64 ;;
-  *) die "Processorarkitekturen $ARCH stöds inte — GAWD körs på x86 (amd64) och 64-bitars ARM (arm64)." ;;
+  *) die "Processorarkitekturen $ARCH stöds inte — gawd körs på x86 (amd64) och 64-bitars ARM (arm64)." ;;
 esac
 ok "Arkitektur $ARCH"
 
@@ -240,7 +240,7 @@ ok "curl, git, openssl, iproute2 och cron finns"
 
 MEMORY_MB=$(awk '/^MemTotal:/ { printf "%d", $2 / 1024 }' /proc/meminfo)
 if [ "$MEMORY_MB" -lt "$MIN_MEMORY_MB" ]; then
-  warn "Servern har $MEMORY_MB MB minne — GAWD behöver omkring 1 GB, och 2 GB rekommenderas."
+  warn "Servern har $MEMORY_MB MB minne — gawd behöver omkring 1 GB, och 2 GB rekommenderas."
   confirm "Fortsätta ändå?" nej || die "För lite minne."
 else
   ok "Minne $MEMORY_MB MB"
@@ -269,7 +269,7 @@ if [ -z "$PORT" ]; then
     candidate=3001
     while port_busy "$candidate" && [ "$candidate" -lt 3100 ]; do candidate=$((candidate + 1)); done
     warn "Port 3000 används redan av ett annat program på servern."
-    PORT=$(ask "Port för GAWD" "$candidate")
+    PORT=$(ask "Port för gawd" "$candidate")
   fi
 fi
 [[ "$PORT" =~ ^[0-9]+$ ]] && [ "$PORT" -ge 1 ] && [ "$PORT" -le 65535 ] || die "Ogiltig port: $PORT"
@@ -285,8 +285,8 @@ free_port() {
 }
 POSTGRES_PORT=$(free_port 5432)
 API_PORT=$(free_port 4000)
-[ "$POSTGRES_PORT" = 5432 ] || note "Port 5432 används redan (en annan PostgreSQL?) — GAWD:s databas får port $POSTGRES_PORT på servern."
-[ "$API_PORT" = 4000 ] || note "Port 4000 används redan — GAWD:s API får port $API_PORT på servern."
+[ "$POSTGRES_PORT" = 5432 ] || note "Port 5432 används redan (en annan PostgreSQL?) — gawds databas får port $POSTGRES_PORT på servern."
+[ "$API_PORT" = 4000 ] || note "Port 4000 används redan — gawds API får port $API_PORT på servern."
 
 # --- The address users open -------------------------------------------------
 
@@ -316,7 +316,7 @@ is_public_ipv4() {
 step "Adress"
 SERVER_IP=$(detect_ip)
 if [ -z "$ADDRESS" ]; then
-  note "Användarna öppnar GAWD i webbläsaren på serverns adress i ert nätverk."
+  note "Användarna öppnar gawd i webbläsaren på serverns adress i ert nätverk."
   ADDRESS=$(ask "Adress (IP-adress eller namn)" "$SERVER_IP")
 fi
 # Accept "192.168.1.50", "nav.lokal", "http://nav.lokal:3000" alike.
@@ -328,14 +328,14 @@ HOST=${HOST%%:*}
 WEB_ORIGIN="http://$HOST:$PORT"
 for ip in $HOST $SERVER_IP; do
   if is_public_ipv4 "$ip"; then
-    warn "Servern har en publik adress ($ip). GAWD blir då nåbart från hela internet på port $PORT."
-    note "GAWD är gjort för det lokala nätverket. Nå det hellre på distans via ett privat nät som"
+    warn "Servern har en publik adress ($ip). gawd blir då nåbart från hela internet på port $PORT."
+    note "gawd är gjort för det lokala nätverket. Nå det hellre på distans via ett privat nät som"
     note "Tailscale — se guiderna på gawd.se/guider/ — och stäng porten i leverantörens brandvägg."
     confirm "Installera ändå?" nej || die "Servern har en publik adress."
     break
   fi
 done
-ok "GAWD öppnas på $WEB_ORIGIN"
+ok "gawd öppnas på $WEB_ORIGIN"
 
 # --- 2. Docker --------------------------------------------------------------
 
@@ -377,38 +377,38 @@ step "Servicekontot $NAV_USER"
 if id "$NAV_USER" > /dev/null 2>&1; then
   ok "Kontot finns redan"
 else
-  run "Skapa kontot $NAV_USER" useradd --create-home --shell /bin/bash --comment "GAWD|ERP" "$NAV_USER"
+  run "Skapa kontot $NAV_USER" useradd --create-home --shell /bin/bash --comment "gawd|ERP" "$NAV_USER"
   ok "Kontot $NAV_USER skapat — det äger programmet, inställningarna och säkerhetskopiorna"
 fi
 run "Lägg $NAV_USER i gruppen docker" usermod -aG docker "$NAV_USER"
 
 # --- 4. The program ---------------------------------------------------------
 
-step "Hämtar GAWD"
+step "Hämtar gawd"
 if [ -z "$NAV_REF" ]; then
   tags=$(git ls-remote --tags --refs "$REPO_URL" 'v*' 2>> "$LOG" | sed 's#.*refs/tags/##')
   # A release (v1.2.3) before a pre-release (v1.2.3-alpha): version sort
   # would put the suffix last.
   NAV_REF=$(grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' <<< "$tags" | sort -V | tail -1 || true)
   [ -n "$NAV_REF" ] || NAV_REF=$(sort -V <<< "$tags" | tail -1)
-  [ -n "$NAV_REF" ] || die "Hittar ingen version av GAWD på $REPO_URL — har servern kontakt med internet?"
+  [ -n "$NAV_REF" ] || die "Hittar ingen version av gawd på $REPO_URL — har servern kontakt med internet?"
 fi
 # The images are tagged without the v (v0.8.42 ⇒ 0.8.42); a branch's images
 # (Images run by hand) carry the branch name.
 IMAGE_TAG=${NAV_IMAGE_TAG:-${NAV_REF#v}}
 if [ -d "$NAV_DIR" ]; then
   # A checkout without .env (an interrupted run): start it over.
-  [ -z "$(ls -A "$NAV_DIR")" ] || [ -d "$NAV_DIR/.git" ] || die "$NAV_DIR finns redan och är inte en installation av GAWD — flytta den och kör igen."
+  [ -z "$(ls -A "$NAV_DIR")" ] || [ -d "$NAV_DIR/.git" ] || die "$NAV_DIR finns redan och är inte en installation av gawd — flytta den och kör igen."
   rm -rf "$NAV_DIR"
 fi
-run "Klona GAWD $NAV_REF" as_user git clone --quiet --depth 1 --branch "$NAV_REF" "$REPO_URL" "$NAV_DIR"
+run "Klona gawd $NAV_REF" as_user git clone --quiet --depth 1 --branch "$NAV_REF" "$REPO_URL" "$NAV_DIR"
 # Versions before the installer have neither nav.sh nor the image names in
 # docker-compose.yml — refused rather than half installed.
 grep -q 'NAV_VERSION' "$NAV_DIR/docker-compose.yml" && [ -f "$NAV_DIR/scripts/nav.sh" ] || {
   rm -rf "$NAV_DIR"
-  die "GAWD $NAV_REF är äldre än installationsskriptet och kan inte installeras med det — välj en nyare version med --version, eller installera för hand enligt README."
+  die "gawd $NAV_REF är äldre än installationsskriptet och kan inte installeras med det — välj en nyare version med --version, eller installera för hand enligt README."
 }
-ok "GAWD $NAV_REF i $NAV_DIR"
+ok "gawd $NAV_REF i $NAV_DIR"
 
 # --- 5. The settings (.env) -------------------------------------------------
 
@@ -495,7 +495,7 @@ else
   images_present || die "Programmet finns inte efter bygget."
 fi
 
-step "Startar GAWD"
+step "Startar gawd"
 echo "\$ docker compose up -d --no-build" >> "$LOG"
 if ! as_nav docker compose up -d --no-build >> "$LOG" 2>&1; then
   # The first start migrates the empty database before the api answers; a
@@ -520,9 +520,9 @@ done
 if [ "$healthy" != 1 ]; then
   as_nav docker compose ps >> "$LOG" 2>&1 || true
   as_nav docker compose logs --tail 50 api web >> "$LOG" 2>&1 || true
-  die "GAWD svarade inte inom sex minuter. Se loggarna med: $NAV_CMD loggar"
+  die "gawd svarade inte inom sex minuter. Se loggarna med: $NAV_CMD loggar"
 fi
-ok "GAWD svarar"
+ok "gawd svarar"
 
 # --- 7. Backup and the nav command ------------------------------------------
 
@@ -541,9 +541,9 @@ ok "Kommandot nav finns ($NAV_CMD hjälp)"
 
 cat << EOF
 
-${GREEN}${BOLD}GAWD är installerat — version ${NAV_REF#v}${RESET}
+${GREEN}${BOLD}gawd är installerat — version ${NAV_REF#v}${RESET}
 
-  Öppna GAWD:     ${BOLD}$WEB_ORIGIN/register${RESET}
+  Öppna gawd:     ${BOLD}$WEB_ORIGIN/register${RESET}
                  och skapa den första användaren, som blir administratör.
   Engångskod:    ${BOLD}$SETUP_CODE${RESET}
                  Sidan frågar efter den. Visas igen med: $NAV_CMD kod
@@ -551,7 +551,7 @@ ${GREEN}${BOLD}GAWD är installerat — version ${NAV_REF#v}${RESET}
   Krypteringsnyckeln (SECRETS_KEY):
                  ${BOLD}$SECRETS_KEY${RESET}
                  Spara den i en lösenordshanterare, utanför servern. Den låser
-                 upp API-nycklar och lösenord som sparas i GAWD, och en
+                 upp API-nycklar och lösenord som sparas i gawd, och en
                  återställning på en ny server behöver den.
 
   Varje dag:     $NAV_CMD status       läget
@@ -563,9 +563,9 @@ ${GREEN}${BOLD}GAWD är installerat — version ${NAV_REF#v}${RESET}
     (och $NAV_CMD börja-om när ni vill börja på riktigt)
   - Bokföringslagen kräver en säkerhetskopia på en annan plats än servern:
       $AS_NAV_LOGIN $NAV_DIR/scripts/offsite-backup-setup.sh
-  - Nå GAWD hemifrån eller på resa utan att öppna servern mot internet:
+  - Nå gawd hemifrån eller på resa utan att öppna servern mot internet:
       se guiderna på https://gawd.se/guider/
-  - Komma igång i GAWD: Hjälp i menyn, eller https://gawd.se/kom-igang/
+  - Komma igång i gawd: Hjälp i menyn, eller https://gawd.se/kom-igang/
 
 Installationens logg: $LOG
 EOF

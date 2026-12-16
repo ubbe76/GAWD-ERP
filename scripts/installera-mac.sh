@@ -145,14 +145,14 @@ sudo_ready() {
 
 usage() {
   cat << 'HELP'
-Installerar GAWD|ERP på den här Macen (med Docker Desktop).
+Installerar gawd|ERP på den här Macen (med Docker Desktop).
 
   bash installera-mac.sh [val]
 
   --version <version>    en viss version (v0.8.43) i stället för den senaste
   --adress <adress>      adressen användarna öppnar, t.ex. 192.168.1.50 eller macmini.local
   --port <nummer>        webbens port på Macen (förval 3000)
-  --katalog <mapp>       var GAWD installeras (förval ~/Nav-ERP)
+  --katalog <mapp>       var gawd installeras (förval ~/Nav-ERP)
   --ja                   inga frågor — förvalen gäller (Docker Desktop måste redan finnas)
   --hjalp                den här hjälpen
 HELP
@@ -178,7 +178,7 @@ done
   exit 1
 }
 [ "$(id -u)" != 0 ] || {
-  echo "Kör skriptet som ditt vanliga konto, utan sudo — Docker Desktop och GAWD hör till kontot du är inloggad med:" >&2
+  echo "Kör skriptet som ditt vanliga konto, utan sudo — Docker Desktop och gawd hör till kontot du är inloggad med:" >&2
   echo "  curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-mac.sh | bash" >&2
   exit 1
 }
@@ -187,10 +187,10 @@ NAV_DIR=${NAV_DIR%/}
 mkdir -p "$(dirname "$LOG")"
 : > "$LOG"
 chmod 600 "$LOG"
-echo "GAWD|ERP installation $(date '+%Y-%m-%dT%H:%M:%S%z')" >> "$LOG"
+echo "gawd|ERP installation $(date '+%Y-%m-%dT%H:%M:%S%z')" >> "$LOG"
 
-printf '%sGAWD|ERP — installation på Mac%s\n' "$BOLD" "$RESET"
-printf 'Skriptet installerar GAWD på den här Macen för ert lokala nätverk.\n'
+printf '%sgawd|ERP — installation på Mac%s\n' "$BOLD" "$RESET"
+printf 'Skriptet installerar gawd på den här Macen för ert lokala nätverk.\n'
 
 step "Kontrollerar Macen"
 
@@ -208,7 +208,7 @@ fi
 
 MEMORY_MB=$(($(sysctl -n hw.memsize) / 1024 / 1024))
 if [ "$MEMORY_MB" -lt "$MIN_MEMORY_MB" ]; then
-  warn "Macen har $MEMORY_MB MB minne — Docker Desktop och GAWD behöver omkring 4 GB."
+  warn "Macen har $MEMORY_MB MB minne — Docker Desktop och gawd behöver omkring 4 GB."
   confirm "Fortsätta ändå?" nej || die "För lite minne."
 else
   ok "Minne $MEMORY_MB MB"
@@ -230,7 +230,7 @@ if [ -f "$NAV_DIR/.env" ]; then
   exit 0
 fi
 if [ -e "$NAV_DIR" ] && [ -n "$(ls -A "$NAV_DIR" 2> /dev/null)" ] && [ ! -f "$NAV_DIR/scripts/installera-mac.sh" ]; then
-  die "$NAV_DIR finns redan och är inte en installation av GAWD. Välj en annan mapp med --katalog, t.ex. --katalog ~/Nav."
+  die "$NAV_DIR finns redan och är inte en installation av gawd. Välj en annan mapp med --katalog, t.ex. --katalog ~/Nav."
 fi
 
 # A port someone listens on, any address. netstat (not lsof, which without
@@ -246,7 +246,7 @@ if [ -z "$PORT" ]; then
     candidate=3001
     while port_busy "$candidate" && [ "$candidate" -lt 3100 ]; do candidate=$((candidate + 1)); done
     warn "Port 3000 används redan av ett annat program på Macen."
-    PORT=$(ask "Port för GAWD" "$candidate")
+    PORT=$(ask "Port för gawd" "$candidate")
   fi
 fi
 [[ "$PORT" =~ ^[0-9]+$ ]] && [ "$PORT" -ge 1 ] && [ "$PORT" -le 65535 ] || die "Ogiltig port: $PORT"
@@ -261,8 +261,8 @@ free_port() {
 }
 POSTGRES_PORT=$(free_port 5432)
 API_PORT=$(free_port 4000)
-[ "$POSTGRES_PORT" = 5432 ] || note "Port 5432 används redan (en annan PostgreSQL?) — GAWD:s databas får port $POSTGRES_PORT."
-[ "$API_PORT" = 4000 ] || note "Port 4000 används redan — GAWD:s API får port $API_PORT."
+[ "$POSTGRES_PORT" = 5432 ] || note "Port 5432 används redan (en annan PostgreSQL?) — gawds databas får port $POSTGRES_PORT."
+[ "$API_PORT" = 4000 ] || note "Port 4000 används redan — gawds API får port $API_PORT."
 
 # --- The address users open -------------------------------------------------
 
@@ -298,7 +298,7 @@ MAC_IP=$(detect_ip)
 LOCAL_NAME=$(scutil --get LocalHostName 2> /dev/null || true)
 [ -z "$LOCAL_NAME" ] || LOCAL_NAME=$LOCAL_NAME.local
 if [ -z "$ADDRESS" ]; then
-  note "Användarna öppnar GAWD i webbläsaren på Macens adress i ert nätverk."
+  note "Användarna öppnar gawd i webbläsaren på Macens adress i ert nätverk."
   ADDRESS=$(ask "Adress (IP-adress eller namn)" "$MAC_IP")
 fi
 # Accept "192.168.1.50", "macmini.local", "http://macmini.local:3000" alike.
@@ -310,20 +310,20 @@ HOST=${HOST%%:*}
 WEB_ORIGIN="http://$HOST:$PORT"
 for ip in $HOST $MAC_IP; do
   if is_public_ipv4 "$ip"; then
-    warn "Macen har en publik adress ($ip). GAWD blir då nåbart från hela internet på port $PORT."
-    note "GAWD är gjort för det lokala nätverket. Nå det hellre på distans via ett privat nät som"
+    warn "Macen har en publik adress ($ip). gawd blir då nåbart från hela internet på port $PORT."
+    note "gawd är gjort för det lokala nätverket. Nå det hellre på distans via ett privat nät som"
     note "Tailscale — se guiderna på gawd.se/guider/."
     confirm "Installera ändå?" nej || die "Macen har en publik adress."
     break
   fi
 done
-ok "GAWD öppnas på $WEB_ORIGIN"
+ok "gawd öppnas på $WEB_ORIGIN"
 
 # --- 2. Docker Desktop ------------------------------------------------------
 
 step "Docker Desktop"
 if [ ! -d /Applications/Docker.app ] && ! command -v docker > /dev/null 2>&1; then
-  note "GAWD körs i Docker Desktop, som inte finns på Macen än. Skriptet kan hämta och installera det"
+  note "gawd körs i Docker Desktop, som inte finns på Macen än. Skriptet kan hämta och installera det"
   note "från docker.com (omkring 600 MB). Docker Desktop är gratis för privatpersoner, utbildning"
   note "och företag med färre än 250 anställda och under 10 miljoner USD i årsomsättning; större"
   note "företag behöver ett betalt abonnemang. Villkoren:"
@@ -345,7 +345,7 @@ fi
 if ! docker info > /dev/null 2>&1; then
   open -g -a Docker >> "$LOG" 2>&1 || die "Docker Desktop går inte att starta. Öppna Docker i Program och kör skriptet igen."
   note "Startar Docker Desktop — första gången tar det någon minut. Visar Docker ett fönster kan du"
-  note "hoppa över inloggningen: GAWD behöver inget Docker-konto."
+  note "hoppa över inloggningen: gawd behöver inget Docker-konto."
   for _ in $(seq 1 100); do docker info > /dev/null 2>&1 && break; sleep 3; done
 fi
 docker info > /dev/null 2>&1 || die "Docker Desktop svarar inte. Öppna Docker i Program, vänta tills det står att Docker är igång, och kör skriptet igen."
@@ -362,10 +362,10 @@ fi
 
 # --- 3. The program ---------------------------------------------------------
 
-step "Hämtar GAWD"
+step "Hämtar gawd"
 if [ -z "$NAV_REF" ]; then
   NAV_REF=$(curl -fsSL "$RELEASES_API" 2>> "$LOG" | sed -n 's/^ *"tag_name": *"\([^"]*\)".*/\1/p' | head -1 || true)
-  [ -n "$NAV_REF" ] || die "Hittar ingen version av GAWD — har Macen kontakt med internet?"
+  [ -n "$NAV_REF" ] || die "Hittar ingen version av gawd — har Macen kontakt med internet?"
 fi
 # The images are tagged without the v (v0.8.43 ⇒ 0.8.43).
 IMAGE_TAG=${NAV_IMAGE_TAG:-${NAV_REF#v}}
@@ -376,15 +376,15 @@ mkdir -p "$NAV_DIR"
 echo "\$ curl $ARCHIVE_URL | tar -x" >> "$LOG"
 curl -fsSL "$ARCHIVE_URL" 2>> "$LOG" | tar -xzf - -C "$NAV_DIR" --strip-components 1 2>> "$LOG" || {
   rm -rf "$NAV_DIR"
-  die "Kunde inte hämta GAWD $NAV_REF ($ARCHIVE_URL)."
+  die "Kunde inte hämta gawd $NAV_REF ($ARCHIVE_URL)."
 }
 # Versions before this script have no nav command for a Mac — refused
 # rather than half installed.
 [ -f "$NAV_DIR/scripts/installera-mac.sh" ] || {
   rm -rf "$NAV_DIR"
-  die "GAWD $NAV_REF är äldre än Mac-installationen och kan inte installeras med det här skriptet. Välj en nyare version med --version."
+  die "gawd $NAV_REF är äldre än Mac-installationen och kan inte installeras med det här skriptet. Välj en nyare version med --version."
 }
-ok "GAWD $NAV_REF i $NAV_DIR"
+ok "gawd $NAV_REF i $NAV_DIR"
 
 # --- 4. The settings (.env) -------------------------------------------------
 
@@ -456,7 +456,7 @@ else
   images_present || die "Programmet finns inte efter bygget."
 fi
 
-step "Startar GAWD"
+step "Startar gawd"
 echo "\$ docker compose up -d --no-build" >> "$LOG"
 if ! in_nav docker compose up -d --no-build >> "$LOG" 2>&1; then
   # The first start migrates the empty database before the api answers.
@@ -479,9 +479,9 @@ done
 if [ "$healthy" != 1 ]; then
   in_nav docker compose ps >> "$LOG" 2>&1 || true
   in_nav docker compose logs --tail 50 api web >> "$LOG" 2>&1 || true
-  die "GAWD svarade inte inom sex minuter. Se loggarna med: $NAV_DIR/scripts/nav.sh loggar"
+  die "gawd svarade inte inom sex minuter. Se loggarna med: $NAV_DIR/scripts/nav.sh loggar"
 fi
-ok "GAWD svarar"
+ok "gawd svarar"
 
 # --- 6. Start at login and the nightly backup (launchd) ---------------------
 
@@ -520,7 +520,7 @@ cat > "$LAUNCH_AGENTS/$START_JOB.plist" << EOF
 </plist>
 EOF
 load_job "$START_JOB"
-ok "Docker Desktop och GAWD startar när du loggar in på Macen"
+ok "Docker Desktop och gawd startar när du loggar in på Macen"
 
 # The nightly backup. launchd's PATH is minimal — Docker's command line is
 # named. A run the Mac slept through runs when it wakes.
@@ -600,9 +600,9 @@ ALSO=""
 [ -z "$LOCAL_NAME" ] || [ "$HOST" = "$LOCAL_NAME" ] || ALSO="http://$LOCAL_NAME:$PORT"
 cat << EOF
 
-${GREEN}${BOLD}GAWD är installerat — version ${NAV_REF#v}${RESET}
+${GREEN}${BOLD}gawd är installerat — version ${NAV_REF#v}${RESET}
 
-  Öppna GAWD:     ${BOLD}$WEB_ORIGIN/register${RESET}
+  Öppna gawd:     ${BOLD}$WEB_ORIGIN/register${RESET}
                  och skapa den första användaren, som blir administratör.
 EOF
 [ -z "$ALSO" ] || cat << EOF
@@ -615,7 +615,7 @@ cat << EOF
   Krypteringsnyckeln (SECRETS_KEY):
                  ${BOLD}$SECRETS_KEY${RESET}
                  Spara den i en lösenordshanterare, utanför Macen. Den låser
-                 upp API-nycklar och lösenord som sparas i GAWD, och en
+                 upp API-nycklar och lösenord som sparas i gawd, och en
                  återställning på en annan dator behöver den.
 
   Varje dag:     $NAV status       läget
@@ -626,18 +626,18 @@ cat << EOF
                  $NAV börja-om      töm databasen när ni vill börja på riktigt
 
   Bra att veta:
-  - GAWD körs så länge du är inloggad på Macen och Docker Desktop är igång.
+  - gawd körs så länge du är inloggad på Macen och Docker Desktop är igång.
     Efter en omstart startar det när du loggar in. Ska Macen klara sig själv,
     slå på automatisk inloggning (Systeminställningar → Användare och grupper;
     går inte med FileVault).
   - Frågar Macen om Docker får ta emot anslutningar: svara Tillåt, annars når
-    de andra datorerna inte GAWD.
+    de andra datorerna inte gawd.
   - Bokföringslagen kräver en säkerhetskopia på en annan plats än datorn.
     Time Machine till en disk som förvaras någon annanstans tar med
     ~/backups/nav-erp.
-  - Nå GAWD hemifrån eller på resa utan att öppna Macen mot internet:
+  - Nå gawd hemifrån eller på resa utan att öppna Macen mot internet:
     se guiderna på https://gawd.se/guider/
-  - Komma igång i GAWD: Hjälp i menyn, eller https://gawd.se/kom-igang/
+  - Komma igång i gawd: Hjälp i menyn, eller https://gawd.se/kom-igang/
 
 Installationens logg: $LOG
 EOF

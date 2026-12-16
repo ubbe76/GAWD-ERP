@@ -1,10 +1,10 @@
 # Komma igång
 
-GAWD|ERP är byggt kring kärnflödet **artikel → lager → inköp/försäljning → tillverkningsorder → tidrapportering → kalkyl**. Den här manualen beskriver alla rutiner. Det här kapitlet tar upp det som är gemensamt för hela systemet: att logga in, att hitta rätt och att arbeta i listor, kort och fält.
+gawd|ERP är byggt kring kärnflödet **artikel → lager → inköp/försäljning → tillverkningsorder → tidrapportering → kalkyl**. Den här manualen beskriver alla rutiner. Det här kapitlet tar upp det som är gemensamt för hela systemet: att logga in, att hitta rätt och att arbeta i listor, kort och fält.
 
 ## Logga in
 
-GAWD öppnas i webbläsaren på serverns adress. Logga in med e-post och lösenord.
+gawd öppnas i webbläsaren på serverns adress. Logga in med e-post och lösenord.
 
 Under inloggningsrutan finns temaväljaren, med **Ljust**, **Mörkt**, **Dracula** och eventuella egna teman.
 
@@ -17,31 +17,31 @@ Efter 10 misslyckade inloggningsförsök på samma konto spärras kontot i 15 mi
 
 Spärren skyddar mot lösenordsgissning. Vill en administratör släppa den tidigare räcker det att starta om API:t.
 
-**Spärr per IP-adress.** Står en omvänd proxy framför GAWD (nginx, Caddy, Cloudflare Tunnel) och `TRUST_PROXY=1` är satt i `.env` (se README:ns installation), räknas misslyckade försök också per IP-adress:
+**Spärr per IP-adress.** Står en omvänd proxy framför gawd (nginx, Caddy, Cloudflare Tunnel) och `TRUST_PROXY=1` är satt i `.env` (se README:ns installation), räknas misslyckade försök också per IP-adress:
 
 - Efter 30 misslyckade försök från samma adress, på vilka konton som helst, spärras adressen i 15 minuter. Även rätt lösenord avvisas då, med samma meddelande.
 - En lyckad inloggning nollställer bara kontots räkning, inte adressens.
 - Utan `TRUST_PROXY` finns bara spärren per konto.
 
-> **Exempel:** GAWD står bakom Caddy med `TRUST_PROXY=1`. En dator i lagret har ett gammalt lösenord sparat och försöker logga in på flera konton efter varandra. Efter 30 fel avvisas alla inloggningar från den datorn i 15 minuter, medan kollegornas datorer loggar in som vanligt.
+> **Exempel:** gawd står bakom Caddy med `TRUST_PROXY=1`. En dator i lagret har ett gammalt lösenord sparat och försöker logga in på flera konton efter varandra. Efter 30 fel avvisas alla inloggningar från den datorn i 15 minuter, medan kollegornas datorer loggar in som vanligt.
 
 > **Exempel:** Anna har Caps Lock påslaget och försöker tio gånger innan hon märker det. Nu avvisas även rätt lösenord i 15 minuter. Hon kan vänta ut spärren, eller be administratören starta om API:t, till exempel med `sudo nav omstart` på en server som är installerad med skriptet (se [Kommandot nav](/hjalp/drift-utveckling#kommandot-nav)).
 
 ### Första gången
 
-GAWD har inga förinstallerade konton. Det första kontot skapar du själv, och det blir automatiskt administratör.
+gawd har inga förinstallerade konton. Det första kontot skapar du själv, och det blir automatiskt administratör.
 
-1. Gå till `/register` på GAWD:s adress.
+1. Gå till `/register` på gawds adress.
 2. Fyll i fältet **Engångskod** med koden som API:t skriver i sin logg när det startar (på servern: `docker compose logs api`).
 3. Fyll i **Namn**, **E-post** och **Lösenord** och klicka på **Skapa konto**. Du loggas in direkt.
 
 Engångskoden gör att bara den som kommer åt servern kan skapa administratörskontot.
 
 - Koden byts vid varje omstart, om den inte är fast satt som `SETUP_CODE` i `.env`.
-- Är GAWD installerat med installationsskriptet är koden fast. Skriptet visar den när det är klart, och `sudo nav kod` visar den igen (se [Installera på en server](/hjalp/drift-utveckling#installera-pa-en-server)).
+- Är gawd installerat med installationsskriptet är koden fast. Skriptet visar den när det är klart, och `sudo nav kod` visar den igen (se [Installera på en server](/hjalp/drift-utveckling#installera-pa-en-server)).
 - Så fort ett konto finns stängs registreringssidan. Fler användare skapas därefter av en administratör under **System → Användare**.
 
-> **Exempel:** GAWD är nyinstallerat med skriptet på servern 192.168.1.50, men ingen skrev upp engångskoden. Anna kör `sudo nav kod` på servern och får koden igen. Hon öppnar `http://192.168.1.50:3000/register`, fyller i koden och sina uppgifter och blir administratör. Sedan lägger hon upp kollegorna under **System → Användare**.
+> **Exempel:** gawd är nyinstallerat med skriptet på servern 192.168.1.50, men ingen skrev upp engångskoden. Anna kör `sudo nav kod` på servern och får koden igen. Hon öppnar `http://192.168.1.50:3000/register`, fyller i koden och sina uppgifter och blir administratör. Sedan lägger hon upp kollegorna under **System → Användare**.
 
 ## Navigering
 
@@ -82,7 +82,7 @@ På **mobilen** och i fönster smalare än en surfplatta ligger menyn bakom knap
 
 **Toppremsan** överst står kvar när du scrollar, liksom menyn.
 
-- Längst till vänster finns GAWD:s logga, som öppnar **Översikten**.
+- Längst till vänster finns gawds logga, som öppnar **Översikten**.
 - Mitt i remsan finns **Sök eller gå till** (se nedan).
 - Till höger finns **Favorit**, som lägger till sidan du står på (se [Favoriter](#favoriter)), en klocka för [Aviseringar](/hjalp/aviseringar), ett kuvert för [Meddelanden](#meddelanden) och din användarmeny.
 
@@ -92,10 +92,10 @@ Kuvertet bredvid klockan visar antalet olästa meddelanden.
 
 ### Sök eller gå till
 
-**Sök eller gå till** mitt i toppremsan öppnar ett sökfält för hela systemet. Du når det också med **Ctrl+K** (**⌘K** på Mac) var som helst i GAWD. På mobilen är sökningen ett förstoringsglas bredvid klockan.
+**Sök eller gå till** mitt i toppremsan öppnar ett sökfält för hela systemet. Du når det också med **Ctrl+K** (**⌘K** på Mac) var som helst i gawd. På mobilen är sökningen ett förstoringsglas bredvid klockan.
 
 - Skriv ett ordernummer, ett artikelnummer, ett kundnamn eller namnet på en sida.
-- Från två tecken söker GAWD bland kundorder och offerter, inköpsorder, tillverkningsorder, kundfakturor, artiklar, kunder och leverantörer.
+- Från två tecken söker gawd bland kundorder och offerter, inköpsorder, tillverkningsorder, kundfakturor, artiklar, kunder och leverantörer.
 - Under **Gå till** visas sidorna vars namn matchar, till exempel *lagervärdering* för Lagervärdering.
 - Stora och små bokstäver och å, ä och ö spelar ingen roll.
 - Utan söktext visar fältet **Senast öppnade**: de sidor du senast har öppnat i den här webbläsaren. Listan töms när du loggar ut och visar bara sidor du får öppna.
@@ -129,7 +129,7 @@ Tryck **?** för att se kortkommandona. De flesta gäller bara när du inte skri
 
 | Tangent | Gör |
 |---|---|
-| **Ctrl+K** (**⌘K** på Mac) | Öppnar **Sök eller gå till**, var som helst i GAWD |
+| **Ctrl+K** (**⌘K** på Mac) | Öppnar **Sök eller gå till**, var som helst i gawd |
 | **F1** | Öppnar hjälpen för sidan du står på |
 | **Ctrl+S** (**⌘S** på Mac) | Sparar formuläret du står i |
 | **N** | Öppnar sidans **+ Ny …**, till exempel **+ Ny kundorder** |
@@ -142,7 +142,7 @@ Tryck **?** för att se kortkommandona. De flesta gäller bara när du inte skri
 
 **F1** öppnar samma avsnitt i manualen som sidans **?**-knapp. På en sida utan **?**-knapp öppnas manualens början.
 
-**Ctrl+S** sparar precis som formulärets egen knapp, till exempel orderhuvudet på ett orderkort eller **Lägg till rad**. Frågar formuläret något innan det sparar, som om ordern ska få en ny revision, kommer frågan som vanligt. Webbläsarens egen funktion för att spara sidan används aldrig i GAWD, men övriga webbläsargenvägar fungerar som vanligt.
+**Ctrl+S** sparar precis som formulärets egen knapp, till exempel orderhuvudet på ett orderkort eller **Lägg till rad**. Frågar formuläret något innan det sparar, som om ordern ska få en ny revision, kommer frågan som vanligt. Webbläsarens egen funktion för att spara sidan används aldrig i gawd, men övriga webbläsargenvägar fungerar som vanligt.
 
 **N:** håller du muspekaren över knappen står kortkommandot i verktygstipset, till exempel *Ny kundorder (N)*.
 
@@ -152,26 +152,26 @@ Högerklickar du på en länk får du webbläsarens vanliga meny, till exempel f
 
 ### Osparade ändringar
 
-GAWD varnar innan du tappar något du har skrivit. Har du ändrat en rad med **Ändra** på en kundorder, offert, inköpsorder eller förfrågan, eller skrivit ett nytt **Planerat färdigdatum** på en tillverkningsorder, utan att spara, frågar GAWD *Du har osparade ändringar — lämna ändå?* innan du lämnar sidan eller stänger fliken.
+gawd varnar innan du tappar något du har skrivit. Har du ändrat en rad med **Ändra** på en kundorder, offert, inköpsorder eller förfrågan, eller skrivit ett nytt **Planerat färdigdatum** på en tillverkningsorder, utan att spara, frågar gawd *Du har osparade ändringar — lämna ändå?* innan du lämnar sidan eller stänger fliken.
 
 - **Avbryt** låter dig stå kvar med det du skrivit.
 - Att bara öppna **Ändra** utan att ändra något räknas inte.
 
-> **Exempel:** Du ändrar antalet på en rad i IO-1024, men innan du har sparat klickar du på en annan inköpsorder i listan. GAWD frågar först. Du väljer **Avbryt**, sparar raden och går sedan vidare.
+> **Exempel:** Du ändrar antalet på en rad i IO-1024, men innan du har sparat klickar du på en annan inköpsorder i listan. gawd frågar först. Du väljer **Avbryt**, sparar raden och går sedan vidare.
 
 ### Användarmenyn
 
 **Användarmenyn** är knappen med dina initialer uppe till höger. Där finns:
 
 - ditt namn och din roll
-- **Installera GAWD**, när webbläsaren kan installera GAWD som program (se [Installera som app](#installera-som-app))
+- **Installera gawd**, när webbläsaren kan installera gawd som program (se [Installera som app](#installera-som-app))
 - **Täthet** (se [Listor: sök, filter och bläddring](#listor-sok-filter-och-bladdring))
 - **Flikar** (se [Flikar](#flikar))
 - **Namn under ikonerna**: namnen i ikonlisten och deras storlek (se [Menyn](#menyn))
 - **Favoriter**: var dina favoriter visas (se [Favoriter](#favoriter))
 - länken **Mina inställningar** (se [Mina inställningar](#mina-installningar))
 - väljaren för färgtema: **Ljust**, **Mörkt** och **Dracula** (ett mörkt tema i lila och rosa efter [Dracula](https://draculatheme.com), som används under MIT-licensen)
-- vilken version av GAWD|ERP du använder, till exempel **Version 0.8.49**
+- vilken version av gawd|ERP du använder, till exempel **Version 0.8.49**
 - **Logga ut**.
 
 Klickar du på versionen öppnas versionssidan på gawd.se med vad som är nytt i varje version. Versionen syns också i API:ets `GET /health`.
@@ -180,7 +180,7 @@ Temavalet sparas på användaren och följer med mellan datorer. Det gäller på
 
 Administratören kan under **System → Teman** välja ett förvalt tema för företaget, låsa valet (då döljs väljaren) och installera egna teman. De egna temana syns i väljaren bredvid de tre inbyggda.
 
-> **Exempel:** Anna väljer **Mörkt** på kontorsdatorn. När hon loggar in på den bärbara datorn hemma är GAWD mörkt där också, eftersom valet följer hennes användare och inte datorn.
+> **Exempel:** Anna väljer **Mörkt** på kontorsdatorn. När hon loggar in på den bärbara datorn hemma är gawd mörkt där också, eftersom valet följer hennes användare och inte datorn.
 
 ### Notiser
 
@@ -196,7 +196,7 @@ Efter en del rutiner visas en kort notis nere till höger med vad som gjordes, o
 
 **Statusraden** längst ned (på datorn) visar:
 
-- om GAWD har kontakt med servern: **Ansluten**, **Sessionen har gått ut** (med en länk till **Logga in**) eller **Ingen kontakt med servern**. Kontakten kontrolleras en gång i minuten.
+- om gawd har kontakt med servern: **Ansluten**, **Sessionen har gått ut** (med en länk till **Logga in**) eller **Ingen kontakt med servern**. Kontakten kontrolleras en gång i minuten.
 - vem som är inloggad, med vilken roll
 - hur många flikar som är öppna
 - versionen.
@@ -239,7 +239,7 @@ Varje flik har en linje i sin moduls färg överst och ikonen i samma färg, så
 - **Byt flik** med siffertangenterna **1**–**9** när inget fält har fokus: **1** är den första fliken, **2** den andra och så vidare. Det fungerar även inifrån en flik. (Ctrl+Tab och Ctrl+1–9 är webbläsarens egna och lämnas orörda.)
 - Med **←** och **→** flyttar du mellan flikarna när flikraden har fokus.
 - **Dra** en flik till en ny plats i raden. Ett streck visar var den hamnar.
-- **Stäng** en flik med **✕** eller med mittenknappen på musen. Har fliken osparade ändringar frågar GAWD först. Stänger du den sista fliken öppnas Översikten.
+- **Stäng** en flik med **✕** eller med mittenknappen på musen. Har fliken osparade ändringar frågar gawd först. Stänger du den sista fliken öppnas Översikten.
 - Högst **8** flikar kan vara öppna. Öppnar du fler stängs den flik du använde för längst sedan, men aldrig en med osparade ändringar.
 
 > **Exempel:** Du har flikarna Översikt, Kundorder och Inköpsorder öppna i den ordningen. Tryck **3** för att gå till inköpsordern och **2** för att gå tillbaka till kundordern. Det du hade börjat skriva på kundordern står kvar.
@@ -250,12 +250,12 @@ Varje flik har en linje i sin moduls färg överst och ikonen i samma färg, så
 - Laddar du om sidan finns flikarna kvar, men det du inte hade sparat finns då inte kvar.
 - Flikarna gäller det webbläsarfönstret. Ett nytt fönster börjar med sidan du öppnar.
 
-**Flikarna sparas på ditt konto.** Öppnar du GAWD igen, nästa dag eller på en annan dator, öppnas flikarna du hade bredvid sidan du kommer till. Till höger i flikraden står *Flikarna från förra gången är öppna igen*:
+**Flikarna sparas på ditt konto.** Öppnar du gawd igen, nästa dag eller på en annan dator, öppnas flikarna du hade bredvid sidan du kommer till. Till höger i flikraden står *Flikarna från förra gången är öppna igen*:
 
 - **Stäng alla** stänger dem, så att du kan börja om.
 - **✕** döljer bara raden.
 
-Har du GAWD öppet i två fönster samtidigt gäller det fönster där du senast ändrade flikarna.
+Har du gawd öppet i två fönster samtidigt gäller det fönster där du senast ändrade flikarna.
 
 > **Exempel:** Anna har Kundorder, Inköpsförslag och Saldon öppna när hon går hem. Nästa morgon loggar hon in på den bärbara datorn, och de tre flikarna öppnas igen bredvid sidan hon kommer till. Vill hon börja dagen utan dem klickar hon på **Stäng alla**.
 
@@ -267,24 +267,24 @@ Har du GAWD öppet i två fönster samtidigt gäller det fönster där du senast
 
 ## Installera som app
 
-GAWD är en webbsida och fungerar i alla moderna webbläsare. Vill du kan du dessutom installera GAWD som ett program på datorn. Då får GAWD
+gawd är en webbsida och fungerar i alla moderna webbläsare. Vill du kan du dessutom installera gawd som ett program på datorn. Då får gawd
 
 - ett eget fönster utan webbläsarens adressfält och flikar
 - en egen ikon i Start-menyn, Dock eller programlistan
 - **Översikten** som startsida varje gång programmet öppnas.
 
-Det är fortfarande samma GAWD: inget laddas ned, och programmet uppdateras när servern uppdateras.
+Det är fortfarande samma gawd: inget laddas ned, och programmet uppdateras när servern uppdateras.
 
-Så installerar du GAWD i olika webbläsare:
+Så installerar du gawd i olika webbläsare:
 
-- **Chrome och Edge** (Windows, Mac och Linux, även Chromium på Linux): välj **Installera GAWD** i användarmenyn. Knappen visas bara när webbläsaren erbjuder installationen.
+- **Chrome och Edge** (Windows, Mac och Linux, även Chromium på Linux): välj **Installera gawd** i användarmenyn. Knappen visas bara när webbläsaren erbjuder installationen.
 - **Safari på Mac** (Safari 17 eller senare): användarmenyn säger hur — välj **Arkiv → Lägg till i Dock**.
 - **iPhone och iPad**: tryck på **Dela** och välj **Lägg till på hemskärmen**.
-- **Firefox** på datorn kan inte installera webbprogram; använd GAWD i en flik som vanligt.
+- **Firefox** på datorn kan inte installera webbprogram; använd gawd i en flik som vanligt.
 
-Installationen kräver att GAWD nås över **https**. En installation som öppnas med `http://` i det lokala nätet kan bara läggas som ett vanligt bokmärke, och då visas ingen knapp. Programfönstrets namnlist följer ditt färgtema.
+Installationen kräver att gawd nås över **https**. En installation som öppnas med `http://` i det lokala nätet kan bara läggas som ett vanligt bokmärke, och då visas ingen knapp. Programfönstrets namnlist följer ditt färgtema.
 
-> **Exempel:** GAWD nås på https://erp.foretag.se. Anna öppnar adressen i Edge på kontorsdatorn och väljer **Installera GAWD** i användarmenyn. GAWD får en egen ikon i Start-menyn och öppnas i ett eget fönster. På en dator som öppnar GAWD på `http://192.168.1.50:3000` i det lokala nätet visas ingen knapp, och där läggs adressen som ett bokmärke i stället.
+> **Exempel:** gawd nås på https://erp.foretag.se. Anna öppnar adressen i Edge på kontorsdatorn och väljer **Installera gawd** i användarmenyn. gawd får en egen ikon i Start-menyn och öppnas i ett eget fönster. På en dator som öppnar gawd på `http://192.168.1.50:3000` i det lokala nätet visas ingen knapp, och där läggs adressen som ett bokmärke i stället.
 
 ## Favoriter
 
@@ -350,7 +350,7 @@ Samma val finns också styckvis: kortet under **Anpassa** och bocken **Visa favo
 
 ## Meddelanden
 
-Med **Meddelanden** skriver du till andra användare inne i GAWD: en fråga om en order, ett besked till verkstaden eller en påminnelse till en anställd. Inget skickas som e-post.
+Med **Meddelanden** skriver du till andra användare inne i gawd: en fråga om en order, ett besked till verkstaden eller en påminnelse till en anställd. Inget skickas som e-post.
 
 - Varje meddelande startar en **konversation** med ett ämne, och svaren hamnar i samma tråd.
 - Alla deltagare ser alla svar.
@@ -465,14 +465,14 @@ När du skickar ett dokument med e-post förifylls **Ämne** och **Meddelande** 
 
 Det finns mallar för offert, orderbekräftelse, faktura, kreditfaktura, betalningspåminnelse, förfrågan, inköpsorder, en påminnelse om ordererkännande eller leverans till en leverantör, ett reklamationsbesked, en reklamation till leverantör och en avvikelserapport.
 
-Utan egen mall används GAWD:s förvalda text, till exempel *Hej! Se bifogad offert OF-1001. Med vänliga hälsningar* och ditt namn på raden efter hälsningen.
+Utan egen mall används gawds förvalda text, till exempel *Hej! Se bifogad offert OF-1001. Med vänliga hälsningar* och ditt namn på raden efter hälsningen.
 
 Så ändrar du en mall:
 
 1. Välj **Dokument** och **Språk** (**Svenska** eller **Engelska**). En mall du har ändrat är märkt *(egen)*.
 2. Skriv **Ämne** och **Meddelande**. Klicka på en platshållare under **Infoga** för att lägga in den där markören står.
 3. **Förhandsvisning med exempeluppgifter** visar mejlet ifyllt med ditt namn, företagets namn och påhittade uppgifter för dokumentet.
-4. Klicka på **Spara**. **Ångra ändringarna** tar tillbaka det som är sparat, och **Återställ förval** tar bort din egen text så att GAWD:s förvalda text gäller igen.
+4. Klicka på **Spara**. **Ångra ändringarna** tar tillbaka det som är sparat, och **Återställ förval** tar bort din egen text så att gawds förvalda text gäller igen.
 
 Platshållarna skrivs inom klammerparenteser och fylls i när dialogen öppnas:
 
@@ -609,7 +609,7 @@ Listan har ett sökfält, filterknappar och två rader per dokument: kundens ell
 - **+** överst i listan skapar ett nytt dokument, som **+ Ny kundorder**.
 - På **mobilen** och i smala fönster visas listan eller dokumentet, inte båda.
 
-**Breda tabeller på dokumentet:** är en tabell bredare än kortet, till exempel radlistan på en kundorder bredvid listan på en bärbar dator, rullar den i sidled. **Första kolumnen** (artikelnumret, sekvensnumret) står kvar till vänster medan resten rullar, som i ett kalkylark. Det gäller alla tabeller i GAWD utom på mobilen. Vill du se hela tabellen på en gång kan du fälla ihop modulpanelen med modulens ikon eller med **«** överst i panelen.
+**Breda tabeller på dokumentet:** är en tabell bredare än kortet, till exempel radlistan på en kundorder bredvid listan på en bärbar dator, rullar den i sidled. **Första kolumnen** (artikelnumret, sekvensnumret) står kvar till vänster medan resten rullar, som i ett kalkylark. Det gäller alla tabeller i gawd utom på mobilen. Vill du se hela tabellen på en gång kan du fälla ihop modulpanelen med modulens ikon eller med **«** överst i panelen.
 
 I **Artikelregistret** visar högersidan en **sammanfattning** av artikeln:
 
@@ -698,13 +698,13 @@ Du ser bara de översikter du har behörighet till (samma som för motsvarande k
 
 ### Översiktsfönstret
 
-**Översiktsfönstret** är ett separat webbläsarfönster som visar en översikt och följer det du klickar på, så att du kan arbeta i GAWD i det ena fönstret och ha informationen i det andra. Öppna det med **Översiktsfönster** i verktygsraden i [Inköpsförslag](/hjalp/inkop#inkopsforslag), [Tillverkningsförslag](/hjalp/tillverkning#tillverkningsforslag) och [Dagplan](/hjalp/tillverkning#dagplan), eller med **Eget fönster** i panelen. Medan fönstret är öppet står knappen som **Översiktsfönstret ✓**.
+**Översiktsfönstret** är ett separat webbläsarfönster som visar en översikt och följer det du klickar på, så att du kan arbeta i gawd i det ena fönstret och ha informationen i det andra. Öppna det med **Översiktsfönster** i verktygsraden i [Inköpsförslag](/hjalp/inkop#inkopsforslag), [Tillverkningsförslag](/hjalp/tillverkning#tillverkningsforslag) och [Dagplan](/hjalp/tillverkning#dagplan), eller med **Eget fönster** i panelen. Medan fönstret är öppet står knappen som **Översiktsfönstret ✓**.
 
 - I Inköpsförslag och Tillverkningsförslag visar fönstret Artikelöversikten för raden du klickar på eller står i, med **Visa förslag** ikryssad.
 - I Dagplan visar ett klick på ett tillverkningsorder-nummer, eller var som helst på raden, **Tillverkningsorderöversikten** i fönstret, och Dagplan står kvar. Samma gäller IO- och TO-numren i materialkolumnen och KO- och IO-numren i **Utleveranser** och **Inleveranser**. Klickar du på en annan order byter fönstret.
 - Översiktsknapparna i listorna går också till fönstret medan det är öppet.
 - Utan öppet fönster öppnar numren korten som vanligt.
-- **Öppna kortet** i fönstret öppnar kortet i GAWD, i en egen flik.
+- **Öppna kortet** i fönstret öppnar kortet i gawd, i en egen flik.
 
 Fönstret och sidan som öppnade det måste ligga i samma webbläsare: båda i den installerade webbappen eller båda i webbläsaren. Den installerade appen och webbläsaren ser inte varandra.
 
@@ -773,10 +773,10 @@ Valen av kolumner, bredder och ordning sparas på ditt konto för varje lista f�
 
 > **Exempel:** Lagret vill se leveransdatumet direkt efter numret i tabellen Kundorder. För musen över rubrikraden och dra greppet framför **Leveransdatum** till vänstra halvan av rubriken som står närmast efter numret. Ordningen sparas för kundorderlistan och följer med till andra datorer, men offertlistan ser ut som förut.
 
-**Täthet** i användarmenyn gäller hela GAWD på datorn:
+**Täthet** i användarmenyn gäller hela gawd på datorn:
 
 - **Kompakt**, som är förvalt, ger mindre text, mindre luft och lägre tabellrader, så att mer får plats på skärmen, som i ett program.
-- **Bekväm** är GAWD:s större utseende med mer luft.
+- **Bekväm** är gawds större utseende med mer luft.
 
 Valet sparas på ditt konto. På en telefon ändras ingenting, och där visas inte valet.
 
@@ -820,7 +820,7 @@ Ställtid, stycktid och cykeltid i beredningen har kvar sina enheter (min, sek e
 
 ## Datumfält
 
-Alla datumfält i GAWD har samma datumväljare. Klicka i fältet eller på kalenderikonen så öppnas kalendern.
+Alla datumfält i gawd har samma datumväljare. Klicka i fältet eller på kalenderikonen så öppnas kalendern.
 
 - Kalendern visar veckonumren till vänster och börjar på måndag.
 - Lördagar, söndagar och de hela fridagarna i [helgdagsregistret](/hjalp/personal-tid#helgdagar) under **Tillverkning → Scheman** är röda, och en halvdag är understruken med prickar.
@@ -862,7 +862,7 @@ Du kan också skriva i fältet:
 
 ## Utskrifter
 
-**Skriv ut** på ett dokument, en lista eller en etikett öppnar webbläsarens utskriftsdialog direkt. Där väljer du skrivare — GAWD väljer aldrig skrivare åt dig.
+**Skriv ut** på ett dokument, en lista eller en etikett öppnar webbläsarens utskriftsdialog direkt. Där väljer du skrivare — gawd väljer aldrig skrivare åt dig.
 
 - Det fungerar likadant i webbläsaren (Chrome, Edge, Firefox) och i den installerade appen.
 - Knappen visar **Skriver ut…** medan PDF:en hämtas.
@@ -872,10 +872,10 @@ Vid etiketter och pallkort väljer du format i dialogen (**A4-ark** eller **Etik
 
 > **Exempel:** Du skriver ut etiketter till hyllorna på etikettskrivaren vid lagret. Välj formatet **Etikettskrivare** i dialogen, som ger en etikett på 100 × 50 mm per sida. I webbläsarens utskriftsdialog väljer du sedan etikettskrivaren och pappersstorleken 100 × 50 mm.
 
-**Safari** på iPhone, iPad och Mac kan inte skriva ut en PDF på det sättet. Där öppnas PDF:en i en ny flik, och du skriver ut med **Dela → Skriv ut** (iPhone/iPad) eller **Arkiv → Skriv ut** (Mac). Tillåt popup-fönster för GAWD om fliken inte öppnas.
+**Safari** på iPhone, iPad och Mac kan inte skriva ut en PDF på det sättet. Där öppnas PDF:en i en ny flik, och du skriver ut med **Dela → Skriv ut** (iPhone/iPad) eller **Arkiv → Skriv ut** (Mac). Tillåt popup-fönster för gawd om fliken inte öppnas.
 
 ## Licens
 
-GAWD|ERP är fri programvara, © 2026 Urban Källefors, och sprids under **GNU General Public License version 3 eller senare** (GPL-3.0-or-later). Du får använda, sprida och ändra programmet enligt licensens villkor; det levereras utan garanti. Den fullständiga licenstexten finns i filen `LICENSE` i källkoden.
+gawd|ERP är fri programvara, © 2026 Urban Källefors, och sprids under **GNU General Public License version 3 eller senare** (GPL-3.0-or-later). Du får använda, sprida och ändra programmet enligt licensens villkor; det levereras utan garanti. Den fullständiga licenstexten finns i filen `LICENSE` i källkoden.
 
 Färgtemat **Dracula** bygger på [Dracula-paletten](https://draculatheme.com) (© 2023 Dracula Theme) och används under MIT-licensen — licenstexten finns i `licenses/Dracula-MIT.txt`.

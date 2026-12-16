@@ -957,7 +957,7 @@ function ReverseVatCard({ invoice, vatCodes }: { invoice: SupplierInvoiceDetail;
         }}
       />
       <FormHint>
-        Leverantören har inte debiterat någon moms. GAWD beräknar den och bokför den som både utgående och ingående moms
+        Leverantören har inte debiterat någon moms. gawd beräknar den och bokför den som både utgående och ingående moms
         när fakturan godkänns — bruttobeloppet är det som ska betalas.
         {invoice.currency !== SEK &&
           ` Underlaget och momsen är i SEK: fakturans netto i ${invoice.currency} omräknat med kursen ${formatRate(invoice.exchangeRate)}.`}

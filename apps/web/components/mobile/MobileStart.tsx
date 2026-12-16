@@ -165,7 +165,7 @@ export function MobileStart({
       {fullNav && (
         // A route handler (sets the choice and redirects) — a plain link, not next/link.
         <a href="/mobil/hela" className={styles.secondary} style={{ marginTop: "auto" }}>
-          Öppna hela GAWD
+          Öppna hela gawd
         </a>
       )}
     </MobileScreen>

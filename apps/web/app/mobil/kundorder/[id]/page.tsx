@@ -24,7 +24,7 @@ export default async function MobileSalesOrderPage(props: { params: Promise<{ id
     return (
       <MobileScreen title={order.quoteNumber ?? order.orderNumber} subtitle={order.customerName} back="/mobil/kundorder">
         <MobileNotice tone="warn">
-          {order.quoteNumber ?? order.orderNumber} är en offert. Offerter visas inte i mobildelen — öppna den i hela GAWD på en dator.
+          {order.quoteNumber ?? order.orderNumber} är en offert. Offerter visas inte i mobildelen — öppna den i hela gawd på en dator.
         </MobileNotice>
         <Link href="/mobil/kundorder" className={styles.secondary}>
           Till kundordrarna

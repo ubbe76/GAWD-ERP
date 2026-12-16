@@ -1,7 +1,7 @@
-// Exempeltillägg till GAWD ERP — en enda fil, inga beroenden (node:http, node:crypto).
+// Exempeltillägg till gawd ERP — en enda fil, inga beroenden (node:http, node:crypto).
 //
 // Visar de fyra delarna av ett tillägg:
-//   1. nav-plugin.json   – manifestet GAWD hämtar vid installationen
+//   1. nav-plugin.json   – manifestet gawd hämtar vid installationen
 //   2. /webhook          – tar emot händelser och verifierar Nav-Signature
 //   3. /sida och /flik   – en sida under Lager och en flik på artikelkortet,
 //                          visas i en iframe och verifierar kontexttokenet
@@ -9,9 +9,9 @@
 //
 // Starta:  NAV_URL=http://localhost:4000 NAV_API_KEY=nav_plg_... NAV_WEBHOOK_SECRET=... node server.mjs
 //
-// Tillägget måste köras på en ANNAN VÄRD än GAWD (inte bara en annan port): webbläsaren
-// skickar GAWD:s inloggningscookie till alla portar på samma värd. Förvalet är därför
-// 127.0.0.1:4300 medan GAWD öppnas på http://localhost:3000.
+// Tillägget måste köras på en ANNAN VÄRD än gawd (inte bara en annan port): webbläsaren
+// skickar gawds inloggningscookie till alla portar på samma värd. Förvalet är därför
+// 127.0.0.1:4300 medan gawd öppnas på http://localhost:3000.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { createServer } from "node:http";
@@ -19,15 +19,15 @@ import { pathToFileURL } from "node:url";
 
 const HOST = process.env.HOST ?? "127.0.0.1";
 const PORT = Number(process.env.PORT ?? 4300);
-// GAWD:s API (server till server).
+// gawds API (server till server).
 const NAV_URL = (process.env.NAV_URL ?? "http://localhost:4000").replace(/\/+$/, "");
-// GAWD:s adress i webbläsaren: stilmallen hämtas därifrån, bara GAWD får rama in sidorna
+// gawds adress i webbläsaren: stilmallen hämtas därifrån, bara gawd får rama in sidorna
 // (frame-ancestors) och bara meddelanden därifrån godtas.
 const NAV_PUBLIC_URL = (process.env.NAV_PUBLIC_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 const NAV_ORIGIN = new URL(NAV_PUBLIC_URL).origin;
 const NAV_API_KEY = process.env.NAV_API_KEY ?? "";
 const NAV_WEBHOOK_SECRET = process.env.NAV_WEBHOOK_SECRET ?? "";
-// Sätt FAIL_WEBHOOKS=1 för att svara 500 på alla händelser (prova Skicka igen i GAWD).
+// Sätt FAIL_WEBHOOKS=1 för att svara 500 på alla händelser (prova Skicka igen i gawd).
 const FAIL_WEBHOOKS = process.env.FAIL_WEBHOOKS === "1";
 const PLUGIN_KEY = "exempel";
 const MAX_EVENTS = 50;
@@ -41,7 +41,7 @@ const manifest = {
   key: PLUGIN_KEY,
   name: "Exempeltillägg",
   description: "Visar händelser och lagersaldo. Ett minimalt tillägg att utgå från.",
-  author: "GAWD ERP",
+  author: "gawd ERP",
   permissions: ["artiklar", "lager"],
   readOnly: true,
   webhook: { path: "/webhook", events: ["article.created", "article.updated", "sales_order.confirmed"] },
@@ -49,7 +49,7 @@ const manifest = {
     {
       key: "handelser",
       title: "Händelser",
-      description: "Senaste händelserna som GAWD skickat till exempeltillägget.",
+      description: "Senaste händelserna som gawd skickat till exempeltillägget.",
       module: "lager",
       path: "/sida",
     },
@@ -73,7 +73,7 @@ export function verifySignature(secret, rawBody, header, nowSeconds = Date.now()
 
 // --- Kontexttoken: HS256-JWT signerad med en nyckel härledd ur webbhookshemligheten ---
 
-// GAWD signerar inte kontexttokenet med själva hemligheten (den signerar händelserna)
+// gawd signerar inte kontexttokenet med själva hemligheten (den signerar händelserna)
 // utan med HMAC-SHA256(hemlighet, "nav-context") som hex-text (64 tecken); texten, som
 // UTF-8-byte, är HS256-nyckeln. Händelsernas signatur använder hemligheten direkt.
 const contextKey = (secret) => createHmac("sha256", secret).update("nav-context").digest("hex");
@@ -106,7 +106,7 @@ const scriptJson = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
 const escapeHtml = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-// Gemensam sidmall: länkar GAWD:s stilmall, sätter tema och talar med GAWD via postMessage.
+// Gemensam sidmall: länkar gawds stilmall, sätter tema och talar med gawd via postMessage.
 function layout(claims, body) {
   return `<!doctype html>
 <html lang="sv" data-theme="${escapeHtml(claims.theme)}">
@@ -121,7 +121,7 @@ function layout(claims, body) {
 ${body}
 <script>
   const NAV_ORIGIN = ${scriptJson(NAV_ORIGIN)};
-  // Ta bara emot meddelanden från GAWD: rätt fönster OCH rätt ursprung.
+  // Ta bara emot meddelanden från gawd: rätt fönster OCH rätt ursprung.
   window.addEventListener("message", (event) => {
     if (event.source !== window.parent || event.origin !== NAV_ORIGIN) return;
     const msg = event.data;
@@ -132,9 +132,9 @@ ${body}
       style.textContent = msg.css;
     }
   });
-  // Skicka bara till GAWD (aldrig "*").
+  // Skicka bara till gawd (aldrig "*").
   const toNav = (message) => window.parent.postMessage(message, NAV_ORIGIN);
-  // Fråga GAWD om aktuellt tema, och följ det när användaren byter.
+  // Fråga gawd om aktuellt tema, och följ det när användaren byter.
   toNav({ type: "nav:theme" });
   // Berätta hur hög sidan är (används av flikar; sidor fyller ytan).
   const report = () => toNav({ type: "nav:resize", height: Math.ceil(document.body.getBoundingClientRect().height) });
@@ -159,7 +159,7 @@ function pageHtml(claims) {
   return layout(
     claims,
     `<h1>Hej ${escapeHtml(claims.name)}</h1>
-<p class="nav-muted">Du har ${claims.readOnly ? "endast läsrätt" : "skrivrätt"} i GAWD. Tillägget ser det på kontexttokenet men får inga API-rättigheter av det.</p>
+<p class="nav-muted">Du har ${claims.readOnly ? "endast läsrätt" : "skrivrätt"} i gawd. Tillägget ser det på kontexttokenet men får inga API-rättigheter av det.</p>
 <div class="nav-card"><h2>Senaste händelserna</h2>${eventsTable()}</div>
 <p><button class="nav-button" onclick="toNav({ type: 'nav:navigate', path: '/artiklar' })">Gå till artiklarna</button></p>`
   );
@@ -174,7 +174,7 @@ async function tabHtml(claims) {
     const res = await fetch(`${NAV_URL}/api/v1/stock/balances?articleId=${encodeURIComponent(entity.id)}&limit=100`, {
       headers: { authorization: `Bearer ${NAV_API_KEY}` },
     });
-    if (!res.ok) throw new Error(`GAWD svarade ${res.status}`);
+    if (!res.ok) throw new Error(`gawd svarade ${res.status}`);
     const { rows } = await res.json();
     content =
       rows.length === 0
@@ -210,7 +210,7 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://tillagg.local");
   const send = (status, type, body) => {
     const headers = { "content-type": `${type}; charset=utf-8` };
-    // Sidorna får bara visas inramade i GAWD — ingen annan webbplats kan rama in dem.
+    // Sidorna får bara visas inramade i gawd — ingen annan webbplats kan rama in dem.
     if (type === "text/html") headers["content-security-policy"] = `frame-ancestors ${NAV_ORIGIN}`;
     res.writeHead(status, headers);
     res.end(body);
@@ -227,7 +227,7 @@ const server = createServer(async (req, res) => {
       }
       if (FAIL_WEBHOOKS) return send(500, "text/plain", "Misslyckas med flit (FAIL_WEBHOOKS=1)");
       const event = JSON.parse(raw);
-      // GAWD kan skicka samma händelse flera gånger – id:t gör det idempotent.
+      // gawd kan skicka samma händelse flera gånger – id:t gör det idempotent.
       if (!events.some((e) => e.id === event.id)) {
         events.unshift(event);
         events.length = Math.min(events.length, MAX_EVENTS);
@@ -236,7 +236,7 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === "GET" && (url.pathname === "/sida" || url.pathname === "/flik")) {
       const claims = verifyContextToken(NAV_WEBHOOK_SECRET, url.searchParams.get("nav_context"));
-      if (!claims) return send(401, "text/html", "<p>Sidan öppnas från GAWD.</p>");
+      if (!claims) return send(401, "text/html", "<p>Sidan öppnas från gawd.</p>");
       return send(200, "text/html", url.pathname === "/sida" ? pageHtml(claims) : await tabHtml(claims));
     }
     send(404, "text/plain", "Finns inte");

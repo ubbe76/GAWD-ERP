@@ -1,6 +1,6 @@
 # System & inställningar
 
-**System** i GAWD|ERP:s meny är endast synlig för administratörer och samlar systemomfattande inställningar.
+**System** i gawd|ERP:s meny är endast synlig för administratörer och samlar systemomfattande inställningar.
 
 ## Kom igång
 
@@ -24,7 +24,7 @@ Checklistan på Översikten:
 - Under System → Kom igång tar **Visa på Översikten** fram den igen, och **Dölj på Översikten** gömmer den därifrån.
 - När alla steg är klara försvinner den av sig själv.
 
-> **Exempel:** Anna Berg har just installerat GAWD och fyllt i företagets namn och organisationsnummer. Översikten visar att ett av nio steg är klart. När hon har lagt upp ett konto åt Johan bockas **Användare** av, utan att hon behöver göra något mer.
+> **Exempel:** Anna Berg har just installerat gawd och fyllt i företagets namn och organisationsnummer. Översikten visar att ett av nio steg är klart. När hon har lagt upp ett konto åt Johan bockas **Användare** av, utan att hon behöver göra något mer.
 
 ## Användare
 
@@ -49,7 +49,7 @@ E-postadressen skiljer inte på stora och små bokstäver. Den sparas med gemene
 - Varje användare kan också byta sitt eget lösenord under [Mina inställningar](/hjalp/komma-igang#mina-installningar).
 - **Logga ut** loggar bara ut den enhet du använder. Ett konto som är inloggat på flera stämpelterminaler loggas inte ut från de andra.
 
-> **Exempel:** Johan har tappat sin telefon, och den är inloggad i GAWD. Anna Berg öppnar Johans konto, skriver ett **Nytt lösenord** och sparar. Telefonen är utloggad direkt, och Johan loggar in med det nya lösenordet på datorn.
+> **Exempel:** Johan har tappat sin telefon, och den är inloggad i gawd. Anna Berg öppnar Johans konto, skriver ett **Nytt lösenord** och sparar. Telefonen är utloggad direkt, och Johan loggar in med det nya lösenordet på datorn.
 
 ### Stänga av och ta bort
 
@@ -86,19 +86,19 @@ Det här fungerar ändå:
 
 En administratör kan inte ha **Endast läsning**. Kryssrutan visas bara för rollerna **Användare** och **Arbetsledare**, och ett läskonto får en behörighetsgrupp som vilken användare som helst. Ändringen gäller direkt, även för den som redan är inloggad. I listan står **Endast läsning** efter rollen.
 
-> **Exempel:** Revisorn ska granska bokslutet. Anna skapar ett konto med rollen **Användare**, en grupp med menyn **Ekonomi** och **Endast läsning** ikryssad. Revisorn kan öppna verifikat och rapporter. Försöker hen spara ett verifikat svarar GAWD "Kontot kan bara läsa — ändringar är avstängda."
+> **Exempel:** Revisorn ska granska bokslutet. Anna skapar ett konto med rollen **Användare**, en grupp med menyn **Ekonomi** och **Endast läsning** ikryssad. Revisorn kan öppna verifikat och rapporter. Försöker hen spara ett verifikat svarar gawd "Kontot kan bara läsa — ändringar är avstängda."
 
-### Får öppna hela GAWD på telefonen och surfplattan
+### Får öppna hela gawd på telefonen och surfplattan
 
-En telefon och en surfplatta öppnar alltid [mobildelen](/hjalp/mobilen). Datorer visar alltid hela GAWD.
+En telefon och en surfplatta öppnar alltid [mobildelen](/hjalp/mobilen). Datorer visar alltid hela gawd.
 
-Kryssrutorna **Får öppna hela GAWD på telefonen** och **Får öppna hela GAWD på surfplattan** på användaren ger kontot knappen **Öppna hela GAWD** på den enheten. Då går resten av GAWD också att använda där. Utan rutan kan kontot bara använda mobildelen på enheten.
+Kryssrutorna **Får öppna hela gawd på telefonen** och **Får öppna hela gawd på surfplattan** på användaren ger kontot knappen **Öppna hela gawd** på den enheten. Då går resten av gawd också att använda där. Utan rutan kan kontot bara använda mobildelen på enheten.
 
 - Båda rutorna är urkryssade för nya konton och gäller alla roller, även administratörer.
-- **Får öppna hela GAWD på surfplattan** kryssades i för alla konton som fanns när surfplattan fick mobildelen.
+- **Får öppna hela gawd på surfplattan** kryssades i för alla konton som fanns när surfplattan fick mobildelen.
 - [Stämpelterminalen](/hjalp/terminal) går alltid att öppna på en surfplatta, men på en telefon bara med rutan nedan.
 
-> **Exempel:** Johan är arbetsledare och vill kunna öppna en kundorder från telefonen ute i verkstaden. Med **Får öppna hela GAWD på telefonen** ikryssad har hans mobildel knappen **Öppna hela GAWD**. Lisa har bara mobildelen på telefonen, och det räcker för att stämpla arbeten och rapportera.
+> **Exempel:** Johan är arbetsledare och vill kunna öppna en kundorder från telefonen ute i verkstaden. Med **Får öppna hela gawd på telefonen** ikryssad har hans mobildel knappen **Öppna hela gawd**. Lisa har bara mobildelen på telefonen, och det räcker för att stämpla arbeten och rapportera.
 
 ### Får stämpla närvaro på telefonen
 
@@ -107,7 +107,7 @@ Arbeten stämplar en telefon alltid, i [Stämpla](/hjalp/mobilen#stampla). Närv
 Med rutan **Får stämpla närvaro på telefonen** ikryssad kan kontot också stämpla närvaro på telefonen, i hela [stämpelterminalen](/hjalp/terminal):
 
 - Rutan **Stämpelterminal** står då under [Stämpla](/hjalp/mobilen#stampla) på mobildelens startskärm.
-- Terminalen öppnas utan **Öppna hela GAWD**.
+- Terminalen öppnas utan **Öppna hela gawd**.
 - Rutan är urkryssad för alla konton och påverkar inte surfplattor och datorer.
 
 Tänk på att närvaro då kan stämplas varifrån telefonen än är. Vill du att närvaron stämplas på plats behåller du rutan urkryssad.
@@ -351,13 +351,13 @@ Fälten:
 
 **System → E-faktura** (bara administratörer) styr e-fakturor via Peppol. De skickas från fakturakortet eller automatiskt vid Utfärda, se [E-faktura (Peppol)](/hjalp/forsaljning#e-faktura-peppol).
 
-GAWD skickar genom tjänsten B2Brouter, så först behövs ett konto där.
+gawd skickar genom tjänsten B2Brouter, så först behövs ett konto där.
 
 ### Ansluta till B2Brouter
 
 1. Skapa ett konto hos B2Brouter och lägg in företagets uppgifter där. Under utvecklarinställningarna (API) skapas en **API-nyckel**. Aktivera också Peppol hos B2Brouter under **Kontoinställningar → Peppol** (identitetsverifiering och serviceavtal).
 2. Välj **Miljö** — **Sandbox** eller **Produktion** — så att den stämmer med nyckeln (se nedan), och skriv in nyckeln i **API-nyckel**.
-3. Klicka **Testa anslutning**. GAWD frågar B2Brouter vilket konto nyckeln hör till och fyller i det skrivskyddade fältet **Konto** med kontots namn.
+3. Klicka **Testa anslutning**. gawd frågar B2Brouter vilket konto nyckeln hör till och fyller i det skrivskyddade fältet **Konto** med kontots namn.
 4. Kryssa i **Aktiverad** och klicka **Spara**. Då sparas också det testade kontot (id och namn tillsammans). Utan Aktiverad och en nyckel visar fakturakorten ingen sektion E-faktura.
 
 **Nyckeln avgör miljön:**
@@ -366,7 +366,7 @@ GAWD skickar genom tjänsten B2Brouter, så först behövs ett konto där.
 |---|---|
 | `test_` | B2Brouters testmiljö (**Sandbox**) |
 | `prod_` (äldre produktionsnycklar saknar prefix) | **Produktion** — skickar riktiga fakturor |
-| `stag_` | B2Brouters egen staging-miljö — kan inte användas i GAWD |
+| `stag_` | B2Brouters egen staging-miljö — kan inte användas i gawd |
 
 - **Spara** och **Testa anslutning** vägrar en kombination som inte går ihop: en `test_`-nyckel med **Produktion**, en `prod_`-nyckel med **Sandbox** och alla `stag_`-nycklar.
 - En äldre nyckel utan prefix godtas i båda miljöerna.
@@ -409,18 +409,18 @@ Fakturan utfärdas alltid. Går sändningen inte att genomföra står orsaken p�
 
 > **Exempel:** Storkök Norr har **Fakturaleverans** **E-faktura (Peppol)**. När Anna utfärdar deras faktura skickas den direkt som e-faktura. Statusjobbet frågar B2Brouter var 30:e minut och följer sändningen tills den är **Mottagen**.
 
-**Statusbesked direkt.** I stället för att vänta på statusjobbet kan B2Brouter meddela GAWD så fort en sändning byter status.
+**Statusbesked direkt.** I stället för att vänta på statusjobbet kan B2Brouter meddela gawd så fort en sändning byter status.
 
-- Det kräver att GAWD nås från internet med https på **GAWD:s adress** (under [Inställningar](#installningar), kortet Aviseringar). Kortet **Statusbesked direkt** visar adressen som B2Brouter ska anropa.
-- **Aktivera statusbesked** registrerar adressen hos B2Brouter med den sparade nyckeln och miljön, och sparar nyckeln som GAWD kontrollerar varje besked med. Kortet visar sedan **Aktivt**, miljön, adressen och **Senaste statusbesked**.
-- GAWD läser alltid statusen hos B2Brouter när ett besked kommer, så ett besked som kommer två gånger eller i fel ordning gör ingen skada.
+- Det kräver att gawd nås från internet med https på **gawds adress** (under [Inställningar](#installningar), kortet Aviseringar). Kortet **Statusbesked direkt** visar adressen som B2Brouter ska anropa.
+- **Aktivera statusbesked** registrerar adressen hos B2Brouter med den sparade nyckeln och miljön, och sparar nyckeln som gawd kontrollerar varje besked med. Kortet visar sedan **Aktivt**, miljön, adressen och **Senaste statusbesked**.
+- gawd läser alltid statusen hos B2Brouter när ett besked kommer, så ett besked som kommer två gånger eller i fel ordning gör ingen skada.
 - **Stäng av** tar bort registreringen hos B2Brouter.
 - Byter du miljö efteråt varnar kortet att beskeden gäller den andra miljön — klicka **Aktivera statusbesked igen**.
 - Statusjobbet fortsätter att köra som reserv även när statusbeskeden är aktiva.
 
-**Aktivera statusbesked** ger också omedelbar hämtning av mottagna e-fakturor: kommer en e-faktura till B2Brouter hämtar GAWD den direkt i stället för att vänta på **Hämtningsintervall (minuter)**, se [Mottagning](#mottagning).
+**Aktivera statusbesked** ger också omedelbar hämtning av mottagna e-fakturor: kommer en e-faktura till B2Brouter hämtar gawd den direkt i stället för att vänta på **Hämtningsintervall (minuter)**, se [Mottagning](#mottagning).
 
-> **Exempel:** **GAWD:s adress** är https://erp.foretag.se och nås från internet. Anna klickar **Aktivera statusbesked**. När en faktura blir **Mottagen** syns det nu på fakturakortet nästan direkt, i stället för vid statusjobbets nästa körning.
+> **Exempel:** **gawds adress** är https://erp.foretag.se och nås från internet. Anna klickar **Aktivera statusbesked**. När en faktura blir **Mottagen** syns det nu på fakturakortet nästan direkt, i stället för vid statusjobbets nästa körning.
 
 ### Mottagning
 
@@ -434,19 +434,19 @@ Sektionen visar:
 
 - **Peppol-id** — ert id (organisationsnumret med prefix `0007:`).
 - **Publicering** (Peppol-nätet) och **Peppol-katalogen** — var för sig **Inte publicerad**, **Pågår** eller **Publicerad** (– när status saknas).
-- **Dokumenttyper** — vilka dokument B2Brouter tar emot åt er (till exempel faktura, kreditfaktura och order). GAWD läser in fakturorna och kreditfakturorna.
+- **Dokumenttyper** — vilka dokument B2Brouter tar emot åt er (till exempel faktura, kreditfaktura och order). gawd läser in fakturorna och kreditfakturorna.
 
 **Stäng av mottagning** stänger mottagningen igen. Fakturor som redan kommit ligger kvar i Fakturainkorgen.
 
 **Har ni redan en annan e-fakturaleverantör?** Tar en annan accesspunkt emot för organisationsnumret i dag kan B2Brouter inte registrera det förrän det flyttats.
 
-1. Svarar GAWD att numret finns hos en annan leverantör visas fältet **Migreringskod**. Annars ligger fältet under rubriken *Har ni redan en annan e-fakturaleverantör?*. Det visas bara i **Produktion**.
+1. Svarar gawd att numret finns hos en annan leverantör visas fältet **Migreringskod**. Annars ligger fältet under rubriken *Har ni redan en annan e-fakturaleverantör?*. Det visas bara i **Produktion**.
 2. Be den gamla leverantören om en migreringskod och skriv den i fältet.
 3. Klicka **Ta emot e-faktura** igen.
 
 Medan flytten pågår visar sektionen att den är under väg.
 
-**Kostnad.** B2Brouter räknar mottagna fakturor som transaktioner, precis som skickade. Kontrollera att er plan hos B2Brouter räcker för både sändning och mottagning — GAWD visar inga priser.
+**Kostnad.** B2Brouter räknar mottagna fakturor som transaktioner, precis som skickade. Kontrollera att er plan hos B2Brouter räcker för både sändning och mottagning — gawd visar inga priser.
 
 **Hämtningsintervall (minuter)** (5–1440) anger hur ofta ett bakgrundsjobb hämtar nya e-fakturor.
 
@@ -471,7 +471,7 @@ En rad som inte kunde läsas har knappen **Markera som hanterad**:
 
 Rader från **Sandbox** märks **Testläge (sandlåda)**.
 
-> **Exempel:** En plåtleverantör skickar en faktura via Peppol som GAWD inte kan tolka. Raden i **Mottagningslogg** får utfallet **Kunde inte läsas**, och aviseringen **E-fakturor kunde inte hämtas** visas. Ni ber leverantören om fakturan som PDF, laddar upp den i Fakturainkorgen och klickar **Markera som hanterad** på raden.
+> **Exempel:** En plåtleverantör skickar en faktura via Peppol som gawd inte kan tolka. Raden i **Mottagningslogg** får utfallet **Kunde inte läsas**, och aviseringen **E-fakturor kunde inte hämtas** visas. Ni ber leverantören om fakturan som PDF, laddar upp den i Fakturainkorgen och klickar **Markera som hanterad** på raden.
 
 **Räkenskapsinformation.** Den mottagna XML-filen sparas oförändrad som räkenskapsinformation (sju år), även om fakturan i Fakturainkorgen senare avvisas och raderas. Originalfilen kan inte ändras eller tas bort. Det enda som ändras på en loggrad är utfallet.
 
@@ -484,9 +484,9 @@ Rader från **Sandbox** märks **Testläge (sandlåda)**.
 Reglerna läser PDF:ens textlager helt lokalt och används alltid. **AI-tolkning** är ett tillägg för:
 
 - fakturor som reglerna inte klarar
-- foton och inskannade PDF utan textlager (GAWD har ingen lokal teckenigenkänning).
+- foton och inskannade PDF utan textlager (gawd har ingen lokal teckenigenkänning).
 
-Utan API-nyckel lämnar ingen fil GAWD.
+Utan API-nyckel lämnar ingen fil gawd.
 
 Fälten:
 
@@ -515,7 +515,7 @@ Ett brev utan sådan verifiering, eller med en avsändare som bara utger sig fö
 
 **Vad som skickas.** Till AI-tjänsten skickas **fakturafilen och företagets namn och organisationsnummer** — inget annat.
 
-- Leverantörsregistret och inköpsordrarna skickas aldrig. Leverantören och inköpsordern matchas i GAWD på svaret.
+- Leverantörsregistret och inköpsordrarna skickas aldrig. Leverantören och inköpsordern matchas i gawd på svaret.
 - Inget skickas utan företagets egen API-nyckel, och inget skickas i läget **Av**.
 - AI:ns svar är bara ett förslag som en människa granskar innan leverantörsfakturan skapas.
 
@@ -529,7 +529,7 @@ Av ger inga inköpsordersförslag, och raderna från AI blir fria rader utan kop
 
 ### E-postlåda för fakturor
 
-GAWD kan läsa en IMAP-låda och lägga bifogade fakturor i Fakturainkorgen. Använd gärna en egen låda för fakturor.
+gawd kan läsa en IMAP-låda och lägga bifogade fakturor i Fakturainkorgen. Använd gärna en egen låda för fakturor.
 
 - **Aktiverad** slår på läsningen.
 - **Server**, **Port** och **Anslutning**:
@@ -544,9 +544,9 @@ GAWD kan läsa en IMAP-låda och lägga bifogade fakturor i Fakturainkorgen. Anv
   - Högst 10 bilagor per brev läses in. Övriga nämns under **Detalj** i **Senast lästa brev**.
 - **Testa anslutning** loggar in med fälten på sidan och visar hur många olästa brev mappen har, och om mappen för inlästa finns eller skapas. Inget sparas.
 
-Under fälten visas **Senaste körning** och, om den misslyckades, orsaken. Aviseringen **E-postlådan för fakturor kunde inte läsas** på [Aviseringar](/hjalp/aviseringar) pekar hit. GAWD försöker igen vid nästa körning.
+Under fälten visas **Senaste körning** och, om den misslyckades, orsaken. Aviseringen **E-postlådan för fakturor kunde inte läsas** på [Aviseringar](/hjalp/aviseringar) pekar hit. gawd försöker igen vid nästa körning.
 
-> **Exempel:** Fakturorna kommer till fakturor@foretag.se hos ert webbhotell. Med **Server** mail.foretag.se svarar **Testa anslutning** att serverns certifikat inte gäller för namnet. Med webbhotellets eget servernamn går testet igenom. GAWD läser sedan lådan var femte minut och flyttar varje läst brev till `Nav/Inlästa`.
+> **Exempel:** Fakturorna kommer till fakturor@foretag.se hos ert webbhotell. Med **Server** mail.foretag.se svarar **Testa anslutning** att serverns certifikat inte gäller för namnet. Med webbhotellets eget servernamn går testet igenom. gawd läser sedan lådan var femte minut och flyttar varje läst brev till `Nav/Inlästa`.
 
 ### Senast lästa brev
 
@@ -563,7 +563,7 @@ Resultatet är:
 
 ### E-postlåda för ordererkännanden
 
-Leverantörernas ordererkännanden kan komma till en egen IMAP-låda, till exempel `order@…`. GAWD läser den på samma sätt som fakturalådan och lägger breven i [Ordererkännanden](/hjalp/inkop#ordererkannanden). Använd en annan adress än fakturalådan — då hamnar fakturor och ordererkännanden aldrig i fel inkorg.
+Leverantörernas ordererkännanden kan komma till en egen IMAP-låda, till exempel `order@…`. gawd läser den på samma sätt som fakturalådan och lägger breven i [Ordererkännanden](/hjalp/inkop#ordererkannanden). Använd en annan adress än fakturalådan — då hamnar fakturor och ordererkännanden aldrig i fel inkorg.
 
 Fälten är desamma som för fakturalådan: **Aktiverad**, **Server**, **Anslutning**, **Port**, **Användare**, **Lösenord**, **Mapp**, **Mapp för inlästa** och **Intervall (minuter)**. Samma regler gäller för lösenordet och mapparna, samma gränser per körning, och lådan har en egen **Testa anslutning**.
 
@@ -576,14 +576,14 @@ Fälten är desamma som för fakturalådan: **Aktiverad**, **Server**, **Anslutn
 
 ## Bank
 
-Under **System → Bank** väljer du företagets bank och fyller i uppgifterna banken kräver i betalfilerna. GAWD:
+Under **System → Bank** väljer du företagets bank och fyller i uppgifterna banken kräver i betalfilerna. gawd:
 
 - gör betalfiler (pain.001) för leverantörsbetalningar — inrikes, SEPA och internationella (se [Utlandsbetalningar](/hjalp/inkop#utlandsbetalningar))
 - läser bankens avier (camt.054) för inbetalningar och bekräftade utbetalningar, även i utländsk valuta.
 
 Filerna laddas upp och ner i internetbankens filöverföring. Ett avtal om filöverföring med banken krävs.
 
-**Bank** — Handelsbanken, SEB, Swedbank eller Nordea. Varje bank har sin variant av ISO 20022, och GAWD anpassar filen efter den.
+**Bank** — Handelsbanken, SEB, Swedbank eller Nordea. Varje bank har sin variant av ISO 20022, och gawd anpassar filen efter den.
 
 **Avtals-ID / kund-ID** — fältets namn följer banken:
 
@@ -634,7 +634,7 @@ Prova ändå den första betalfilen i bankens testverktyg innan den skarpa betal
 
 Gör om det för den första utlandsbetalningen, eftersom SEPA- och internationella betalningar har egna regler hos varje bank.
 
-**Kända begränsningar hos Swedbank.** Betalningar till andra konton än bankgiro (bankkonto, plusgiro, IBAN) som saknar OCR- eller meddelandereferens får en nyckel som GAWD räknar ut ur innehållet (en kontrollsumma) i stället för bankens referens, och förhandsgranskningen av avin visar en varning för raden.
+**Kända begränsningar hos Swedbank.** Betalningar till andra konton än bankgiro (bankkonto, plusgiro, IBAN) som saknar OCR- eller meddelandereferens får en nyckel som gawd räknar ut ur innehållet (en kontrollsumma) i stället för bankens referens, och förhandsgranskningen av avin visar en varning för raden.
 
 ## Nummerserier
 
@@ -723,7 +723,7 @@ Exempeldata är ett påhittat företag att prova systemet med: en tillverkare av
 sudo nav exempeldata
 ```
 
-(på en Mac `nav exempeldata`, utan sudo). Är GAWD installerat för hand kör du samma sak i katalogen med `docker-compose.yml`:
+(på en Mac `nav exempeldata`, utan sudo). Är gawd installerat för hand kör du samma sak i katalogen med `docker-compose.yml`:
 
 ```bash
 docker compose exec api node apps/api/dist/exempeldata.js
@@ -751,7 +751,7 @@ Exempeldata kan bara skapas på en tom installation:
 
 **Börja på riktigt.** Exempeldatan kan inte tas bort post för post. När du har provat färdigt:
 
-1. Kör `sudo nav börja-om`. Det tömmer hela databasen och startar GAWD som en ny installation. Kommandot tar en säkerhetskopia först och kräver att du skriver RADERA.
+1. Kör `sudo nav börja-om`. Det tömmer hela databasen och startar gawd som en ny installation. Kommandot tar en säkerhetskopia först och kräver att du skriver RADERA.
 2. Skapa den första användaren igen med engångskoden (`sudo nav kod`).
 
 Se [Kommandot nav](/hjalp/drift-utveckling#kommandot-nav).
@@ -762,12 +762,12 @@ Se [Kommandot nav](/hjalp/drift-utveckling#kommandot-nav).
 
 **System → Integrationer** hanterar **API-klienter** för externa system, t.ex. en produktkonfigurator som skapar offerter programmatiskt. Klienten autentiserar med OAuth2 client credentials mot API:t.
 
-1. Skapa en klient. GAWD genererar ett klient-ID och en **hemlighet som bara visas en gång**.
-2. Kopiera hemligheten direkt. Stänger du rutan innan du valt **Klar** frågar GAWD "Secreten visas inte igen. Har du sparat den?".
+1. Skapa en klient. gawd genererar ett klient-ID och en **hemlighet som bara visas en gång**.
+2. Kopiera hemligheten direkt. Stänger du rutan innan du valt **Klar** frågar gawd "Secreten visas inte igen. Har du sparat den?".
 
 **Återkalla** på en klient frågar först och kan inte ångras — klienten slutar fungera direkt.
 
-Program som ska ligga *inne i* GAWD — med egna sidor, flikar på korten och händelser — installeras i stället som [tillägg](/hjalp/tillagg).
+Program som ska ligga *inne i* gawd — med egna sidor, flikar på korten och händelser — installeras i stället som [tillägg](/hjalp/tillagg).
 
 ### Rättigheter och kund
 
@@ -790,13 +790,13 @@ Tre **förval** fyller i rättigheterna:
 En klient som är knuten till en **kund**:
 
 - får bara skapa offert, fråga pris (även i konfiguratorn) och bekräfta order för den kunden — allt annat nekas
-- får **aldrig sätta priset själv**. GAWD räknar à-pris och rabatt för varje rad ur kundens priskedja (kundpris, prislista, rabatt och, för konfigurerade rader, konfiguratorns pris), och en rad med `unitPrice` eller `discountPercent` avvisas.
+- får **aldrig sätta priset själv**. gawd räknar à-pris och rabatt för varje rad ur kundens priskedja (kundpris, prislista, rabatt och, för konfigurerade rader, konfiguratorns pris), och en rad med `unitPrice` eller `discountPercent` avvisas.
 
 Utan kund får klienten agera för alla kunder, och en intern klient utan kund får skicka egna priser. **Hemsida** och **Återförsäljare** går inte att spara utan kund.
 
 Ändringar gäller direkt, även för token klienten redan har hämtat.
 
-> **Exempel:** Hemsidans konfigurator får en klient med förvalet **Hemsida** och kunden *Webbförfrågningar*. En besökare bygger ett diskbänksskåp, och offerten hamnar på Webbförfrågningar med priset ur GAWD:s priskedja. Skickar hemsidan med ett eget `unitPrice` nekas anropet med `client-price-not-allowed`.
+> **Exempel:** Hemsidans konfigurator får en klient med förvalet **Hemsida** och kunden *Webbförfrågningar*. En besökare bygger ett diskbänksskåp, och offerten hamnar på Webbförfrågningar med priset ur gawds priskedja. Skickar hemsidan med ett eget `unitPrice` nekas anropet med `client-price-not-allowed`.
 
 Klienter som skapades före 2026-10-15 har alla rättigheter och ingen kund och markeras **Full åtkomst** i listan — begränsa dem med **Ändra** till det de behöver.
 
@@ -902,7 +902,7 @@ Offertens huvud kan även bära kundens egna referenser, alla valfria:
 | `configurator-template-not-found` | 404 | Mallen finns inte, eller är inte publicerad/aktiv för en extern klient |
 | `configurator-not-published` | 409 | Offertraden pekar på en opublicerad eller inaktiv mall |
 | `configurator-invalid-configuration` | 400 | Valet är ogiltigt; meddelandena ligger i `details` |
-| `configurator-variant-not-derivable` | 409 | Valet är giltigt men varianten kan inte byggas ur mallens struktur (*Kombinationen kan inte tillverkas — kontrollera mallens struktur i GAWD*); rättas i GAWD, se förhandsgranskningen under [Varianter](/hjalp/artiklar#varianter) |
+| `configurator-variant-not-derivable` | 409 | Valet är giltigt men varianten kan inte byggas ur mallens struktur (*Kombinationen kan inte tillverkas — kontrollera mallens struktur i gawd*); rättas i gawd, se förhandsgranskningen under [Varianter](/hjalp/artiklar#varianter) |
 | `configurator-variant-too-long` | 400 | Variantens artikelnummer eller benämning blir för lång |
 | `configurator-not-variant-mode` / `configurator-not-to-order-mode` | 409 | Mallen bytte läge under anropet — hämta mallen igen |
 | `article-is-template` | 409 | En rad utan `configuration` pekar på en mall i läget **Variantartiklar** (*63000 är en mall — välj en variant*) |
@@ -915,7 +915,7 @@ Offertens huvud kan även bära kundens egna referenser, alla valfria:
 | `customer-not-found` | 404 | `customerId` finns inte |
 | `client-scope-missing` | 403 | Klienten saknar rättigheten för anropet (se [Rättigheter och kund](#rattigheter-och-kund)) |
 | `client-customer-mismatch` | 403 | Klienten är knuten till en annan kund än den i anropet |
-| `client-price-not-allowed` | 403 | En klient knuten till en kund skickade `unitPrice` eller `discountPercent` — utelämna dem, GAWD räknar priset |
+| `client-price-not-allowed` | 403 | En klient knuten till en kund skickade `unitPrice` eller `discountPercent` — utelämna dem, gawd räknar priset |
 
 **Prisets källa.** `price.source` i `evaluate` säger var grundpriset kommer ifrån:
 
@@ -953,7 +953,7 @@ Tid som redan är registrerad ändras inte och räknas som Ej uppdelad.
 - Första gången väljer den anställde sin kod själv i terminalen.
 - En glömd kod nollställs med **Nollställ terminalkoden** på personalkortet (se [Terminalkoden](/hjalp/lon#terminalkoden)).
 - Efter 5 fel i rad spärras koden i 15 minuter.
-- Skyddet gäller fullt ut när terminalen är inloggad med ett **verkstadskonto**: ett konto vars behörighetsgrupp bara har rättigheter under **Verkstad** (t.ex. **Stämpelterminal**) och ingen meny. Då vägrar GAWD själv varje stämpling, rapportering, ATF-uttag och läsning av en anställds meddelanden utan rätt kod. Ett konto med en meny (t.ex. **Tillverkning**) frågar efter koden i terminalen, men kan fortfarande stämpla åt andra från till exempel **Pågående arbete**.
+- Skyddet gäller fullt ut när terminalen är inloggad med ett **verkstadskonto**: ett konto vars behörighetsgrupp bara har rättigheter under **Verkstad** (t.ex. **Stämpelterminal**) och ingen meny. Då vägrar gawd själv varje stämpling, rapportering, ATF-uttag och läsning av en anställds meddelanden utan rätt kod. Ett konto med en meny (t.ex. **Tillverkning**) frågar efter koden i terminalen, men kan fortfarande stämpla åt andra från till exempel **Pågående arbete**.
 - Vilka som är närvarande, och de anställdas namn och nummer, visas som förut på terminalens startvy.
 - En terminal som redan står öppen börjar fråga efter koden vid nästa anställningsnummer om den har ett verkstadskonto. Annars laddar du om sidan på terminalen.
 
@@ -1046,7 +1046,7 @@ Inställningen kan bara stängas av när ingen artikel har batch- eller serienum
 
 > **Exempel:** Ni slår på inställningen och sätter **Spårning** = Batch på tätningslisten 1031. Varje inleverans får då ett batchnummer, och när en kund reklamerar en diskbänk ser ni under **Lager → Spårbarhet** vilken leverans listen kom från och vilka andra ordrar som fick samma batch.
 
-**Flera lager** — av som standard. Av: GAWD har ett lager som inte visas, nya lagerplatser hamnar i det, och platserna skrivs med bara sitt namn. På: lager läggs upp under **Lager → Lagerplatser**, och platserna skrivs med lagret framför. Kan bara stängas av när högst ett lager används. Se [Ett eller flera lager](/hjalp/lager#ett-eller-flera-lager).
+**Flera lager** — av som standard. Av: gawd har ett lager som inte visas, nya lagerplatser hamnar i det, och platserna skrivs med bara sitt namn. På: lager läggs upp under **Lager → Lagerplatser**, och platserna skrivs med lagret framför. Kan bara stängas av när högst ett lager används. Se [Ett eller flera lager](/hjalp/lager#ett-eller-flera-lager).
 
 > **Exempel:** Ni hyr ett externt lager för färdiga bänkar. Med **Flera lager** på lägger ni upp lagret *Extern* bredvid *Huvudlager*, och platserna skrivs till exempel *Extern — A1*. Med bara ett lager står det *A1*.
 
@@ -1089,9 +1089,9 @@ Tabellen visar den sammanlagda kötiden efter varje operation.
 
 ### Inköp och försäljning
 
-**Varna vid fler påminnelser än** — när flera inköpsordrar påminns samtidigt från inköpsorderlistan varnar GAWD om fler påminnelser än så ska skickas. Förval 10, heltal 1–1000. Du kan skicka ändå efter varningen. Se [Påminn leverantören](/hjalp/inkop#paminn-leverantoren).
+**Varna vid fler påminnelser än** — när flera inköpsordrar påminns samtidigt från inköpsorderlistan varnar gawd om fler påminnelser än så ska skickas. Förval 10, heltal 1–1000. Du kan skicka ändå efter varningen. Se [Påminn leverantören](/hjalp/inkop#paminn-leverantoren).
 
-> **Exempel:** Du markerar alla 25 sena inköpsordrar och väljer att påminna. Med förvalet 10 frågar GAWD först om du verkligen vill skicka 25 påminnelser, så att ett felklick inte skickar påminnelser till alla leverantörer på en gång.
+> **Exempel:** Du markerar alla 25 sena inköpsordrar och väljer att påminna. Med förvalet 10 frågar gawd först om du verkligen vill skicka 25 påminnelser, så att ett felklick inte skickar påminnelser till alla leverantörer på en gång.
 
 **Offertens giltighetstid (dagar)** — hur länge en ny offert gäller: **Giltig t.o.m.** förifylls med dagens datum plus så många dagar. 0–365, förval 30. **0** = ingen giltighetstid. Gäller även offerter som skapas via konfiguratorns API. Datumet kan alltid ändras per offert (se [Offerter](/hjalp/forsaljning#giltighetstid-och-forlorade-offerter)).
 
@@ -1105,13 +1105,13 @@ Tabellen visar den sammanlagda kötiden efter varje operation.
 
 Kortet **Aviseringar** längre ned på sidan har fem fält (se [Aviseringar](/hjalp/aviseringar)):
 
-- **GAWD:s adress**, till exempel https://erp.foretag.se: behövs för länkarna i den dagliga sammanställningen. Tomt fält = mejlet skickas utan länkar.
+- **gawds adress**, till exempel https://erp.foretag.se: behövs för länkarna i den dagliga sammanställningen. Tomt fält = mejlet skickas utan länkar.
 - **Skicka sammanställningen klockan**: förval 07:00, svensk tid.
 - **Leverantörsfakturor att betala inom (dagar)**: 0–60, förval 7. **0** = förfallna fakturor och de som förfaller i dag.
 - **Offerter att följa upp inom (dagar)**: 0–60, förval 7. **0** = offerter som har gått ut och de som går ut i dag.
 - **Leasingavtal att säga upp inom (dagar)**: 0–365, förval 30. **0** = avtal vars uppsägningsdag eller slutdatum är i dag, och utgångna avtal.
 
-> **Exempel:** Med klockan 06:30 och fakturor inom 3 dagar får ekonomiansvarig varje morgon ett mejl med de leverantörsfakturor som förfaller inom tre dagar, och varje rad länkar till fakturan i GAWD.
+> **Exempel:** Med klockan 06:30 och fakturor inom 3 dagar får ekonomiansvarig varje morgon ett mejl med de leverantörsfakturor som förfaller inom tre dagar, och varje rad länkar till fakturan i gawd.
 
 ### Leveransdagar
 
@@ -1175,28 +1175,28 @@ Det får finnas högst 50 egna teman.
 ### Ladda upp tema
 
 1. Klicka på **Ladda upp tema…** och välj en temafil (`.json`, högst 64 kB).
-2. GAWD läser filen i webbläsaren och kontrollerar den på servern innan något sparas. Dialogen visar **Namn**, typ, en förhandsvisning med appens riktiga knappar, tabell och formulär, samt varningar och fel.
+2. gawd läser filen i webbläsaren och kontrollerar den på servern innan något sparas. Dialogen visar **Namn**, typ, en förhandsvisning med appens riktiga knappar, tabell och formulär, samt varningar och fel.
 3. Saknar filen namn, är namnet för långt eller redan taget ändrar du fältet **Namn**. Filen kontrolleras igen med det nya namnet.
 4. Klicka **Installera**. Knappen är avstängd så länge det finns fel.
 
 Kontrollen:
 
 - En färg som saknas i filen fylls i automatiskt, och en varning visas. Saknas fler än tre blir det en enda rad, till exempel "40 av 45 färger saknas i filen och fylls i automatiskt."
-- En okänd färg ignoreras med en varning — filen kan komma från en nyare version av GAWD.
+- En okänd färg ignoreras med en varning — filen kan komma från en nyare version av gawd.
 - Ett ogiltigt färgvärde är ett fel. Filen kan aldrig innehålla annat än färgvärden.
 - Temat måste klara kontrastkravet nedan, annars kan det inte installeras.
 - Har fälten svaga kanter (under 3:1, se nedan) visas "Fältens kanter syns svagt. Temat går att installera, och kanterna kan justeras i redigeraren:" med en rad per brist. Det är ett råd: temat går att installera ändå.
 - Har modulfärgerna för svag kontrast (under 3:1, se nedan) visas på samma sätt "Modulfärgerna syns svagt. Temat går att installera, och färgerna kan justeras i redigeraren:".
 
-> **Exempel:** En kollega skickar en temafil från en äldre version av GAWD. Dialogen varnar att några färger saknas i filen och fylls i automatiskt, och förhandsvisningen visar hur det blir. Det finns inga fel, så du klickar **Installera**.
+> **Exempel:** En kollega skickar en temafil från en äldre version av gawd. Dialogen varnar att några färger saknas i filen och fylls i automatiskt, och förhandsvisningen visar hur det blir. Det finns inga fel, så du klickar **Installera**.
 
 ### Redigeraren
 
 **Nytt tema** (eller **Redigera** på ett eget tema) öppnar redigeraren. Inställningarna står till vänster och en levande förhandsvisning till höger (under inställningarna på mobil).
 
-Välj grundfärgerna så räknar GAWD fram alla övriga färger:
+Välj grundfärgerna så räknar gawd fram alla övriga färger:
 
-- **Namn** och **Utgå från** (Ljust eller Mörkt — mallen som grundfärgerna, skuggor och överlägg utgår från). Att byta återställer grundfärgerna till mallens och tar bort ändringarna under Avancerat, så GAWD frågar först om du har ändrat något.
+- **Namn** och **Utgå från** (Ljust eller Mörkt — mallen som grundfärgerna, skuggor och överlägg utgår från). Att byta återställer grundfärgerna till mallens och tar bort ändringarna under Avancerat, så gawd frågar först om du har ändrat något.
 - **Bakgrund**, **Ytor** (kort och tabeller), **Text** och **Accentfärg** (knappar, aktiv meny, länkar och en svag ton i fältet du skriver i). Varje färg väljs med färgväljaren eller skrivs som hex (`#rrggbb`).
 - **Rubrikfärg** är valfri — tom betyder accentfärgen som text.
 - **Statusfärger**: **Standard** använder mallens kulörer, **Egna** ger fyra färger för Pågår, Försenad, Stoppad och Klar.
@@ -1207,27 +1207,27 @@ Välj grundfärgerna så räknar GAWD fram alla övriga färger:
 
 #### Kontrastkravet och Justera
 
-Varje textfärg måste ha kontrasten 4,5:1 mot de ytor den ligger på (WCAG AA), precis som de inbyggda temana. GAWD väljer själv läsbara textfärger, men en kombination kan vara omöjlig, och en färg du ändrar för hand kan bryta kravet.
+Varje textfärg måste ha kontrasten 4,5:1 mot de ytor den ligger på (WCAG AA), precis som de inbyggda temana. gawd väljer själv läsbara textfärger, men en kombination kan vara omöjlig, och en färg du ändrar för hand kan bryta kravet.
 
 - Brister listas under **Kontrast**, till exempel "Dämpad text på Indataytor: 3,9:1, kräver 4,5:1".
 - **Justera** flyttar förgrundens ljushet tills kravet klaras (behåller kulören) och lägger resultatet som en egen ändring.
 - **Spara** är avstängd så länge brister finns, och servern kontrollerar alltid kravet igen.
 - Ett färgfält med ett ogiltigt värde (inte på formen #rrggbb) markeras med "Ogiltigt värde" och håller också **Spara** avstängd.
-- Lämnar du redigeraren med osparade ändringar, även med **Tillbaka**, frågar GAWD först.
+- Lämnar du redigeraren med osparade ändringar, även med **Tillbaka**, frågar gawd först.
 
 > **Exempel:** Du gör ytorna ljusgrå, och under **Kontrast** står "Dämpad text på Indataytor: 3,9:1, kräver 4,5:1". Du klickar **Justera**. Den dämpade texten blir mörkare men behåller sin kulör, bristen försvinner och **Spara** går att använda igen.
 
 **Fältens kanter.** Fältens kanter (**Kantlinjer på kontroller**) bör ha minst 3:1 mot ytorna fälten ligger på, så att det syns var fälten är.
 
-- De inbyggda temana klarar det, och GAWD räknar fram en sådan kant ur grundfärgerna.
+- De inbyggda temana klarar det, och gawd räknar fram en sådan kant ur grundfärgerna.
 - Ett tema som sparats tidigare, eller en kant du ändrat för hand, kan vara svagare. Då står "Fältens kanter syns svagt. Temat går att spara ändå, men kanterna syns tydligt först vid 3:1." under **Kontrast**, med bristerna och en egen **Justera**.
 - Det är ett råd och hindrar inte **Spara**.
 - Klarar kanterna kravet står det "Fältens kanter klarar 3:1."
 
 **Modulfärgerna.** Modulfärgerna (en per modul, i ikonlisten, på flikarna och i modulpanelen) bör på samma sätt ha minst 3:1 mot menyn, flikraden, sidans bakgrund och sin egen ruta i ikonlisten.
 
-- GAWD räknar fram dem ur de inbyggda temanas färger och ändrar bara ljusheten när temats ytor kräver det.
-- Rutorna bakom ikonerna (**Modulruta, Artiklar** och så vidare) räknar GAWD fram ur modulfärgen och temats ytor.
+- gawd räknar fram dem ur de inbyggda temanas färger och ändrar bara ljusheten när temats ytor kräver det.
+- Rutorna bakom ikonerna (**Modulruta, Artiklar** och så vidare) räknar gawd fram ur modulfärgen och temats ytor.
 - Ett tema som sparats innan modulfärgerna eller rutorna fanns får de inbyggda för sitt ljusa eller mörka läge.
 - Är någon för svag står "Modulfärgerna syns svagt. Temat går att spara ändå, men färgerna i menyn och på flikarna syns tydligt först vid 3:1." med en rad per modulfärg och **Justera**. Annars står det "Modulfärgerna klarar 3:1."
 - Färgerna kan ändras en och en under **Avancerat**, i gruppen **Moduler**.
@@ -1236,7 +1236,7 @@ Varje textfärg måste ha kontrasten 4,5:1 mot de ytor den ligger på (WCAG AA),
 
 Under **Avancerat** (hopfällt) finns alla färger, grupperade och med sina namn.
 
-- En färg du ändrar för hand markeras **Ändrad** och följer inte längre grundfärgerna. **Återställ** låter GAWD räkna fram den igen.
+- En färg du ändrar för hand markeras **Ändrad** och följer inte längre grundfärgerna. **Återställ** låter gawd räkna fram den igen.
 - Finns det ändrade färger visas "N färger är ändrade under Avancerat och följer inte grundfärgerna" överst under **Grundfärger**.
 - Ett sparat tema öppnas alltid med exakt sina sparade färger.
 
@@ -1244,7 +1244,7 @@ Ett uppladdat tema och en kopia av ett inbyggt tema saknar grundfärger från re
 
 ### Behöver ses över
 
-När en ny version av GAWD lägger till en färg saknar redan sparade teman den. GAWD fyller i den automatiskt och kontrollerar kontrasten på nytt, och temat märks **Behöver ses över**.
+När en ny version av gawd lägger till en färg saknar redan sparade teman den. gawd fyller i den automatiskt och kontrollerar kontrasten på nytt, och temat märks **Behöver ses över**.
 
 Inget tema slutar fungera — öppna det i redigeraren, kontrollera förhandsvisningen och spara om det.
 
@@ -1416,7 +1416,7 @@ Dokumentkolumnen länkar till respektive order/förfrågan/faktura. En betalning
 - Dagliga sammanställningar från [Aviseringar](/hjalp/aviseringar#daglig-sammanstallning-via-e-post) har dokumenttypen **Daglig sammanställning** och kan inte skickas om.
 - Ett omskick av en **betalningspåminnelse** är alltid avgiftsfritt, se [Försäljning → Skicka påminnelse](/hjalp/forsaljning#skicka-paminnelse).
 
-> **Exempel:** SMTP-lösenordet har bytts hos e-postleverantören men inte i GAWD, och morgonens tre inköpsordrar står som **Misslyckat**. Anna skriver in det nya lösenordet under **E-post (SMTP)**, sparar och klickar **Skicka om** på de tre raderna. Leverantörerna får inköpsordrarna som de ser ut nu.
+> **Exempel:** SMTP-lösenordet har bytts hos e-postleverantören men inte i gawd, och morgonens tre inköpsordrar står som **Misslyckat**. Anna skriver in det nya lösenordet under **E-post (SMTP)**, sparar och klickar **Skicka om** på de tre raderna. Leverantörerna får inköpsordrarna som de ser ut nu.
 
 ## Säkerhetskopiering
 
@@ -1445,13 +1445,13 @@ API-nycklar och lösenord som sparas under System lagras **krypterade** i databa
 - Riksbankens nyckel
 - tilläggens webhook-hemligheter.
 
-En säkerhetskopia eller en databasdump avslöjar dem alltså inte, och de visas aldrig i GAWD efter att de sparats.
+En säkerhetskopia eller en databasdump avslöjar dem alltså inte, och de visas aldrig i gawd efter att de sparats.
 
 Nyckeln finns bara på servern. **Spara en kopia av den på ett säkert ställe utanför servern**, skilt från säkerhetskopiorna: den behövs för att återställa en kopia på en ny server.
 
 Saknas nyckeln, eller är det en annan nyckel, läses de sparade nycklarna och lösenorden som tomma. Fälten visar att inget är sparat, och de skrivs in igen. All annan data påverkas inte. Se [Drift & utveckling](/hjalp/drift-utveckling#backup).
 
-> **Exempel:** Ni flyttar GAWD till en ny server och återställer gårdagens säkerhetskopia, men har inte med er `SECRETS_KEY`. Ordrar, artiklar och bokföring finns där som vanligt, men **E-post (SMTP)** visar inget sparat lösenord och Sendify ingen sparad nyckel. Med den gamla nyckeln i `.env` hade de följt med. Utan den skriver ni in lösenorden och nycklarna igen.
+> **Exempel:** Ni flyttar gawd till en ny server och återställer gårdagens säkerhetskopia, men har inte med er `SECRETS_KEY`. Ordrar, artiklar och bokföring finns där som vanligt, men **E-post (SMTP)** visar inget sparat lösenord och Sendify ingen sparad nyckel. Med den gamla nyckeln i `.env` hade de följt med. Utan den skriver ni in lösenorden och nycklarna igen.
 
 ### Lagringsutrymme
 

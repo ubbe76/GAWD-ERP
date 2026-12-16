@@ -138,7 +138,7 @@ describe("System → Tillägg: preview and install", () => {
 
   it("previews an uploaded manifest with its errors and warnings", async () => {
     const res = await asAdmin("POST", "/plugins/preview", { manifest: manifest({ version: 2 }) });
-    expect(res.json()).toMatchObject({ ok: false, manifest: null, errors: ["Tillägget kräver en nyare version av GAWD (manifestversion 2)."] });
+    expect(res.json()).toMatchObject({ ok: false, manifest: null, errors: ["Tillägget kräver en nyare version av gawd (manifestversion 2)."] });
     const warned = await asAdmin("POST", "/plugins/preview", { manifest: manifest({ color: "red" }) });
     expect(warned.json()).toMatchObject({ ok: true, warnings: ["Okänt fält color ignoreras."] });
   });

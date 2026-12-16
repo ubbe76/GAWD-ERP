@@ -1,6 +1,6 @@
 # Lager
 
-Lagermodulen i GAWD|ERP visar saldon och den fullständiga transaktionsloggen, hanterar lagerplatser, lagerflytt, inventering och justeringar.
+Lagermodulen i gawd|ERP visar saldon och den fullständiga transaktionsloggen, hanterar lagerplatser, lagerflytt, inventering och justeringar.
 
 ## Så fungerar saldot
 
@@ -55,7 +55,7 @@ Koder läses med Code 128, EAN-8, EAN-13, UPC, QR och DataMatrix (när webbläsa
 
 > **Exempel:** Johan undrar vad som står på hyllan B2. Han skannar hyllans etikett LP0042 med mobilens kamera och ser platsens innehåll. Sedan skannar han streckkoden på en kartong och får artikelns saldo per lagerplats och en länk till artikelkortet.
 
-**GS1-koder.** En GS1-128- eller DataMatrix-kod kan bära flera fält på en gång, och GAWD tolkar:
+**GS1-koder.** En GS1-128- eller DataMatrix-kod kan bära flera fält på en gång, och gawd tolkar:
 
 - **GTIN** (01) — artikeln slås upp på samma sätt som en Streckkod (EAN).
 - **Batch** (10) och **serienummer** (21) — numret som står i koden.
@@ -191,7 +191,7 @@ Transaktionstyperna:
 
 ### Ett eller flera lager
 
-Som förval har GAWD **ett lager**, som inte visas någonstans. Nya lagerplatser hamnar i det, och platserna skrivs med bara sitt namn, till exempel *A1*, i listor, platsval, plocklistan, räknelistan och på etiketterna. Finns inget lager än skapas det som *Huvudlager* när den första lagerplatsen läggs upp.
+Som förval har gawd **ett lager**, som inte visas någonstans. Nya lagerplatser hamnar i det, och platserna skrivs med bara sitt namn, till exempel *A1*, i listor, platsval, plocklistan, räknelistan och på etiketterna. Finns inget lager än skapas det som *Huvudlager* när den första lagerplatsen läggs upp.
 
 Behöver företaget flera lager slår administratören på **Flera lager** under [System → Inställningar](/hjalp/system#installningar). Då:
 
@@ -267,7 +267,7 @@ En lagerplats kan **spärras**, till exempel för en **Karantän** eller en **Re
 
 Så här spärrar och släpper du, med behörigheten Lager:
 
-1. Klicka **Spärra…** på lagerplatsens rad, skriv gärna en **Anteckning** (t.ex. *Karantän, väntar på kontroll*) och klicka **Spärra**. GAWD säger sedan hur många artiklar som har saldo på platsen och hur många som har den som huvudplats.
+1. Klicka **Spärra…** på lagerplatsens rad, skriv gärna en **Anteckning** (t.ex. *Karantän, väntar på kontroll*) och klicka **Spärra**. gawd säger sedan hur många artiklar som har saldo på platsen och hur många som har den som huvudplats.
 2. Kolumnen **Spärrad** visar **Spärrad** med anteckningen och *sedan* vilket datum. I **Saldon**, på artikelkortet och i Skanna märks saldot på platsen med **Spärrad**.
 3. **Släpp spärr** tar bort spärren efter en bekräftelse. Saldot räknas då igen.
 
@@ -308,7 +308,7 @@ Artikelkortets **Huvudplats** kan inte ändras till en spärrad plats, och en sp
 
 ### Uttag med Automatiskt
 
-När du lämnar **Lagerplats** på **Automatiskt** vid en utleverans eller ett materialuttag tar GAWD varorna där de faktiskt finns, så att en plats inte går minus medan en annan har saldo kvar:
+När du lämnar **Lagerplats** på **Automatiskt** vid en utleverans eller ett materialuttag tar gawd varorna där de faktiskt finns, så att en plats inte går minus medan en annan har saldo kvar:
 
 1. Först artikelns **huvudplats**, upp till dess saldo. Är huvudplatsen `*** (standard)` hoppas steget över, och `***` tas sist i steg 3.
 2. Sedan artikelns **alternativa lagerplatser**, i den ordning de står på artikelkortet, upp till deras saldo.
@@ -318,7 +318,7 @@ När du lämnar **Lagerplats** på **Automatiskt** vid en utleverans eller ett m
 Ett uttag kan alltså ge flera rader i [transaktionsloggen](#transaktioner), en per lagerplats.
 
 - Väljer du en specifik lagerplats tas allt därifrån, även om saldot inte räcker.
-- Ångrar du uttaget lägger GAWD tillbaka varje del på den lagerplats den togs från.
+- Ångrar du uttaget lägger gawd tillbaka varje del på den lagerplats den togs från.
 
 > **Exempel:** KO-5012 ska ha 12 diskhoar. Huvudplatsen A1 har 5 st, den alternativa platsen B2 har 4 st och C3 har 10 st. Med **Automatiskt** tas 5 från A1, 4 från B2 och 3 från C3, och loggen får tre rader. Hade det bara funnits 9 st totalt hade de 3 som saknas dragits från A1, som då står på −3.
 
@@ -498,7 +498,7 @@ Registrera då rörelsen per i dag i stället. Är bokslutets **Lagerförändrin
 
 ## Importera lagersaldon
 
-Vid start med GAWD|ERP läses de ingående saldona in från fil i stället för en justering per artikel: **Artiklar → Importera**, fliken **Lagersaldon** (endast administratörer).
+Vid start med gawd|ERP läses de ingående saldona in från fil i stället för en justering per artikel: **Artiklar → Importera**, fliken **Lagersaldon** (endast administratörer).
 
 - Guiden är densamma som för artiklarna — **Fil**, **Kolumner**, **Förhandsgranska** och **Resultat** — och tar CSV eller Excel.
 - Mallen laddas ned med **Ladda ned mall**. Kolumnerna förklaras i [Importmallar](/hjalp/importmallar#lagersaldon).
@@ -507,13 +507,13 @@ Vid start med GAWD|ERP läses de ingående saldona in från fil i stället för 
 
 Filen har en rad per artikel och lagerplats med kolumnerna **Artikelnummer**, **Lager**, **Lagerplats**, **Antal** och **À-pris**.
 
-**Antal är saldot efter importen**, som vid en inventering. GAWD jämför med dagens saldo på platsen och bokar **skillnaden** som en vanlig lagerjustering med anteckningen *Import av lagersaldo*. Den syns i [transaktionsloggen](#transaktioner) som alla andra lagerhändelser.
+**Antal är saldot efter importen**, som vid en inventering. gawd jämför med dagens saldo på platsen och bokar **skillnaden** som en vanlig lagerjustering med anteckningen *Import av lagersaldo*. Den syns i [transaktionsloggen](#transaktioner) som alla andra lagerhändelser.
 
 - Samma fil två gånger ändrar alltså ingenting.
 - En rättad fil rättar saldot, och **0** tömmer platsen.
 - En rad där saldot redan stämmer räknas som överhoppad.
 
-> **Exempel:** Filen säger att diskhon har 50 st på A1, och GAWD har 42 där. Importen bokar +8 med anteckningen *Import av lagersaldo*. Läser du in samma fil igen är skillnaden 0, och raden räknas som överhoppad.
+> **Exempel:** Filen säger att diskhon har 50 st på A1, och gawd har 42 där. Importen bokar +8 med anteckningen *Import av lagersaldo*. Läser du in samma fil igen är skillnaden 0, och raden räknas som överhoppad.
 
 **Lager och Lagerplats** anger platsen.
 

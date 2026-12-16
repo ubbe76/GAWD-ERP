@@ -293,8 +293,8 @@ export function EInvoiceSettingsForm({ initial }: { initial: EInvoiceSettings })
       <div className={cardStyles.card} style={{ marginTop: 18 }}>
         <SectionHeading>Statusbesked direkt</SectionHeading>
         <FormHint>
-          B2Brouter kan meddela GAWD så fort en e-faktura byter status, i stället för att GAWD frågar med statusintervallet. Det
-          kräver att GAWD nås från internet med https på <strong>GAWD:s adress</strong> (
+          B2Brouter kan meddela gawd så fort en e-faktura byter status, i stället för att gawd frågar med statusintervallet. Det
+          kräver att gawd nås från internet med https på <strong>gawds adress</strong> (
           <Link href="/system/installningar">System → Inställningar</Link>). Statusjobbet fortsätter som reserv.
         </FormHint>
         {webhookError && <FormError>{webhookError}</FormError>}
@@ -323,7 +323,7 @@ export function EInvoiceSettingsForm({ initial }: { initial: EInvoiceSettings })
           </p>
         )}
         {!webhook.proposedUrl && (
-          <FormNotice style={{ marginTop: 8 }}>Ange GAWD:s adress med https under System → Inställningar för att kunna slå på statusbesked.</FormNotice>
+          <FormNotice style={{ marginTop: 8 }}>Ange gawds adress med https under System → Inställningar för att kunna slå på statusbesked.</FormNotice>
         )}
         <FormActions>
           <Button

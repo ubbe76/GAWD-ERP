@@ -381,7 +381,7 @@ function SettingsCard({ settings }: { settings: ExchangeRateSettings }) {
   }
 
   async function removeKey() {
-    if (!(await confirmDialog("Ta bort Riksbankens API-nyckel? GAWD hämtar då kurser utan nyckel (5 anrop per minut).", { confirmLabel: "Ta bort", danger: true }))) {
+    if (!(await confirmDialog("Ta bort Riksbankens API-nyckel? gawd hämtar då kurser utan nyckel (5 anrop per minut).", { confirmLabel: "Ta bort", danger: true }))) {
       return;
     }
     await patch({ apiKey: null });
@@ -399,8 +399,8 @@ function SettingsCard({ settings }: { settings: ExchangeRateSettings }) {
               <option value="manual">Bara manuella</option>
             </Select>
             <FormHint>
-              Riksbanken: GAWD slår upp kursen för fakturadatumet hos Riksbanken (senaste bankdag), och en egen kurs för
-              exakt den dagen går före. Bara manuella: GAWD använder bara kurserna som lagts in med Ny kurs (den senaste
+              Riksbanken: gawd slår upp kursen för fakturadatumet hos Riksbanken (senaste bankdag), och en egen kurs för
+              exakt den dagen går före. Bara manuella: gawd använder bara kurserna som lagts in med Ny kurs (den senaste
               inom tio dagar före datumet).
             </FormHint>
           </Field>
@@ -416,7 +416,7 @@ function SettingsCard({ settings }: { settings: ExchangeRateSettings }) {
             />
             <FormHint>
               Utan nyckel tar Riksbanken emot 5 anrop per minut och 1 000 per dag och IP-adress — räcker för vardagsbruk,
-              eftersom GAWD sparar kurserna. Nyckeln visas aldrig igen efter att den sparats.
+              eftersom gawd sparar kurserna. Nyckeln visas aldrig igen efter att den sparats.
               {apiKeySet ? " En nyckel är sparad." : ""}
             </FormHint>
           </Field>

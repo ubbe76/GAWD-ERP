@@ -198,7 +198,7 @@ export function buildImportTemplateWorkbook(entity: ImportEntity): XlsxWorkbook 
   ];
 
   return {
-    commentAuthor: "GAWD",
+    commentAuthor: "gawd",
     sheets: [
       importSheet,
       {
@@ -230,7 +230,7 @@ export function buildImportTemplateManual(): string {
   );
   lines.push("");
   lines.push(
-    "Varje import i GAWD har en **Excelmall** att utgå från. Mallen laddas ned med **Ladda ned mall** i importguidens flik, eller här nedan. Den har två blad:"
+    "Varje import i gawd har en **Excelmall** att utgå från. Mallen laddas ned med **Ladda ned mall** i importguidens flik, eller här nedan. Den har två blad:"
   );
   lines.push("");
   lines.push(
@@ -318,7 +318,7 @@ export function buildImportTemplateManual(): string {
   );
   lines.push("");
   lines.push(
-    "> **Exempel:** Du läser in en artikelexport från ett annat GAWD, och hälften av artiklarna finns redan hos dig med egna priser och benämningar. Med **Hoppa över rader som redan finns** skapas bara de nya artiklarna, och dina befintliga behåller sina värden."
+    "> **Exempel:** Du läser in en artikelexport från ett annat gawd, och hälften av artiklarna finns redan hos dig med egna priser och benämningar. Med **Hoppa över rader som redan finns** skapas bara de nya artiklarna, och dina befintliga behåller sina värden."
   );
   lines.push("");
   lines.push("**Så är filerna uppställda:**");

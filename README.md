@@ -1,7 +1,7 @@
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/gawd-erp-logo-dark.svg">
-    <img src="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/gawd-erp-logo.svg" alt="GAWD|ERP" width="340">
+    <img src="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/gawd-erp-logo.svg" alt="gawd|ERP" width="340">
   </picture>
 
   <p>
@@ -13,18 +13,18 @@
 </div>
 
 > [!WARNING]
-> **GAWD|ERP är inte redo för produktion.** Systemet är under aktiv utveckling
+> **gawd|ERP är inte redo för produktion.** Systemet är under aktiv utveckling
 > och har inte prövats i skarp drift. Datamodell, API och arbetsflöden kan
 > ändras utan förvarning, och det finns ingen stabil version att uppgradera
 > från. Använd det inte för riktig bokföring, lön, fakturering eller
 > lagerhållning ännu — prova det med exempeldata.
 
-**GAWD|ERP** är ett affärssystem (ERP) med öppen källkod för mindre och
+**gawd|ERP** är ett affärssystem (ERP) med öppen källkod för mindre och
 medelstora svenska tillverkande företag. Byggt för att täcka kärnflödet
 **artikel → lager → inköp/försäljning → tillverkningsorder → tidrapportering →
 kalkyl**.
 
-Namnet GAWD uttalas /ɡɑːd/ och står för **G**ratis **A**ffärssystem för
+Namnet gawd uttalas /ɡɑːd/ och står för **G**ratis **A**ffärssystem för
 **W**erkstad och **D**rift.
 
 Webbplats, funktionsöversikt och användarmanual: **[gawd.se](https://gawd.se)**.
@@ -47,7 +47,7 @@ curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/instal
 ```
 
 **På Proxmox VE** i serverns skal (Shell i webbgränssnittet): skriptet skapar
-en LXC och installerar GAWD i den:
+en LXC och installerar gawd i den:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-proxmox.sh | bash
@@ -70,7 +70,7 @@ utvecklingskonventioner.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-dashboard-dark.png">
-  <img src="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-dashboard.png" alt="Översikt-dashboarden i GAWD|ERP">
+  <img src="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-dashboard.png" alt="Översikt-dashboarden i gawd|ERP">
 </picture>
 
 ### Fler vyer och teman
@@ -296,7 +296,7 @@ de färdigbyggda images, säkerhetskopian i cron och kommandot `nav`:
 curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera.sh | sudo bash
 ```
 
-Skriptet frågar bara efter adressen användarna öppnar GAWD på och visar till
+Skriptet frågar bara efter adressen användarna öppnar gawd på och visar till
 sist adressen, engångskoden och `SECRETS_KEY` att spara. Det installerar för
 det lokala nätverket (`COOKIE_SECURE=false`, vanlig HTTP) och varnar för en
 server med publik adress. Uppdateringar görs sedan med `sudo nav uppdatera`.
@@ -307,15 +307,15 @@ Se [scripts/installera.sh](scripts/installera.sh) och manualens kapitel
 [scripts/installera-mac.sh](scripts/installera-mac.sh) samma sak med Docker
 Desktop: installerar det om det saknas (villkoren godkänns med ett ja), hämtar
 versionen som arkiv till `~/Nav-ERP` (ingen git behövs), skriver `.env`,
-startar GAWD och lägger upp två launchd-jobb — Docker Desktop vid inloggningen
+startar gawd och lägger upp två launchd-jobb — Docker Desktop vid inloggningen
 och säkerhetskopian kl. 02.30 — och kommandot `nav` (utan sudo). Kör det i
-Terminal som kontot GAWD ska höra till:
+Terminal som kontot gawd ska höra till:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-mac.sh | bash
 ```
 
-GAWD körs då så länge någon är inloggad på Macen och Docker Desktop är igång;
+gawd körs då så länge någon är inloggad på Macen och Docker Desktop är igång;
 skriptet erbjuder att hålla Macen vaken på ström. Se manualens
 [Installera på en Mac](docs/manual/drift-utveckling.md#installera-på-en-mac).
 
@@ -338,7 +338,7 @@ Manager, minst 2 GB minne) gör
 [scripts/installera-synology.sh](scripts/installera-synology.sh) samma sak som
 Mac-skriptet med Container Managers Docker: hämtar versionen som arkiv till den
 delade mappen `docker/nav-erp`, skriver `.env` (med `NAV_BACKUP_DIR` på
-volymen, `docker/nav-erp-backups`), startar GAWD och lägger kommandot `nav`.
+volymen, `docker/nav-erp-backups`), startar gawd och lägger kommandot `nav`.
 Kör det över SSH som administratör:
 
 ```bash
@@ -372,12 +372,12 @@ och skapa sedan servicekontot (en rad: `sudo` slänger rader som klistrats in
 efter den när det frågar efter lösenordet):
 
 ```bash
-sudo adduser --disabled-password --gecos "GAWD|ERP" naverp && sudo usermod -aG docker naverp
+sudo adduser --disabled-password --gecos "gawd|ERP" naverp && sudo usermod -aG docker naverp
 ```
 
 (Andra distributioner: se [Docker Engines officiella installationsguide](https://docs.docker.com/engine/install/).)
 
-**Vilken användare kör GAWD|ERP?** Ett eget servicekonto, här `naverp` —
+**Vilken användare kör gawd|ERP?** Ett eget servicekonto, här `naverp` —
 inte root och inte ditt personliga konto. Kontot äger katalogen med koden,
 `.env` och säkerhetskopiorna, och det är som `naverp` du kör `docker compose`,
 uppdateringar och backupens cron. Administratörer arbetar som kontot med
@@ -387,7 +387,7 @@ Medlemskap i gruppen `docker` är **i praktiken root-behörighet** på servern:
 den som får styra Docker kan starta en container som når hela värdens
 filsystem. Lägg därför bara servicekontot i gruppen, inga personliga konton.
 Vill du isolera ännu mer finns [rootless Docker](https://docs.docker.com/engine/security/rootless/),
-där även Docker-tjänsten körs utan root — det är inte provat med GAWD|ERP.
+där även Docker-tjänsten körs utan root — det är inte provat med gawd|ERP.
 
 ### 1. Klona och konfigurera
 
@@ -422,7 +422,7 @@ lösenorden.
   signerar både inloggningssessioner och OAuth2-klienttokens, så den som
   känner till det kan logga in som vilken användare som helst.
 - **`SECRETS_KEY`** — ett eget slumpat värde (`openssl rand -hex 32`, 64
-  hexadecimala tecken). GAWD krypterar med det de API-nycklar och lösenord som
+  hexadecimala tecken). gawd krypterar med det de API-nycklar och lösenord som
   sparas i databasen (SMTP, e-postlådorna, AI-nyckeln, frakttjänsterna,
   e-fakturan, Riksbanken och tilläggens webhook-hemligheter), så en
   databasdump eller säkerhetskopia avslöjar dem inte. **Spara en kopia av
@@ -553,7 +553,7 @@ Att känna till:
 
 ### Uppdatera en befintlig installation
 
-Är GAWD installerat med installationsskriptet:
+Är gawd installerat med installationsskriptet:
 
 ```bash
 sudo nav uppdatera
@@ -730,7 +730,7 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   och lagerplatser (A4-ark eller etikettskrivare, Code 128 eller QR) och
   **prishistorik** för standardkostnad, försäljningspris och
   leverantörskatalog; **material** (Artiklar → Material) med fysisk
-  densitet och stålhandelns **handelsdensitet**, hämtade ur **GAWD:s
+  densitet och stålhandelns **handelsdensitet**, hämtade ur **gawds
   materiallista** (omkring 160 material som är vanliga i svenska
   verkstäder: stål, rostfritt, gjutjärn, aluminium, koppar och mässing,
   plast och gummi, på svenska) eller egna, och leverantörens egen
@@ -972,7 +972,7 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   användare och behörighetsgrupper (med konton för **endast läsning**),
   API-klienter (OAuth2) för integrationer, **tillägg** (externa
   program med egen API-nyckel som får signerade webhooks och kan visa
-  egna sidor och flikar i GAWD, se [exemplet](examples/nav-plugin-exempel/)),
+  egna sidor och flikar i gawd, se [exemplet](examples/nav-plugin-exempel/)),
   **egna färgteman**, e-postlogg, samt
   systeminställningar (t.ex. parallella stämplingar, ATF-intjäning och
   E-post/SMTP)
@@ -982,7 +982,7 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   telefon och surfplatta med inleverans, utleverans, inköps-, kund- och
   tillverkningsorder, artikel och saldo, flytt, rapportering och **stämpling av arbeten** (närvaro
   stämplas bara på terminalen; på surfplattan står listan bredvid ordern, och
-  hela GAWD öppnas per användare och enhet); ett **översiktsfönster** som följer
+  hela gawd öppnas per användare och enhet); ett **översiktsfönster** som följer
   klicken i förslagen och Dagplan, och översikter för inköps-, kund-
   och tillverkningsorder; en ram som i
   ett program med **ikonlist och modulpanel**, **flikar per funktion** och
@@ -1004,7 +1004,7 @@ full byggordning och [`TODO.md`](TODO.md) för det som återstår.
 
 ## Återkoppling och bidrag
 
-GAWD|ERP är en tidig version (0.x), och återkoppling från dig som provar är det som
+gawd|ERP är en tidig version (0.x), och återkoppling från dig som provar är det som
 hjälper mest:
 
 - **Fel och förslag:** öppna ett [ärende](https://github.com/ubbe76/GAWD-ERP/issues/new/choose)
@@ -1017,7 +1017,7 @@ hjälper mest:
 
 Copyright © 2026 Urban Källefors
 
-GAWD|ERP är fri programvara: du kan sprida den och/eller ändra den under
+gawd|ERP är fri programvara: du kan sprida den och/eller ändra den under
 villkoren i GNU General Public License, publicerad av Free Software
 Foundation, antingen version 3 av licensen eller (efter ditt val) valfri
 senare version. Programmet sprids i hopp om att det ska vara användbart,

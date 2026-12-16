@@ -100,7 +100,7 @@ export const ARTIKLAR_SECTIONS: ModuleNavSection[] = [
       {
         href: "/artiklar/material",
         title: "Material",
-        description: "Materialregistret med fysisk densitet och handelsdensitet — hämta GAWD:s materiallista eller lägg till egna, med leverantörens egen handelsdensitet.",
+        description: "Materialregistret med fysisk densitet och handelsdensitet — hämta gawds materiallista eller lägg till egna, med leverantörens egen handelsdensitet.",
       },
       {
         href: "/grunddata",
@@ -830,7 +830,7 @@ export const SYSTEM_SECTIONS: ModuleNavSection[] = [
       {
         href: "/system/tillagg",
         title: "Tillägg",
-        description: "Installera externa program som läser GAWD via API:t, tar emot händelser och visar egna sidor och flikar.",
+        description: "Installera externa program som läser gawd via API:t, tar emot händelser och visar egna sidor och flikar.",
       },
     ],
   },

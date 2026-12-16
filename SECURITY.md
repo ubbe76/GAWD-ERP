@@ -2,7 +2,7 @@
 
 ## Rapportera en säkerhetsbrist
 
-Hittar du en säkerhetsbrist i GAWD|ERP — till exempel ett sätt att komma åt data utan behörighet, logga in som någon annan eller köra kod på servern — **rapportera den privat, inte i ett öppet ärende**:
+Hittar du en säkerhetsbrist i gawd|ERP — till exempel ett sätt att komma åt data utan behörighet, logga in som någon annan eller köra kod på servern — **rapportera den privat, inte i ett öppet ärende**:
 
 **[Rapportera en sårbarhet](https://github.com/ubbe76/GAWD-ERP/security/advisories/new)** (GitHubs privata sårbarhetsrapportering)
 
@@ -16,11 +16,11 @@ Testa bara mot en egen installation, aldrig mot någon annans system, och använ
 
 ## Vad du kan förvänta dig
 
-GAWD|ERP utvecklas av en person. Du får ett svar så snart som möjligt, och en bekräftad brist rättas och släpps så fort det går. När rättningen är ute publiceras en säkerhetsrapport på GitHub där du nämns, om du vill.
+gawd|ERP utvecklas av en person. Du får ett svar så snart som möjligt, och en bekräftad brist rättas och släpps så fort det går. När rättningen är ute publiceras en säkerhetsrapport på GitHub där du nämns, om du vill.
 
 ## Versioner
 
-GAWD|ERP är en tidig version (0.x) och **inte redo för produktion**. Bara den senaste versionen på `main` får säkerhetsrättningar.
+gawd|ERP är en tidig version (0.x) och **inte redo för produktion**. Bara den senaste versionen på `main` får säkerhetsrättningar.
 
 | Version | Får rättningar |
 |---|---|

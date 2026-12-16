@@ -946,7 +946,7 @@ export function supplierVatCodeNote(code: VatCode): string | null {
   const entry = vatCodeEntry(code);
   switch (entry.kind) {
     case "reverse_purchase":
-      return "Leverantören debiterar ingen moms med den här momskoden — GAWD beräknar momsen när fakturan godkänns och bokför den som både utgående och ingående moms.";
+      return "Leverantören debiterar ingen moms med den här momskoden — gawd beräknar momsen när fakturan godkänns och bokför den som både utgående och ingående moms.";
     case "non_eu_goods":
       return "Varor från ett land utanför EU: leverantören debiterar ingen svensk moms. Importmomsen redovisas separat när tullbeslutet kommer — se Bokför importmoms i Momsrapporten.";
     case "domestic":

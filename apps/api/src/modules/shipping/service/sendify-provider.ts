@@ -125,7 +125,7 @@ export function toSendifyShipment(s: ProviderShipment): Record<string, unknown> 
     sender_reference: s.senderReference,
     receiver_reference: s.receiverReference,
     packages: s.parcels.map(parcel),
-    system: "GAWD ERP",
+    system: "gawd ERP",
   }) as Record<string, unknown>;
 }
 

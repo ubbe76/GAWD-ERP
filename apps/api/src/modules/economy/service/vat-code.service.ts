@@ -55,7 +55,7 @@ export class VatCodeAccountInvalidError extends Error {
 // from an integration) — without them no invoice row could be derived.
 export class VatCodeRequiredError extends Error {
   constructor(public readonly vatCode: string) {
-    super("Momskoden används när GAWD väljer momskod automatiskt och kan inte inaktiveras");
+    super("Momskoden används när gawd väljer momskod automatiskt och kan inte inaktiveras");
     this.name = "VatCodeRequiredError";
   }
 }

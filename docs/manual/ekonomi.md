@@ -1,6 +1,6 @@
 # Ekonomi
 
-Ekonomimodulen i GAWD|ERP är grundbokföringen: kontoplan, räkenskapsår med löpande perioder, manuella verifikat som bokförs till ett löpnummer, och den härledda huvudboken som visar ett valt kontos rörelser och saldon.
+Ekonomimodulen i gawd|ERP är grundbokföringen: kontoplan, räkenskapsår med löpande perioder, manuella verifikat som bokförs till ett löpnummer, och den härledda huvudboken som visar ett valt kontos rörelser och saldon.
 
 Det här finns i modulen:
 
@@ -70,7 +70,7 @@ Ett konto kan ha kryssrutan **Kräver kostnadsställe**. En bokning på kontot u
 - Räkenskapsåret får inte överlappa ett befintligt år och kan inte läggas upp före ett stängt räkenskapsår.
 - Så fort året skapas genererar systemet automatiskt en period per kalendermånad inom intervallet. Det finns inget separat steg för att lägga upp perioder.
 
-> **Exempel:** Företaget har brutet räkenskapsår. Du lägger upp *2026/2027* med startdatum 1 maj 2026 och slutdatum 30 apr 2027, och GAWD skapar tolv perioder, maj till april.
+> **Exempel:** Företaget har brutet räkenskapsår. Du lägger upp *2026/2027* med startdatum 1 maj 2026 och slutdatum 30 apr 2027, och gawd skapar tolv perioder, maj till april.
 
 ### Lås och lås upp perioder
 
@@ -113,7 +113,7 @@ Sidan **Nytt verifikat** (**Ekonomi → Verifikat → + Nytt verifikat**) har et
 Ett utkasts huvud (**Serie**, **Datum**, **Beskrivning**) är redigerbart tills det bokförs. Ändra fälten och klicka **Spara verifikat**.
 
 - Raderna redigeras i tabellen **Rader** och sparas för hela verifikatet på en gång med knappen **Spara** (eller **Ctrl+Enter**).
-- Ändrar du något — i huvudet eller på raderna — och lämnar sidan innan du sparat frågar GAWD först.
+- Ändrar du något — i huvudet eller på raderna — och lämnar sidan innan du sparat frågar gawd först.
 - **Bokför** sparar osparade ändringar i huvudet och på raderna innan verifikatet bokförs, så det som bokförs är det du ser.
 - **Kopiera** och **Spara som mall** utgår från det sparade verifikatet och kräver därför att ändringarna sparats först.
 
@@ -145,7 +145,7 @@ Sparar du en tabell med en rad som saknar konto, har både debet och kredit elle
 
 ### Momskod på en rad
 
-Kolumnen **Momskod** låter GAWD dela upp ett belopp i netto och moms åt dig.
+Kolumnen **Momskod** låter gawd dela upp ett belopp i netto och moms åt dig.
 
 Den visar de aktiva momskoderna som kan delas upp: svensk moms 25, 12 och 6 % samt de omvända inköpskoderna (till exempel *Inköp varor från EU 25 %*). Momsfria koder, försäljningskoder för EU och export samt importmoms har ingen moms att dela upp och erbjuds inte.
 
@@ -160,9 +160,9 @@ Momsraden följer alltså **radens sida**, inte kontots art: en rad i debet ger 
 
 > **Exempel:** Ni krediterar en kontantförsäljning på 1 250,00 kr inkl. moms. Momshjälpen skulle lägga 250,00 på ingående moms, så du bokar i stället för hand: 3001 debet 1 000,00, 2610 debet 250,00 och 1930 kredit 1 250,00.
 
-**Omvända koder:** radens belopp är **nettot** och står kvar. GAWD lägger till både en **utgående** och en **ingående** momsrad på momskodens konton med den beräknade momsen. De tar ut varandra, så verifikatet balanserar som förut.
+**Omvända koder:** radens belopp är **nettot** och står kvar. gawd lägger till både en **utgående** och en **ingående** momsrad på momskodens konton med den beräknade momsen. De tar ut varandra, så verifikatet balanserar som förut.
 
-> **Exempel:** En tjänst från en tysk leverantör kostar 4 000,00 kr. Du skriver 4 000,00 i debet på 4535 med *Inköp tjänster från EU 25 %*. Raden står kvar, och GAWD lägger till 1 000,00 i kredit på 2614 (utgående moms) och 1 000,00 i debet på 2645 (ingående moms).
+> **Exempel:** En tjänst från en tysk leverantör kostar 4 000,00 kr. Du skriver 4 000,00 i debet på 4535 med *Inköp tjänster från EU 25 %*. Raden står kvar, och gawd lägger till 1 000,00 i kredit på 2614 (utgående moms) och 1 000,00 i debet på 2645 (ingående moms).
 
 Mer om momshjälpen:
 
@@ -183,7 +183,7 @@ Mer om momshjälpen:
 
 ### Kostnadsställe och projekt på raderna
 
-Finns det kostnadsställen eller projekt visar verifikattabellen kryssrutan **Visa kostnadsställe och projekt** under raderna. Kryssar du i den kommer kolumnerna **Kostnadsställe** och **Projekt** — två listor över de aktiva kostnadsställena och de öppna projekten. Valet minns GAWD i webbläsaren till nästa gång.
+Finns det kostnadsställen eller projekt visar verifikattabellen kryssrutan **Visa kostnadsställe och projekt** under raderna. Kryssar du i den kommer kolumnerna **Kostnadsställe** och **Projekt** — två listor över de aktiva kostnadsställena och de öppna projekten. Valet minns gawd i webbläsaren till nästa gång.
 
 - Tangenterna fungerar som förut: **Tab** och **Enter** går vidare genom de nya fälten, **Esc** ångrar fältet.
 - Har en rad redan ett kostnadsställe eller projekt visas kolumnerna alltid. Ett bokfört verifikat visar dem skrivskyddat.
@@ -579,9 +579,9 @@ Efter **Spara** visar dialogen eventuella varningar — t.ex. att ett valt konto
 
 #### Inaktivera en momskod
 
-**Moms 25 %**, **Moms 12 %**, **Moms 6 %** och **Momsfri** kan inte inaktiveras. GAWD faller tillbaka på dem varje gång den väljer momskod själv, så reglaget är avstängt med texten *Används när GAWD väljer momskod automatiskt — kan inte inaktiveras.* (API:t svarar *Momskoden används när GAWD väljer momskod automatiskt och kan inte inaktiveras*).
+**Moms 25 %**, **Moms 12 %**, **Moms 6 %** och **Momsfri** kan inte inaktiveras. gawd faller tillbaka på dem varje gång den väljer momskod själv, så reglaget är avstängt med texten *Används när gawd väljer momskod automatiskt — kan inte inaktiveras.* (API:t svarar *Momskoden används när gawd väljer momskod automatiskt och kan inte inaktiveras*).
 
-De andra koderna GAWD väljer själv går att inaktivera, men dialogen varnar efter **Spara**:
+De andra koderna gawd väljer själv går att inaktivera, men dialogen varnar efter **Spara**:
 
 - **Varor till annat EU-land**, **Tjänster till annat EU-land**, **Export av varor**, **Tjänster till land utanför EU**, **Omvänd betalningsskyldighet, Sverige**, **Inköp varor från EU 25 %** och **Inköp varor utanför EU**.
 - Varningen är till exempel *Momskoden EUV väljs automatiskt för varor till företagskunder i andra EU-länder — nya fakturarader för sådana kunder måste då få en momskod för hand*.
@@ -592,11 +592,11 @@ Används koden av en konteringsregel får du också en varning (*Momskoden EUV �
 
 ### Efter uppgraderingen
 
-Har företaget använt GAWD före momskoderna finns tre saker att kontrollera:
+Har företaget använt gawd före momskoderna finns tre saker att kontrollera:
 
 1. Öppna **Momskoder** och läs varningarna under kontona (**Kontot har ruta … men ska ha …**, **Kontot är inaktivt**, **Kontot finns inte i kontoplanen**). Konton som redan har bokförda verifikat har inte fått sin momsruta ändrad automatiskt, eftersom det skulle ändra redan deklarerade perioder — rätta dem själv i kontoplanen.
 2. Öppna [Momsrapport](#momsrapport) för en period och läs varningarna överst (**Konton utan momsruta**, **Momskoder med fel momsruta**, **Konteringsregler med fel momsruta**, **Redovisningskonton med momsruta**).
-3. Kontrollera **Land** på varje utländsk leverantör (leverantörskortet, fliken **Allmänt**). GAWD har försökt läsa landet ur leverantörens momsnummer och annars ur dess IBAN. Står det **SE** på en leverantör som egentligen finns i utlandet får fakturorna svensk moms i stället för omvänd moms. Leverantörskortet varnar när valutan inte är SEK men landet är Sverige.
+3. Kontrollera **Land** på varje utländsk leverantör (leverantörskortet, fliken **Allmänt**). gawd har försökt läsa landet ur leverantörens momsnummer och annars ur dess IBAN. Står det **SE** på en leverantör som egentligen finns i utlandet får fakturorna svensk moms i stället för omvänd moms. Leverantörskortet varnar när valutan inte är SEK men landet är Sverige.
 
 ## Momsrapport
 
@@ -669,7 +669,7 @@ Vilken ruta en konteringsregels konto ska ha:
 **Ladda ned fil till Skatteverket** skapar momsdeklarationen som en XML-fil för periodens rutor i hela kronor.
 
 - Teckenkodningen är ISO-8859-1 och filnamnet **momsdeklaration-ÅÅÅÅMM.xml**, där ÅÅÅÅMM är periodens sista månad — för ett kvartal eller helår alltså den sista månaden i det.
-- Filen laddar du själv upp i Skatteverkets e-tjänst för momsdeklaration via fil. GAWD skickar ingenting.
+- Filen laddar du själv upp i Skatteverkets e-tjänst för momsdeklaration via fil. gawd skickar ingenting.
 - Rutor utan belopp utelämnas utom ruta 49.
 - Filen kräver att företagets organisationsnummer är ifyllt med tio siffror under **System → Företagsuppgifter**. Annars visas **"Företagets organisationsnummer saknas eller har inte tio siffror — ange det under Företagsuppgifter."** med länken **Öppna Företagsuppgifter**.
 
@@ -772,7 +772,7 @@ Det här räknas:
 - Rader med momskoden **Varor till annat EU-land** hamnar i kolumnen **Varor** och rader med **Tjänster till annat EU-land** i kolumnen **Tjänster** (se [Momskoder](#momskoder)). Kreditfakturor räknas negativt.
 - Beloppen summeras per **köparens momsnummer** så som det står på fakturan — versaler, bara bokstäver och siffror, med landsprefixet (Grekland skrivs **EL**; saknar en äldre faktura prefixet läggs kundens land till). Ett momsnummer förekommer bara en gång, även om flera kunder eller fakturor har det.
 - Beloppen anges i hela kronor, avrundade per rad.
-- **Trepartshandel** är alltid tom — GAWD har ingen momskod för den.
+- **Trepartshandel** är alltid tom — gawd har ingen momskod för den.
 
 Tabellen har kolumnerna **Momsnummer**, **Kund** (länk till kundkortet), **Varor**, **Trepartshandel**, **Tjänster** och **Fakturor** (länkar till fakturakorten), med en rad **Summa** längst ner.
 
@@ -823,7 +823,7 @@ Saknas något filen kräver visar kortet **Filen kan inte skapas än:** med vad 
 **Ladda ned fil** skapar Skatteverkets fil för periodisk sammanställning (SKV 574008).
 
 - Teckenkodningen är ISO-8859-1. Filnamnet är **PeriodiskSammanstallning** följt av periodens kod — **PeriodiskSammanstallning2610.txt** för oktober 2026, **PeriodiskSammanstallning26K3.txt** för tredje kvartalet.
-- Filen laddar du själv upp i Skatteverkets e-tjänst. GAWD skickar ingenting.
+- Filen laddar du själv upp i Skatteverkets e-tjänst. gawd skickar ingenting.
 - Filen har företagets och kontaktpersonens uppgifter överst och en rad per köpare. En kolumn som inte används lämnas tom, och en köpare som nettar till noll får **0**.
 
 Går filen inte att skapa visas orsaken under knappen:
@@ -898,13 +898,13 @@ Kryssrutan **Kräver kostnadsställe** på ett konto (se [Kontoplan](#kontoplan)
 
 ## Valutakurser
 
-**Ekonomi → Valutakurser** håller de växelkurser GAWD räknar om fakturor och utbetalningar i utländsk valuta med.
+**Ekonomi → Valutakurser** håller de växelkurser gawd räknar om fakturor och utbetalningar i utländsk valuta med.
 
 En kurs anges som **kronor per 1 enhet** av valutan — 11,131 för EUR betyder att 1 EUR kostar 11,131 kr. SEK har alltid kurs 1 och behöver ingen kurs.
 
 Listan visar kurserna med den nyaste dagen först: **Datum**, **Valuta**, **Kurs (SEK per enhet)**, **Källa** (**Riksbanken** eller **Manuell**), **Inlagd av** och **Ändrad**. Skriv en valutakod, t.ex. EUR, i sökfältet för att bara se den valutan. Du kan också filtrera på **Alla källor**/**Riksbanken**/**Manuell** och på **Från**/**Till** (datum).
 
-Texten **Källa: Sveriges Riksbank** står under listan när den visar kurser från Riksbanken, och överallt där GAWD hämtar en Riksbankskurs åt dig:
+Texten **Källa: Sveriges Riksbank** står under listan när den visar kurser från Riksbanken, och överallt där gawd hämtar en Riksbankskurs åt dig:
 
 - under fältet **Kurs** på ny offert/kundorder, i orderhuvudet och på leverantörsfakturan,
 - i hjälptexten när **Belopp i SEK** förifylls vid en betalning (kund, leverantör och **Bekräfta utförd** på en betalfil),
@@ -912,9 +912,9 @@ Texten **Källa: Sveriges Riksbank** står under listan när den visar kurser fr
 
 Kundfakturans och kundorderns sparade kurs visas utan källa — dokumenten sparar kursen men inte varifrån den kom. En egen kurs märks **egen kurs i Valutakurser** eller **manuell**, aldrig med Riksbankens källa.
 
-### Så hittar GAWD en kurs
+### Så hittar gawd en kurs
 
-När ett dokument ska ha en kurs för ett datum letar GAWD efter **senaste bankdag före eller på datumet**.
+När ett dokument ska ha en kurs för ett datum letar gawd efter **senaste bankdag före eller på datumet**.
 
 - Helger och helgdagar har ingen kurs hos Riksbanken.
 - Dagens kurs publiceras först ungefär klockan 16.15, så före dess gäller gårdagens.
@@ -923,7 +923,7 @@ När ett dokument ska ha en kurs för ett datum letar GAWD efter **senaste bankd
 - Svarar inte Riksbanken, eller publicerar den inte valutan, används den senaste egna kursen inom tio dagar före datumet.
 - Finns ingen kurs alls får du *Ingen kurs för EUR 2026-10-24 — ange kursen själv* och skriver kursen på dokumentet eller under **Ny kurs**.
 
-> **Exempel:** En leverantörsfaktura i EUR har fakturadatum lördag 24 okt 2026. Riksbanken har ingen kurs för helgen, så GAWD tar fredagens kurs, 23 okt. Skriver du in en tysk leverantörsfaktura med dagens datum klockan 10 på förmiddagen får den gårdagens kurs, eftersom dagens kommer först vid 16.15.
+> **Exempel:** En leverantörsfaktura i EUR har fakturadatum lördag 24 okt 2026. Riksbanken har ingen kurs för helgen, så gawd tar fredagens kurs, 23 okt. Skriver du in en tysk leverantörsfaktura med dagens datum klockan 10 på förmiddagen får den gårdagens kurs, eftersom dagens kommer först vid 16.15.
 
 ### Hämta och lägg in kurser
 
@@ -942,8 +942,8 @@ När ett dokument ska ha en kurs för ett datum letar GAWD efter **senaste bankd
 
 Längst ner på sidan (bara för administratörer) finns:
 
-- **Källa för valutakurser** — **Riksbanken** (förval) eller **Bara manuella**. Med **Bara manuella** använder GAWD enbart kurserna du lagt in under **Ny kurs** (den senaste inom tio dagar före datumet) och anropar aldrig Riksbanken.
-- **API-nyckel (Riksbanken, valfri)** — utan nyckel tar Riksbanken emot 5 anrop per minut och 1 000 per dag och IP-adress, vilket räcker för vardagsbruk eftersom GAWD sparar kurserna. Har du skaffat en nyckel skriver du in den här och klickar **Spara**.
+- **Källa för valutakurser** — **Riksbanken** (förval) eller **Bara manuella**. Med **Bara manuella** använder gawd enbart kurserna du lagt in under **Ny kurs** (den senaste inom tio dagar före datumet) och anropar aldrig Riksbanken.
+- **API-nyckel (Riksbanken, valfri)** — utan nyckel tar Riksbanken emot 5 anrop per minut och 1 000 per dag och IP-adress, vilket räcker för vardagsbruk eftersom gawd sparar kurserna. Har du skaffat en nyckel skriver du in den här och klickar **Spara**.
   - Nyckeln visas aldrig igen — fältet säger bara **Nyckel sparad** — och **Ta bort nyckel** raderar den.
   - Godkänner Riksbanken inte nyckeln får du *Riksbanken godkände inte API-nyckeln — kontrollera den under Ekonomi → Valutakurser.*
 
@@ -953,7 +953,7 @@ Längst ner på sidan (bara för administratörer) finns:
 
 Mervärdesskattelagen (8 kap. 21 §) kräver att beloppet räknas om till kronor med den senaste kurs Riksbanken eller ECB har publicerat när den beskattningsgrundande händelsen inträffar — oftast leveransen av varan eller tjänsten, inte alltid fakturadatumet.
 
-GAWD förväljer kursen för **Fakturadatum**. Skiljer sig leveransdagen från fakturadatumet ändrar du **Kurs** på leverantörsfakturan innan du godkänner den, se [Leverantörsfaktura i utländsk valuta](/hjalp/inkop#leverantorsfaktura-i-utlandsk-valuta).
+gawd förväljer kursen för **Fakturadatum**. Skiljer sig leveransdagen från fakturadatumet ändrar du **Kurs** på leverantörsfakturan innan du godkänner den, se [Leverantörsfaktura i utländsk valuta](/hjalp/inkop#leverantorsfaktura-i-utlandsk-valuta).
 
 ### Bokföring och kursdifferens
 
@@ -984,7 +984,7 @@ Listan visar halvåren med det senaste först: **Gäller från** (1 januari elle
 
 - Notisen berättar hur många räntor som hämtades — *2 referensräntor hämtade (2026-01-01 – 2026-10-25). Källa: Sveriges Riksbank.*
 - Svarar Riksbanken inte får du ett felmeddelande och kan försöka igen eller lägga in räntan själv.
-- Räntefakturering hämtar dessutom saknade halvår av sig själv när listan öppnas. Svarar Riksbanken inte då, försöker GAWD inte igen av sig själv förrän efter tio minuter, så att listan inte blir långsam. **Hämta från Riksbanken** försöker alltid direkt.
+- Räntefakturering hämtar dessutom saknade halvår av sig själv när listan öppnas. Svarar Riksbanken inte då, försöker gawd inte igen av sig själv förrän efter tio minuter, så att listan inte blir långsam. **Hämta från Riksbanken** försöker alltid direkt.
 
 **Lägg till** lägger in en egen ränta med **År**, **Halvår** (**Första halvåret (från 1 januari)** eller **Andra halvåret (från 1 juli)**) och **Räntesats (%)**.
 
@@ -1012,7 +1012,7 @@ Kostnadsställen och projekt följer med: filen innehåller `#DIM 1 "Kostnadsst�
 
 Filen skrivs i teckenkodningen **CP437**, som SIE-standarden kräver. Öppnar du den i en vanlig textredigerare kan svenska tecken därför se konstiga ut, medan bokföringsprogrammet läser den rätt. Filändelsen är `.se` och filnamnet innehåller företagsnamn och räkenskapsårets datum.
 
-> **Exempel:** Revisorn vill ha bokföringen för 2026. Du väljer räkenskapsåret 2026, klickar **Ladda ner SIE-fil** och mejlar `.se`-filen. Revisorns program läser in kontoplanen, saldona och alla bokförda verifikat, med kostnadsställen och projekt. Finns 2025 också i GAWD följer det med som jämförelseår.
+> **Exempel:** Revisorn vill ha bokföringen för 2026. Du väljer räkenskapsåret 2026, klickar **Ladda ner SIE-fil** och mejlar `.se`-filen. Revisorns program läser in kontoplanen, saldona och alla bokförda verifikat, med kostnadsställen och projekt. Finns 2025 också i gawd följer det med som jämförelseår.
 
 ### Importera ingående balanser
 
@@ -1020,7 +1020,7 @@ Rutinen är till för att **flytta in bokföring från ett annat system**. Den l
 
 Välj **Räkenskapsår**, välj filen och klicka **Importera**. Resultatet visar vilket verifikat som skapades, hur många konton som fick en ingående balans, och vilka konton som lades upp automatiskt.
 
-> **Exempel:** Ni börjar bokföra i GAWD den 1 jan 2027. Från det gamla programmet exporterar ni en SIE-fil för 2027 med ingående balanser. Importen bokför dem som verifikatet I-2027-1 den 1 jan, och balansräkningen per 1 jan visar samma saldon som det gamla programmets utgående balans för 2026.
+> **Exempel:** Ni börjar bokföra i gawd den 1 jan 2027. Från det gamla programmet exporterar ni en SIE-fil för 2027 med ingående balanser. Importen bokför dem som verifikatet I-2027-1 den 1 jan, och balansräkningen per 1 jan visar samma saldon som det gamla programmets utgående balans för 2026.
 
 Regler att känna till:
 
@@ -1036,11 +1036,11 @@ Regler att känna till:
 
 Fliken **Importera verifikat** läser själva verifikaten (`#VER` med `#TRANS`) ur en SIE-fil — framför allt **lönejournalen** från lönesystemet, som annars måste knappas in för hand varje månad.
 
-Välj filen så läser GAWD den direkt och visar en **förhandsgranskning** innan något importeras:
+Välj filen så läser gawd den direkt och visar en **förhandsgranskning** innan något importeras:
 
 - Filens namn, vilket program som skrev den och antalet verifikat.
 - Varje verifikat som en rad som kan fällas ut: serie, nummer, datum, text, summa **Debet** och **Kredit** och dess rader med konto, text och belopp. Ett obalanserat verifikat markeras **Obalans**, och varningar (till exempel datum utanför räkenskapsåret eller en låst period) står under raden.
-- **Konton som saknas i kontoplanen** och **Kostnadsställen och projekt som saknas** (objekten i filens `#TRANS`-rader som inte finns i GAWD, med dimension 1 = kostnadsställe och 6 = projekt).
+- **Konton som saknas i kontoplanen** och **Kostnadsställen och projekt som saknas** (objekten i filens `#TRANS`-rader som inte finns i gawd, med dimension 1 = kostnadsställe och 6 = projekt).
 - **Spärrar** — fel som stoppar hela importen — i rött.
 - Har filen redan importerats visas när och av vem.
 
@@ -1051,7 +1051,7 @@ Välj sedan:
 - **Skapa saknade konton och objekt** — kryssrutan visas när filen använder konton, kostnadsställen eller projekt som inte finns. Utan den kan filen inte importeras.
   - Med den läggs kontona upp med namnen ur filens `#KONTO`-rader (ett namn längre än 100 tecken kortas), och kostnadsställena och projekten med koderna och namnen ur filens `#OBJEKT`-rader.
   - Objekten på verifikatraderna importeras alltid, så resultatet per kostnadsställe och projekt stämmer med filens.
-  - Ett konto som inte har **fyra siffror** kan inte läggas upp i GAWD:s kontoplan. Det stoppar importen (*"Kontot 12345 har inte fyra siffror och kan inte skapas"*) oavsett kryssrutan — lägg upp det för hand under ett fyrsiffrigt nummer eller rätta filen.
+  - Ett konto som inte har **fyra siffror** kan inte läggas upp i gawds kontoplan. Det stoppar importen (*"Kontot 12345 har inte fyra siffror och kan inte skapas"*) oavsett kryssrutan — lägg upp det för hand under ett fyrsiffrigt nummer eller rätta filen.
 
 Klicka **Importera**. Resultatet listar de nya verifikaten med länkar.
 
@@ -1116,7 +1116,7 @@ Så länge kontot inte har någon avstämning visar sidan rutan **Startpunkt fö
 
 Startpunkten knyter ihop alla poster och rader på kontot till och med datumet i en enda matchning av typen **Startpunkt**, utan kravet på lika summor, och sparar den som den första avstämningen.
 
-- Kontoutdragets saldo måste stämma med bokföringens saldo på huvudbokskontot per samma dag. Annars vägrar GAWD med båda beloppen, så att du bokför skillnaden först.
+- Kontoutdragets saldo måste stämma med bokföringens saldo på huvudbokskontot per samma dag. Annars vägrar gawd med båda beloppen, så att du bokför skillnaden först.
 - Startpunkten kan bara skapas innan kontots första vanliga avstämning (en senare avstämning bygger redan på allt före den).
 - Den kan ångras under **Matchat** med **Ångra** så länge ingen senare avstämning gjorts. Posterna och raderna blir då omatchade igen och avstämningsmärket tas bort.
 - Startpunkten visas alltid under **Matchat**, oavsett vald period, och under **Tidigare avstämningar** märkt *Startpunkt*.
@@ -1143,9 +1143,9 @@ Första gången du öppnar registret läggs ett bankkonto upp åt dig ur IBAN un
 
 ### Importera kontoutdrag
 
-Klicka **Importera kontoutdrag** och välj filen. GAWD läser den och visar en **förhandsgranskning** — inget sparas förrän du klickar **Importera**. Två format går att läsa:
+Klicka **Importera kontoutdrag** och välj filen. gawd läser den och visar en **förhandsgranskning** — inget sparas förrän du klickar **Importera**. Två format går att läsa:
 
-**camt.053** är kontoutdraget som XML-fil, som Handelsbanken, SEB, Swedbank och Nordea kan lämna via filöverföring eller internetbanken. Filen innehåller kontots nummer, perioden, **Ingående saldo** och **Utgående saldo** samt varje post. Känner GAWD inte igen kontonumret (det är inte angivet på något bankkonto) frågar dialogen **Bankkonto** vilket konto det är, och numret sparas på kontot.
+**camt.053** är kontoutdraget som XML-fil, som Handelsbanken, SEB, Swedbank och Nordea kan lämna via filöverföring eller internetbanken. Filen innehåller kontots nummer, perioden, **Ingående saldo** och **Utgående saldo** samt varje post. Känner gawd inte igen kontonumret (det är inte angivet på något bankkonto) frågar dialogen **Bankkonto** vilket konto det är, och numret sparas på kontot.
 
 **CSV** är den export som internetbanken ger för den som inte har något filöverföringsavtal. En CSV-fil saknar kontonummer, så välj **Bankkonto**. Under **Kolumnmappning för CSV-filen** anger du:
 
@@ -1251,7 +1251,7 @@ Med flera poster som en regel känner igen kryssar du i dem och klickar **Bokfö
 
 ### Bankregler
 
-**Ekonomi → Bankregler** innehåller reglerna som känner igen återkommande poster. GAWD lägger upp några förslag första gången:
+**Ekonomi → Bankregler** innehåller reglerna som känner igen återkommande poster. gawd lägger upp några förslag första gången:
 
 - avgifter mot 6570,
 - ränta mot 8310 (in) och 8410 (ut),
@@ -1278,7 +1278,7 @@ Avstämningen börjar med en [startpunkt](#startpunkt-for-avstamningen). När al
 
 Välj **Datum** (förvalt är kontoutdragets saldodag) och klicka **Markera som avstämd**. Datumet kan inte ligga i framtiden — senast dagens datum går att välja.
 
-GAWD vägrar när:
+gawd vägrar när:
 
 - det finns omatchade poster eller rader till och med datumet,
 - kontoutdragets saldo saknas för datumet,
@@ -1361,9 +1361,9 @@ Avskrivningen är linjär på hela månader: *(anskaffningsvärde − restvärde
 
 > **Exempel:** En ny kantpress köps i februari 2026 för 480 000 kr. Du lägger upp den i gruppen *Maskiner och andra tekniska anläggningar* med nyttjandetid 60 månader och restvärde 0. Den får numret AN-3 och skrivs av med 480 000 / 60 = 8 000 kr i månaden från februari, på 7830 mot 1219.
 
-#### Anläggningar anskaffade före GAWD
+#### Anläggningar anskaffade före gawd
 
-För en tillgång som köptes innan företaget började använda GAWD ligger den hittills ackumulerade avskrivningen redan i den ingående balansen (se [SIE-filer](#sie-filer)). Fyll i den som:
+För en tillgång som köptes innan företaget började använda gawd ligger den hittills ackumulerade avskrivningen redan i den ingående balansen (se [SIE-filer](#sie-filer)). Fyll i den som:
 
 - **Ingående avskrivning** — beloppet,
 - **Avskriven t.o.m. månad** — sista månaden som beloppet täcker.
@@ -1376,7 +1376,7 @@ Regler:
 - Tillgångskortet visar **Ingående avskrivning** i översikten, och ackumulerad avskrivning och bokfört värde räknar med den.
 - Fälten låses, precis som anskaffningsvärdet, när den första avskrivningen är bokförd.
 
-> **Exempel:** Laserskäraren köptes i januari 2023 för 600 000 kr med 60 månaders nyttjandetid. När ni börjar med GAWD 2026 ligger 36 månader × 10 000 = 360 000 kr redan i den ingående balansen på 1219. Du fyller i **Ingående avskrivning** 360 000 och **Avskriven t.o.m. månad** december 2025. Den första körningen börjar i januari 2026 med 10 000 kr i månaden.
+> **Exempel:** Laserskäraren köptes i januari 2023 för 600 000 kr med 60 månaders nyttjandetid. När ni börjar med gawd 2026 ligger 36 månader × 10 000 = 360 000 kr redan i den ingående balansen på 1219. Du fyller i **Ingående avskrivning** 360 000 och **Avskriven t.o.m. månad** december 2025. Den första körningen börjar i januari 2026 med 10 000 kr i månaden.
 
 #### Ändra i efterhand
 
@@ -1455,7 +1455,7 @@ Tillgången får status **Avyttrad** och kortet länkar till avyttringsverifikat
 - **Avyttringar** och **Avskr. avyttrat** visas bara när något har avyttrats under året.
 - **Ladda ner PDF** ger rapporten på företagets A4-mall. **Exportera** (**CSV** eller **Excel**) ger en rad per anläggning med alla kolumner.
 - En avskrivning hör till det datum körningens verifikat har — en körning t.o.m. juni bokförd den 30 juni räknas i juni, en ikappbokning av januari gjord i juni räknas i juni — precis som i huvudboken.
-- En anläggnings **Ingående avskrivning** (avskrivningar som bokfördes före GAWD och ingår i den ingående balansen) visas alltid i kolumnen **IB ack.** (ingående ackumulerad avskrivning), aldrig som årets avskrivning.
+- En anläggnings **Ingående avskrivning** (avskrivningar som bokfördes före gawd och ingår i den ingående balansen) visas alltid i kolumnen **IB ack.** (ingående ackumulerad avskrivning), aldrig som årets avskrivning.
 
 #### Avstämning mot huvudboken
 
@@ -1572,7 +1572,7 @@ Under **Filer** laddar du upp avtalet och annat som hör till, till exempel för
 - **Ta bort** tar bort filen efter en fråga.
 - Filerna räknas i lagringsutrymmet under **System → Säkerhetskopiering** som **Leasingavtal**.
 
-Leasingavtalet räknas som räkenskapsinformation och ska sparas i sju år. Filen i GAWD går att ta bort, så den ersätter inte arkivet där företaget sparar originalet.
+Leasingavtalet räknas som räkenskapsinformation och ska sparas i sju år. Filen i gawd går att ta bort, så den ersätter inte arkivet där företaget sparar originalet.
 
 ### Avsluta ett leasingavtal
 
@@ -1702,8 +1702,8 @@ Förvalt är underlaget från förra årets bokslut, annars **Tillverkningskostn
 
 Steget **spärrar stängningen** och [Resultatöverföring](#resultatoverforing) bara när något finns att bokföra, det vill säga när det finns produkter i arbete per bokslutsdagen eller ett saldo på kontot. Då står *Produkter i arbete är inte bokförda* som spärr i steg 6. Har företaget ingen tillverkning i arbete visar kortet att det inte finns något att bokföra och spärrar ingenting.
 
-- Steget bokför skillnaden mot kontots saldo. Ett ingående saldo på **Produkter i arbete** från förra årets manuella bokning förs därför om till det beräknade värdet — rätt när tillverkningen ligger på TO:er i GAWD.
-- Värderar företaget produkter i arbete utanför GAWD ska det bokföras på ett eget konto (t.ex. 1449), inte på **Produkter i arbete**.
+- Steget bokför skillnaden mot kontots saldo. Ett ingående saldo på **Produkter i arbete** från förra årets manuella bokning förs därför om till det beräknade värdet — rätt när tillverkningen ligger på TO:er i gawd.
+- Värderar företaget produkter i arbete utanför gawd ska det bokföras på ett eget konto (t.ex. 1449), inte på **Produkter i arbete**.
 
 Steget blir **Inaktuell** om saldot på kontot ändras efter bokningen, eller om värdet per bokslutsdagen ändras (till exempel när tid rapporteras i efterhand för en tidigare dag eller en rapportering ångras). Kortet visar då det nya värdet — kör om steget. På ett stängt år räknas värdet inte om.
 
@@ -1754,7 +1754,7 @@ Kortet visar en rad per valuta med fältet **Kurs** (kronor per 1 enhet av valut
 
 1. en kurs du själv skriver i fältet **Kurs** — den visas som *Skriven i steget*, gäller bara bokslutet och sparas inte under [Valutakurser](#valutakurser). **Återställ** tar bort din kurs igen;
 2. annars **den bokade kursen**, när steget redan är bokfört, så att en omkörning inte tyst byter en kurs du skrev förra gången;
-3. annars GAWD:s kurs för bokslutsdatumet enligt [Så hittar GAWD en kurs](#valutakurser) — Riksbankens kurs för senaste bankdag före eller på bokslutsdagen (*Riksbanken 2026-12-30*, med texten **Källa: Sveriges Riksbank**) eller en egen kurs i Valutakurser (*egen kurs i Valutakurser*).
+3. annars gawds kurs för bokslutsdatumet enligt [Så hittar gawd en kurs](#valutakurser) — Riksbankens kurs för senaste bankdag före eller på bokslutsdagen (*Riksbanken 2026-12-30*, med texten **Källa: Sveriges Riksbank**) eller en egen kurs i Valutakurser (*egen kurs i Valutakurser*).
 
 Saknas kurs för en valuta visar kortet att kursen saknas, och **Bokför valutaomvärdering** är avstängd tills du skrivit kursen.
 
@@ -1809,7 +1809,7 @@ Steg 6 visar:
 
 Avstämningen kan bara skilja om ingående balanser har importerats till nästa år via SIE — omför i så fall det importerade verifikatet först.
 
-- Är året helt tomt (inget bokfört t.o.m. årets sista dag, till exempel ett år som lagts upp före det år då bokföringen i GAWD började) är importen årets ingående balans och spärrar inte.
+- Är året helt tomt (inget bokfört t.o.m. årets sista dag, till exempel ett år som lagts upp före det år då bokföringen i gawd började) är importen årets ingående balans och spärrar inte.
 - Avstämningen läser bara serien **I** i nästa år.
 - Skulle omföringen hamna i ett senare år (bokslutet görs sent), ändrar du omföringsutkastets datum till ett datum i nästa räkenskapsår innan du bokför det — eller rättar ingående balansen med ett manuellt verifikat i serien **I** i nästa år. En rättelse i en annan serie tar inte bort spärren.
 

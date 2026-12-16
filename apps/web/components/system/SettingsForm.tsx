@@ -686,7 +686,7 @@ export function SettingsForm({
           <div className={styles.label}>Varna vid fler påminnelser än</div>
           <div className={styles.description}>
             När flera inköpsordrar påminns samtidigt från inköpsorderlistan (Påminn om ordererkännande eller leverans)
-            varnar GAWD om fler påminnelser än så här ska skickas. Man kan skicka ändå efter varningen.
+            varnar gawd om fler påminnelser än så här ska skickas. Man kan skicka ändå efter varningen.
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -833,7 +833,7 @@ export function SettingsForm({
           <div className={styles.label}>Flera lager</div>
           <div className={styles.description}>
             På: lagerplatserna hör till lager som du lägger upp under Lager → Lagerplatser, och lagret visas framför
-            platsens namn. Av: GAWD har ett lager som inte visas, och nya lagerplatser hamnar i det. Kan bara stängas av
+            platsens namn. Av: gawd har ett lager som inte visas, och nya lagerplatser hamnar i det. Kan bara stängas av
             när högst ett lager används.
           </div>
         </div>

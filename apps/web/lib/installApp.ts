@@ -41,8 +41,8 @@ export interface InstallEnvironment {
   hasPrompt: boolean;
 }
 
-export const SAFARI_MAC_HINT = "Installera GAWD: välj Arkiv → Lägg till i Dock i Safari.";
-export const SAFARI_IOS_HINT = "Installera GAWD: tryck på Dela och välj Lägg till på hemskärmen.";
+export const SAFARI_MAC_HINT = "Installera gawd: välj Arkiv → Lägg till i Dock i Safari.";
+export const SAFARI_IOS_HINT = "Installera gawd: tryck på Dela och välj Lägg till på hemskärmen.";
 
 // Pure, so the rule is tested without a browser (web-install-app.test.ts).
 export function installOffer(env: InstallEnvironment): InstallOffer {

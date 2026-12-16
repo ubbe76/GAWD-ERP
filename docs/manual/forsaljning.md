@@ -1,6 +1,6 @@
 # Försäljning
 
-Försäljningsmodulen i GAWD|ERP omfattar kundregistret och flödet offert → kundorder → leverans → fakturering.
+Försäljningsmodulen i gawd|ERP omfattar kundregistret och flödet offert → kundorder → leverans → fakturering.
 
 ## Översikt
 
@@ -118,7 +118,7 @@ Bokföringen påverkas inte — fakturan bokförs precis som vanligt. Visningen 
 
 **Fakturaleverans** står under organisationsnummer och VAT-nummer. Den väljer hur kunden vill ha sina fakturor: **E-post** (förvalet) eller **E-faktura (Peppol)**. Fälten visas inte för **Privatperson**. Se [E-faktura (Peppol)](#e-faktura-peppol).
 
-**Peppol-id** anger kundens adress i Peppol-nätet, t.ex. `0007:5560000000`: schemat `0007` är svenskt organisationsnummer, sedan numret utan bindestreck. Tomt **Peppol-id** betyder att GAWD använder kundens organisationsnummer, och hjälptexten under fältet visar vilket schema:
+**Peppol-id** anger kundens adress i Peppol-nätet, t.ex. `0007:5560000000`: schemat `0007` är svenskt organisationsnummer, sedan numret utan bindestreck. Tomt **Peppol-id** betyder att gawd använder kundens organisationsnummer, och hjälptexten under fältet visar vilket schema:
 
 | Kundens land | Peppol-id när fältet är tomt |
 |---|---|
@@ -130,7 +130,7 @@ Bokföringen påverkas inte — fakturan bokförs precis som vanligt. Visningen 
 
 Knappen **Kontrollera** frågar Peppols katalog i kundens land om id:t som står i fältet, även osparat. Svaret är **Finns i Peppol** med företagets registrerade namn och vilka dokument det tar emot, **Finns inte i Peppol**, eller ett felmeddelande. I sandboxmiljön står det att svaret kommer därifrån.
 
-> **Exempel:** Storkök Syd vill ha e-faktura. Du väljer **E-faktura (Peppol)** och lämnar **Peppol-id** tomt, så GAWD använder `0007:` och organisationsnumret. **Kontrollera** svarar **Finns i Peppol** med företagets registrerade namn och vilka dokument det tar emot.
+> **Exempel:** Storkök Syd vill ha e-faktura. Du väljer **E-faktura (Peppol)** och lämnar **Peppol-id** tomt, så gawd använder `0007:` och organisationsnumret. **Kontrollera** svarar **Finns i Peppol** med företagets registrerade namn och vilka dokument det tar emot.
 
 ### Kopiera till leverantör
 
@@ -155,7 +155,7 @@ I dialogen:
 
 ### Momsbehandling
 
-Hur en fakturarad beskattas avgörs av radens **Momskod** (se [Momskoder](/hjalp/ekonomi#momskoder) i kapitlet Ekonomi). GAWD väljer koden åt dig utifrån kunden och artikeln, och du kan alltid välja en annan kod på fakturaraden.
+Hur en fakturarad beskattas avgörs av radens **Momskod** (se [Momskoder](/hjalp/ekonomi#momskoder) i kapitlet Ekonomi). gawd väljer koden åt dig utifrån kunden och artikeln, och du kan alltid välja en annan kod på fakturaraden.
 
 Det är kundens egen **Land** på fliken **Allmänt** (besöksadressens land) som räknas, aldrig fakturaadressens eller leveransadressens.
 
@@ -173,7 +173,7 @@ Begreppen i tabellen:
 - **Artikelns svenska moms** är momskoden för artikelns momssats: **Moms 25 %**, **Moms 12 %**, **Moms 6 %** eller **Momsfri**. Momssatsen följer artikelns [varugrupp](/hjalp/artiklar#varugrupper), eller är 25 % utan varugrupp.
 - **Varor** är alla artiklar som inte är tjänsteartiklar, samt fraktartikeln (frakt följer varuleveransen) och fria rader utan artikel.
 
-En privatperson utanför EU får alltså export utan moms för varor (varor som lämnar EU är undantagna oavsett köpare) men svensk moms för tjänster. Distansförsäljning till privatpersoner i andra EU-länder (OSS) ingår inte i GAWD.
+En privatperson utanför EU får alltså export utan moms för varor (varor som lämnar EU är undantagna oavsett köpare) men svensk moms för tjänster. Distansförsäljning till privatpersoner i andra EU-länder (OSS) ingår inte i gawd.
 
 > **Exempel:** En kund i Tyskland (**Land** DE) med VAT-numret DE123456789 köper en diskbänk och en installation. Bänken får **Varor till annat EU-land** och installationen **Tjänster till annat EU-land**, båda utan moms. Utan VAT-nummer hade båda raderna fått svensk moms.
 
@@ -191,7 +191,7 @@ Raden räknas ut av kundens **sparade** **Land** (fliken **Allmänt**) och av **
 Några lägen ger en varning på kortet:
 
 - **Svensk moms (saknar momsnummer)** — *Kunden saknar momsregistreringsnummer — svensk moms debiteras.* Ange VAT-numret med landskod (t.ex. DE123456789) för att kunna fakturera utan moms inom EU.
-- **Privatperson i annat EU-land — svensk moms** — svensk moms debiteras; distansförsäljning till privatpersoner i andra EU-länder (OSS) ingår inte i GAWD.
+- **Privatperson i annat EU-land — svensk moms** — svensk moms debiteras; distansförsäljning till privatpersoner i andra EU-länder (OSS) ingår inte i gawd.
 - **Privatperson utanför EU — export utan moms för varor** — *Privatperson utanför EU — varor faktureras som export utan moms, tjänster får svensk moms. Spara tull- eller utförselbevis som underlag för momsfriheten.*
 - **EU — utan moms** med ett VAT-nummer som har ett annat landsprefix än kundens **Land** — *Momsnumret har ett annat landsprefix (AT) än kundens land (DE) — kontrollera att det är rätt.* Det är tillåtet (ett EU-företag kan ha ett momsnummer från en annan medlemsstat än den adressen ligger i) men värt en extra titt.
 - **EU — utan moms** med ett VAT-nummer som inte ser ut som ett momsnummer från något annat EU-land än Sverige — *Momsnumret ser inte ut som ett momsnummer från ett annat EU-land än Sverige — det ska börja med landskoden (för kundens land DE). Fakturor med EU-försäljning kan inte utfärdas förrän det är rättat.*
@@ -298,7 +298,7 @@ Fliken **Alla filer** på **Försäljning → Kunder → Importera** (den först
    - Lista, Övrigt, Postadress och Fakturaadress som **Kunder**.
    - Referenser som **Kontakter**.
    - Leveransadress och Alternativa leveransadresser som **Leveransadresser**. En mall eller egen fil med bara kundnumret och adresskolumner med rubrikerna **Adressrad 1** eller **Stad** räknas också som **Leveransadresser**, även när **Adressnamn** och **Förvald** är borttagna. Kundmallens egna rubriker är **Adress** och **Postort**.
-   - Besöksadress känns inte igen — GAWD har ingen besöksadress — och visas som **Okänd fil – hoppas över**, liksom en artikelfil eller annan fil som inte hör till kundsidan.
+   - Besöksadress känns inte igen — gawd har ingen besöksadress — och visas som **Okänd fil – hoppas över**, liksom en artikelfil eller annan fil som inte hör till kundsidan.
 
    Listan visar radantal och igenkänd typ per fil. **Ta bort** plockar bort en fil.
 2. **Kolumner** — ett kort per fil, sorterat i importordning: kunderna först (Lista och Övrigt före Postadress och Fakturaadress, så att det juridiska namnet står kvar), sedan kontakter och sist leveransadresser.
@@ -360,7 +360,7 @@ Kolumner som känns igen automatiskt (exportfilens egna rubriker inom citattecke
 
 **Lista-filen:**
 
-| Filens rubrik | Fält i GAWD |
+| Filens rubrik | Fält i gawd |
 |---|---|
 | "Kund" | Kundnummer |
 | "Namn" | Namn (kortnamnet — ersätts av det juridiska namnet i nästa steg) |
@@ -371,11 +371,11 @@ Kolumner som känns igen automatiskt (exportfilens egna rubriker inom citattecke
 - Har kolumnerna tagits med i exportens listinställning känns även "Betalningsvillkor", "Leveransvillkor", "Leveranssätt" → Leveranssätt/speditör, "Prislista", "Rabatt" → Kundrabatt (%), "Vårt leverantörsnummer", "Samlingsfaktura", "Faktura i vänteläge", "Privatperson" och "Webbsida" igen. Exportera gärna Lista med dem, så att en enda körning både skapar kunderna och sätter villkoren.
 - **Samlingsfaktura**, **Faktura i vänteläge** och **Privatperson** tolkas som kryss: Ja/Nej, 1/0, x eller true/false. För Samlingsfaktura räknas också lägena "Per kund", "Per leveransadress" osv. (allt som börjar med "Per") som ikryssat, och "Nej" som avmarkerat. Ett annat värde ger radfel.
 - **Personnummer** sparas i fältet Organisationsnummer (kundkortet visar det som Personnummer när **Privatperson** är ikryssad) — bara när radens Organisationsnummer är tomt. En rad med båda behåller organisationsnumret med varningen "Personnumret importerades inte — raden har redan organisationsnummer …".
-- Övriga Lista-kolumner saknar motsvarighet i GAWD och lämnas omappade: Prioritet, Kundgrupp, Moderbolag (kund), Välj leveransadress, Kundkategori, Kundnummer faktura, Kreditlimit, Försäkringsavgift, Bankgiro, PlusGiro, Faktureringsavgift, Betalningspåminnelse, Påminnelseavgift, Öresavrundning, Factoring, Distributionsmetod, Terminskurs, Strökund, Order/Faktura/Ärende som XML, EORI-nr samt Flera order/fakturor i e-post.
+- Övriga Lista-kolumner saknar motsvarighet i gawd och lämnas omappade: Prioritet, Kundgrupp, Moderbolag (kund), Välj leveransadress, Kundkategori, Kundnummer faktura, Kreditlimit, Försäkringsavgift, Bankgiro, PlusGiro, Faktureringsavgift, Betalningspåminnelse, Påminnelseavgift, Öresavrundning, Factoring, Distributionsmetod, Terminskurs, Strökund, Order/Faktura/Ärende som XML, EORI-nr samt Flera order/fakturor i e-post.
 
 **Postadress-filen:**
 
-| Filens rubrik | Fält i GAWD |
+| Filens rubrik | Fält i gawd |
 |---|---|
 | "Kund" | Kundnummer |
 | "Postadress – Namn" | Namn — det juridiska namnet, som skriver över Lista-filens kortnamn, vilket är avsikten |
@@ -388,7 +388,7 @@ Den kortare kolumnen "Namn" mappas automatiskt bara i Lista-filen. I Postadress-
 
 **Fakturaadress-filen:**
 
-| Filens rubrik | Fält i GAWD |
+| Filens rubrik | Fält i gawd |
 |---|---|
 | "Avviker från postadress" | Avviker från postadress |
 | "Fakturaadress – Namn" | Fakturanamn |
@@ -554,7 +554,7 @@ Ange **Generellt påslag (%)** och/eller **Materialpåslag (%)** på kundkortets
 - **0** är ett uttryckligt 0 %.
 - Att ändra fälten kräver behörigheten Försäljning och loggas i händelseloggen som **Påslag ändrade**.
 
-För en artikel som varken har en kundspecifik prisregel eller ett prislistepris (och kunden har ett eget påslag) räknar GAWD fram **Kalkylpris** på artikelns senaste sparade förkalkyl, med kundens påslag i stället för företagets. Räknas påslaget som i kalkylen blir priset samma som **Sätt försäljningspris** i förkalkylen ger. Kundrabatten läggs inte ovanpå, och inget ställpris följer med.
+För en artikel som varken har en kundspecifik prisregel eller ett prislistepris (och kunden har ett eget påslag) räknar gawd fram **Kalkylpris** på artikelns senaste sparade förkalkyl, med kundens påslag i stället för företagets. Räknas påslaget som i kalkylen blir priset samma som **Sätt försäljningspris** i förkalkylen ger. Kundrabatten läggs inte ovanpå, och inget ställpris följer med.
 
 **I formulären.** På **Ny offert**, **Ny kundorder**, **Lägg till rad** och **Ändra** visar texten under à-priset varifrån priset kommer (för raden **+ Ny rad** står texten under radlistan), till exempel *Kalkylpris: förkalkyl 2026-11-07, generellt påslag 25 % (kunden), materialpåslag 0 % (företaget)*. Nivån anger om påslaget kommer från ordern, kunden, varugruppen eller företaget.
 
@@ -848,7 +848,7 @@ Vissa fält visas bara:
 
 Under **Fler uppgifter** finns **Valuta** och **Kurs**, **Generellt påslag (%)** och **Materialpåslag (%)**, **Kostnadsställe** och **Projekt** (se [Kostnadsställe och projekt](#kostnadsstalle-och-projekt-pa-order-och-faktura)) och **Fakturakund**. Avsnittet är utfällt från början när något av dem är ifyllt.
 
-När du har ändrat något visas raden *Osparade ändringar i huvudet* med **Ångra ändringar** och **Spara** (eller **Ctrl+S**). Allt sparas i ett svep, och lämnar du sidan innan du sparat frågar GAWD först. En levererad, fakturerad, avbruten eller förlorad order visar huvudet utan fält.
+När du har ändrat något visas raden *Osparade ändringar i huvudet* med **Ångra ändringar** och **Spara** (eller **Ctrl+S**). Allt sparas i ett svep, och lämnar du sidan innan du sparat frågar gawd först. En levererad, fakturerad, avbruten eller förlorad order visar huvudet utan fält.
 
 ### Fakturakund på offert och order
 
@@ -938,7 +938,7 @@ Ett påslag kan också sättas på just den här offerten eller ordern. Under **
 
 #### Omräkning av raderna
 
-Ändrar du ett påslag och trycker **Spara** frågar GAWD först vad ändringen gör med raderna.
+Ändrar du ett påslag och trycker **Spara** frågar gawd först vad ändringen gör med raderna.
 
 Raderna som räknas om är de som priskedjan prissatt — med **Kalkylpris**, artikelns försäljningspris, ett kundpris eller prislistan, se [Priskedjan](#priskedjan) — och som varken är levererade eller fakturerade, inte heller på ett fakturautkast eller en kreditfaktura.
 
@@ -953,13 +953,13 @@ Bekräftelsen visar:
 - de rader som inte ändras, med orsaken (*handskrivet pris*, *levererad*, *fakturerad*, *samma pris som förut* eller *priskedjan ger inget pris*)
 - meningen *Handskrivna priser och levererade eller fakturerade rader ändras inte.*
 
-Knappen **Räkna om och spara** räknar om raderna och sparar huvudet i ett svep. **Avbryt** sparar ingenting. Därefter frågar GAWD som vanligt om ordern ska få en ny revision. Ändrar påslagen inget pris sparas huvudet utan bekräftelse.
+Knappen **Räkna om och spara** räknar om raderna och sparar huvudet i ett svep. **Avbryt** sparar ingenting. Därefter frågar gawd som vanligt om ordern ska få en ny revision. Ändrar påslagen inget pris sparas huvudet utan bekräftelse.
 
 **Det som aldrig räknas om:**
 
 - Handskrivna rader: rader där du skrivit à-priset eller rabatten själv, och rader som inte prissatts av priskedjan — konfigurerade rader, ställkostnadsrader och fraktraden.
 - Levererade och fakturerade rader, även delvis.
-- Rader som lades in innan GAWD började spara varifrån priset kom räknas som handskrivna, utom de som var märkta **Kalkylpris**. Vill du att en sådan rad ska följa påslagen tar du bort den och lägger till den igen.
+- Rader som lades in innan gawd började spara varifrån priset kom räknas som handskrivna, utom de som var märkta **Kalkylpris**. Vill du att en sådan rad ska följa påslagen tar du bort den och lägger till den igen.
 
 Kan kalkylen inte ge något pris med de nya påslagen (till exempel *Förkalkylen är sparad före ändringen av påslagskedjan — förkalkylera igen*) går raden vidare i kedjan och får artikelns försäljningspris, vilket syns i bekräftelsen. Raden följer fortfarande påslagen: rensar du ett påslag av misstag och sätter tillbaka det får raden **Kalkylpris** igen.
 
@@ -983,7 +983,7 @@ En offert och en kundorder har två datum:
 **På kortet** ändrar du **Önskat leveransdatum** i orderhuvudet:
 
 - Följde leveransdatumet det gamla önskade datumet (eller var tomt) flyttas det med.
-- Hade du valt ett annat leveransdatum frågar GAWD *Orderns leveransdatum är 2026-12-23. Ska det också ändras till 2027-01-08? Avbryt behåller 2026-12-23.*
+- Hade du valt ett annat leveransdatum frågar gawd *Orderns leveransdatum är 2026-12-23. Ska det också ändras till 2027-01-08? Avbryt behåller 2026-12-23.*
 - Ändras leveransdatumet och har ordern kopplade tillverkningsordrar öppnas **När raden ändras**, som efter **Använd datumet** (se [Nytt leveransdatum](#nytt-leveransdatum)).
 
 Skiljer sig det önskade datumet från leveransdatumet svarar [Leveranstidskontroll](#leveranstidskontroll) mot leveransdatumet och skriver på en rad under om kundens datum håller, till exempel *Kundens önskade datum 18 dec håller inte · 3 arbetsdagar sent*. Se [Håller datumet?](#haller-datumet). **Skapa kundorder** på en offert tar med det önskade datumet till ordern.
@@ -1081,7 +1081,7 @@ Står en rad öppen i **Ändra** är knapparna i knappraden (**Skapa kundorder**
    - Ordern blir automatiskt **Fakturerad** först när alla dess rader är fullt fakturerade.
 5. **Förlorad…** — bara i status Offert (inte Order); se [Giltighetstid och förlorade offerter](#giltighetstid-och-forlorade-offerter).
 6. **Öppna igen** — bara i status Förlorad.
-7. **Avbryt order** (på en offert **Avbryt offert**) — möjligt i status Offert och Bekräftad (inte Order). GAWD frågar först, eftersom en avbruten order inte kan öppnas igen. En Bekräftad order som har levererats delvis kan inte avbrytas — ångra utleveranserna först.
+7. **Avbryt order** (på en offert **Avbryt offert**) — möjligt i status Offert och Bekräftad (inte Order). gawd frågar först, eftersom en avbruten order inte kan öppnas igen. En Bekräftad order som har levererats delvis kan inte avbrytas — ångra utleveranserna först.
 
 > **Exempel:** KO-5012 har 4 diskbänkar, som ni tillverkar, och 4 köpta hyllplan. **Skapa TO** på bänkraden ger TO-1042, och ordern blir **Under tillverkning**. Hyllplanen levereras först — en delleverans, så statusen står kvar. När bänkarna är klara och levererade blir ordern **Levererad**, och **Fakturera** tar dig till fakturadialogen.
 
@@ -1111,9 +1111,9 @@ Vill du skriva något som inte hör till en artikelrad — leveransvillkor, en u
 
 Klicka **+ Ny text** under raderna, eller **⋯** → **Lägg till text…** på en rad. Dialogen **Text** har tre delar:
 
-- **Text:** skriv i rutan. Den följer ditt tema: i mörkt tema är den mörk och färgerna visas ljusare, men utskriften får alltid de vanliga färgerna på vitt papper. Verktygsraden ger **typsnitt** (Sans, Serif eller Fast bredd), **storlek** (Liten, Normal, Stor), **fet**, **kursiv**, **understruken**, **genomstruken**, **textfärg** ur åtta färger, **rubrik**, **punktlista**, **numrerad lista** (upp till tre nivåer, **Tab** flyttar in en punkt) och **justering** vänster, centrerad eller höger. **Skift+Enter** ger en radbrytning inom stycket. Det du klistrar in från Word eller en webbsida behåller det som stöds: färgen blir den färg i paletten som ligger närmast i kulör (vit och ljusgrå text blir vanlig svart text, eftersom den inte skulle synas på papper), typsnittet sans, serif eller fast bredd, och vanlig brödtext blir **Normal** (mindre än 9 punkter blir **Liten**, rubrikstorlekar **Stor**) — resten tas bort. Texten får vara högst 2 000 tecken. Stänger du dialogen med ändringar som inte är sparade frågar GAWD först, och **Stäng utan att spara** slänger dem.
+- **Text:** skriv i rutan. Den följer ditt tema: i mörkt tema är den mörk och färgerna visas ljusare, men utskriften får alltid de vanliga färgerna på vitt papper. Verktygsraden ger **typsnitt** (Sans, Serif eller Fast bredd), **storlek** (Liten, Normal, Stor), **fet**, **kursiv**, **understruken**, **genomstruken**, **textfärg** ur åtta färger, **rubrik**, **punktlista**, **numrerad lista** (upp till tre nivåer, **Tab** flyttar in en punkt) och **justering** vänster, centrerad eller höger. **Skift+Enter** ger en radbrytning inom stycket. Det du klistrar in från Word eller en webbsida behåller det som stöds: färgen blir den färg i paletten som ligger närmast i kulör (vit och ljusgrå text blir vanlig svart text, eftersom den inte skulle synas på papper), typsnittet sans, serif eller fast bredd, och vanlig brödtext blir **Normal** (mindre än 9 punkter blir **Liten**, rubrikstorlekar **Stor**) — resten tas bort. Texten får vara högst 2 000 tecken. Stänger du dialogen med ändringar som inte är sparade frågar gawd först, och **Stäng utan att spara** slänger dem.
 - **Placering:** **Före raderna**, **Efter raderna** eller **Under rad …** (raderna är numrerade med artikel). En text under en rad skrivs direkt under raden; så får du text mitt i listan. Flera texter på samma plats står i den ordning de skrevs.
-- **Skrivs ut på:** **Offert** (på en offert) eller **Orderbekräftelse** (på en order) — förvalt — samt **Följesedel** och **Faktura**. Är ingen ikryssad syns texten bara i GAWD, och kortet märker den **Intern**. Varje text har en liten etikett på kortet som säger var den skrivs ut.
+- **Skrivs ut på:** **Offert** (på en offert) eller **Orderbekräftelse** (på en order) — förvalt — samt **Följesedel** och **Faktura**. Är ingen ikryssad syns texten bara i gawd, och kortet märker den **Intern**. Varje text har en liten etikett på kortet som säger var den skrivs ut.
 
 Klicka på en text, eller **⋯** → **Ändra…**, för att ändra den, och **⋯** → **Ta bort** för att ta bort den. Texterna går att lägga till och ändra på en offert, en bekräftad order och en order under tillverkning, och även när ordern är **Levererad**, så att du kan lägga till en text till fakturan efteråt. Användare med endast läsrätt ser texterna men inga knappar.
 
@@ -1123,7 +1123,7 @@ Klicka på en text, eller **⋯** → **Ändra…**, för att ändra den, och **
 - **Skapa kundorder från offerten** kopierar texterna med alla kryssrutor; texten under en rad hamnar under radens kopia.
 - **Ta bort en rad** tar bort radens texter med den, och bekräftelsen säger det ("Raden har 1 text som också tas bort.").
 
-> **Exempel:** På offert OF-1042 till Storkök Norr skriver du en rubrik **Montage** i fetstil och en punktlista med två punkter — *Ni ordnar el och vatten* och *Vi monterar måndag–tisdag* — **Efter raderna**, med **Offert** ikryssad. Under raden för diskbänken lägger du texten *Levereras demonterad* i kursiv, och en text *Kunden vill ha tillbaka emballaget* med ingen kryssruta alls, som bara syns i GAWD. Svarar kunden ja och du skapar en kundorder av offerten följer båda utskrivna texterna med, och du kryssar **Faktura** på Montage-texten så att den också står på fakturan.
+> **Exempel:** På offert OF-1042 till Storkök Norr skriver du en rubrik **Montage** i fetstil och en punktlista med två punkter — *Ni ordnar el och vatten* och *Vi monterar måndag–tisdag* — **Efter raderna**, med **Offert** ikryssad. Under raden för diskbänken lägger du texten *Levereras demonterad* i kursiv, och en text *Kunden vill ha tillbaka emballaget* med ingen kryssruta alls, som bara syns i gawd. Svarar kunden ja och du skapar en kundorder av offerten följer båda utskrivna texterna med, och du kryssar **Faktura** på Montage-texten så att den också står på fakturan.
 
 ### Revision
 
@@ -1149,7 +1149,7 @@ Under kundens namn visar kortet en rad **Orderbekräftelse:**
 | Ny revision efter utskicket | *Skickad 2026-12-13 10:42 till anna@kund.se (Rev 1 — ordern ändrad sedan dess)*, markerat som en varning och med länken **Skicka orderbekräftelse…** — kunden har då en äldre version än den som gäller |
 | Kunden har ingen e-postadress att skicka till (varken huvudkontaktens eller kundens **E-post**) | *Inte skickad via e-post*, utan varning — bekräftelsen kan ha gått en annan väg. Länken finns kvar om du vill skriva in en adress i dialogen. |
 
-- Det är det senaste lyckade utskicket som räknas. Jämförelsen med revisionen görs bara för utskick gjorda efter att GAWD började spara revisionen på utskicket (äldre utskick visas som förut).
+- Det är det senaste lyckade utskicket som räknas. Jämförelsen med revisionen görs bara för utskick gjorda efter att gawd började spara revisionen på utskicket (äldre utskick visas som förut).
 - Raden bygger på e-postloggen och visas därför bara för dig som får läsa den (behörigheten Kontor).
 - En levererad eller fakturerad order som aldrig mejlats får ingen rad, och inte heller en avbruten order.
 
@@ -1250,7 +1250,7 @@ Rutan **Att göra** listar, värst först:
 
 ## När kundordern ändras
 
-Det som tillverkas och köps för en kundorder följer inte med av sig självt när ordern ändras. GAWD föreslår vad som bör hända med tillverkningsordrarna och inköpen, och du bestämmer — ingenting ändras förrän du klickar. Det gäller order i **Bekräftad** och **Under tillverkning**.
+Det som tillverkas och köps för en kundorder följer inte med av sig självt när ordern ändras. gawd föreslår vad som bör hända med tillverkningsordrarna och inköpen, och du bestämmer — ingenting ändras förrän du klickar. Det gäller order i **Bekräftad** och **Under tillverkning**.
 
 ### Ta bort en rad med tillverkning eller inköp
 
@@ -1287,7 +1287,7 @@ Sänker du **Antal** på en rad och gör radens tillverkningsordrar mer än rade
 - Materialraderna minskas i samma proportion som antalet.
 - Behövs ingen del av en tillverkningsorder längre föreslås **Makulera** i stället.
 - Halvfabrikat och inköp under ordern ändras inte. Det som blir över går till lager och syns som **Till lager** på inköpsordern.
-- Är en legooperation redan beställd för fler än det nya antalet säger GAWD det. Ändra antalet hos leverantören.
+- Är en legooperation redan beställd för fler än det nya antalet säger gawd det. Ändra antalet hos leverantören.
 
 Ökar du antalet visar raden *Saknar order* resten under Leveransläge, med [Skapa det som saknas](#skapa-det-som-saknas).
 
@@ -1628,7 +1628,7 @@ Båda listorna har valen **Förval** (raden får förvalet nedan) och **Inget** 
 
 Varje fakturarad har en **Momskod** i stället för en bar momssats.
 
-- Raderna som hämtas från en order får den kod GAWD härleder för kunden och artikeln, se [Momsbehandling](#momsbehandling).
+- Raderna som hämtas från en order får den kod gawd härleder för kunden och artikeln, se [Momsbehandling](#momsbehandling).
 - En fri rad står som **Automatisk** och får samma härledning när fakturan sparas.
 - I listan finns bara aktiva koder för försäljning (de svenska koderna och försäljningskoderna).
 - Ändrar du raden på fakturakortet — **Ändra** på en rad i ett **Utkast**, eller fältet **Momskod** i **Lägg till rad** — gäller koden du väljer.
@@ -1749,7 +1749,7 @@ Villkor för **Utfärda**:
 - Går bara från **Utkast**, och bara om fakturan har minst en rad.
 - Har du ändrat **Betalningsvillkor**, **Notering** eller **Kurs** utan att klicka **Spara faktura** sparas ändringen först (dialogen säger det), så fakturan utfärdas med det du ser.
 - En rad som står öppen i **Ändra** med osparade ändringar, eller en ifylld rad i **Lägg till rad** som inte lagts till, stoppar **Utfärda** tills du sparat, lagt till eller avbrutit den — annars skulle fakturan utfärdas utan ändringen.
-- Lämnar du kortet med osparade ändringar frågar GAWD först.
+- Lämnar du kortet med osparade ändringar frågar gawd först.
 
 **Betald** sätts automatiskt — det finns ingen knapp för det.
 
@@ -1826,14 +1826,14 @@ Kryssrutan **Lägg till påminnelseavgift (X,XX kr)** hämtar beloppet från **E
 
 ### E-faktura (Peppol)
 
-Med e-faktura skickas fakturan som ett strukturerat dokument (UBL, Peppol BIS Billing 3) direkt in i kundens ekonomisystem via nätverket Peppol, i stället för som PDF i ett mejl. GAWD skickar den genom B2Brouter. Funktionen är avstängd tills en administratör har slagit på den under [System → E-faktura](/hjalp/system#e-faktura). Den gäller företagskunder i Sverige och i andra länder, och fakturor i fakturans egen valuta.
+Med e-faktura skickas fakturan som ett strukturerat dokument (UBL, Peppol BIS Billing 3) direkt in i kundens ekonomisystem via nätverket Peppol, i stället för som PDF i ett mejl. gawd skickar den genom B2Brouter. Funktionen är avstängd tills en administratör har slagit på den under [System → E-faktura](/hjalp/system#e-faktura). Den gäller företagskunder i Sverige och i andra länder, och fakturor i fakturans egen valuta.
 
 **Det här krävs:**
 
 - E-faktura är **Aktiverad** och ansluten under System → E-faktura, och [Företagsinformation](/hjalp/system#foretagsinformation) har organisationsnummer, VAT-nummer, adress och bankgiro, plusgiro eller IBAN. Saknas något står det under **Företagsuppgifter som skickas** på inställningssidan.
 - Fakturan är **Utfärdad** eller **Betald** (en kreditfaktura går också att skicka).
 - Kunden är ingen **Privatperson**.
-- Kunden har ett Peppol-id, eget eller härlett ur organisationsnumret. GAWD härleder det för kunder i Sverige (`0007`), Norge (`0192`), Danmark (`0184`) och Belgien (`0208`); i andra länder måste **Peppol-id** fyllas i på kunden (se [Kunder](#kunder)).
+- Kunden har ett Peppol-id, eget eller härlett ur organisationsnumret. gawd härleder det för kunder i Sverige (`0007`), Norge (`0192`), Danmark (`0184`) och Belgien (`0208`); i andra länder måste **Peppol-id** fyllas i på kunden (se [Kunder](#kunder)).
 - Raderna har momskoder som går att uttrycka i Peppol. En räntefaktura (momskoden **Utanför momsens tillämpningsområde**) kan inte skickas som e-faktura, och export av tjänster (**Tjänster till land utanför EU**) kan inte stå på samma e-faktura som andra momskoder — fakturera tjänsterna för sig.
 
 Saknas något av detta visar sektionen en förklaring i stället för knappen.
@@ -1843,14 +1843,14 @@ Saknas något av detta visar sektionen en förklaring i stället för knappen.
 - Knappen är den primära när kundens **Fakturaleverans** är **E-faktura (Peppol)**, annars en sekundär knapp: du kan skicka e-faktura till vilken kund som helst som tar emot det.
 - Klicka, bekräfta frågan "Skicka FA-… som e-faktura till …?", så byggs, kontrolleras och skickas dokumentet.
 - En faktura kan bara ha en pågående eller godkänd sändning i taget per miljö — en sandboxsändning hindrar inte den riktiga.
-- Har kunden **E-faktura (Peppol)** som Fakturaleverans visar kortet också en påminnelse vid **Skicka faktura** i sektionen E-post: "Kunden vill ha e-faktura". E-post fungerar fortfarande — GAWD hindrar dig inte.
+- Har kunden **E-faktura (Peppol)** som Fakturaleverans visar kortet också en påminnelse vid **Skicka faktura** i sektionen E-post: "Kunden vill ha e-faktura". E-post fungerar fortfarande — gawd hindrar dig inte.
 
 **Automatiskt vid Utfärda.** När **Skicka e-faktura automatiskt vid Utfärda** är på under [System → E-faktura](/hjalp/system#e-faktura) (förvalt) skickas fakturan direkt när du klickar **Utfärda**, om kundens **Fakturaleverans** är **E-faktura (Peppol)**. Det gäller också kreditfakturor och fakturor som samlingsfaktureringens **Utfärda direkt** utfärdar.
 
 - Fakturan utfärdas alltid. Misslyckas sändningen står det på fakturakortet ("E-fakturan kunde inte skickas: …") eller på samlingsfaktureringens resultatrad, och sändningen syns under **Sändningar** som vanligt.
 - Kan fakturan inte skickas alls, till exempel för att kunden saknar Peppol-id, står "Skickades inte som e-faktura: …" med orsaken. Rätta orsaken och klicka **Skicka e-faktura**.
 - Stoppas sändningen innan något skickats (till exempel av kontrollen av e-fakturans innehåll) står det också i fakturans **Historik** som *E-faktura skickades inte*, så att det syns även när resultatet inte lästes.
-- Svarar B2Brouter inte under samlingsfaktureringen väntar GAWD inte på det för resten av körningen. De följande fakturorna utfärdas som vanligt, men deras e-fakturor skickas inte. Resultatraden säger "E-fakturan skickades inte: B2Brouter svarade inte tidigare i körningen — skicka den från fakturakortet".
+- Svarar B2Brouter inte under samlingsfaktureringen väntar gawd inte på det för resten av körningen. De följande fakturorna utfärdas som vanligt, men deras e-fakturor skickas inte. Resultatraden säger "E-fakturan skickades inte: B2Brouter svarade inte tidigare i körningen — skicka den från fakturakortet".
 
 > **Exempel:** Storkök Syd har **Fakturaleverans** **E-faktura (Peppol)**, och automatiken är på. När du utfärdar deras faktura skickas e-fakturan direkt, och under **Sändningar** står den först som Skickas och, när kundens system har tagit emot den, som Mottagen. Hade organisationsnumret saknats hade fakturan ändå utfärdats, med texten "Skickades inte som e-faktura: …" och orsaken.
 
@@ -2041,7 +2041,7 @@ Klicka **Visa** för att läsa om listan.
 
 - Raderna är förvalda utom de där räntan ensam är under **Minsta räntebelopp** (märkta *Under minsta belopp*, de går att välja) och de där referensränta saknas (*Saknas* — kryssrutan är inaktiv).
 - Under tabellen visar **Summa per kund** vad varje räntefaktura blir.
-- Är *Referensränta saknas för första halvåret 2026* meddelandet överst: lägg in räntan under [Referensränta](/hjalp/ekonomi#referensranta) och klicka **Visa** igen. GAWD försöker själv hämta saknade halvår från Riksbanken när listan öppnas.
+- Är *Referensränta saknas för första halvåret 2026* meddelandet överst: lägg in räntan under [Referensränta](/hjalp/ekonomi#referensranta) och klicka **Visa** igen. gawd försöker själv hämta saknade halvår från Riksbanken när listan öppnas.
 - På en smal skärm ligger **Välj alla**, summan, **Utfärda direkt** och **Skapa räntefakturor** i en rad ovanför listan som följer med när du skrollar.
 
 **Minsta räntebelopp.** Gränsen (förvalt 100 kr, ändras under Konteringsregler) gäller räntan per räntefaktura — summan för kunden bland de markerade raderna, inte varje faktura för sig.
@@ -2115,7 +2115,7 @@ Formuläret frågar dessutom efter:
 
 - **Belopp i SEK (insatt på kontot)** — vad som faktiskt kom in på bankkontot i kronor, efter bankens eventuella avgift.
   - Fältet förifylls med kursen för **Betalningsdatum** × beloppet. Hjälptexten säger vilken kurs: *Förifyllt med kursen 11,20 för 2026-10-24 × 1 000,00 EUR. Källa: Sveriges Riksbank.* — källtexten står med när kursen är Riksbankens.
-  - Det är beloppet på kontoutdraget som ska gälla — **skriv av det därifrån**. Skriver du i fältet slutar GAWD att räkna om det.
+  - Det är beloppet på kontoutdraget som ska gälla — **skriv av det därifrån**. Skriver du i fältet slutar gawd att räkna om det.
   - Hittas ingen kurs lämnas fältet tomt med en upplysning. Utan belopp avvisas betalningen (*En betalning i EUR behöver beloppet i SEK som kom in på kontot.*).
   - För en återbetalning (kreditfaktura) är det beloppet som lämnade kontot.
 - **Bankavgift** — bankens avgift i kronor, om banken tog en. Den ingår **inte** i beloppet som kom in på kontot och bokförs som **Bankkostnader** i stället för att hamna i kursdifferensen.
@@ -2168,7 +2168,7 @@ Varje inbetalning matchas mot de öppna kundfakturorna varje gång sidan visas, 
 
 - **Matchad** — OCR-numret (eller flera, med egna belopp) pekar på öppna fakturor hos en och samma kund. En inbetalning som inte täcker hela fakturan visas som **Matchad · delbetalning**, och resten står kvar som öppen post.
 - **Förslag** — ingen OCR träffade, men beloppet och betalarens namn passar en faktura (*Förslag: belopp + namn*), beloppet är unikt (*Förslag: endast belopp*), eller namnet passar en kund vars öppna poster räcker (*Förslag: namn — fördelning*). Kontrollera och kryssa i själv.
-- **Omatchad** — inget passar, eller betalningen kan inte bokföras med reskontrans regler. Orsaken visas, t.ex. *Överbetalning 70,00 kr på FA-5012 — registrera manuellt under Betalningar* eller *OCR 501262 tillhör FA-5012 som redan är betald — möjlig dubbelbetalning*. Det sista betyder att kunden kan ha betalat samma faktura två gånger: återbetala eller hantera den ena utanför GAWD och markera posten med **Hanterad utanför GAWD**.
+- **Omatchad** — inget passar, eller betalningen kan inte bokföras med reskontrans regler. Orsaken visas, t.ex. *Överbetalning 70,00 kr på FA-5012 — registrera manuellt under Betalningar* eller *OCR 501262 tillhör FA-5012 som redan är betald — möjlig dubbelbetalning*. Det sista betyder att kunden kan ha betalat samma faktura två gånger: återbetala eller hantera den ena utanför gawd och markera posten med **Hanterad utanför gawd**.
 
 Under **Fördelning** väljer du kund och fakturor och ändrar beloppen.
 
@@ -2189,13 +2189,13 @@ En ikryssad post som inte kan bokföras säger varför, och **Bokför valda** bo
 Matchade poster är förvalda. **Bokför valda** registrerar en betalning per post (serie K) på bankens bokföringsdag, mot betalkontot under Konteringsregler, med tolerans och kvittning precis som under **Betalningar**.
 
 - Betalningens kort visar *Från bankfil …* med länk tillbaka, och betalningen får sin egen rad i [Händelseloggen](/hjalp/system#handelselogg) precis som en betalning registrerad för hand.
-- En post som inte gick att bokföra (t.ex. för att bokföringsperioden är låst, eller för att fakturan hunnit betalas för hand) får sitt fel på raden och bokförs inte. De andra bokförs ändå. Felet står kvar tills posten byter läge (bokförs eller markeras **Hanterad utanför GAWD**).
+- En post som inte gick att bokföra (t.ex. för att bokföringsperioden är låst, eller för att fakturan hunnit betalas för hand) får sitt fel på raden och bokförs inte. De andra bokförs ändå. Felet står kvar tills posten byter läge (bokförs eller markeras **Hanterad utanför gawd**).
 - Ett oväntat fel visas som *Ett oväntat fel inträffade — se serverns logg.*
 - Makuleras en sådan betalning senare under **Betalningar** blir posten obokförd igen och kan bokföras mot rätt faktura.
 
-**Hanterad utanför GAWD** markerar en post som inte är en kundbetalning (t.ex. en överföring mellan egna konton) och kräver en orsak. **Ångra** tar tillbaka markeringen.
+**Hanterad utanför gawd** markerar en post som inte är en kundbetalning (t.ex. en överföring mellan egna konton) och kräver en orsak. **Ångra** tar tillbaka markeringen.
 
-**Annan valuta** visas bara för poster på ett **konto i annan valuta än SEK** (GAWD hanterar inte valutakonton i banken). De kan inte bokföras här och markeras med **Hanterad utanför GAWD**.
+**Annan valuta** visas bara för poster på ett **konto i annan valuta än SEK** (gawd hanterar inte valutakonton i banken). De kan inte bokföras här och markeras med **Hanterad utanför gawd**.
 
 En inbetalning i utländsk valuta på ditt SEK-konto — kunden har betalat i EUR och banken har växlat — är inte en sådan post. Den matchas och bokförs som vilken inbetalning som helst, se [Inbetalningar i utländsk valuta](#inbetalningar-i-utlandsk-valuta). Står en sådan post som **Omatchad** finns ingen faktura i samma valuta som betalningen att knyta den till — registrera den i så fall under **Betalningar**.
 
@@ -2227,7 +2227,7 @@ Samma fil kan läsas in igen utan risk: *Filen är redan inläst*.
 
 Banken anger normalt en unik referens per transaktion. Swedbank gör det bara för bankgirobetalningar, så insättningar direkt på kontot saknar den. Sådana poster känns igen på sitt innehåll (konto, datum, belopp, betalare och meddelande) och märks *Banken angav ingen unik referens — posten känns igen på sitt innehåll*. Två helt identiska betalningar i samma fil hålls isär, men kontrollera dem särskilt.
 
-> **Swedbank:** prova den första betalfilen som GAWD skapar (Inköp → Betalfiler) i Swedbank Validex innan den första skarpa betalningen. Se [Inköp](/hjalp/inkop).
+> **Swedbank:** prova den första betalfilen som gawd skapar (Inköp → Betalfiler) i Swedbank Validex innan den första skarpa betalningen. Se [Inköp](/hjalp/inkop).
 
 ## Faktura
 
@@ -2421,7 +2421,7 @@ Frakten bokar transport hos en speditör direkt från en följesedel, via en fö
 
 Du jämför priser, bokar och skriver ut fraktsedel utan att lämna systemet. Minst en förmedlare måste vara påslagen under **System → Frakt** (se [Fraktinställningar](/hjalp/system#fraktinstallningar)) innan knappen **Boka transport** visas.
 
-Frakt som inte bokas via en förmedlare — egen bil, kunden hämtar eller ett eget avtal som bokas utanför GAWD — registreras med [Eget fraktsätt](#eget-fraktsatt), som alltid finns.
+Frakt som inte bokas via en förmedlare — egen bil, kunden hämtar eller ett eget avtal som bokas utanför gawd — registreras med [Eget fraktsätt](#eget-fraktsatt), som alltid finns.
 
 ### Skapa en försändelse
 
@@ -2512,13 +2512,13 @@ Transportör och fraktsedelsnummer skrivs också ut på följesedelns PDF.
 
 - **Avboka** (på en bokad försändelse) avbokar transporten hos Sendify och frigör följesedlarna.
   - Vägrar Sendify avbokningen — t.ex. för att godset redan hämtats — står försändelsen kvar som **Bokad**.
-  - Har transporten redan avbokats hos Sendify (t.ex. i Sendifys eget gränssnitt) avbokas försändelsen i GAWD utan fel.
+  - Har transporten redan avbokats hos Sendify (t.ex. i Sendifys eget gränssnitt) avbokas försändelsen i gawd utan fel.
   - Ligger frakten som fraktrad på ett fakturautkast vägrar **Avboka** med **Frakten ligger på ett fakturautkast — ta bort fraktraden från utkastet innan du avbokar** (se [Frakt på fakturan](#frakt-pa-fakturan)). En utfärdad faktura hindrar inte avbokningen — krediteras frakten görs det med en kreditfaktura.
 - **Avbryt** avbryter ett utkast (status **Avbruten**), och **Ta bort utkast** raderar det helt. Båda bekräftas först.
 
 ### Eget fraktsätt
 
-Frakt som inte bokas via en förmedlare registreras med **Eget fraktsätt**. Det gäller till exempel varor som går med egen bil, varor som kunden hämtar själv eller transporter med ett eget avtal hos DHL eller DB Schenker som bokas utanför GAWD. **Eget fraktsätt** finns bredvid **Boka transport** i [Utleverans](#utleverans) och på fliken **Leverans** på kundorderkortet, och fungerar även när ingen förmedlare är aktiverad.
+Frakt som inte bokas via en förmedlare registreras med **Eget fraktsätt**. Det gäller till exempel varor som går med egen bil, varor som kunden hämtar själv eller transporter med ett eget avtal hos DHL eller DB Schenker som bokas utanför gawd. **Eget fraktsätt** finns bredvid **Boka transport** i [Utleverans](#utleverans) och på fliken **Leverans** på kundorderkortet, och fungerar även när ingen förmedlare är aktiverad.
 
 Dialogen **Eget fraktsätt** har fälten:
 

@@ -174,7 +174,7 @@ function PaymentBatchCardBody({
               onClick={async () => {
                 const text =
                   batch.status === "exported"
-                    ? "Kontrollera i internetbanken att filen inte har skickats — GAWD kan inte stoppa en betalning som banken redan har tagit emot. Makulera omgången?"
+                    ? "Kontrollera i internetbanken att filen inte har skickats — gawd kan inte stoppa en betalning som banken redan har tagit emot. Makulera omgången?"
                     : "Makulera omgången? Fakturorna blir fria igen.";
                 if (await confirmDialog(text)) act("/cancel", { method: "POST" });
               }}

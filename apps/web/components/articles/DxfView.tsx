@@ -181,7 +181,7 @@ function DxfPreview({
   const viewBox = `${b.minX - margin} ${-(b.maxY + margin)} ${w + 2 * margin} ${h + 2 * margin}`;
   const partPath = (p: DxfPart) => [svgPath(p.outline, true), ...p.holes.map((hole) => svgPath(hole, true))].join("");
   return (
-    <svg className={styles.preview} viewBox={viewBox} preserveAspectRatio="xMidYMid meet" role="img" aria-label="Konturen GAWD räknade">
+    <svg className={styles.preview} viewBox={viewBox} preserveAspectRatio="xMidYMid meet" role="img" aria-label="Konturen gawd räknade">
       {measurement.parts.map((p, i) =>
         p === part ? null : (
           <path key={i} d={partPath(p)} fillRule="evenodd" className={styles.otherPart} onClick={() => onPick(i)}>

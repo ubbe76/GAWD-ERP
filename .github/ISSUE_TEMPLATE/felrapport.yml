@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Tack för att du rapporterar! GAWD|ERP är en tidig version (0.x), så fel är väntade — och varje rapport hjälper.
+        Tack för att du rapporterar! gawd|ERP är en tidig version (0.x), så fel är väntade — och varje rapport hjälper.
 
         **Säkerhetsbrister** rapporteras inte här utan privat, se [SECURITY.md](https://github.com/ubbe76/GAWD-ERP/blob/main/SECURITY.md).
   - type: textarea
@@ -42,7 +42,7 @@ body:
   - type: dropdown
     id: drift
     attributes:
-      label: Hur kör du GAWD|ERP?
+      label: Hur kör du gawd|ERP?
       options:
         - Docker Compose på en server
         - Docker Compose på min egen dator

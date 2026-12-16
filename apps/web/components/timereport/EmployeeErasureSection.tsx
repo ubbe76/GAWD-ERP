@@ -95,12 +95,12 @@ export function EmployeeErasureSection({
       <FormError>{error}</FormError>
       {plan?.action === "delete" && (
         <FormHint>
-          Den anställde har aldrig stämplat, haft frånvaro eller fått lön i GAWD och kan raderas helt.
+          Den anställde har aldrig stämplat, haft frånvaro eller fått lön i gawd och kan raderas helt.
         </FormHint>
       )}
       {plan?.action === "anonymize" && (
         <FormHint>
-          Den anställde har tid eller lön i GAWD. Anonymisering tar bort namn, personnummer, kontaktuppgifter, lön och alla
+          Den anställde har tid eller lön i gawd. Anonymisering tar bort namn, personnummer, kontaktuppgifter, lön och alla
           kommentarer. Tider, frånvaro och låsta löneunderlag finns kvar under anställningsnumret, som behålls så att
           underlagen går att stämma av mot lönesystemet.
         </FormHint>

@@ -483,7 +483,7 @@ function NewAssetModal({
             />
           </Field>
         </FormRow>
-        <FormHint>Fylls i för tillgångar som anskaffats före GAWD: den ackumulerade avskrivning som redan ligger i ingående balansen. Första körningen fortsätter månaden efter. Ingående avskrivning och Avskriven t.o.m. månad hör ihop: fyll i båda eller ingen av dem.</FormHint>
+        <FormHint>Fylls i för tillgångar som anskaffats före gawd: den ackumulerade avskrivning som redan ligger i ingående balansen. Första körningen fortsätter månaden efter. Ingående avskrivning och Avskriven t.o.m. månad hör ihop: fyll i båda eller ingen av dem.</FormHint>
         <FormRow>
           <Field label="Leverantörsfaktura" htmlFor="asset-invoice">
             <Select id="asset-invoice" value={form.supplierInvoiceId} onChange={(e) => set({ supplierInvoiceId: e.target.value })}>

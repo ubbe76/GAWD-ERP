@@ -93,7 +93,7 @@ export function PluginFrame({
         if (first && pluginSharesHost(ctx.origin, window.location.hostname)) {
           // Nav's session cookie ignores ports: a plugin on this host would
           // receive it. The server refuses such an address too.
-          setError("Tillägget körs på samma värd som GAWD och visas därför inte. Be administratören flytta tillägget till en egen värd (helst en egen domän).");
+          setError("Tillägget körs på samma värd som gawd och visas därför inte. Be administratören flytta tillägget till en egen värd (helst en egen domän).");
           return;
         }
         ctxRef.current = ctx;
