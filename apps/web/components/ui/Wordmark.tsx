@@ -7,21 +7,25 @@ import styles from "./Wordmark.module.css";
 // fill/stroke can follow the theme via the wordmark tokens — the light and
 // dark logo files differ only in colors, so one markup + themed tokens
 // replaces both.
+// The symbol is centred on the x-height band at y 147 (like ERP) and
+// reaches x 90–238 / y 73–221; the viewBox starts 2 units left of it to
+// keep its antialiased edge. Its height (200) is the old one, so the
+// letters keep their size.
 // symbolOnly renders just the symbol (cropped viewBox, no logotype) —
-// used by the collapsed icons-only sidebar. The ring reaches x 62–238, so
-// the viewBox starts 2 units left of it to keep its antialiased edge.
+// used by the collapsed icons-only sidebar. The crop is the old one scaled
+// with the symbol (74/88), so the sidebar's symbol keeps its size.
 export function Wordmark({ height = 34, symbolOnly = false }: { height?: number; symbolOnly?: boolean }) {
   return (
     <svg
       className={styles.wordmark}
-      viewBox={symbolOnly ? "60 40 180 200" : "60 40 744 200"}
+      viewBox={symbolOnly ? "88.32 62.91 151.36 168.18" : "88 40 716 200"}
       height={height}
       role="img"
       aria-label="gawd ERP"
     >
       {/* Symbol: a circumpunct, ring as thick as the letters' stems */}
-      <circle className={styles.symbolRing} cx="150" cy="140" r="81.55" strokeWidth="12.9" />
-      <circle className={styles.symbolCenter} cx="150" cy="140" r="24" />
+      <circle className={styles.symbolRing} cx="164" cy="147" r="67.55" strokeWidth="12.9" />
+      <circle className={styles.symbolCenter} cx="164" cy="147" r="19.5" />
 
       {!symbolOnly && (
         <>
