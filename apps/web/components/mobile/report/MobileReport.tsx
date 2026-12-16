@@ -15,8 +15,10 @@ import { confirmDialog } from "../../../lib/confirm";
 import { stockholmToday } from "../../../lib/date";
 import { apiErrorMessage } from "../../../lib/errorMessages";
 import { runWithShortageConfirm } from "../../../lib/materialShortage";
+import { isMaterialConsumed, materialQuantityText } from "../../../lib/materialQuantity";
 import { defaultReportKind } from "../../../lib/moSuggestions";
 import {
+  REPORT_MATERIAL_DRAW_TEXT,
   UNDO_REPORT_CONFIRM_LABEL,
   UNDO_REPORT_QUESTION,
   operationReportRequest,
@@ -31,6 +33,7 @@ import {
 import { restFieldValue } from "../../../lib/restSuggestion";
 import { formatQuantity } from "../../../lib/stampSessions";
 import { filterTerminalOperations, readinessLabel, sortTerminalOperations } from "../../../lib/terminalOperations";
+import { useReportMaterials } from "../../../lib/useReportMaterials";
 import { useReportTimeSuggestion } from "../../../lib/useReportTimeSuggestion";
 import { useScrapReasons } from "../../../lib/useScrapReasons";
 import type { EmployeeDirectoryEntry, TerminalOperation, TerminalStation, TimeKind } from "../../../lib/types";
@@ -46,7 +49,8 @@ import own from "./MobileReport.module.css";
 // own screen (?op=), sent as ONE report (POST /operation-reports) with
 // Tillverkning → Rapportera's checks and body (lib/operationReport.ts).
 // ?to=<manufacturingOrderId> (a scanned TO) opens its only operation, or
-// lists its operations.
+// lists its operations. The form shows the material the report draws
+// (reportMaterials) — read only; Förbruka is on the computer.
 
 type Sort = "planned" | "urgent";
 
@@ -478,6 +482,8 @@ function MobileReportForm({
       </div>
       {p.scrapped > 0 && <p className={styles.muted}>Kasserat hittills {formatQuantity(p.scrapped)}</p>}
 
+      <ReportMaterial orderId={row.manufacturingOrderId} operationId={row.operationId} />
+
       <form id="mobile-report-form" className={own.form} onSubmit={submit}>
         <div className={styles.field}>
           <label className={styles.label} htmlFor="mobile-report-employee">
@@ -575,5 +581,38 @@ function MobileReportForm({
         {error && <MobileNotice tone="error">{error}</MobileNotice>}
       </form>
     </MobileScreen>
+  );
+}
+
+// Material (the user 2026-12-16: the parts the operation needs were not
+// shown): the operation's own rows, then the order's Vid slutrapportering —
+// useReportMaterials (lib), shared with the computer's Rapportera. A failed
+// read leaves only this section; the report itself does not need it.
+function ReportMaterial({ orderId, operationId }: { orderId: string; operationId: string }) {
+  const { rows, error } = useReportMaterials(orderId, operationId);
+
+  return (
+    <section className={styles.section}>
+      <h2 className={styles.sectionTitle}>Material</h2>
+      {error ? (
+        <MobileNotice tone="error">{error}</MobileNotice>
+      ) : rows === null ? (
+        <p className={styles.muted}>Läser materialet…</p>
+      ) : rows.length === 0 ? (
+        <p className={styles.muted}>Operationen har inget material.</p>
+      ) : (
+        <MobileList label="Material">
+          {rows.map(({ material: m, draw }) => (
+            <MobileRow
+              key={m.id}
+              title={`${m.componentArticleNumber} ${m.componentName}`}
+              sub={`Planerat ${materialQuantityText(Number(m.quantityPlanned), m)} · Förbrukat ${materialQuantityText(Number(m.quantityConsumed), m)}`}
+              note={REPORT_MATERIAL_DRAW_TEXT[draw]}
+              end={isMaterialConsumed(m) ? <StatusPill status="done" label="Förbrukat" compact /> : undefined}
+            />
+          ))}
+        </MobileList>
+      )}
+    </section>
   );
 }

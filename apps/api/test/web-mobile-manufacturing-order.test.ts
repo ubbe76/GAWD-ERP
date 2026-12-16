@@ -14,6 +14,7 @@ import {
   operationsDoneText,
   plannedDaysText,
 } from "../../web/lib/mobileManufacturingOrder";
+import { isMaterialConsumed, materialQuantityText } from "../../web/lib/materialQuantity";
 import type { CoverageAllocation, CoverageMaterial } from "../../web/lib/types";
 import { listManufacturingOrdersQuerySchema } from "@navet/shared";
 
@@ -151,6 +152,22 @@ describe("the material's coverage", () => {
       kg,
     );
     expect(line).toEqual({ text: "TO-2001 · saknar datum (utkast)", late: true, href: `${MOBILE_MO_ROOT}/${OP}` });
+  });
+});
+
+describe("the material's quantities", () => {
+  it("in the row's own unit, the base quantity converted with its factor", () => {
+    expect(materialQuantityText(12, { unitFactor: null, unitCode: "st" })).toBe("12 st");
+    // 2,5 kg per st: 4 st base is 10 kg.
+    expect(materialQuantityText(4, { unitFactor: "2.5", unitCode: "kg" })).toBe("10 kg");
+    expect(materialQuantityText(1.5, { unitFactor: null, unitCode: "m" })).toBe("1,5 m");
+  });
+
+  it("Förbrukat when everything planned is drawn, never for a row planned at 0", () => {
+    expect(isMaterialConsumed({ quantityPlanned: "10", quantityConsumed: "10" })).toBe(true);
+    expect(isMaterialConsumed({ quantityPlanned: "10", quantityConsumed: "12" })).toBe(true);
+    expect(isMaterialConsumed({ quantityPlanned: "10", quantityConsumed: "9.5" })).toBe(false);
+    expect(isMaterialConsumed({ quantityPlanned: "0", quantityConsumed: "0" })).toBe(false);
   });
 });
 

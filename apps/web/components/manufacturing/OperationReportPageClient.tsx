@@ -16,9 +16,11 @@ import { apiFetch } from "../../lib/api";
 import { confirmDialog } from "../../lib/confirm";
 import { stockholmToday } from "../../lib/date";
 import { apiErrorMessage } from "../../lib/errorMessages";
+import { materialQuantityText } from "../../lib/materialQuantity";
 import { runWithShortageConfirm } from "../../lib/materialShortage";
 import { defaultReportKind } from "../../lib/moSuggestions";
 import {
+  REPORT_MATERIAL_DRAW_TEXT,
   UNDO_REPORT_CONFIRM_LABEL,
   UNDO_REPORT_QUESTION,
   operationReportRequest,
@@ -28,11 +30,13 @@ import {
   suggestsDone,
   undoReportPath,
   type OperationReportResult,
+  type ReportMaterialDraw,
   type ReportSummary,
 } from "../../lib/operationReport";
 import { restFieldValue } from "../../lib/restSuggestion";
 import { formatQuantity } from "../../lib/stampSessions";
 import { filterTerminalOperations, readinessLabel, sortTerminalOperations } from "../../lib/terminalOperations";
+import { useReportMaterials } from "../../lib/useReportMaterials";
 import { useReportTimeSuggestion } from "../../lib/useReportTimeSuggestion";
 import { useScrapReasons } from "../../lib/useScrapReasons";
 import type { EmployeeDirectoryEntry, TerminalOperation, TerminalStation, TimeKind } from "../../lib/types";
@@ -44,7 +48,8 @@ import styles from "./OperationReportPageClient.module.css";
 // found by search or scan; one operation at a time in a dialog with the
 // employee, day, time and quantities, sent as ONE report
 // (POST /operation-reports: a manual time report and the quantities in one
-// transaction). Linked material is drawn automatically, as on every report.
+// transaction). Linked material is drawn automatically, as on every report;
+// the dialog shows it (ReportMaterial, the same rows as the mobile form).
 
 type Sort = "planned" | "urgent";
 type Row = TerminalOperation & { id: string };
@@ -439,6 +444,7 @@ function ReportForm({
         Planerat {formatQuantity(p.planned)} · Klart {formatQuantity(p.ok)}
         {p.scrapped > 0 && <> · Kasserat {formatQuantity(p.scrapped)}</>} · Kvar {formatQuantity(p.remaining)}
       </FormHint>
+      <ReportMaterial orderId={row.manufacturingOrderId} operationId={row.operationId} />
       <Field label="Anställd" htmlFor="or-employee">
         <Select
           id="or-employee"
@@ -514,5 +520,66 @@ function ReportForm({
         </Button>
       </FormActions>
     </Form>
+  );
+}
+
+// Material (the user 2026-12-16, after the mobile form got it: "Visa samma
+// sak på dator"): the rows useReportMaterials gives the mobile form too, in
+// groups under when they are drawn — the operation's own first, then the
+// order's Vid slutrapportering. Only read; a failed read leaves only this
+// section and the report goes on without it.
+const DRAW_ORDER: readonly ReportMaterialDraw[] = ["operation", "final"];
+
+function ReportMaterial({ orderId, operationId }: { orderId: string; operationId: string }) {
+  const { rows, error } = useReportMaterials(orderId, operationId);
+  const groups = rows
+    ? DRAW_ORDER.map((draw) => ({ draw, rows: rows.filter((r) => r.draw === draw) })).filter((g) => g.rows.length > 0)
+    : [];
+
+  return (
+    <section className={styles.material} aria-labelledby="or-material">
+      <h3 id="or-material" className={styles.materialTitle}>
+        Material
+      </h3>
+      {error ? (
+        <FormError>{error}</FormError>
+      ) : rows === null ? (
+        <FormHint>Läser materialet…</FormHint>
+      ) : rows.length === 0 ? (
+        <FormHint>Operationen har inget material.</FormHint>
+      ) : (
+        <table className={styles.materialTable}>
+          <thead>
+            <tr>
+              <th scope="col">Artikel</th>
+              <th scope="col" className={styles.num}>
+                Planerat
+              </th>
+              <th scope="col" className={styles.num}>
+                Förbrukat
+              </th>
+            </tr>
+          </thead>
+          {groups.map((g) => (
+            <tbody key={g.draw}>
+              <tr>
+                <th scope="rowgroup" colSpan={3} className={styles.materialGroup}>
+                  {REPORT_MATERIAL_DRAW_TEXT[g.draw]}
+                </th>
+              </tr>
+              {g.rows.map(({ material: m }) => (
+                <tr key={m.id}>
+                  <td>
+                    {m.componentArticleNumber} <span className={styles.muted}>{m.componentName}</span>
+                  </td>
+                  <td className={styles.num}>{materialQuantityText(Number(m.quantityPlanned), m)}</td>
+                  <td className={styles.num}>{materialQuantityText(Number(m.quantityConsumed), m)}</td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      )}
+    </section>
   );
 }

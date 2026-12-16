@@ -268,6 +268,8 @@ Tryck på ett pågående arbete för att stämpla ut. Fyll i **Antal OK**, **Kas
 2. På operationen fyller du i **Anställd**, **Datum**, **Tid (tt:mm)**, **Antal OK**, **Kasserat** och **Operationen är klar**. Tid och antal är förifyllda som på datorn.
 3. Tryck **Rapportera**.
 
+Under **Material** ser du de ingående delarna med planerat och förbrukat antal. Först står materialet som är kopplat till operationen, med texten **Dras när operationen rapporteras**. Sedan står orderns material utan operation, med texten **Dras vid slutrapporteringen**. Material som en annan operation drar visas inte här, men det finns på [tillverkningsordern](#tillverkningsorder).
+
 Administratörer och arbetsledare har **Ångra** i beskedet efteråt.
 
-> **Exempel:** Anna glömde stämpla när hon svetsade på TO-1045 i går. Hon öppnar **Rapportera**, skannar TO-1045 och väljer svetsens operation. Där väljer hon sig själv som **Anställd**, sätter **Datum** till i går, skriver 130 så att **Tid (tt:mm)** visar 1:30, fyller i 4 i **Antal OK** och trycker **Rapportera**.
+> **Exempel:** Anna glömde stämpla när hon svetsade på TO-1045 i går. Hon öppnar **Rapportera**, skannar TO-1045 och väljer svetsens operation. Under **Material** ser hon att diskhon och benen dras när operationen rapporteras. Hon väljer sig själv som **Anställd**, sätter **Datum** till i går, skriver 130 så att **Tid (tt:mm)** visar 1:30, fyller i 4 i **Antal OK** och trycker **Rapportera**.

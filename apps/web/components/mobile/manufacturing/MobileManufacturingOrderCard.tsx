@@ -9,6 +9,7 @@ import { useDevice } from "../../PhoneGuard";
 import { API_URL } from "../../../lib/api";
 import { configurationLines } from "../../../lib/configurationLines";
 import { formatQuantity } from "../../../lib/format";
+import { isMaterialConsumed, materialQuantityText } from "../../../lib/materialQuantity";
 import {
   MOBILE_MO_ROOT,
   OPERATION_STATE_PILL,
@@ -22,7 +23,6 @@ import {
   operationsDoneText,
   plannedDaysText,
 } from "../../../lib/mobileManufacturingOrder";
-import { toUnitQuantity } from "../../../lib/units";
 import {
   MANUFACTURING_ORDER_STATUS_PILL,
   type CoverageMaterial,
@@ -240,11 +240,6 @@ function WholeDates({ text }: { text: string }) {
   );
 }
 
-// A base-unit quantity in the material row's own unit, as the desktop card shows it.
-function inRowUnit(baseQuantity: number, row: MOMaterialConsumption): string {
-  return `${formatQuantity(toUnitQuantity(baseQuantity, row.unitFactor))} ${row.unitCode}`;
-}
-
 function OperationRow({
   op,
   quantity,
@@ -328,14 +323,14 @@ function MaterialRow({
 }) {
   const planned = Number(row.quantityPlanned);
   const consumed = Number(row.quantityConsumed);
-  const lines = materialCoverageLines(coverage, (q) => inRowUnit(q, row));
+  const lines = materialCoverageLines(coverage, (q) => materialQuantityText(q, row));
   const missing = (coverage?.uncovered ?? 0) > 0;
   const drawnAt = operation ? `Op ${operation.sequenceNo} ${operation.description ?? operation.workCenterName}` : "Vid slutrapportering";
   return (
     <MobileRow
       href={href}
       title={`${row.componentArticleNumber} ${row.componentName}`}
-      sub={`Planerat ${inRowUnit(planned, row)} · Förbrukat ${inRowUnit(consumed, row)}`}
+      sub={`Planerat ${materialQuantityText(planned, row)} · Förbrukat ${materialQuantityText(consumed, row)}`}
       note={
         <span className={own.lines}>
           <span>{drawnAt}</span>
@@ -349,7 +344,7 @@ function MaterialRow({
       end={
         missing ? (
           <StatusPill status="delayed" label="Saknas" compact />
-        ) : planned > 0 && consumed >= planned ? (
+        ) : isMaterialConsumed(row) ? (
           <StatusPill status="done" label="Förbrukat" compact />
         ) : undefined
       }

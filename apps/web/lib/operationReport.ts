@@ -157,3 +157,26 @@ export const UNDO_REPORT_CONFIRM_LABEL = "Ångra rapporten";
 export function undoReportPath(orderId: string, reportId: string): string {
   return `/api/v1/manufacturing-orders/${orderId}/reports/${reportId}/undo`;
 }
+
+// Material on the report (the user 2026-12-16: "När man ska rapportera en
+// tillverkningsorder i mobil ser man inte vilka ingående delar som behövs"):
+// first the rows linked to the operation, which its report draws (the
+// top-up rule), then the order's unlinked rows, drawn with the receipt —
+// the TO card's group Vid slutrapportering (lib/moReportRows.ts). A row
+// linked to another operation is that operation's and is left out.
+export type ReportMaterialDraw = "operation" | "final";
+
+export function reportMaterials<M extends { moOperationId: string | null }>(
+  materials: M[],
+  operationId: string,
+): { material: M; draw: ReportMaterialDraw }[] {
+  return [
+    ...materials.filter((m) => m.moOperationId === operationId).map((material) => ({ material, draw: "operation" as const })),
+    ...materials.filter((m) => m.moOperationId === null).map((material) => ({ material, draw: "final" as const })),
+  ];
+}
+
+export const REPORT_MATERIAL_DRAW_TEXT: Record<ReportMaterialDraw, string> = {
+  operation: "Dras när operationen rapporteras",
+  final: "Dras vid slutrapporteringen",
+};

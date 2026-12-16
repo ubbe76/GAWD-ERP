@@ -2009,6 +2009,7 @@ Från [stämpelterminalen](/hjalp/terminal) finns en länk **Körplan** för den
 
 **Dialogen.** **Rapportera** på raden öppnar en dialog med artikel, resurs och Planerat / Klart / Kvar:
 
+- **Material** visar de ingående delarna med planerat och förbrukat antal i radens enhet. Först står materialet som är kopplat till operationen, under **Dras när operationen rapporteras**. Sedan står orderns material utan operation, under **Dras vid slutrapporteringen**. Material som en annan operation drar visas inte här, men det finns på [tillverkningsordern](#tillverkningsorder).
 - **Anställd** och **Datum** (förvalt i dag) står kvar till nästa rapport, så att en hel dags lappar för samma person går fort.
 - **Tid (tt:mm)** är den anställdes tid på operationen och krävs. Fältet är förifyllt med det som återstår av operationens planerade tid: ställtid plus stycktid gånger orderns antal, minus den tid som redan rapporterats på operationen. Det är samma förslag som i **Rapportera tid** på tillverkningsordern. Är allt planerat redan rapporterat är fältet tomt.
 - Med **Dela tid i ställ och produktion** på finns också **Typ**, förvalt **Produktion**, och förslaget gäller då bara den typen (ställtiden för **Ställ**, stycktiden för **Produktion**).
@@ -2030,7 +2031,7 @@ Från [stämpelterminalen](/hjalp/terminal) finns en länk **Körplan** för den
 - Rapporten syns som **Manuell rapport** under [Rapporteringar](#rapporteringar-och-angra) på tillverkningsordern och kan ångras där också. Ångra tar bort både tiden och antalen.
 - Tiden syns under [Tidrapporter](#tidrapporter) med källan **Manuell**.
 
-> **Exempel:** Arbetsledaren har en bunt lappar från gårdagen. Hon skannar TO-numret på Lisas första lapp, och operationen öppnas direkt. Hon väljer Lisa och gårdagens datum, skriver 2:15 i **Tid (tt:mm)** och 8 i **Antal OK** och klickar **Rapportera**. På nästa lapp står Lisa och datumet redan kvar.
+> **Exempel:** Arbetsledaren har en bunt lappar från gårdagen. Hon skannar TO-numret på Lisas första lapp, och operationen öppnas direkt. Under **Material** ser hon vilka delar operationen drar. Hon väljer Lisa och gårdagens datum, skriver 2:15 i **Tid (tt:mm)** och 8 i **Antal OK** och klickar **Rapportera**. På nästa lapp står Lisa och datumet redan kvar.
 
 ## Pågående arbete
 
