@@ -75,7 +75,7 @@ export class MaterialReplacementInvalidError extends Error {
 // Återställ on an own material.
 export class MaterialNotInLibraryError extends Error {
   constructor() {
-    super("Materialet är ett eget material och finns inte i GAWD:s materiallista.");
+    super("Materialet är ett eget material och finns inte i gawds materiallista.");
     this.name = "MaterialNotInLibraryError";
   }
 }
@@ -84,7 +84,7 @@ export class MaterialNotInLibraryError extends Error {
 // import removes the material or makes it an own one).
 export class MaterialLibraryEntryMissingError extends Error {
   constructor() {
-    super("Materialet finns inte längre i GAWD:s materiallista — ändra fältet för hand i stället.");
+    super("Materialet finns inte längre i gawds materiallista — ändra fältet för hand i stället.");
     this.name = "MaterialLibraryEntryMissingError";
   }
 }
@@ -315,7 +315,7 @@ export function createMaterialService(repo: MaterialRepository, audit: AuditWrit
       if (outcome.created + outcome.updated + removed + released > 0) {
         await audit.log({
           entityType: "material",
-          entityId: "GAWD:s materiallista",
+          entityId: "gawds materiallista",
           action: "library_imported",
           detail: {
             created: outcome.created,

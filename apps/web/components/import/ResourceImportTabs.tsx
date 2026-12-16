@@ -44,7 +44,7 @@ const TABS: TabConfig[] = [
     anchor: "importera-resurser",
     fields: PRODUCTION_GROUP_IMPORT_FIELDS,
     notice:
-      "En avdelning i filen blir en produktionsgrupp i GAWD. Filen ska innehålla både avdelningens kod (Avdelning) och namn (Benämning). Har filen en rad per resurs importeras varje avdelning en gång.",
+      "En avdelning i filen blir en produktionsgrupp i gawd. Filen ska innehålla både avdelningens kod (Avdelning) och namn (Benämning). Har filen en rad per resurs importeras varje avdelning en gång.",
     skipExistingHint:
       "Produktionsgrupper som redan finns (samma kod) uppdateras inte — de lämnas som de är och listas som överhoppade. Utan kryss uppdateras namnet med filens värde.",
   },
@@ -56,7 +56,7 @@ const TABS: TabConfig[] = [
     anchor: "importera-resurser",
     fields: WORK_CENTER_IMPORT_FIELDS,
     notice:
-      "En resurs i GAWD har ett tresiffrigt nummer. Kör först filen med kostnaderna (nummer, namn, typ, avdelning, timkostnad, kalkylpris) — har den en kolumn Kostnadsrad importeras bara raden Ordinarie per resurs och Undantag-raderna hoppas över — och därefter filen med förvald ställtid och operationsbenämning, med kryssrutan avmarkerad. Avdelningar som saknas skapas som produktionsgrupper.",
+      "En resurs i gawd har ett tresiffrigt nummer. Kör först filen med kostnaderna (nummer, namn, typ, avdelning, timkostnad, kalkylpris) — har den en kolumn Kostnadsrad importeras bara raden Ordinarie per resurs och Undantag-raderna hoppas över — och därefter filen med förvald ställtid och operationsbenämning, med kryssrutan avmarkerad. Avdelningar som saknas skapas som produktionsgrupper.",
     skipExistingHint:
       "Resurser som redan finns (samma nummer) uppdateras inte — de lämnas som de är och listas som överhoppade. Utan kryss uppdateras de med filens ifyllda värden; tomma celler skriver aldrig över.",
   },

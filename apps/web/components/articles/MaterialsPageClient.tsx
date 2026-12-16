@@ -152,8 +152,8 @@ function EditedMark({
   const values = material.libraryValues;
   return (
     <span style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 4, fontSize: 12, color: "var(--color-text-muted)" }}>
-      <span title="Ändrad för hand — Hämta GAWD:s materiallista skriver inte över den">Ändrad</span>
-      {values && <span>GAWD:s lista: {libraryValueText(values, field)}</span>}
+      <span title="Ändrad för hand — Hämta gawds materiallista skriver inte över den">Ändrad</span>
+      {values && <span>gawds lista: {libraryValueText(values, field)}</span>}
       {values && canReset && (
         <Button type="button" size="small" variant="ghost" disabled={busy} onClick={() => onReset(field)}>
           Återställ
@@ -322,7 +322,7 @@ function MaterialForm({ material: initial, canEdit, isAdmin, onClose, onSaved }:
       if (field === "designations") setDesignations(designationRows(updated.designations));
       else setters[field](inputValue(field, updated[field]));
     } catch (err) {
-      setError(apiErrorMessage(err, "Kunde inte återställa fältet till GAWD:s materiallista"));
+      setError(apiErrorMessage(err, "Kunde inte återställa fältet till gawds materiallista"));
     } finally {
       setResetting(false);
     }
@@ -454,8 +454,8 @@ function MaterialForm({ material: initial, canEdit, isAdmin, onClose, onSaved }:
       )}
       {fromLibrary && (
         <FormHint>
-          Källa: GAWD:s materiallista{material?.kindOfMaterial ? ` · Typ: ${material.kindOfMaterial}` : ""}. Fält du ändrar behålls vid
-          nästa Hämta GAWD:s materiallista. Återställ bredvid ett ändrat fält hämtar listans värde igen.
+          Källa: gawds materiallista{material?.kindOfMaterial ? ` · Typ: ${material.kindOfMaterial}` : ""}. Fält du ändrar behålls vid
+          nästa Hämta gawds materiallista. Återställ bredvid ett ändrat fält hämtar listans värde igen.
         </FormHint>
       )}
       </fieldset>
@@ -563,7 +563,7 @@ export function MaterialsPageClient({ materials, source, pageSize }: { materials
 
   async function importLibrary() {
     const ok = await confirmDialog(
-      "Hämta GAWD:s materiallista? Nya material läggs till och befintliga uppdateras, men fält du har ändrat för hand skrivs aldrig över. Material från FreeCADs bibliotek som inte finns i listan tas bort om ingen artikel eller leverantör använder dem och ingen har ändrat dem — annars blir de egna material.",
+      "Hämta gawds materiallista? Nya material läggs till och befintliga uppdateras, men fält du har ändrat för hand skrivs aldrig över. Material från FreeCADs bibliotek som inte finns i listan tas bort om ingen artikel eller leverantör använder dem och ingen har ändrat dem — annars blir de egna material.",
       { confirmLabel: "Hämta" }
     );
     if (!ok) return;
@@ -575,12 +575,12 @@ export function MaterialsPageClient({ materials, source, pageSize }: { materials
       const removed = result.removed > 0 ? ` ${result.removed} material som inte finns i listan togs bort.` : "";
       const released = result.released > 0 ? ` ${result.released} material som inte finns i listan blev egna material.` : "";
       notify({
-        message: `Hämtat GAWD:s materiallista: ${result.created} nya, ${result.updated} uppdaterade, ${result.unchanged} oförändrade.${kept}${removed}${released}`,
+        message: `Hämtat gawds materiallista: ${result.created} nya, ${result.updated} uppdaterade, ${result.unchanged} oförändrade.${kept}${removed}${released}`,
         tone: "success",
       });
       router.refresh();
     } catch (err) {
-      setError(apiErrorMessage(err, "Kunde inte hämta GAWD:s materiallista"));
+      setError(apiErrorMessage(err, "Kunde inte hämta gawds materiallista"));
     } finally {
       setImporting(false);
     }
@@ -602,7 +602,7 @@ export function MaterialsPageClient({ materials, source, pageSize }: { materials
           <TopbarLink href="/artiklar/register">Artiklar</TopbarLink>
           {canEdit && (
             <Button type="button" variant="secondary" disabled={importing} onClick={() => void importLibrary()}>
-              {importing ? "Hämtar…" : "Hämta GAWD:s materiallista"}
+              {importing ? "Hämtar…" : "Hämta gawds materiallista"}
             </Button>
           )}
           {canEdit && (
@@ -620,7 +620,7 @@ export function MaterialsPageClient({ materials, source, pageSize }: { materials
           allLabel="Alla källor"
           ariaLabel="Filtrera på källa"
           options={[
-            { value: "library", label: "GAWD:s lista" },
+            { value: "library", label: "gawds lista" },
             { value: "own", label: "Egna" },
           ]}
         />
@@ -643,7 +643,7 @@ export function MaterialsPageClient({ materials, source, pageSize }: { materials
         ]}
         rows={list.rows}
         sort={sort}
-        emptyText="Inga material. Använd Hämta GAWD:s materiallista eller lägg till ett eget."
+        emptyText="Inga material. Använd Hämta gawds materiallista eller lägg till ett eget."
         renderCell={(row, key) => {
           switch (key) {
             case "name":
@@ -671,7 +671,7 @@ export function MaterialsPageClient({ materials, source, pageSize }: { materials
             case "tradeDensity":
               return density(row.tradeDensity);
             case "source":
-              return row.source === "library" ? "GAWD:s lista" : "Egen";
+              return row.source === "library" ? "gawds lista" : "Egen";
             case "suppliers":
               return row.supplierCount > 0 ? row.supplierCount : "";
             case "articles":

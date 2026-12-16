@@ -139,7 +139,7 @@ confirm() { # confirm "Fråga" ja|nej → status 0 for yes
 
 usage() {
   cat << 'HELP'
-Installerar GAWD|ERP i en ny LXC på den här Proxmox-servern.
+Installerar gawd|ERP i en ny LXC på den här Proxmox-servern.
 
   bash installera-proxmox.sh [val]
 
@@ -154,8 +154,8 @@ Installerar GAWD|ERP i en ny LXC på den här Proxmox-servern.
   --vlan <nummer>        VLAN-tagg på LXC:ns nätverkskort
   --ip <adress/prefix>   en fast adress, t.ex. 192.168.1.50/24 (förval DHCP)
   --gateway <adress>     gatewayen till --ip (förval Proxmox-serverns)
-  --version <tagg>       en viss version av GAWD (v0.8.44) i stället för den senaste
-  --port <nummer>        GAWD:s port i LXC:n (förval 3000)
+  --version <tagg>       en viss version av gawd (v0.8.44) i stället för den senaste
+  --port <nummer>        gawds port i LXC:n (förval 3000)
   --ja                   inga frågor — förvalen gäller
   --hjalp                den här hjälpen
 HELP
@@ -191,10 +191,10 @@ is_number() { [[ "$1" =~ ^[0-9]+$ ]]; }
 }
 : > "$LOG"
 chmod 600 "$LOG"
-echo "GAWD|ERP Proxmox-installation $(date -Is)" >> "$LOG"
+echo "gawd|ERP Proxmox-installation $(date -Is)" >> "$LOG"
 
-printf '%sGAWD|ERP — installation på Proxmox VE%s\n' "$BOLD" "$RESET"
-printf 'Skriptet skapar en ny LXC på den här servern och installerar GAWD i den.\n'
+printf '%sgawd|ERP — installation på Proxmox VE%s\n' "$BOLD" "$RESET"
+printf 'Skriptet skapar en ny LXC på den här servern och installerar gawd i den.\n'
 
 step "Kontrollerar Proxmox-servern"
 
@@ -219,7 +219,7 @@ esac
 for value in "$DISK_GB" "$MEMORY_MB" "$CORES"; do
   is_number "$value" && [ "$value" -gt 0 ] || die "Ogiltigt värde: $value (disk, minne och kärnor är heltal)."
 done
-[ "$MEMORY_MB" -ge 1536 ] || warn "$MEMORY_MB MB minne — GAWD behöver omkring 1 GB, och 2 GB rekommenderas."
+[ "$MEMORY_MB" -ge 1536 ] || warn "$MEMORY_MB MB minne — gawd behöver omkring 1 GB, och 2 GB rekommenderas."
 [ -z "$VLAN" ] || { is_number "$VLAN" && [ "$VLAN" -ge 1 ] && [ "$VLAN" -le 4094 ]; } || die "Ogiltig VLAN-tagg: $VLAN"
 [ -z "$PORT" ] || { is_number "$PORT" && [ "$PORT" -ge 1 ] && [ "$PORT" -le 65535 ]; } || die "Ogiltig port: $PORT"
 
@@ -239,7 +239,7 @@ ok "Id $CTID"
 existing=$(pct list 2> /dev/null | awk -v name="$NAME" 'NR > 1 && $NF == name { print $1; exit }' || true)
 if [ -n "$existing" ]; then
   warn "Det finns redan en LXC som heter $NAME (id $existing) — kanske en tidigare installation."
-  note "Den rörs inte. Uppdatera GAWD i den med: pct exec $existing -- nav uppdatera"
+  note "Den rörs inte. Uppdatera gawd i den med: pct exec $existing -- nav uppdatera"
   confirm "Skapa en till ändå?" nej || die "Det finns redan en LXC $NAME."
 fi
 
@@ -256,7 +256,7 @@ if [ -z "$STORAGE" ]; then
   [ -n "$STORAGE" ] || STORAGE=$(sort -k2 -n -r <<< "$storages" | awk 'NR == 1 { print $1 }')
   if [ "$(wc -l <<< "$storages")" -gt 1 ]; then
     note "Lagringar för containrar: $(awk '{ printf "%s%s (%d GB ledigt)", sep, $1, $2 / 1048576; sep = ", " }' <<< "$storages")"
-    STORAGE=$(ask "Lagring för GAWD:s LXC" "$STORAGE")
+    STORAGE=$(ask "Lagring för gawds LXC" "$STORAGE")
   fi
 fi
 free_kib=$(awk -v s="$STORAGE" '$1 == s { print $2 }' <<< "$storages")
@@ -266,10 +266,10 @@ free_gb=$((free_kib / 1048576))
 # storage (local-lvm, ZFS) gives the container's disk only what is written,
 # so less room than the disk's size is a warning, not a stop.
 [ "$free_gb" -ge "$MIN_FREE_GB" ] ||
-  die "Lagringen $STORAGE har bara $free_gb GB ledigt — GAWD behöver minst $MIN_FREE_GB GB. Välj en annan med --lagring."
+  die "Lagringen $STORAGE har bara $free_gb GB ledigt — gawd behöver minst $MIN_FREE_GB GB. Välj en annan med --lagring."
 if [ "$free_gb" -lt "$DISK_GB" ]; then
   warn "Lagringen $STORAGE har $free_gb GB ledigt, mindre än LXC:ns disk på $DISK_GB GB."
-  note "På en tunt allokerad lagring (local-lvm, ZFS) tar disken bara det som skrivs — GAWD tar"
+  note "På en tunt allokerad lagring (local-lvm, ZFS) tar disken bara det som skrivs — gawd tar"
   note "omkring 4 GB och databasen växer med tiden. Håll ett öga på lagringen i Proxmox."
   confirm "Fortsätta?" ja || die "Avbrutet — ingenting har skapats. Välj en annan lagring med --lagring eller en mindre disk med --disk."
 fi
@@ -278,7 +278,7 @@ ok "Lagring $STORAGE ($free_gb GB ledigt)"
 host_gateway() { ip -4 route show default 2> /dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "via") { print $(i + 1); exit } }'; }
 
 if [ -z "$IP_CIDR" ]; then
-  note "LXC:n får sin adress från routern (DHCP). GAWD behöver samma adress hela tiden —"
+  note "LXC:n får sin adress från routern (DHCP). gawd behöver samma adress hela tiden —"
   note "reservera den i routern efteråt, eller ge LXC:n en fast adress nu."
   IP_CIDR=$(ask "Fast adress, t.ex. 192.168.1.50/24, eller dhcp" dhcp)
 fi
@@ -313,7 +313,7 @@ cat << EOF
       Övrigt         utan privilegier, med nesting och keyctl (för Docker),
                      startar när Proxmox-servern startar
 EOF
-confirm "Skapa LXC:n och installera GAWD?" ja || die "Avbrutet — ingenting har skapats."
+confirm "Skapa LXC:n och installera gawd?" ja || die "Avbrutet — ingenting har skapats."
 
 # --- 2. The template --------------------------------------------------------
 
@@ -372,7 +372,7 @@ ok "Debian är uppdaterat"
 
 # --- 4. Nav in the container ------------------------------------------------
 
-step "Installerar GAWD i LXC:n"
+step "Installerar gawd i LXC:n"
 installer=$(mktemp)
 trap 'rm -f "$installer"' EXIT
 curl -fsSL "$INSTALLER_URL" -o "$installer" || die "Kunde inte hämta installationsskriptet ($INSTALLER_URL)."
@@ -403,9 +403,9 @@ in_ct ln -sf /usr/local/bin/nav /usr/sbin/nav
 
 WEB_ORIGIN=$(in_ct sed -n 's/^WEB_ORIGIN=//p' /home/naverp/Nav-ERP/.env 2> /dev/null | head -1 || true)
 WEB_ORIGIN=${WEB_ORIGIN:-http://$CT_IP:${PORT:-3000}}
-pct set "$CTID" --description "# GAWD|ERP
+pct set "$CTID" --description "# gawd|ERP
 
-Öppna GAWD: [$WEB_ORIGIN]($WEB_ORIGIN)
+Öppna gawd: [$WEB_ORIGIN]($WEB_ORIGIN)
 
 Kommandot **nav** i LXC:ns konsol (Console ovan), eller i Proxmox-serverns skal med \`pct enter $CTID\`:
 
@@ -419,12 +419,12 @@ Kommandot **nav** i LXC:ns konsol (Console ovan), eller i Proxmox-serverns skal 
 dhcp_note=""
 [ -n "$IP_CIDR" ] || dhcp_note="
   Adressen:      $CT_IP kommer från routern (DHCP). Reservera den i routern
-                 så att den inte byts — GAWD behöver samma adress. Byts den
+                 så att den inte byts — gawd behöver samma adress. Byts den
                  ändå: nav adress <ny adress> i LXC:n."
 
 cat << EOF
 
-${BOLD}GAWD körs i LXC $CTID ($NAME) på den här Proxmox-servern.${RESET}
+${BOLD}gawd körs i LXC $CTID ($NAME) på den här Proxmox-servern.${RESET}
 
   Kommandot nav: i LXC:ns konsol (Console i Proxmox), eller härifrån:
                    pct enter $CTID          och sedan  nav status

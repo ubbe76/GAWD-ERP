@@ -170,7 +170,7 @@ export function InvoiceScanSettingsForm({ initial }: { initial: InvoiceScanSetti
             <div className={cardStyles.description}>
               Reglerna läser alltid PDF:ens textlager lokalt. AI-tolkning är ett tillägg som läser fakturor och
               ordererkännanden reglerna inte klarar, foton och inskannade PDF utan textlager. Fakturor och
-              ordererkännanden har var sitt läge men samma modell och API-nyckel. Utan en API-nyckel lämnar ingen fil GAWD.
+              ordererkännanden har var sitt läge men samma modell och API-nyckel. Utan en API-nyckel lämnar ingen fil gawd.
             </div>
           </div>
           <FormRow>
@@ -243,7 +243,7 @@ export function InvoiceScanSettingsForm({ initial }: { initial: InvoiceScanSetti
           </FormHint>
           <FormNotice>
             Det som skickas till AI-tjänsten (Anthropic) är fakturafilen och företagets namn och organisationsnummer —
-            inget annat. Leverantörsregistret och inköpsordrarna lämnar aldrig GAWD; leverantören och inköpsordern
+            inget annat. Leverantörsregistret och inköpsordrarna lämnar aldrig gawd; leverantören och inköpsordern
             matchas lokalt på svaret. Inget skickas utan företagets egen API-nyckel, och inget skickas i läget Av.
           </FormNotice>
 
@@ -258,7 +258,7 @@ export function InvoiceScanSettingsForm({ initial }: { initial: InvoiceScanSetti
 
           <SectionHeading spaced>E-postlåda för fakturor</SectionHeading>
           <FormHint>
-            GAWD kan läsa en IMAP-låda och lägga bifogade fakturor (PDF, och JPEG/PNG när brevet saknar PDF) i
+            gawd kan läsa en IMAP-låda och lägga bifogade fakturor (PDF, och JPEG/PNG när brevet saknar PDF) i
             Fakturainkorgen, högst 10 bilagor per brev. Lästa brev flyttas till mappen för inlästa, som inte får vara
             samma mapp som den som läses. Använd en egen låda för fakturor.
           </FormHint>

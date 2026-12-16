@@ -998,7 +998,7 @@ function CustomerVatTreatmentRow({
       {treatment === "private_eu" && (
         <FormNotice>
           Privatperson i annat EU-land — svensk moms debiteras. Distansförsäljning till privatpersoner i andra
-          EU-länder (OSS) ingår inte i GAWD.
+          EU-länder (OSS) ingår inte i gawd.
         </FormNotice>
       )}
       {treatment === "private_export" && (

@@ -2,7 +2,7 @@
 
 <!-- Genererad av `npm run generate:import-templates -w apps/api` ur apps/api/src/modules/import/service/field-help.ts — redigera inte för hand. -->
 
-Varje import i GAWD har en **Excelmall** att utgå från. Mallen laddas ned med **Ladda ned mall** i importguidens flik, eller här nedan. Den har två blad:
+Varje import i gawd har en **Excelmall** att utgå från. Mallen laddas ned med **Ladda ned mall** i importguidens flik, eller här nedan. Den har två blad:
 
 - **Import** — en rad med kolumnrubriker, i fetstil. Fyll i dina rader under rubrikerna. Varje rubrik har en kommentar som förklarar kolumnen (håll muspekaren över cellen). Kommentaren börjar med *Obligatorisk.* när kolumnen måste finnas med.
 - **Instruktioner** — samma förklaringar i en tabell, med ett exempelvärde per kolumn. Bladet läses aldrig in.
@@ -53,7 +53,7 @@ Strukturen följer den överordnade artikeln. **Bara aktiva** finns på alla fli
 - Allt annat som redan finns — artiklar, kunder, leverantörer, enheter, priser och lagersaldon — uppdateras med filens värden.
 - **Hoppa över rader som redan finns** i steget **Kolumner** lämnar i stället allt som redan finns orört och listar raderna som överhoppade i resultatet. Operationer och strukturrader som redan finns blir då inget fel. Rutan går inte att kombinera med **Uppdatera befintliga operationer** eller **Uppdatera befintliga strukturrader**.
 
-> **Exempel:** Du läser in en artikelexport från ett annat GAWD, och hälften av artiklarna finns redan hos dig med egna priser och benämningar. Med **Hoppa över rader som redan finns** skapas bara de nya artiklarna, och dina befintliga behåller sina värden.
+> **Exempel:** Du läser in en artikelexport från ett annat gawd, och hälften av artiklarna finns redan hos dig med egna priser och benämningar. Med **Hoppa över rader som redan finns** skapas bara de nya artiklarna, och dina befintliga behåller sina värden.
 
 **Så är filerna uppställda:**
 
@@ -217,7 +217,7 @@ Exporten kräver, som importen, en administratör.
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
 | **Artikelnummer** | Ja | Numret på en artikel som redan finns i artikelregistret och lagerhålls — inte en tjänst eller en fantomartikel. Samma artikel får bara förekomma en gång per lagerplats i filen. | RS-12 |
-| **Lager** | Nej | Lagrets namn, max 100 tecken. Ett lager som saknas skapas. Kräver Lagerplats. Lämna både Lager och Lagerplats tomma för att lägga saldot där en inleverans utan vald plats hamnar (se Lagerplats). När Flera lager är avstängt (System → Inställningar) kan kolumnen lämnas tom: GAWD har då ett lager, och ett annat lagernamn än det är ett radfel. | Huvudlager |
+| **Lager** | Nej | Lagrets namn, max 100 tecken. Ett lager som saknas skapas. Kräver Lagerplats. Lämna både Lager och Lagerplats tomma för att lägga saldot där en inleverans utan vald plats hamnar (se Lagerplats). När Flera lager är avstängt (System → Inställningar) kan kolumnen lämnas tom: gawd har då ett lager, och ett annat lagernamn än det är ett radfel. | Huvudlager |
 | **Lagerplats** | Nej | Lagerplatsens namn i lagret, max 100 tecken. En plats som saknas skapas i lagret. Utan Lager måste platsnamnet finnas och vara unikt — när Flera lager är avstängt skapas en plats som saknas i det enda lagret. Tom (och Lager tomt) betyder artikelns huvudplats (en spärrad hoppas över), annars första alternativa platsen, annars reservplatsen ***. Lagerplatsen *** är alltid reservplatsen, oavsett Lager. | A1-03 |
 | **Antal** | Ja | Saldot på lagerplatsen efter importen, i artikelns grundenhet, 0 eller mer, decimalkomma eller punkt. Skillnaden mot dagens saldo bokas som en lagerjustering — samma fil två gånger ändrar inget, och 0 tömmer platsen. | 120 |
 | **À-pris** | Nej | Värdet per grundenhet i kronor för det som läggs till, decimalkomma eller punkt. Tom cell betyder artikelns standardkostnad. Används bara när saldot ökar. | 24,50 |

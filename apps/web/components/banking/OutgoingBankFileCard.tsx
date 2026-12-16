@@ -23,7 +23,7 @@ import { BookingFailures, liveFailures, stampResults, type StampedResults } from
 const BOOKABLE = new Set(["matched", "return"]);
 const HINT: Partial<Record<OutgoingEntryView["state"], string>> = {
   amount_mismatch: "Kontrollera i internetbanken och bekräfta manuellt med rätt belopp under Betalningar.",
-  already_confirmed: "Bekräftad på annat sätt — markera posten som Hanterad utanför GAWD.",
+  already_confirmed: "Bekräftad på annat sätt — markera posten som Hanterad utanför gawd.",
   unknown: "Hör inte till någon betalfil (t.ex. kortköp eller avgift).",
 };
 // A return of another amount than we sent is never booked automatically.

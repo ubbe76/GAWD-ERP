@@ -70,7 +70,7 @@ export class EinvoiceKeyEnvironmentMismatchError extends Error {
   ) {
     super(
       keyEnvironment === "staging"
-        ? "Nyckeln börjar på stag_ och hör till B2Brouters staging-miljö, som GAWD inte använder — skapa en nyckel för Sandbox (test_) eller Produktion (prod_)"
+        ? "Nyckeln börjar på stag_ och hör till B2Brouters staging-miljö, som gawd inte använder — skapa en nyckel för Sandbox (test_) eller Produktion (prod_)"
         : `Nyckeln hör till ${ENVIRONMENT_NAMES[keyEnvironment]} men Miljö är ${ENVIRONMENT_NAMES[selected]} — välj samma miljö som nyckeln`
     );
     this.name = "EinvoiceKeyEnvironmentMismatchError";

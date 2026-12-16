@@ -55,7 +55,7 @@ describe("Sendify format", () => {
       reference_id: "FR-1001",
       sender_reference: "FS-1001",
       packages: [{ depth_cm: 120, width_cm: 80, height_cm: 100, weight_kg: 65, quantity: 3, type: "PALLET", stackable: false, description: "A, B" }],
-      system: "GAWD ERP",
+      system: "gawd ERP",
     });
   });
 

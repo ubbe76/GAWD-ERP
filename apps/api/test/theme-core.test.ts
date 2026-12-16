@@ -218,7 +218,7 @@ describe("validateTheme", () => {
     expect(messages(themeWith(light, { name: "  " }))).toContain("namn");
     expect(messages(themeWith(light, { name: "x".repeat(61) }))).toContain("högst 60");
     expect(messages(themeWith(light, { scheme: "dracula" }))).toContain("scheme");
-    expect(messages(themeWith(light, { format: "other" }))).toContain("GAWD-temafil");
+    expect(messages(themeWith(light, { format: "other" }))).toContain("gawd-temafil");
     expect(messages(themeWith(light, { version: 2 }))).toContain("version 2");
     expect(messages({ name: "x", scheme: "light" })).toContain("saknar tokens");
     expect(validateTheme(themeWith(light, { name: "  Fabriksblå  " })).name).toBe("Fabriksblå");

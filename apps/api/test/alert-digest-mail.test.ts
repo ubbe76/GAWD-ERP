@@ -36,9 +36,9 @@ describe("alert-digest-mail", () => {
   it("formats the day in Swedish and the subject with singular/plural", () => {
     expect(formatDigestDay("2026-10-20")).toBe("tisdag 20 oktober");
     expect(formatDigestDay("2026-01-05")).toBe("måndag 5 januari");
-    expect(digestSubject(5, "2026-10-20")).toBe("GAWD: 5 saker att bevaka — tisdag 20 oktober");
-    expect(digestSubject(1, "2026-10-20")).toBe("GAWD: 1 sak att bevaka — tisdag 20 oktober");
-    expect(digestSubject(0, "2026-10-20")).toBe("GAWD: 0 saker att bevaka — tisdag 20 oktober");
+    expect(digestSubject(5, "2026-10-20")).toBe("gawd: 5 saker att bevaka — tisdag 20 oktober");
+    expect(digestSubject(1, "2026-10-20")).toBe("gawd: 1 sak att bevaka — tisdag 20 oktober");
+    expect(digestSubject(0, "2026-10-20")).toBe("gawd: 0 saker att bevaka — tisdag 20 oktober");
   });
 
   it("counts the rows of the computed groups only — an error group is not a thing to attend to", () => {
@@ -55,7 +55,7 @@ describe("alert-digest-mail", () => {
       baseUrl: "https://erp.foretag.se",
       groups: [group("sales_order_late", [item(1), item(2)])],
     });
-    expect(mail.subject).toBe("GAWD: 2 saker att bevaka — tisdag 20 oktober");
+    expect(mail.subject).toBe("gawd: 2 saker att bevaka — tisdag 20 oktober");
     expect(mail.text).toContain("Försenade kundordrar (2)");
     expect(mail.text).toContain("- KO-1 Kund 1 — 1 dagar försenad");
     expect(mail.text).toContain("https://erp.foretag.se/forsaljning/ordrar/1");
@@ -103,7 +103,7 @@ describe("alert-digest-mail", () => {
         group("sales_order_late", [item(1, { primary: 'KO-1 Kund & <Söner> "AB"', secondary: null, href: "/forsaljning/ordrar/1?x=1&y=2" })]),
       ],
     });
-    expect(mail.subject).toBe("GAWD: 1 sak att bevaka — tisdag 20 oktober");
+    expect(mail.subject).toBe("gawd: 1 sak att bevaka — tisdag 20 oktober");
     expect(mail.text).toContain("Negativt saldo: Kunde inte räknas fram negativt saldo: <boom>");
     expect(mail.html).toContain("<strong>Negativt saldo:</strong> Kunde inte räknas fram negativt saldo: &lt;boom&gt;");
     expect(mail.html).toContain("KO-1 Kund &amp; &lt;Söner&gt; &quot;AB&quot;</a>");

@@ -73,7 +73,7 @@ if [ "$(id -un)" != "$NAV_USER" ]; then
     exec sudo -u "$NAV_USER" -H "$SCRIPT" "$@"
   fi
   if [ "$IS_MAC" = 1 ]; then
-    echo "GAWD är installerat för kontot $NAV_USER — kör kommandot när du är inloggad som $NAV_USER." >&2
+    echo "gawd är installerat för kontot $NAV_USER — kör kommandot när du är inloggad som $NAV_USER." >&2
   else
     echo "Kör kommandot med sudo (sudo nav $*) eller som $NAV_USER." >&2
   fi
@@ -213,13 +213,13 @@ latest_release() {
 }
 
 cmd_status() {
-  printf '%sGAWD|ERP%s version %s\n' "$BOLD" "$RESET" "$(current_version)"
+  printf '%sgawd|ERP%s version %s\n' "$BOLD" "$RESET" "$(current_version)"
   printf 'Adress:  %s\n' "$(env_value WEB_ORIGIN)"
   printf 'Katalog: %s\n\n' "$NAV_DIR"
   need_docker
   docker compose ps --format 'table {{.Service}}\t{{.Status}}' 2> /dev/null || docker compose ps
   echo
-  if wait_healthy_once; then ok "GAWD svarar"; else warn "GAWD svarar inte just nu — se: $NAV_CMD loggar"; fi
+  if wait_healthy_once; then ok "gawd svarar"; else warn "gawd svarar inte just nu — se: $NAV_CMD loggar"; fi
   local last
   last=$(ls -1t "$BACKUP_DIR"/erp-*.sql.gz 2> /dev/null | head -1 || true)
   if [ -n "$last" ]; then
@@ -283,14 +283,14 @@ cmd_uppdatera() {
   [ -n "$target" ] || die "Hittar ingen version att uppdatera till — har datorn kontakt med internet?"
   case "$target" in v*) ;; *) target="v$target" ;; esac
   if [ "${target#v}" = "$current" ]; then
-    ok "GAWD har redan version ${target#v} — inget att uppdatera."
+    ok "gawd har redan version ${target#v} — inget att uppdatera."
     return 0
   fi
   if [ -d .git ] && [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     git status --short --untracked-files=no
     die "Filerna ovan är ändrade i $NAV_DIR — uppdateringen skulle skriva över dem. Ta bort ändringarna (git checkout -- <fil>) och försök igen."
   fi
-  printf '%sUppdaterar GAWD %s → %s%s\n' "$BOLD" "$current" "${target#v}" "$RESET"
+  printf '%sUppdaterar gawd %s → %s%s\n' "$BOLD" "$current" "${target#v}" "$RESET"
   echo "Nyheterna i versionen: https://gawd.se/versioner/"
 
   echo "Säkerhetskopierar databasen först…"
@@ -317,11 +317,11 @@ cmd_uppdatera() {
     docker compose build web
   fi
   docker compose up -d --no-build
-  echo "Väntar på att GAWD ska svara (nya databasändringar körs nu)…"
+  echo "Väntar på att gawd ska svara (nya databasändringar körs nu)…"
   if wait_healthy; then
-    ok "GAWD är uppdaterat till version ${target#v}."
+    ok "gawd är uppdaterat till version ${target#v}."
   else
-    die "GAWD svarar inte efter uppdateringen. Se: $NAV_CMD loggar api — säkerhetskopian före uppdateringen ligger i $BACKUP_DIR."
+    die "gawd svarar inte efter uppdateringen. Se: $NAV_CMD loggar api — säkerhetskopian före uppdateringen ligger i $BACKUP_DIR."
   fi
   prune_old_images
 }
@@ -365,8 +365,8 @@ cmd_loggar() {
 cmd_exempeldata() {
   need_docker
   docker compose exec -T api test -f apps/api/dist/exempeldata.js 2> /dev/null ||
-    die "Den här versionen av GAWD saknar exempeldata-kommandot — uppdatera först: $NAV_CMD uppdatera"
-  echo "Skapar exempeldata — ett påhittat företag att prova GAWD med…"
+    die "Den här versionen av gawd saknar exempeldata-kommandot — uppdatera först: $NAV_CMD uppdatera"
+  echo "Skapar exempeldata — ett påhittat företag att prova gawd med…"
   docker compose exec -T api node apps/api/dist/exempeldata.js
   ok "Klart. Logga in på $(env_value WEB_ORIGIN) och titta runt."
 }
@@ -379,7 +379,7 @@ cmd_borja_om() {
   need_docker
   { : < /dev/tty; } 2> /dev/null || die "$NAV_CMD börja-om frågar innan den tömmer databasen — kör kommandot i en terminal."
   printf '%sDet här tömmer databasen helt.%s Alla artiklar, ordrar, kunder, leverantörer,\n' "$RED" "$RESET"
-  echo "bokföring, användare och filer i GAWD tas bort, och GAWD startar som en ny installation."
+  echo "bokföring, användare och filer i gawd tas bort, och gawd startar som en ny installation."
   echo "En säkerhetskopia tas först och ligger kvar i $BACKUP_DIR."
   printf 'Skriv RADERA för att fortsätta: ' > /dev/tty
   IFS= read -r answer < /dev/tty || answer=""
@@ -390,9 +390,9 @@ cmd_borja_om() {
   # -v: the compose file's named volume, the database (erp_postgres_data).
   docker compose down -v
   docker compose up -d --no-build
-  echo "Väntar på att GAWD ska svara (databasen skapas på nytt)…"
-  wait_healthy || die "GAWD svarar inte efter omstarten. Se: $NAV_CMD loggar api"
-  ok "Databasen är tömd och GAWD har startat som en ny installation."
+  echo "Väntar på att gawd ska svara (databasen skapas på nytt)…"
+  wait_healthy || die "gawd svarar inte efter omstarten. Se: $NAV_CMD loggar api"
+  ok "Databasen är tömd och gawd har startat som en ny installation."
   echo "Skapa den första användaren på $(env_value WEB_ORIGIN)/register — engångskoden visas med: $NAV_CMD kod"
   echo "Vill du prova med exempeldata igen: $NAV_CMD exempeldata"
 }
@@ -420,15 +420,15 @@ cmd_adress() {
     *[[:space:]]* | http:// | https:// | http://:* | https://:*) die "Ogiltig adress: $new (t.ex. 192.168.1.50 eller nav.lokal)" ;;
   esac
   if [ "$origin" = "$(env_value WEB_ORIGIN)" ]; then
-    ok "GAWD öppnas redan på $origin"
+    ok "gawd öppnas redan på $origin"
     return 0
   fi
   need_docker
   set_env_value WEB_ORIGIN "$origin"
   docker compose up -d --no-build
-  echo "Väntar på att GAWD ska svara…"
-  wait_healthy || die "GAWD svarar inte efter bytet. Se: $NAV_CMD loggar api"
-  ok "GAWD öppnas nu på $origin"
+  echo "Väntar på att gawd ska svara…"
+  wait_healthy || die "gawd svarar inte efter bytet. Se: $NAV_CMD loggar api"
+  ok "gawd öppnas nu på $origin"
 }
 
 cmd_kod() {
@@ -445,25 +445,25 @@ cmd_kod() {
 
 cmd_hjalp() {
   cat << EOF
-${BOLD}nav${RESET} — sköt GAWD|ERP på $WHERE
+${BOLD}nav${RESET} — sköt gawd|ERP på $WHERE
 
   $NAV_CMD status              läget: version, adress, tjänsterna, senaste säkerhetskopia
   $NAV_CMD uppdatera           uppdatera till senaste versionen (säkerhetskopierar först)
   $NAV_CMD uppdatera 0.8.43    uppdatera (eller gå tillbaka) till en viss version
   $NAV_CMD säkerhetskopia      ta en säkerhetskopia av databasen nu
   $NAV_CMD loggar [api|web]    visa loggarna (Ctrl+C avslutar)
-  $NAV_CMD starta              starta GAWD
-  $NAV_CMD stoppa              stoppa GAWD (datan finns kvar)
-  $NAV_CMD omstart             starta om GAWD
+  $NAV_CMD starta              starta gawd
+  $NAV_CMD stoppa              stoppa gawd (datan finns kvar)
+  $NAV_CMD omstart             starta om gawd
   $NAV_CMD kod                 engångskoden för den första användaren
-  $NAV_CMD adress              adressen GAWD öppnas på
+  $NAV_CMD adress              adressen gawd öppnas på
   $NAV_CMD adress <adress>     byt adressen (t.ex. när serverns adress har ändrats)
   $NAV_CMD version             versionen som körs
   $NAV_CMD exempeldata         skapa ett påhittat företag att prova med (bara på en tom installation)
   $NAV_CMD börja-om            töm databasen och börja om från början (säkerhetskopierar först)
 
 Programmet ligger i $NAV_DIR och ägs av kontot $NAV_USER.
-Manualen: Hjälp i GAWD. Fler versioner: https://gawd.se/versioner/
+Manualen: Hjälp i gawd. Fler versioner: https://gawd.se/versioner/
 EOF
 }
 
@@ -472,9 +472,9 @@ case "${1:-hjälp}" in
   uppdatera | update) shift; cmd_uppdatera "${1:-}" ;;
   säkerhetskopia | sakerhetskopia | backup) cmd_sakerhetskopia ;;
   loggar | logs) shift; cmd_loggar "${1:-}" ;;
-  starta | start) need_docker; docker compose up -d --no-build && ok "GAWD startar — se läget med: $NAV_CMD status" ;;
-  stoppa | stop) need_docker; docker compose stop && ok "GAWD är stoppat. Starta igen med: $NAV_CMD starta" ;;
-  omstart | restart) need_docker; docker compose restart && ok "GAWD startar om" ;;
+  starta | start) need_docker; docker compose up -d --no-build && ok "gawd startar — se läget med: $NAV_CMD status" ;;
+  stoppa | stop) need_docker; docker compose stop && ok "gawd är stoppat. Starta igen med: $NAV_CMD starta" ;;
+  omstart | restart) need_docker; docker compose restart && ok "gawd startar om" ;;
   kod) cmd_kod ;;
   adress) shift; cmd_adress "${1:-}" ;;
   version) current_version ;;

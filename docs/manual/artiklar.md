@@ -1,6 +1,6 @@
 # Artiklar
 
-Artikelregistret är grunden för allt annat i GAWD|ERP — lager, inköp, försäljning, tillverkning och kalkyl utgår från artikeln.
+Artikelregistret är grunden för allt annat i gawd|ERP — lager, inköp, försäljning, tillverkning och kalkyl utgår från artikeln.
 
 ## Artikelregistret
 
@@ -211,21 +211,21 @@ Grunduppgifterna är grupperade i sektioner:
 
 - **Identitet** — artikelnummer, typ, benämning, **Extra benämning** (flerradig fritext, max 2 000 tecken), **Varugrupp**, den skrivskyddade **Momssats** som följer varugruppen, **Artikelkod**, fantomflagga, **Ytbehandling** och **Färg** (fria textfält, max 200 tecken), **Streckkod (EAN)** och aktiv/inaktiv.
 - **Enheter** — grundenhet och inköpsenhet. Försäljningsenheten ställs in på fliken [Försäljning](#fliken-forsaljning).
-- **Material och form** — vilket **Material** artikeln är gjord av, dess **Form** (plåt, plåtdetalj, stång, rör eller balk) med måtten i millimeter, och **Vikt per meter (kg/m)**. GAWD räknar fram artikelns teoretiska och verkliga vikt ur dem, se [Material och form på artikeln](#material-och-form-pa-artikeln).
+- **Material och form** — vilket **Material** artikeln är gjord av, dess **Form** (plåt, plåtdetalj, stång, rör eller balk) med måtten i millimeter, och **Vikt per meter (kg/m)**. gawd räknar fram artikelns teoretiska och verkliga vikt ur dem, se [Material och form på artikeln](#material-och-form-pa-artikeln).
 - **Vikt & mått** — **Vikt (kg)** per grundenhet och måtten **Längd**, **Bredd** och **Höjd** i millimeter (nettovikt och yttermått, för volym och transport).
 - **Förpackning** — **Antal per kolli** (i artikelns grundenhet, t.ex. 48 st per pall) och **Kollityp** som väljs ur kollityp-registret under [Grunddata](/hjalp/grunddata) (t.ex. EUR-pall). Används för kolliförslaget vid transportbokning (se **Frakt** nedan).
 - **Frakt** — styr hur artikeln blir kollin på en [försändelse](/hjalp/forsaljning#frakt) (se nedan).
 - **Kalkyl** — standardkostnad.
 - **Alternativa enheter** — extra enheter med omräkningsfaktor (se [Enheter](#enheter)).
 
-**Vikt per meter (kg/m)** är katalogens vikt per meter. Den är den enda vikten för balk och standardprofiler (HEA, IPE, UPE, L-profil …), och för andra former gäller den i stället för den teoretiska vikt GAWD räknar ur formen.
+**Vikt per meter (kg/m)** är katalogens vikt per meter. Den är den enda vikten för balk och standardprofiler (HEA, IPE, UPE, L-profil …), och för andra former gäller den i stället för den teoretiska vikt gawd räknar ur formen.
 
 #### Spara på fliken Allmänt
 
 - Identitet, Enheter, Material och form, Vikt & mått, Förpackning och Frakt sparas tillsammans med knappen **Spara**.
 - Kalkyl och Alternativa enheter är egna block med egna knappar. En linje skiljer blocken åt, och varje knapp sparar blocket ovanför sig.
 - **Spara** skickar bara de fält du har ändrat, så ett värde som ändrats på annat håll under tiden skrivs inte tillbaka.
-- Osparade ändringar visas med *Osparade ändringar* vid knappen och finns kvar om du byter flik till Lager och tillbaka. Lämnar du kortet — även via artikelväljaren i huvudet — frågar GAWD först.
+- Osparade ändringar visas med *Osparade ändringar* vid knappen och finns kvar om du byter flik till Lager och tillbaka. Lämnar du kortet — även via artikelväljaren i huvudet — frågar gawd först.
 - Byter du **Grundenhet** utan att spara räknas alternativa enheter fortfarande mot den sparade grundenheten. Spara först.
 
 #### Streckkod (EAN)
@@ -237,7 +237,7 @@ Streckkoden är tillverkarens kod på förpackningen (EAN/GTIN, 8, 12, 13 eller 
 - Koden sparas som du skriver den.
 - Fältet kan också fyllas i med artikelimportens kolumn **EAN**.
 
-> **Exempel:** Kartongen med tätningslisten 1031 har UPC-A-koden 012345678905, och på artikeln står den som EAN-13: 0012345678905. Skannern läser de 12 siffrorna, och GAWD hittar ändå 1031. Försöker någon ge en annan artikel koden 012345678905 nekas det.
+> **Exempel:** Kartongen med tätningslisten 1031 har UPC-A-koden 012345678905, och på artikeln står den som EAN-13: 0012345678905. Skannern läser de 12 siffrorna, och gawd hittar ändå 1031. Försöker någon ge en annan artikel koden 012345678905 nekas det.
 
 #### Frakt
 
@@ -317,7 +317,7 @@ Regler:
 Fliken **Försäljning** samlar allt som styr hur artikeln prissätts vid försäljning. Den finns på alla artikeltyper, står före **Lager** och har fyra avsnitt.
 
 - Fliken hämtar sina uppgifter när du öppnar den och laddas om efter varje sparning.
-- Den finns kvar (med eventuella osparade ändringar) när du byter flik. Lämnar du kortet med osparade ändringar frågar GAWD först.
+- Den finns kvar (med eventuella osparade ändringar) när du byter flik. Lämnar du kortet med osparade ändringar frågar gawd först.
 
 **Försäljning** har två fält:
 
@@ -803,7 +803,7 @@ Fältet **Tid/enhet** har en liten enhetsväxlare bredvid — **min/st** (förva
 
 **Lagringen sker alltid i minuter per styck.** Förkalkylen, beläggningen, TO-utskriften och det övriga systemet räknar oförändrat i minuter, oavsett vilken enhet operationen är inställd på — växlaren är bara en visningsinställning per operation.
 
-> **Exempel:** Kantpressen gör 120 bockningar i timmen. Du väljer **st/h** och skriver 120. GAWD sparar 0,5 min/st, och förkalkylen för 100 bänkskivor räknar 100 × 0,5 = 50 minuter. Beredningslistan visar fortfarande "120 st/h".
+> **Exempel:** Kantpressen gör 120 bockningar i timmen. Du väljer **st/h** och skriver 120. gawd sparar 0,5 min/st, och förkalkylen för 100 bänkskivor räknar 100 × 0,5 = 50 minuter. Beredningslistan visar fortfarande "120 st/h".
 
 Detaljerna:
 
@@ -1247,7 +1247,7 @@ Regler:
 
 **DXF-filer.** En **DXF**, till exempel den utbredda plåten för en [plåtdetalj](#platdetalj-och-dxf), bifogas i mejlen och skickas till legoleverantören som de andra filerna. Den skrivs däremot inte ut med tillverkningsordern och visas inte i terminalen, och den kan inte vara en ritningsrevisions fil.
 
-Webbläsaren kan inte visa en DXF. Klickar du på namnet öppnar GAWD i stället en egen bild av ritningen, med **Area utan hål**, **Yttermått**, **Hål** och skikten som i [Läs in DXF](#platdetalj-och-dxf). **Ladda ner** sparar filen och **Stäng** stänger bilden. Det gäller också DXF-filerna i panelen **Ritningar och filer** i beredningen och på raden **Ritningar** i artikelöversikten.
+Webbläsaren kan inte visa en DXF. Klickar du på namnet öppnar gawd i stället en egen bild av ritningen, med **Area utan hål**, **Yttermått**, **Hål** och skikten som i [Läs in DXF](#platdetalj-och-dxf). **Ladda ner** sparar filen och **Stäng** stänger bilden. Det gäller också DXF-filerna i panelen **Ritningar och filer** i beredningen och på raden **Ritningar** i artikelöversikten.
 
 ## Kopierat
 
@@ -1419,7 +1419,7 @@ Tabellen har kolumnerna **Datum**, **Typ**, **Order**, **Kund/Leverantör**, **A
 - För materialrader visar **Kund/Leverantör** vilken artikel tillverkningsordern gäller. Klicka på den så byter översikten till den artikeln, så att du kan följa behovet uppåt ända till kundordern. Ordernumret i kolumnen **Order** är en länk till orderkortet.
 - **Antal** är negativt för behov och positivt för inkommande; **Disponibelt** är den löpande summan från lagersaldot och nedåt. Ett negativt disponibelt antal markeras i rött — det visar när artikeln tar slut.
 - Inköpsorder i status **Utkast** räknas med men märks **Utkast**, precis som IO-utkast i inköps- och tillverkningsförslagen.
-- Raden **Ritningar** under artikelhuvudet listar artikelns filer från fliken **Filer** som länkar som öppnas i ny flik. En DXF öppnas i stället som GAWD:s bild av ritningen (se [Filer](#filer)). Saknas filer, eller kunde de inte hämtas, står det **—**.
+- Raden **Ritningar** under artikelhuvudet listar artikelns filer från fliken **Filer** som länkar som öppnas i ny flik. En DXF öppnas i stället som gawds bild av ritningen (se [Filer](#filer)). Saknas filer, eller kunde de inte hämtas, står det **—**.
 - Ordernumren i kolumnen **Order** är bara länkar när du får öppna orderkortet; annars visas numret som vanlig text. Kundorder kräver **Försäljning**, inköpsorder **Inköp** och tillverkningsorder **Tillverkning** eller **Tillverkningsorder (läsläge)** — med bara läsläget öppnas kortet i läsläge. Samma sak gäller artikelnumret överst, som kräver **Artiklar**. Se [Behörighetsgrupper](/hjalp/system#behorighetsgrupper).
 
 > **Exempel:** Diskhon 1020 har 12 st i lager. Översikten börjar med **Lagersaldo idag** 12. Den 9:e står **Material till TO** för TO-1042 med −10, och **Disponibelt** blir 2. Den 10:e står en kundorder på 4 reservhoar, och **Disponibelt** blir −2 i rött. Den 12:e kommer en inköpsorder på 20 st, och **Disponibelt** blir 18. Du ser alltså att hoarna tar slut den 10:e, två dagar innan leveransen kommer.
@@ -1598,12 +1598,12 @@ Mallen laddas ned med **Ladda ned mall** i fliken; kolumnerna förklaras i [Impo
 - **Raden med omräkningsfaktor 1 är artikelns grundenhet** och hoppas över — bara alternativa enheter importeras (de ligger på artikelkortets Allmänt-flik under **Enheter**).
   - Avviker den radens enhet från artikelns grundenhet visas en varning; grundenheten ändras aldrig av importen.
   - Står **Inköpsorder** eller **Kundorder** = Ja på grundenhetens rad blir grundenheten artikelns inköps- respektive försäljningsenhet igen. En alternativ enhet som en tidigare import valde tas alltså bort som förval.
-- **Faktorn inverteras.** Filens Omr.faktor är antal *grundenheter per en alternativ enhet*. GAWD lagrar det omvända — *alternativa enheter per grundenhet* — med sex decimaler. Samma enhet som grundenheten med en annan faktor än 1 är ett fel.
+- **Faktorn inverteras.** Filens Omr.faktor är antal *grundenheter per en alternativ enhet*. gawd lagrar det omvända — *alternativa enheter per grundenhet* — med sex decimaler. Samma enhet som grundenheten med en annan faktor än 1 är ett fel.
 - **Inköpsorder** respektive **Kundorder** = Ja på en alternativ rad gör enheten till artikelns **Inköpsenhet** respektive **Försäljningsenhet** (förvalet på inköps- och kundorderrader). Två enheter med samma flagga på en artikel är ett fel, även när den ena är grundenhetens rad.
 - Okända enhetskoder skapas i enhetsregistret precis som i artikelimporten. Artikeln måste redan finnas.
 - En alternativ enhet som redan finns på artikeln får sin faktor uppdaterad; med **Hoppa över rader som redan finns** lämnas den orörd.
 
-> **Exempel:** Rundstål Ø12 har grundenhet kg. Filens rad `m` säger 0,89, alltså 0,89 kg per meter. GAWD lagrar det omvända: 1 kg = 1 / 0,89 = 1,123596 m.
+> **Exempel:** Rundstål Ø12 har grundenhet kg. Filens rad `m` säger 0,89, alltså 0,89 kg per meter. gawd lagrar det omvända: 1 kg = 1 / 0,89 = 1,123596 m.
 
 Raderna med faktor 1 (en per artikel) listas som **Hoppas över** i förhandsgranskningen och resultatet — det är väntat och ingen brist i filen.
 
@@ -1773,7 +1773,7 @@ Rostfri plåt 0,5 × 2000 × 1000 mm väger därför 8,0 kg i handeln.
 
 Balk och standardprofiler (HEA, IPE, UPE, L-profil …) räknas inte med densitet: katalogens kg/m sparas på artikeln som **Vikt per meter (kg/m)** på fliken [Allmänt](#allmant). Står leverantörens kg/m där för ett rör, en stång eller en plåt gäller den i stället för den teoretiska vikt som räknas med handelsdensiteten. Vilket material en artikel är gjord av och vad den väger står under [Material och form på artikeln](#material-och-form-pa-artikeln).
 
-En leverantör kan ha en egen handelsdensitet för ett material — fakturans vikt bygger på leverantörens siffra. GAWD väljer handelsdensitet i den här ordningen:
+En leverantör kan ha en egen handelsdensitet för ett material — fakturans vikt bygger på leverantörens siffra. gawd väljer handelsdensitet i den här ordningen:
 
 1. **leverantörens** för materialet
 2. annars **materialets handelsdensitet**
@@ -1781,14 +1781,14 @@ En leverantör kan ha en egen handelsdensitet för ett material — fakturans vi
 
 Om registret:
 
-- Listan kan sökas på benämning, materialnummer, andra beteckningar, standard och kategori, och filtreras på **Källa** (**GAWD:s lista** eller **Egna**).
+- Listan kan sökas på benämning, materialnummer, andra beteckningar, standard och kategori, och filtreras på **Källa** (**gawds lista** eller **Egna**).
 - Inaktiva material visas med **Visa inaktiva**.
 - Kolumnen **Artiklar** visar hur många artiklar som är gjorda av materialet.
-- Läsa registret får alla med en kontorsbehörighet. Lägga till, ändra och hämta GAWD:s materiallista kräver **Artiklar**, och att ta bort ett material kräver administratör.
+- Läsa registret får alla med en kontorsbehörighet. Lägga till, ändra och hämta gawds materiallista kräver **Artiklar**, och att ta bort ett material kräver administratör.
 
-### GAWD:s materiallista
+### gawds materiallista
 
-**Hämta GAWD:s materiallista** lägger in GAWD:s egen svenska materiallista: 164 material som är vanliga i svenska verkstäder — konstruktionsstål, tunnplåt och rör, seghärdnings-, sätthärdnings-, automat- och verktygsstål, rostfritt, gjutjärn, aluminium, koppar, mässing och brons, plaster och gummi.
+**Hämta gawds materiallista** lägger in gawds egen svenska materiallista: 164 material som är vanliga i svenska verkstäder — konstruktionsstål, tunnplåt och rör, seghärdnings-, sätthärdnings-, automat- och verktygsstål, rostfritt, gjutjärn, aluminium, koppar, mässing och brons, plaster och gummi.
 
 - Varje material har benämning, materialnummer (t.ex. 1.4301), standard, kategori, typ, fysisk densitet och [andra beteckningar](#andra-beteckningar).
 - Kategorierna och typerna står på svenska. Stålen och legeringarna heter som i standarden (S355J2, X5CrNi18-10, EN AW-6082, CuZn39Pb3), och plasterna och gummit har förkortningen och det svenska namnet, till exempel *PE-HD (polyeten, hög densitet)*.
@@ -1796,15 +1796,15 @@ Om registret:
 
 Knappen kan tryckas igen när som helst:
 
-- Ett material som redan finns uppdateras med listans värden — men **aldrig ett fält som någon har ändrat i GAWD**. Sådana fält är märkta **Ändrad** och behåller sitt värde. Efteråt visar GAWD hur många material som lades till, uppdaterades och var oförändrade, och hur många som hade ändringar som behölls.
+- Ett material som redan finns uppdateras med listans värden — men **aldrig ett fält som någon har ändrat i gawd**. Sådana fält är märkta **Ändrad** och behåller sitt värde. Efteråt visar gawd hur många material som lades till, uppdaterades och var oförändrade, och hur många som hade ändringar som behölls.
 - Den **fysiska densiteten** är materialets verkliga densitet enligt standarden eller tillverkarnas datablad. För plaster och gummi beror densiteten på kvaliteten och blandningen: listans värde gäller en vanlig kvalitet, så ändra det om ditt datablad säger något annat — det skrivs då aldrig över.
 - **Handelsdensiteten** fylls i efter stålhandelns regler: 7,85 för konstruktionsstål, tunnplåt och rör och för olegerade seghärdnings-, sätthärdnings- och automatstål (materialnummer 1.0xxx/1.1xxx, t.ex. C45E), 8,00 för austenitiskt rostfritt (1.4301, 1.4401, 1.4404, 1.4541 m.fl.) och 2,70 för aluminium vars densitet ligger högst 0,05 från 2,70. Legerade stål, verktygsstål, gjutstål, gjutjärn, ferritiskt, martensitiskt och duplext rostfritt, de tyngre aluminiumlegeringarna (2024, 7075 m.fl.), koppar och kopparlegeringar, plaster och gummi lämnas tomma — då gäller den fysiska densiteten.
 - Ett material ur listan som tas bort kommer tillbaka nästa gång knappen trycks. Avmarkera **Aktivt** för att dölja det i stället.
 
-**Från FreeCAD till GAWD:s lista.** Före version 0.8.37 hämtade GAWD materialen ur det fria CAD-programmet FreeCADs materialbibliotek. GAWD:s lista har tagit över de FreeCAD-material som finns i den:
+**Från FreeCAD till gawds lista.** Före version 0.8.37 hämtade gawd materialen ur det fria CAD-programmet FreeCADs materialbibliotek. gawds lista har tagit över de FreeCAD-material som finns i den:
 
-- Vid nästa **Hämta GAWD:s materiallista** får de listans svenska kategori, typ och värden, utom i fält du har ändrat. FreeCADs S335JR blir till exempel S355JR och AlMgSi1F31 blir EN AW-6082.
-- FreeCAD-material som inte finns i GAWD:s lista (betong, glas, trä, titan, äldre stålnamn som St E 255 …) tas bort om ingen artikel är gjord av dem, ingen leverantör har en egen handelsdensitet för dem och ingen har ändrat dem. Annars blir de egna material och står kvar som de är.
+- Vid nästa **Hämta gawds materiallista** får de listans svenska kategori, typ och värden, utom i fält du har ändrat. FreeCADs S335JR blir till exempel S355JR och AlMgSi1F31 blir EN AW-6082.
+- FreeCAD-material som inte finns i gawds lista (betong, glas, trä, titan, äldre stålnamn som St E 255 …) tas bort om ingen artikel är gjord av dem, ingen leverantör har en egen handelsdensitet för dem och ingen har ändrat dem. Annars blir de egna material och står kvar som de är.
 
 ### Andra beteckningar
 
@@ -1818,24 +1818,24 @@ Under **Andra beteckningar** i materialets dialog står materialets namn i andra
 
 Beteckningarna står under benämningen i listan. Sökningen hittar materialet på dem, med eller utan mellanslag: *SS 2333*, *SS2333* och *2333* hittar alla X5CrNi18-10. Det gäller också artikelns materialval och kolumnen **Material** i artikelimporten.
 
-**Hämta GAWD:s materiallista** lägger in listans beteckningar: det svenska SS-numret, det äldre tyska DIN-namnet, AISI, UNS, AA och andra.
+**Hämta gawds materiallista** lägger in listans beteckningar: det svenska SS-numret, det äldre tyska DIN-namnet, AISI, UNS, AA och andra.
 
 - Ett par finns med bara när två oberoende källor anger det för materialet.
 - Beteckningarna är ofta bara jämförbara och inte identiska: kraven på sammansättning och hållfasthet skiljer sig något mellan standarderna, så materialintyget avgör vid beställning.
-- Ändrar du listan märks den **Ändrad**, och Hämta GAWD:s materiallista skriver aldrig över den. **Återställ** hämtar listans beteckningar igen.
+- Ändrar du listan märks den **Ändrad**, och Hämta gawds materiallista skriver aldrig över den. **Återställ** hämtar listans beteckningar igen.
 
 ### Egna material och ändringar
 
-**+ Nytt material** lägger till ett eget material med **Benämning**, **Materialnummer**, **Standard**, **Andra beteckningar**, **Kategori**, **Fysisk densitet (kg/dm³)** och **Handelsdensitet (kg/dm³)**. Klicka på ett material i listan för att ändra det. På ett material ur GAWD:s lista visas också listans **Typ**, och fält du har ändrat märks **Ändrad**.
+**+ Nytt material** lägger till ett eget material med **Benämning**, **Materialnummer**, **Standard**, **Andra beteckningar**, **Kategori**, **Fysisk densitet (kg/dm³)** och **Handelsdensitet (kg/dm³)**. Klicka på ett material i listan för att ändra det. På ett material ur gawds lista visas också listans **Typ**, och fält du har ändrat märks **Ändrad**.
 
-Bredvid **Ändrad** står listans eget värde, till exempel *GAWD:s lista: 7,85*. **Återställ** skriver tillbaka listans värde i fältet och tar bort märkningen.
+Bredvid **Ändrad** står listans eget värde, till exempel *gawds lista: 7,85*. **Återställ** skriver tillbaka listans värde i fältet och tar bort märkningen.
 
-- Därefter följer fältet listan igen vid nästa **Hämta GAWD:s materiallista**.
+- Därefter följer fältet listan igen vid nästa **Hämta gawds materiallista**.
 - Handelsdensiteten återställs till det värde reglerna ovan ger, eller blir tom.
 - Står materialet inte längre i listan finns inget att återställa till, och då ändrar du fältet för hand.
-- Återställningen syns i händelseloggen som **Återställt till GAWD:s materiallista**.
+- Återställningen syns i händelseloggen som **Återställt till gawds materiallista**.
 
-> **Exempel:** Någon har skrivit 7,90 som handelsdensitet på S235JR. Fältet är märkt **Ändrad** med *GAWD:s lista: 7,85* bredvid, och **Hämta GAWD:s materiallista** låter 7,90 stå kvar. Du klickar **Återställ**, och fältet får 7,85 och följer listan igen.
+> **Exempel:** Någon har skrivit 7,90 som handelsdensitet på S235JR. Fältet är märkt **Ändrad** med *gawds lista: 7,85* bredvid, och **Hämta gawds materiallista** låter 7,90 stå kvar. Du klickar **Återställ**, och fältet får 7,85 och följer listan igen.
 
 **Ta bort** i materialets dialog tar bort materialet direkt när ingen artikel är gjord av det.
 
@@ -1885,7 +1885,7 @@ En **Plåtdetalj** är en detalj som skärs ur plåt, till exempel en laserskure
 
 1. Välj **Plåtdetalj** som **Form** och klicka på **Läs in DXF…**.
 2. Välj filen med **Välj DXF-fil…**, eller välj en DXF som redan ligger under [Filer](#filer).
-3. GAWD ritar upp konturen den hittat och visar **Area utan hål**, **Yttermått** och antalet **Hål**. Kontrollera att bilden och yttermåtten stämmer.
+3. gawd ritar upp konturen den hittat och visar **Area utan hål**, **Yttermått** och antalet **Hål**. Kontrollera att bilden och yttermåtten stämmer.
 4. **Använd arean** skriver arean i fältet **Area (mm²)**. Den sparas med **Spara**.
 
 Så läses filen:
@@ -1900,7 +1900,7 @@ Så läses filen:
 
 Väljer du filen från datorn sparas den också under [Filer](#filer) när **Spara filen under Filer** är ikryssad. Rutan är inte ikryssad från början om en fil med samma namn och storlek redan ligger där.
 
-En DXF som ligger under [Filer](#filer) kan du titta på när som helst: klicka på filnamnet så ritar GAWD upp den på samma sätt, med area, yttermått, hål och skikt. Där finns också **Ladda ner**.
+En DXF som ligger under [Filer](#filer) kan du titta på när som helst: klicka på filnamnet så ritar gawd upp den på samma sätt, med area, yttermått, hål och skikt. Där finns också **Ladda ner**.
 
 #### Hörnradier på fyrkant- och rektangelrör
 
@@ -1940,12 +1940,12 @@ En egen ytterradie utanför standardens gränser ger en upplysning under fälten
 
 #### Vikten på artikeln
 
-Medan du skriver räknar GAWD fram:
+Medan du skriver räknar gawd fram:
 
 - **Teoretisk vikt** med materialets handelsdensitet — det handeln prissätter och fakturerar efter. Saknar materialet handelsdensitet räknas den fysiska, och raden säger det. Har artikeln en egen **Vikt per meter (kg/m)** räknas den teoretiska vikten med den i stället, och raden heter **Teoretisk vikt (Vikt per meter)**.
 - **Verklig vikt** med materialets fysiska densitet.
 
-**Vikt per meter (kg/m)** — ett tomt fält visar den teoretiska vikten per meter som GAWD räknar ur formen, till exempel 21,385 för ett KKR 120 × 80 × 8 i konstruktionsstål. Siffran sparas inte utan följer material, standard och mått.
+**Vikt per meter (kg/m)** — ett tomt fält visar den teoretiska vikten per meter som gawd räknar ur formen, till exempel 21,385 för ett KKR 120 × 80 × 8 i konstruktionsstål. Siffran sparas inte utan följer material, standard och mått.
 
 - Skriver du i stället leverantörens tabellvärde, till exempel 21,4, gäller det som teoretisk vikt — på artikeln och på [inköpsraden](/hjalp/inkop#teoretisk-vikt-och-pris-per-kg), där leverantören fakturerar efter sin tabell.
 - Den verkliga vikten räknas fortfarande med den fysiska densiteten, och utan material visas bara den teoretiska vikten.
@@ -1961,10 +1961,10 @@ Raden **Verklig vikt per** grundenhet visar vad en grundenhet väger:
 
 **Använd som vikt** skriver den i **Vikt (kg)** under Vikt & mått, som sparas med **Spara**. Med andra grundenheter (förp, l …) räknas ingen vikt per enhet.
 
-> **Exempel:** Plåten 1012 har formen Plåt, 1,5 × 1000 × 2000 mm i 1.4301, och grundenheten st. GAWD visar den teoretiska vikten 24,0 kg per styck och raden **Verklig vikt per** st med 23,7 kg. Klickar du **Använd som vikt** hamnar 23,7 i **Vikt (kg)**.
+> **Exempel:** Plåten 1012 har formen Plåt, 1,5 × 1000 × 2000 mm i 1.4301, och grundenheten st. gawd visar den teoretiska vikten 24,0 kg per styck och raden **Verklig vikt per** st med 23,7 kg. Klickar du **Använd som vikt** hamnar 23,7 i **Vikt (kg)**.
 
 - Vikterna sparas inte på artikeln utan räknas om varje gång, så en ändrad densitet i registret syns direkt.
-- Saknas mått som formen behöver, eller är måtten omöjliga (en godstjocklek över halva diametern), säger GAWD det och sparar inte förrän det är rättat.
+- Saknas mått som formen behöver, eller är måtten omöjliga (en godstjocklek över halva diametern), säger gawd det och sparar inte förrän det är rättat.
 
 **Kopiera från** → **Information** tar med material och form.
 

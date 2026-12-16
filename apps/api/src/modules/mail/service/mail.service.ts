@@ -207,8 +207,8 @@ export function createMailService(
         documentType: "test",
         documentId: null,
         to,
-        subject: "Testmejl från GAWD",
-        message: "SMTP-inställningarna fungerar — det här är ett testmejl från GAWD.",
+        subject: "Testmejl från gawd",
+        message: "SMTP-inställningarna fungerar — det här är ett testmejl från gawd.",
       });
     },
 

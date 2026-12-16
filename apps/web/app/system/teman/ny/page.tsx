@@ -10,7 +10,7 @@ export default async function NewThemePage({ searchParams }: { searchParams: Pro
       <div className={shellStyles.topbar}>
         <div>
           <div className={shellStyles.title}>Nytt tema</div>
-          <div className={shellStyles.meta}>Välj grundfärger — GAWD räknar fram resten</div>
+          <div className={shellStyles.meta}>Välj grundfärger — gawd räknar fram resten</div>
         </div>
         <HelpLink chapter="system" anchor="teman" label="Hjälp om teman" />
       </div>

@@ -133,7 +133,7 @@ Knapparna skapar dokumenten med de vanliga rutinerna och kopplar dem i samma ste
 | **Skapa inköpsorder** | leverantörsavvikelse | En ny inköpsorder hos leverantören med artikeln och antalet som första rad och noteringen *Ersättning för AV-n*. Priset hämtas ur leverantörens priser om de finns, annars 0 — kontrollera raden. |
 | **Skapa tillverkningsorder** | kundreklamation eller intern avvikelse | En ny tillverkningsorder för omarbete eller ersättning på artikeln och antalet från ärendet. |
 
-> **Exempel:** På AV-12 trycker Anna **Skapa ersättningsorder**. GAWD skapar en kundorder till Storkök Norr med diskbänken 3004, 1 st, à-pris 0 och noteringen *Ersättning för AV-12*. Ordern syns direkt under **Kopplade dokument**.
+> **Exempel:** På AV-12 trycker Anna **Skapa ersättningsorder**. gawd skapar en kundorder till Storkök Norr med diskbänken 3004, 1 st, à-pris 0 och noteringen *Ersättning för AV-12*. Ordern syns direkt under **Kopplade dokument**.
 
 **Koppla dokument** är för ett följddokument som skapats på annat sätt:
 

@@ -41,7 +41,7 @@ describe("alert digest in the e-mail log", () => {
     const cookie = await adminCookie();
     const [entry] = await db
       .insert(emailLog)
-      .values({ documentType: "alert_digest", documentId: null, recipient: "a@example.com", subject: "GAWD: 1 sak att bevaka — måndag 4 mars", status: "failed", error: "Connection refused" })
+      .values({ documentType: "alert_digest", documentId: null, recipient: "a@example.com", subject: "gawd: 1 sak att bevaka — måndag 4 mars", status: "failed", error: "Connection refused" })
       .returning();
     const res = await app.inject({ method: "POST", url: `/api/v1/email-log/${entry!.id}/resend`, headers: { cookie } });
     expect(res.statusCode).toBe(409);
@@ -52,7 +52,7 @@ describe("alert digest in the e-mail log", () => {
 
   it("the list and the CSV carry the type", async () => {
     const cookie = await adminCookie();
-    await db.insert(emailLog).values({ documentType: "alert_digest", documentId: null, recipient: "a@example.com", subject: "GAWD: 2 saker att bevaka — måndag 4 mars", status: "sent" });
+    await db.insert(emailLog).values({ documentType: "alert_digest", documentId: null, recipient: "a@example.com", subject: "gawd: 2 saker att bevaka — måndag 4 mars", status: "sent" });
     const list = await app.inject({ method: "GET", url: "/api/v1/email-log?documentType=alert_digest", headers: { cookie } });
     expect(list.statusCode).toBe(200);
     expect(list.json().rows).toHaveLength(1);

@@ -27,7 +27,7 @@ import styles from "./InvoiceScanSettingsForm.module.css";
 // A test route that the API of this version does not have yet answers 404.
 export function testErrorText(err: unknown, fallback: string): string {
   if (err instanceof ApiError && err.status === 404 && !err.code) {
-    return "Testet finns inte i den här versionen av GAWD.";
+    return "Testet finns inte i den här versionen av gawd.";
   }
   return apiErrorMessage(err, fallback);
 }
@@ -314,7 +314,7 @@ export function MailLogCard({
         {title}
       </SectionHeading>
       {state === "loading" && <FormHint>Hämtar loggen…</FormHint>}
-      {state === "unavailable" && <FormHint>Loggen över lästa brev finns inte i den här versionen av GAWD.</FormHint>}
+      {state === "unavailable" && <FormHint>Loggen över lästa brev finns inte i den här versionen av gawd.</FormHint>}
       {state === "error" && <FormError>Kunde inte hämta loggen</FormError>}
       {state === "ok" && rows && (
         <div className={styles.logTable}>

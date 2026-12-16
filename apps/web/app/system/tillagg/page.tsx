@@ -15,7 +15,7 @@ export default async function PluginsPage() {
       <div className={shellStyles.topbar}>
         <div>
           <div className={shellStyles.title}>Tillägg</div>
-          <div className={shellStyles.meta}>Externa program som läser GAWD via API:t och tar emot händelser</div>
+          <div className={shellStyles.meta}>Externa program som läser gawd via API:t och tar emot händelser</div>
         </div>
         <HelpLink chapter="tillagg" label="Hjälp om tillägg" />
       </div>

@@ -278,7 +278,7 @@ export function validatePluginManifest(input: unknown): PluginManifestValidation
   if (typeof version !== "number" || !Number.isInteger(version) || version < 1) {
     errors.push("Fältet version måste vara ett heltal (1).");
   } else if (version > PLUGIN_MANIFEST_VERSION) {
-    errors.push(`Tillägget kräver en nyare version av GAWD (manifestversion ${version}).`);
+    errors.push(`Tillägget kräver en nyare version av gawd (manifestversion ${version}).`);
   }
   if (errors.length > 0) return fail();
 
