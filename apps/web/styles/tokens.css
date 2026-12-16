@@ -94,8 +94,8 @@
      --color-heading-accent). Here the text green is a shade darker than the
      fill, to clear AA on the darker page background; in dark they split
      further, where a fill dark enough for white text is too dark to read as
-     text. The logo's greens are separate brand tokens (--wordmark-*) and
-     don't follow this accent. Darkened from #4a9e77 (3.3:1 under white text)
+     text. The logo's colours (green ring, gold centre) are separate brand
+     tokens (--wordmark-*) and don't follow this accent. Darkened from #4a9e77 (3.3:1 under white text)
      to clear AA. */
   --accent: #337a58;
   --accent-fg: #2f7553;
@@ -118,7 +118,7 @@
   --wordmark-divider: #2e9e6b;
   --wordmark-erp: #6e7d74;
   --wordmark-symbol: #2e9e6b;
-  --wordmark-symbol-center: #1f7a50;
+  --wordmark-symbol-center: #c9921a;
 
   /* Module colours (2026-12-03, "veta var jag är"): one hue per module for
      the rail icon, the tab's top line and the panel's marker — never text,
@@ -217,7 +217,7 @@
   --wordmark-divider: #48c58c;
   --wordmark-erp: #a7b3aa;
   --wordmark-symbol: #48c58c;
-  --wordmark-symbol-center: #8fd8b4;
+  --wordmark-symbol-center: #f2c230;
 
   /* Module colours: the light theme's hues, lighter. */
   --module-articles: #47d6cf;
@@ -314,7 +314,7 @@
   --wordmark-divider: #48c58c;
   --wordmark-erp: #a7b3aa;
   --wordmark-symbol: #48c58c;
-  --wordmark-symbol-center: #8fd8b4;
+  --wordmark-symbol-center: #f2c230;
 
   /* Module colours: the light theme's hues, lighter and a little brighter. */
   --module-articles: #50ddd5;
