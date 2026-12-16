@@ -7,7 +7,8 @@
 /* Colors come from the brand logo files: gawd-erp-logo.svg (light) and
    gawd-erp-logo-dark.svg (dark), mapped to the wordmark tokens in tokens.css
    so the one inlined SVG serves both themes. */
-.symbolRays {
+.symbolRing {
+  fill: none;
   stroke: var(--wordmark-symbol);
 }
 

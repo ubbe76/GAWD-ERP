@@ -295,7 +295,7 @@ export const BUILTIN_THEME_VALUES: Readonly<Record<BuiltinThemeId, Readonly<Reco
     "wordmark-divider": "#2e9e6b",
     "wordmark-erp": "#6e7d74",
     "wordmark-symbol": "#2e9e6b",
-    "wordmark-symbol-center": "#1f7a50",
+    "wordmark-symbol-center": "#c9921a",
     "module-articles": "#00807a",
     "module-purchase": "#7758bb",
     "module-sales": "#286ec3",
@@ -373,7 +373,7 @@ export const BUILTIN_THEME_VALUES: Readonly<Record<BuiltinThemeId, Readonly<Reco
     "wordmark-divider": "#48c58c",
     "wordmark-erp": "#a7b3aa",
     "wordmark-symbol": "#48c58c",
-    "wordmark-symbol-center": "#8fd8b4",
+    "wordmark-symbol-center": "#f2c230",
     "module-articles": "#47d6cf",
     "module-purchase": "#c3afff",
     "module-sales": "#91c1ff",
@@ -451,7 +451,7 @@ export const BUILTIN_THEME_VALUES: Readonly<Record<BuiltinThemeId, Readonly<Reco
     "wordmark-divider": "#48c58c",
     "wordmark-erp": "#a7b3aa",
     "wordmark-symbol": "#48c58c",
-    "wordmark-symbol-center": "#8fd8b4",
+    "wordmark-symbol-center": "#f2c230",
     "module-articles": "#50ddd5",
     "module-purchase": "#c8b7ff",
     "module-sales": "#9cc7ff",
@@ -1288,7 +1288,7 @@ export function editableThemeSource(scheme: ThemeScheme, tokens: Readonly<Record
 
 // Every token from the editor's base colours. Computed in OKLCH: mixes for
 // borders and tints, ensureContrast for every text colour, the template
-// (Ljust/Mörkt) for overlays, shadows and the logo's brand greens. The
+// (Ljust/Mörkt) for overlays, shadows and the logo's brand colours. The
 // source's overrides win (invalid ones are skipped). `unmet` is exactly what
 // validateTheme would report as contrast failures — empty for every
 // reasonable choice.
@@ -1398,7 +1398,7 @@ export function deriveTheme(source: ThemeSource): {
   out["color-heading-accent"] = isHexColor(source.heading) ? ensureContrast(source.heading.toLowerCase(), surfaces) : "var(--accent-fg)";
 
   for (const name of ["shadow-frame", "shadow-popover", "shadow-knob"]) out[name] = template[name]!;
-  // The logo keeps its brand greens; only the wordmark text follows the theme.
+  // The logo keeps its brand colours; only the wordmark text follows the theme.
   out["wordmark-color"] = primary;
   for (const name of ["wordmark-divider", "wordmark-erp", "wordmark-symbol", "wordmark-symbol-center"]) out[name] = template[name]!;
 

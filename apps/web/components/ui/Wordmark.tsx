@@ -1,32 +1,27 @@
 import styles from "./Wordmark.module.css";
 
-// Brand logo: hub symbol + "gawd | ERP" logotype, inlined from
-// docs/assets/gawd-erp-logo.svg (Poppins Medium and Regular outlined by
-// design/logo/logo_gen.py). Inlined (rather than an <img>) so every
+// Brand logo: circumpunct symbol (green ring, gold centre) + "gawd | ERP"
+// logotype, inlined from docs/assets/gawd-erp-logo.svg (Poppins Medium and
+// Regular outlined by design/logo/gawd_logo.py, which also renders the app
+// icons). Inlined (rather than an <img>) so every
 // fill/stroke can follow the theme via the wordmark tokens — the light and
 // dark logo files differ only in colors, so one markup + themed tokens
 // replaces both.
-// symbolOnly renders just the hub symbol (cropped viewBox, no logotype) —
-// used by the collapsed icons-only sidebar.
+// symbolOnly renders just the symbol (cropped viewBox, no logotype) —
+// used by the collapsed icons-only sidebar. The ring reaches x 62–238, so
+// the viewBox starts 2 units left of it to keep its antialiased edge.
 export function Wordmark({ height = 34, symbolOnly = false }: { height?: number; symbolOnly?: boolean }) {
   return (
     <svg
       className={styles.wordmark}
-      viewBox={symbolOnly ? "62 40 176 200" : "62 40 742 200"}
+      viewBox={symbolOnly ? "60 40 180 200" : "60 40 744 200"}
       height={height}
       role="img"
       aria-label="gawd ERP"
     >
-      {/* Hub symbol */}
-      <circle className={styles.symbolCenter} cx="150" cy="140" r="15.6" />
-      <g className={styles.symbolRays} strokeWidth="18.4" strokeLinecap="round">
-        <line x1="150" y1="97.7" x2="150" y2="53.5" />
-        <line x1="186.7" y1="118.8" x2="224.9" y2="96.8" />
-        <line x1="186.7" y1="161.2" x2="224.9" y2="183.2" />
-        <line x1="150" y1="182.3" x2="150" y2="226.5" />
-        <line x1="113.3" y1="161.2" x2="75.1" y2="183.2" />
-        <line x1="113.3" y1="118.8" x2="75.1" y2="96.8" />
-      </g>
+      {/* Symbol: a circumpunct, ring as thick as the letters' stems */}
+      <circle className={styles.symbolRing} cx="150" cy="140" r="81.55" strokeWidth="12.9" />
+      <circle className={styles.symbolCenter} cx="150" cy="140" r="24" />
 
       {!symbolOnly && (
         <>
