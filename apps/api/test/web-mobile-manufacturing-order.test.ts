@@ -5,7 +5,9 @@ import {
   OPEN_MO_STATUSES,
   coverageOfMaterial,
   hasWorkableOperation,
+  isMaterialConsumed,
   materialCoverageLines,
+  materialQuantityText,
   mobileMoListAddress,
   mobileMoListPath,
   mobileReportHref,
@@ -154,6 +156,22 @@ describe("the material's coverage", () => {
   });
 });
 
+describe("the material's quantities", () => {
+  it("in the row's own unit, the base quantity converted with its factor", () => {
+    expect(materialQuantityText(12, { unitFactor: null, unitCode: "st" })).toBe("12 st");
+    // 2,5 kg per st: 4 st base is 10 kg.
+    expect(materialQuantityText(4, { unitFactor: "2.5", unitCode: "kg" })).toBe("10 kg");
+    expect(materialQuantityText(1.5, { unitFactor: null, unitCode: "m" })).toBe("1,5 m");
+  });
+
+  it("Förbrukat when everything planned is drawn, never for a row planned at 0", () => {
+    expect(isMaterialConsumed({ quantityPlanned: "10", quantityConsumed: "10" })).toBe(true);
+    expect(isMaterialConsumed({ quantityPlanned: "10", quantityConsumed: "12" })).toBe(true);
+    expect(isMaterialConsumed({ quantityPlanned: "10", quantityConsumed: "9.5" })).toBe(false);
+    expect(isMaterialConsumed({ quantityPlanned: "0", quantityConsumed: "0" })).toBe(false);
+  });
+});
+
 describe("the screens", () => {
   const web = (path: string) => readFileSync(new URL(`../../web/${path}`, import.meta.url), "utf8");
 
@@ -168,6 +186,15 @@ describe("the screens", () => {
   it("the card never writes", () => {
     const card = web("components/mobile/manufacturing/MobileManufacturingOrderCard.tsx");
     expect(card).not.toMatch(/apiFetch|method:/);
+  });
+
+  // Rapportera shows the material the report draws (the user 2026-12-16),
+  // read beside the form and never written from it.
+  it("Rapportera's form reads the order's material and shows reportMaterials' rows", () => {
+    const report = web("components/mobile/report/MobileReport.tsx");
+    expect(report).toMatch(/<ReportMaterial orderId=\{row\.manufacturingOrderId\} operationId=\{row\.operationId\} \/>/);
+    expect(report).toMatch(/apiFetch<MOMaterialConsumption\[\]>\(`\/api\/v1\/manufacturing-orders\/\$\{orderId\}\/materials`\)/);
+    expect(report).toMatch(/reportMaterials\(materials, operationId\)/);
   });
 
   it("Stämpla takes the order from the address and shows only its operations", () => {

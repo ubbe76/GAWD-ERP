@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  REPORT_MATERIAL_DRAW_TEXT,
   operationReportRequest,
+  reportMaterials,
   reportNotice,
   singleMatch,
   suggestsDone,
@@ -149,5 +151,31 @@ describe("Rapportera — the request (desktop and the mobile part)", () => {
 
   it("undoes a report on its order", () => {
     expect(undoReportPath("o1", "r1")).toBe("/api/v1/manufacturing-orders/o1/reports/r1/undo");
+  });
+});
+
+// Material on the report (the user 2026-12-16: the mobile form did not show
+// the parts the operation needs).
+describe("Rapportera — the material", () => {
+  const op = "11111111-1111-4111-8111-111111111111";
+  const other = "22222222-2222-4222-8222-222222222222";
+  const m = (id: string, moOperationId: string | null) => ({ id, moOperationId });
+
+  it("the operation's own rows first, then the order's Vid slutrapportering; another operation's rows are left out", () => {
+    const rows = [m("a", null), m("b", other), m("c", op), m("d", op), m("e", null)];
+    expect(reportMaterials(rows, op).map((r) => [r.material.id, r.draw])).toEqual([
+      ["c", "operation"],
+      ["d", "operation"],
+      ["a", "final"],
+      ["e", "final"],
+    ]);
+    expect(reportMaterials([m("b", other)], op)).toEqual([]);
+  });
+
+  it("says when each row is drawn, in the TO card's words", () => {
+    expect(REPORT_MATERIAL_DRAW_TEXT).toEqual({
+      operation: "Dras när operationen rapporteras",
+      final: "Dras vid slutrapporteringen",
+    });
   });
 });

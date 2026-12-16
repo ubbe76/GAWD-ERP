@@ -4,8 +4,10 @@
 // overview with Rapportera (and Stämpla) — no status actions, no Förbruka,
 // no färdigdatum on the phone — and a scanned TO opens this card. Pure: the
 // list's query, what the card says about operations and material, and where
-// its buttons go. Type-only imports, so the API suite loads it
-// (web-mobile-manufacturing-order.test.ts).
+// its buttons go. Only pure imports (format, units) and types, so the API
+// suite loads it (web-mobile-manufacturing-order.test.ts).
+import { formatQuantity } from "./format";
+import { toUnitQuantity } from "./units";
 import type {
   CoverageMaterial,
   ManufacturingOrderStatus,
@@ -141,4 +143,16 @@ export function materialCoverageLines(
 // The coverage entry of a material row (rowId "mat:<moMaterialId>").
 export function coverageOfMaterial(materials: CoverageMaterial[] | undefined, row: Pick<MOMaterialConsumption, "id">): CoverageMaterial | null {
   return materials?.find((m) => m.rowId === `mat:${row.id}`) ?? null;
+}
+
+// A base-unit quantity in the material row's own unit, as the desktop card
+// shows it ("12 kg") — the TO card and Rapportera.
+export function materialQuantityText(baseQuantity: number, row: Pick<MOMaterialConsumption, "unitFactor" | "unitCode">): string {
+  return `${formatQuantity(toUnitQuantity(baseQuantity, row.unitFactor))} ${row.unitCode}`;
+}
+
+// Förbrukat: everything planned is drawn (a row planned at 0 never is).
+export function isMaterialConsumed(row: Pick<MOMaterialConsumption, "quantityPlanned" | "quantityConsumed">): boolean {
+  const planned = Number(row.quantityPlanned);
+  return planned > 0 && Number(row.quantityConsumed) >= planned;
 }
