@@ -70,7 +70,7 @@ utvecklingskonventioner.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-dashboard-dark.png">
-  <img src="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-dashboard.png" alt="Översikt-dashboarden i nav | ERP">
+  <img src="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-dashboard.png" alt="Översikt-dashboarden i GAWD|ERP">
 </picture>
 
 ### Fler vyer och teman
@@ -1017,7 +1017,7 @@ hjälper mest:
 
 Copyright © 2026 Urban Källefors
 
-nav | ERP är fri programvara: du kan sprida den och/eller ändra den under
+GAWD|ERP är fri programvara: du kan sprida den och/eller ändra den under
 villkoren i GNU General Public License, publicerad av Free Software
 Foundation, antingen version 3 av licensen eller (efter ditt val) valfri
 senare version. Programmet sprids i hopp om att det ska vara användbart,

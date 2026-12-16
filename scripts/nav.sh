@@ -213,7 +213,7 @@ latest_release() {
 }
 
 cmd_status() {
-  printf '%sNav|ERP%s version %s\n' "$BOLD" "$RESET" "$(current_version)"
+  printf '%sGAWD|ERP%s version %s\n' "$BOLD" "$RESET" "$(current_version)"
   printf 'Adress:  %s\n' "$(env_value WEB_ORIGIN)"
   printf 'Katalog: %s\n\n' "$NAV_DIR"
   need_docker

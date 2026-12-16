@@ -170,7 +170,7 @@ done
 chmod 600 "$LOG"
 echo "GAWD|ERP installation $(date '+%Y-%m-%dT%H:%M:%S%z')" >> "$LOG"
 
-printf '%sNav|ERP — installation på Synology NAS%s\n' "$BOLD" "$RESET"
+printf '%sGAWD|ERP — installation på Synology NAS%s\n' "$BOLD" "$RESET"
 printf 'Skriptet installerar GAWD på den här NAS:en för ert lokala nätverk.\n'
 
 step "Kontrollerar NAS:en"
