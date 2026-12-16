@@ -45,6 +45,15 @@ export class InvalidCredentialsError extends Error {
 
 // Byt lösenord: the current password given does not match. 400 — the
 // session is valid, only the field is wrong.
+// Byt lösenord on an account without Får byta sitt lösenord (one several
+// people share, like the demo's visitor account) — 403; an admin changes it.
+export class PasswordChangeNotAllowedError extends Error {
+  constructor() {
+    super("This account's password is changed by an administrator");
+    this.name = "PasswordChangeNotAllowedError";
+  }
+}
+
 export class WrongCurrentPasswordError extends Error {
   constructor() {
     super("The current password is wrong");
@@ -139,6 +148,9 @@ export interface PublicUser {
   // Stämpelterminalen på telefonen: may open the stamp terminal on a phone
   // (otherwise never there — the web enforces it).
   terminalOnPhone: boolean;
+  // Får byta sitt lösenord: POST /me/password refuses without it (an account
+  // several people share). Mina inställningar shows no Byt lösenord then.
+  mayChangePassword: boolean;
   // Tillägg: "plugin" = an installed plugin's technical user, authenticated
   // by the plugin's API key (never a session).
   kind: UserKind;
@@ -159,6 +171,7 @@ type UserRow = {
   fullNavOnPhone: boolean;
   fullNavOnTablet: boolean;
   terminalOnPhone: boolean;
+  mayChangePassword: boolean;
   kind: UserKind;
   groupPermissions: string[] | null;
 };
@@ -185,6 +198,7 @@ function toPublicUser(row: UserRow): PublicUser {
     fullNavOnPhone: row.fullNavOnPhone,
     fullNavOnTablet: row.fullNavOnTablet,
     terminalOnPhone: row.terminalOnPhone,
+    mayChangePassword: row.mayChangePassword,
     kind: row.kind,
   };
 }
@@ -291,6 +305,7 @@ export function createAuthService(
         fullNavOnPhone: input.fullNavOnPhone ?? false,
         fullNavOnTablet: input.fullNavOnTablet ?? false,
         terminalOnPhone: input.terminalOnPhone ?? false,
+        mayChangePassword: input.mayChangePassword ?? true,
       });
       // create returns the bare row; re-read through the group join.
       const user = (await repo.findById(created.id))!;
@@ -306,6 +321,7 @@ export function createAuthService(
           fullNavOnPhone: user.fullNavOnPhone,
           fullNavOnTablet: user.fullNavOnTablet,
           terminalOnPhone: user.terminalOnPhone,
+          mayChangePassword: user.mayChangePassword,
         },
         userId: actingUserId,
       });
@@ -361,6 +377,7 @@ export function createAuthService(
       if (input.fullNavOnPhone !== undefined) fields.fullNavOnPhone = input.fullNavOnPhone;
       if (input.fullNavOnTablet !== undefined) fields.fullNavOnTablet = input.fullNavOnTablet;
       if (input.terminalOnPhone !== undefined) fields.terminalOnPhone = input.terminalOnPhone;
+      if (input.mayChangePassword !== undefined) fields.mayChangePassword = input.mayChangePassword;
       if (input.password !== undefined) fields.passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
 
       // A new password ends every session issued before it (token_version);
@@ -407,6 +424,10 @@ export function createAuthService(
       if (input.terminalOnPhone !== undefined && input.terminalOnPhone !== existing.terminalOnPhone) {
         changedFields.push("terminalOnPhone");
         detail.terminalOnPhone = { before: existing.terminalOnPhone, after: input.terminalOnPhone };
+      }
+      if (input.mayChangePassword !== undefined && input.mayChangePassword !== existing.mayChangePassword) {
+        changedFields.push("mayChangePassword");
+        detail.mayChangePassword = { before: existing.mayChangePassword, after: input.mayChangePassword };
       }
       if (input.password !== undefined) {
         changedFields.push("password");
@@ -471,6 +492,9 @@ export function createAuthService(
     async changeOwnPassword(userId: string, currentPassword: string, newPassword: string): Promise<void> {
       const user = await repo.findById(userId);
       if (!user || user.deletedAt || !user.active || user.kind !== "person") throw new UserNotFoundError(userId);
+      // Before the current password is tried: the answer is the same whatever
+      // was typed, and a refused change never counts in the throttle.
+      if (!user.mayChangePassword) throw new PasswordChangeNotAllowedError();
       if (!(await bcrypt.compare(currentPassword, user.passwordHash))) throw new WrongCurrentPasswordError();
       const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
       const written = await repo.update(userId, { passwordHash }, { losesAdmin: false, bumpTokenVersion: true });

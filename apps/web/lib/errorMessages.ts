@@ -23,6 +23,11 @@ const FIXED_ASSET_ROLE_LABELS: Record<string, string> = {
 
 type MessageEntry = string | ((err: ApiError) => string);
 
+// An account without Får byta sitt lösenord (one several people share): the
+// API's 403 password-change-not-allowed, and what Mina inställningar (desktop
+// and mobile) shows in place of Byt lösenord.
+export const PASSWORD_LOCKED_TEXT = "Lösenordet för det här kontot byts av en administratör.";
+
 // For codes whose API message is already Swedish AND names the specific rule
 // or document (which shipment, which freight rule) — a dictionary string
 // would only hide that. The fallback covers an empty server message.
@@ -689,6 +694,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "self-delete": "Du kan inte ta bort ditt eget konto.",
   // Mina inställningar
   "wrong-current-password": "Nuvarande lösenord stämmer inte.",
+  "password-change-not-allowed": PASSWORD_LOCKED_TEXT,
   "password-change-throttled": (err) => {
     const seconds = (err.body as { retryAfterSeconds?: number } | undefined)?.retryAfterSeconds;
     const minutes = seconds ? Math.max(1, Math.ceil(seconds / 60)) : null;

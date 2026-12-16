@@ -455,6 +455,7 @@ Skriv **Nuvarande lösenord**, **Nytt lösenord** (minst 8 tecken) och **Upprepa
 - Du loggas ut på andra datorer och telefoner där kontot är inloggat, men inte där du bytte.
 - Skriver du fel nuvarande lösenord tio gånger spärras bytet i 15 minuter.
 - Konton med **Endast läsning** kan också byta sitt lösenord.
+- Ett konto som flera delar, till exempel ett besökskonto, kan sakna rätten. Då står "Lösenordet för det här kontot byts av en administratör." i stället, se [Får byta sitt lösenord](/hjalp/system#far-byta-sitt-losenord).
 - Har du glömt lösenordet kan en administratör sätta ett nytt under **System → Användare** (fältet **Nytt lösenord** när användaren ändras).
 
 > **Exempel:** Anna misstänker att någon har sett hennes lösenord och byter det under **Mina inställningar** på kontorsdatorn. Hon fortsätter arbeta där, men telefonen där hon också var inloggad loggas ut, och där loggar hon in med det nya lösenordet.

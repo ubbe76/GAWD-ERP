@@ -17,6 +17,7 @@ import {
   LastAdminError,
   PermissionGroupNotFoundError,
   PermissionGroupOwnedByPluginError,
+  PasswordChangeNotAllowedError,
   PluginUserManagedError,
   ReadOnlyAdminError,
   RegistrationClosedError,
@@ -165,6 +166,8 @@ export async function authRoutes(
   // A wrong current password counts in the login throttle under its own key
   // (10 ⇒ 15 min), so the form is no way around the login's guard; the new
   // password ends every other session and this one gets a fresh cookie.
+  // An account without Får byta sitt lösenord (one several people share,
+  // like the demo's visitor account) gets 403 password-change-not-allowed.
   app.post("/me/password", { preHandler: requireAuth(service), config: { readOnlySafe: true } }, async (req, reply) => {
     const input = changeOwnPasswordSchema.parse(req.body);
     const userId = req.user!.id;
@@ -187,6 +190,7 @@ export async function authRoutes(
             retryAfterSeconds: err.retryAfterSeconds,
           });
       }
+      if (err instanceof PasswordChangeNotAllowedError) return reply.code(403).send(errorBody(err));
       if (err instanceof WrongCurrentPasswordError) {
         throttles.account.recordFailure(key);
         return reply.code(400).send(errorBody(err));

@@ -80,6 +80,7 @@ Så märks det:
 Det här fungerar ändå:
 
 - Kontots egna inställningar, som bara gäller den egna användaren: [Favoriter](/hjalp/komma-igang#favoriter), färgtemat, **Rader per sida** och den [dagliga sammanställningen](/hjalp/aviseringar#daglig-sammanstallning-via-e-post) av aviseringar går att ändra som vanligt.
+- Kontots eget lösenord, under **Mina inställningar**. Ett läskonto som flera delar, som ett demokonto, får rutan [Får byta sitt lösenord](#far-byta-sitt-losenord) urkryssad.
 - [Meddelanden](/hjalp/komma-igang#meddelanden): kontot kan skriva och svara. Det är kontots egen kommunikation, och inga uppgifter i systemet ändras.
 - Det som bara räknar och visar ett svar: **Leveranstidskontroll** (men inte att skapa tillverkningsordrarna efteråt), förkalkyl och efterkalkyl som inte sparas, samt konfiguratorns förhandsgranskning och prisberäkning.
 - Utloggning fungerar alltid.
@@ -113,6 +114,18 @@ Med rutan **Får stämpla närvaro på telefonen** ikryssad kan kontot också st
 Tänk på att närvaro då kan stämplas varifrån telefonen än är. Vill du att närvaron stämplas på plats behåller du rutan urkryssad.
 
 > **Exempel:** Montören Erik monterar storköksinredning hos kunderna och kommer sällan förbi verkstaden. Med **Får stämpla närvaro på telefonen** trycker han **Kom** i stämpelterminalen på telefonen när han börjar hos kunden. Personalen i verkstaden har rutan urkryssad och stämplar närvaro på terminalen där.
+
+### Får byta sitt lösenord
+
+Rutan **Får byta sitt lösenord** är ikryssad för alla konton. Kontot byter då sitt eget lösenord under [Mina inställningar](/hjalp/komma-igang#byt-losenord).
+
+Kryssa ur rutan för ett konto som flera delar, till exempel ett besökskonto eller ett konto som hela lagret loggar in med. Annars kan en av dem byta lösenordet och låsa ute de andra.
+
+- **Byt lösenord** under Mina inställningar ersätts då av texten "Lösenordet för det här kontot byts av en administratör." Det gäller även på telefonen.
+- En administratör byter lösenordet i fältet **Nytt lösenord** när användaren ändras.
+- Rutan gäller alla roller och påverkar inget annat, varken **Endast läsning** eller behörigheterna.
+
+> **Exempel:** Demon på gawd.se har besökskontot besok@demo.gawd.se med **Endast läsning**. Rutan **Får byta sitt lösenord** är urkryssad, så ingen besökare kan byta lösenordet för de andra.
 
 ## Behörighetsgrupper
 
