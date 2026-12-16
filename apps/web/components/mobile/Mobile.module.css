@@ -85,12 +85,25 @@
   text-overflow: ellipsis;
 }
 
+/* The start screen's "gawd mobil" with the logo's symbol in front, in the
+   logo's proportion (choice D): 23.3px across, 6 % more than "gawd" from the
+   d's top to the g's bottom (22px in Space Grotesk 24px bold), and centred
+   on them — 2px below the 31px line box's middle. */
 .wordmark {
   flex: 1;
   display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+}
+.wordmarkSymbol {
+  display: flex;
+  transform: translateY(2px);
+}
+.wordmarkText {
+  display: flex;
   align-items: baseline;
   gap: 6px;
-  font-family: var(--font-display);
 }
 .wordmarkName {
   font-size: 24px;

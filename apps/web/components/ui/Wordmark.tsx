@@ -7,25 +7,35 @@ import styles from "./Wordmark.module.css";
 // fill/stroke can follow the theme via the wordmark tokens — the light and
 // dark logo files differ only in colors, so one markup + themed tokens
 // replaces both.
-// The symbol is centred on the x-height band at y 147 (like ERP) and
-// reaches x 90–238 / y 73–221; the viewBox starts 2 units left of it to
-// keep its antialiased edge. Its height (200) is the old one, so the
-// letters keep their size.
+// The symbol is 120 units high, about the word's own height (the d's
+// ascender at y 95 to the g's descender at 208.5; the user's choice D
+// 2026-12-16), centred at y 149.5 and 48 units from the g. It reaches
+// x 136–256; the viewBox starts 2 units left of it to keep its antialiased
+// edge. Its height (200) is the old one, so the letters keep their size.
 // symbolOnly renders just the symbol (cropped viewBox, no logotype) —
 // used by the collapsed icons-only sidebar. The crop is the old one scaled
-// with the symbol (74/88), so the sidebar's symbol keeps its size.
-export function Wordmark({ height = 34, symbolOnly = false }: { height?: number; symbolOnly?: boolean }) {
+// with the symbol (60/88), so the sidebar's symbol keeps its size.
+// decorative hides it from screen readers, for a symbol beside the name
+// written as text (the mobile start screen's "gawd mobil").
+export function Wordmark({
+  height = 34,
+  symbolOnly = false,
+  decorative = false,
+}: {
+  height?: number;
+  symbolOnly?: boolean;
+  decorative?: boolean;
+}) {
   return (
     <svg
       className={styles.wordmark}
-      viewBox={symbolOnly ? "88.32 62.91 151.36 168.18" : "88 40 716 200"}
+      viewBox={symbolOnly ? "134.78 81.32 122.73 136.36" : "134 40 670 200"}
       height={height}
-      role="img"
-      aria-label="gawd ERP"
+      {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": "gawd ERP" })}
     >
       {/* Symbol: a circumpunct, ring as thick as the letters' stems */}
-      <circle className={styles.symbolRing} cx="164" cy="147" r="67.55" strokeWidth="12.9" />
-      <circle className={styles.symbolCenter} cx="164" cy="147" r="19.5" />
+      <circle className={styles.symbolRing} cx="196.144" cy="149.5" r="53.55" strokeWidth="12.9" />
+      <circle className={styles.symbolCenter} cx="196.144" cy="149.5" r="15.1" />
 
       {!symbolOnly && (
         <>
