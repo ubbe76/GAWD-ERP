@@ -2,11 +2,11 @@
 # Nav|ERP — install on a Mac (macOS, Apple silicon or Intel) with Docker
 # Desktop. Run in Terminal, as the account Nav should belong to:
 #
-#   curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-mac.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-mac.sh | bash
 #
 # or, to read it first:
 #
-#   curl -fsSL -o installera-mac.sh https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-mac.sh
+#   curl -fsSL -o installera-mac.sh https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-mac.sh
 #   less installera-mac.sh
 #   bash installera-mac.sh
 #
@@ -54,8 +54,8 @@ NAV_DIR=$HOME/Nav-ERP
 LOG=$HOME/Library/Logs/nav-installera.log
 MIN_MEMORY_MB=3500     # Docker Desktop's virtual machine plus Nav
 MIN_DISK_GB=15         # Docker Desktop, the images and the database
-DEFAULT_ARCHIVE_URL='https://github.com/ubbe76/Nav-ERP/archive/{ref}.tar.gz'
-RELEASES_API=${NAV_RELEASES_API:-https://api.github.com/repos/ubbe76/Nav-ERP/releases/latest}
+DEFAULT_ARCHIVE_URL='https://github.com/ubbe76/GAWD-ERP/archive/{ref}.tar.gz'
+RELEASES_API=${NAV_RELEASES_API:-https://api.github.com/repos/ubbe76/GAWD-ERP/releases/latest}
 LAUNCH_AGENTS=$HOME/Library/LaunchAgents
 BACKUP_JOB=se.naverp.backup
 START_JOB=se.naverp.start
@@ -174,12 +174,12 @@ done
 
 [ "$(uname -s)" = Darwin ] || {
   echo "Det här skriptet är för en Mac. På en Linux-server:" >&2
-  echo "  curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera.sh | sudo bash" >&2
+  echo "  curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera.sh | sudo bash" >&2
   exit 1
 }
 [ "$(id -u)" != 0 ] || {
   echo "Kör skriptet som ditt vanliga konto, utan sudo — Docker Desktop och GAWD hör till kontot du är inloggad med:" >&2
-  echo "  curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-mac.sh | bash" >&2
+  echo "  curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-mac.sh | bash" >&2
   exit 1
 }
 case "$NAV_DIR" in /*) ;; *) NAV_DIR=$PWD/$NAV_DIR ;; esac

@@ -6,7 +6,7 @@
 
 **Märkningar:** *(medvetet)* = ett val som gjordes med flit, *(parkerat)* = granskningen valde att vänta, *(hemsidan)* = står under **Det här saknas i dag** på hemsidans funktionssidor (`hemsida/content/areas.ts`, fältet `limits`) — ändra texten där när punkten byggs. Småfynden kommer från slutgranskningarna juli–oktober 2026; de är stickprovskontrollerade mot koden men kan ha lösts på vägen — stryk det som inte längre gäller. Nya fynd skrivs in under rätt rubrik.
 
-**Ärenden på GitHub:** punkter med en länk (→ #n) är också [ärenden på GitHub](https://github.com/ubbe76/Nav-ERP/issues) — färdplanen som syns utåt. Beskrivningen finns i ärendet; här står bara raden. Stäng ärendet med `Fixes #n` i commiten och stryk raden här. Övriga punkter (låga buggar, kodkvalitet, testluckor, medvetna val) är interna och stannar här; säkerhetsfrågor går enligt SECURITY.md.
+**Ärenden på GitHub:** punkter med en länk (→ #n) är också [ärenden på GitHub](https://github.com/ubbe76/GAWD-ERP/issues) — färdplanen som syns utåt. Beskrivningen finns i ärendet; här står bara raden. Stäng ärendet med `Fixes #n` i commiten och stryk raden här. Övriga punkter (låga buggar, kodkvalitet, testluckor, medvetna val) är interna och stannar här; säkerhetsfrågor går enligt SECURITY.md.
 
 ## Buggar
 
@@ -82,7 +82,7 @@ Kan dölja allvarliga fel — och kan redan vara gjort.
 
 ### Låg
 
-- [ ] **Planering och beställningspunkt per lager** (vid behov, senare — användarens beslut 2026-11-07) → [#11](https://github.com/ubbe76/Nav-ERP/issues/11) *(hemsidan)*
+- [ ] **Planering och beställningspunkt per lager** (vid behov, senare — användarens beslut 2026-11-07) → [#11](https://github.com/ubbe76/GAWD-ERP/issues/11) *(hemsidan)*
 
 ### Medvetet utanför
 

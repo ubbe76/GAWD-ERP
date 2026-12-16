@@ -1,7 +1,7 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/ubbe76/Nav-ERP/raw/main/docs/assets/gawd-erp-logo-dark.svg">
-    <img src="https://github.com/ubbe76/Nav-ERP/raw/main/docs/assets/gawd-erp-logo.svg" alt="GAWD|ERP" width="340">
+    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/gawd-erp-logo-dark.svg">
+    <img src="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/gawd-erp-logo.svg" alt="GAWD|ERP" width="340">
   </picture>
 
   <p>
@@ -36,28 +36,28 @@ skriver inställningarna, lägger upp en säkerhetskopia varje natt och
 kommandot `nav` för uppdateringar:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera.sh | sudo bash
 ```
 
 **På en Mac** (Apple-processor eller Intel, med Docker Desktop, som skriptet
 kan installera) i Terminal, utan sudo:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-mac.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-mac.sh | bash
 ```
 
 **På Proxmox VE** i serverns skal (Shell i webbgränssnittet): skriptet skapar
 en LXC och installerar GAWD i den:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-proxmox.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-proxmox.sh | bash
 ```
 
 **På en Synology NAS** (DSM 7.2 eller senare, med Container Manager) över SSH
 som administratör:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-synology.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-synology.sh | sudo bash
 ```
 
 Mer om skripten, andra system och installation för hand:
@@ -69,8 +69,8 @@ datamodell och statusflöden, och [`CLAUDE.md`](CLAUDE.md) för
 utvecklingskonventioner.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/ubbe76/Nav-ERP/raw/main/docs/assets/screenshot-dashboard-dark.png">
-  <img src="https://github.com/ubbe76/Nav-ERP/raw/main/docs/assets/screenshot-dashboard.png" alt="Översikt-dashboarden i nav | ERP">
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-dashboard-dark.png">
+  <img src="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-dashboard.png" alt="Översikt-dashboarden i nav | ERP">
 </picture>
 
 ### Fler vyer och teman
@@ -85,27 +85,27 @@ Bilderna visar påhittade exempeldata. Klicka på en bild för full storlek.
 <table>
   <tr>
     <td width="50%">
-      <a href="https://github.com/ubbe76/Nav-ERP/raw/main/docs/assets/screenshot-dashboard-dracula.png"><img src="https://github.com/ubbe76/Nav-ERP/raw/main/docs/assets/screenshot-dashboard-dracula.png" alt="Översikten i temat Dracula"></a>
+      <a href="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-dashboard-dracula.png"><img src="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-dashboard-dracula.png" alt="Översikten i temat Dracula"></a>
       <br><sub><b>Översikt</b> i temat Dracula</sub>
     </td>
     <td width="50%">
-      <a href="https://github.com/ubbe76/Nav-ERP/raw/main/docs/assets/screenshot-article.png"><img src="https://github.com/ubbe76/Nav-ERP/raw/main/docs/assets/screenshot-article.png" alt="Artikelkortets flik Beredning med artikelträd och rutt"></a>
+      <a href="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-article.png"><img src="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-article.png" alt="Artikelkortets flik Beredning med artikelträd och rutt"></a>
       <br><sub><b>Artikelkortet</b> — fliken Beredning med struktur och rutt</sub>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <a href="https://github.com/ubbe76/Nav-ERP/raw/main/docs/assets/screenshot-manufacturing-orders-dark.png"><img src="https://github.com/ubbe76/Nav-ERP/raw/main/docs/assets/screenshot-manufacturing-orders-dark.png" alt="Tillverkningsordrarna med den smala listan bredvid en tillverkningsorder, i mörkt tema"></a>
+      <a href="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-manufacturing-orders-dark.png"><img src="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-manufacturing-orders-dark.png" alt="Tillverkningsordrarna med den smala listan bredvid en tillverkningsorder, i mörkt tema"></a>
       <br><sub><b>Lista och kort</b> — tillverkningsordrarna i mörkt tema</sub>
     </td>
     <td width="50%">
-      <a href="https://github.com/ubbe76/Nav-ERP/raw/main/docs/assets/screenshot-article-overview-dracula.png"><img src="https://github.com/ubbe76/Nav-ERP/raw/main/docs/assets/screenshot-article-overview-dracula.png" alt="Artikelöversikten med behov, inkommande och disponibelt i temat Dracula"></a>
+      <a href="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-article-overview-dracula.png"><img src="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-article-overview-dracula.png" alt="Artikelöversikten med behov, inkommande och disponibelt i temat Dracula"></a>
       <br><sub><b>Artikelöversikten</b> — behov och inkommande med löpande disponibelt, i Dracula</sub>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <a href="https://github.com/ubbe76/Nav-ERP/raw/main/docs/assets/screenshot-flikar.png"><img src="https://github.com/ubbe76/Nav-ERP/raw/main/docs/assets/screenshot-flikar.png" alt="Fyra funktioner öppna i flikar med kundordern framme bredvid listan"></a>
+      <a href="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-flikar.png"><img src="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-flikar.png" alt="Fyra funktioner öppna i flikar med kundordern framme bredvid listan"></a>
       <br><sub><b>Flikar</b> — flera funktioner öppna samtidigt</sub>
     </td>
   </tr>
@@ -293,7 +293,7 @@ installationen nedan — Docker, servicekontot, `.env` med slumpade hemligheter,
 de färdigbyggda images, säkerhetskopian i cron och kommandot `nav`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera.sh | sudo bash
 ```
 
 Skriptet frågar bara efter adressen användarna öppnar GAWD på och visar till
@@ -312,7 +312,7 @@ och säkerhetskopian kl. 02.30 — och kommandot `nav` (utan sudo). Kör det i
 Terminal som kontot GAWD ska höra till:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-mac.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-mac.sh | bash
 ```
 
 GAWD körs då så länge någon är inloggad på Macen och Docker Desktop är igång;
@@ -326,7 +326,7 @@ utan privilegier, med `nesting` och `keyctl` för Docker (2 kärnor, 2 GB minne,
 och kör `installera.sh` i den. Kör det som root i Proxmox-serverns skal:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-proxmox.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-proxmox.sh | bash
 ```
 
 `nav` körs sedan i LXC:n, utan sudo (LXC:ns Console i Proxmox, eller
@@ -342,7 +342,7 @@ volymen, `docker/nav-erp-backups`), startar GAWD och lägger kommandot `nav`.
 Kör det över SSH som administratör:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-synology.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-synology.sh | sudo bash
 ```
 
 Säkerhetskopian varje natt läggs in som en schemalagd uppgift i DSM (Task
@@ -400,7 +400,7 @@ sudo -iu naverp
 och kör sedan, som `naverp`:
 
 ```bash
-git clone https://github.com/ubbe76/Nav-ERP.git
+git clone https://github.com/ubbe76/GAWD-ERP.git Nav-ERP
 cd Nav-ERP
 cp .env.example .env
 chmod 600 .env
@@ -636,7 +636,7 @@ företagslogotypen — ligger i Postgres räcker en databasdump för att flytta 
 som `naverp` och återställ dumpen:
 
 ```bash
-git clone https://github.com/ubbe76/Nav-ERP.git && cd Nav-ERP
+git clone https://github.com/ubbe76/GAWD-ERP.git Nav-ERP && cd Nav-ERP
 cp .env.example .env && chmod 600 .env   # sätt POSTGRES_PASSWORD, JWT_SECRET, SECRETS_KEY, WEB_ORIGIN
 docker compose up -d --build
 scripts/restore-db.sh erp-2026-07-20_0230.sql.gz
@@ -1007,7 +1007,7 @@ full byggordning och [`TODO.md`](TODO.md) för det som återstår.
 GAWD|ERP är en tidig version (0.x), och återkoppling från dig som provar är det som
 hjälper mest:
 
-- **Fel och förslag:** öppna ett [ärende](https://github.com/ubbe76/Nav-ERP/issues/new/choose)
+- **Fel och förslag:** öppna ett [ärende](https://github.com/ubbe76/GAWD-ERP/issues/new/choose)
   med mallen Felrapport eller Förslag.
 - **Säkerhetsbrister:** rapportera privat enligt [SECURITY.md](SECURITY.md) —
   aldrig i ett öppet ärende.

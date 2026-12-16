@@ -4,7 +4,7 @@
 # In the Proxmox server's shell (the node's Shell in the web interface, as
 # root):
 #
-#   curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-proxmox.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-proxmox.sh | bash
 #
 # What it does, in order (the user's wish 2026-12-10, after asking about the
 # Proxmox VE helper scripts — not submitted there, our own):
@@ -46,7 +46,7 @@
 # installera.sh in the container.
 set -euo pipefail
 
-INSTALLER_URL=${NAV_INSTALLER_URL:-https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera.sh}
+INSTALLER_URL=${NAV_INSTALLER_URL:-https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera.sh}
 LOG=/var/log/nav-proxmox.log
 # Debian releases installera.sh is tried on, newest first. A newer one waits
 # until Docker's apt repository has it and the script is tried on it.

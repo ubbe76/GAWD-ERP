@@ -307,7 +307,7 @@ describe("installationen på Proxmox VE", () => {
   });
 
   it("runs installera.sh in the container without questions, on a Debian it supports", () => {
-    expect(proxmoxInstaller).toContain("https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera.sh");
+    expect(proxmoxInstaller).toContain("https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera.sh");
     expect(proxmoxInstaller).toContain('pct push "$CTID" "$installer" /root/installera-nav.sh');
     expect(proxmoxInstaller).toContain("installer_args=(--ja)");
     expect(proxmoxInstaller).toMatch(/^DEBIAN_RELEASES="13 12"$/m);

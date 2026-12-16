@@ -31,7 +31,7 @@ Manualen ligger som markdown i `docs/manual/` (svenska, ett kapitel per fil) och
 På en server med **Ubuntu** eller **Debian** (x86 eller 64-bitars ARM) installeras GAWD med ett enda kommando:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera.sh | sudo bash
 ```
 
 Vill du läsa skriptet först laddar du ner det, läser det och kör det sedan med `sudo bash installera.sh`.
@@ -72,7 +72,7 @@ Databasen och API:t lyssnar bara på serverns egen adress, normalt på port 5432
 På en Mac med Apple-processor eller Intel installeras GAWD med ett kommando i **Terminal**. Kör det som det konto GAWD ska höra till, utan `sudo`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-mac.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-mac.sh | bash
 ```
 
 GAWD körs i **Docker Desktop**. Saknas det erbjuder skriptet att hämta och installera det från docker.com.
@@ -104,7 +104,7 @@ Bra att veta om en Mac som server:
 Har ni en server med **Proxmox VE** (version 8 eller senare) installeras GAWD i en egen LXC (en container i Proxmox) med ett kommando. Öppna serverns skal i Proxmox webbgränssnitt (servern under **Datacenter**, sedan **Shell**) och kör:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-proxmox.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-proxmox.sh | bash
 ```
 
 Skriptet frågar om LXC:n ska ha en fast adress, till exempel `192.168.1.50/24`. Förvalet är en adress från routern (DHCP). Sedan visar skriptet inställningarna och skapar LXC:n först efter ett ja:
@@ -145,7 +145,7 @@ Förbered NAS:en en gång:
 Logga sedan in med SSH som en administratör, till exempel `ssh admin@192.168.1.20`, och kör:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-synology.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-synology.sh | sudo bash
 ```
 
 `sudo` frågar efter lösenordet till ditt konto i DSM. Skriptet frågar bara efter adressen användarna ska öppna GAWD på (förvalet är NAS:ens adress) och gör sedan resten:

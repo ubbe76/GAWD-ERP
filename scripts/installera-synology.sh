@@ -3,11 +3,11 @@
 # later). Turn on SSH in DSM (Control Panel → Terminal & SNMP), log in as an
 # administrator and run:
 #
-#   curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-synology.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-synology.sh | sudo bash
 #
 # or, to read it first:
 #
-#   curl -fsSL -o installera-synology.sh https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-synology.sh
+#   curl -fsSL -o installera-synology.sh https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-synology.sh
 #   less installera-synology.sh
 #   sudo bash installera-synology.sh
 #
@@ -49,8 +49,8 @@ set -euo pipefail
 LOG=/var/log/nav-installera.log
 MIN_MEMORY_MB=1800     # a 2 GB model reports about 1.9 GB
 MIN_DISK_GB=10         # the images (about 1 GB a version) and the database
-DEFAULT_ARCHIVE_URL='https://github.com/ubbe76/Nav-ERP/archive/{ref}.tar.gz'
-RELEASES_API=${NAV_RELEASES_API:-https://api.github.com/repos/ubbe76/Nav-ERP/releases/latest}
+DEFAULT_ARCHIVE_URL='https://github.com/ubbe76/GAWD-ERP/archive/{ref}.tar.gz'
+RELEASES_API=${NAV_RELEASES_API:-https://api.github.com/repos/ubbe76/GAWD-ERP/releases/latest}
 CM_DIR=/var/packages/ContainerManager
 
 NAV_DIR=""
@@ -158,12 +158,12 @@ done
 
 [ -f /etc.defaults/VERSION ] && [ -d /usr/syno ] || {
   echo "Det här skriptet är för en Synology NAS med DSM. På en Linux-server:" >&2
-  echo "  curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera.sh | sudo bash" >&2
+  echo "  curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera.sh | sudo bash" >&2
   exit 1
 }
 [ "$(id -u)" = 0 ] || {
   echo "Kör skriptet med sudo — Container Manager kräver administratörsrätt:" >&2
-  echo "  curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera-synology.sh | sudo bash" >&2
+  echo "  curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-synology.sh | sudo bash" >&2
   exit 1
 }
 : > "$LOG"

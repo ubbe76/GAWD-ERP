@@ -4,7 +4,7 @@ Tack för att du vill hjälpa till! GAWD|ERP är en alfaversion, och just nu är
 
 ## Återkoppling
 
-- **Fel:** öppna ett ärende med mallen [Felrapport](https://github.com/ubbe76/Nav-ERP/issues/new/choose).
+- **Fel:** öppna ett ärende med mallen [Felrapport](https://github.com/ubbe76/GAWD-ERP/issues/new/choose).
 - **Idéer och önskemål:** öppna ett ärende med mallen **Förslag** — beskriv helst problemet du vill lösa, inte bara lösningen.
 - **Säkerhetsbrister:** rapportera privat enligt [SECURITY.md](SECURITY.md), aldrig i ett öppet ärende.
 

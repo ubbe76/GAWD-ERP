@@ -4,7 +4,7 @@
 
 Hittar du en säkerhetsbrist i GAWD|ERP — till exempel ett sätt att komma åt data utan behörighet, logga in som någon annan eller köra kod på servern — **rapportera den privat, inte i ett öppet ärende**:
 
-**[Rapportera en sårbarhet](https://github.com/ubbe76/Nav-ERP/security/advisories/new)** (GitHubs privata sårbarhetsrapportering)
+**[Rapportera en sårbarhet](https://github.com/ubbe76/GAWD-ERP/security/advisories/new)** (GitHubs privata sårbarhetsrapportering)
 
 Ta gärna med:
 

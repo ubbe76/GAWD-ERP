@@ -207,7 +207,7 @@ latest_release() {
     echo "${latest:-$(sort -V <<< "$tags" | tail -1)}"
   else
     # A release archive (a Mac): GitHub's latest release.
-    curl -fsSL "${NAV_RELEASES_API:-https://api.github.com/repos/ubbe76/Nav-ERP/releases/latest}" 2> /dev/null |
+    curl -fsSL "${NAV_RELEASES_API:-https://api.github.com/repos/ubbe76/GAWD-ERP/releases/latest}" 2> /dev/null |
       sed -n 's/^ *"tag_name": *"\([^"]*\)".*/\1/p' | head -1 || true
   fi
 }
@@ -254,7 +254,7 @@ update_archive() {
     platform=Synology
   fi
   # A separate default: "{ref}" inside ${…:-…} would close the expansion.
-  local default_url='https://github.com/ubbe76/Nav-ERP/archive/{ref}.tar.gz'
+  local default_url='https://github.com/ubbe76/GAWD-ERP/archive/{ref}.tar.gz'
   url=${NAV_ARCHIVE_URL:-$default_url}
   url=$(printf '%s' "$url" | sed "s#{ref}#$target#g")
   rm -rf "$new"

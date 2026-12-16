@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Nav|ERP — install on a Linux server (Ubuntu and Debian, x86 or 64-bit ARM).
 #
-#   curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera.sh | sudo bash
 #
 # or, to read it first:
 #
-#   curl -fsSL -o installera.sh https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera.sh
+#   curl -fsSL -o installera.sh https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera.sh
 #   less installera.sh
 #   sudo bash installera.sh
 #
@@ -51,7 +51,7 @@ set -euo pipefail
 NAV_USER=naverp
 NAV_HOME=/home/$NAV_USER
 NAV_DIR=$NAV_HOME/Nav-ERP
-REPO_URL=${NAV_REPO_URL:-https://github.com/ubbe76/Nav-ERP.git}
+REPO_URL=${NAV_REPO_URL:-https://github.com/ubbe76/GAWD-ERP.git}
 LOG=/var/log/nav-installera.log
 MIN_MEMORY_MB=1500     # running Nav: ~350 MB idle, ~800 MB under load
 BUILD_MEMORY_MB=3800   # building on the server, one image at a time
@@ -166,7 +166,7 @@ done
 
 [ "$(id -u)" = 0 ] || {
   echo "Skriptet behöver administratörsrättigheter. Kör det med sudo:" >&2
-  echo "  curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/installera.sh | sudo bash" >&2
+  echo "  curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera.sh | sudo bash" >&2
   exit 1
 }
 : > "$LOG"
