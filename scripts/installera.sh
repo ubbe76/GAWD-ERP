@@ -30,7 +30,7 @@
 #
 # Nav is set up for the local network. Nothing is opened towards the
 # internet: a server with a public address is warned about and needs an
-# explicit yes. Remote access: the guides on naverp.se (Tailscale …).
+# explicit yes. Remote access: the guides on gawd.se (Tailscale …).
 #
 # Safe to run again: an existing installation (its .env) is never touched —
 # the script points to `nav uppdatera` instead.
@@ -330,7 +330,7 @@ for ip in $HOST $SERVER_IP; do
   if is_public_ipv4 "$ip"; then
     warn "Servern har en publik adress ($ip). GAWD blir då nåbart från hela internet på port $PORT."
     note "GAWD är gjort för det lokala nätverket. Nå det hellre på distans via ett privat nät som"
-    note "Tailscale — se guiderna på naverp.se/guider/ — och stäng porten i leverantörens brandvägg."
+    note "Tailscale — se guiderna på gawd.se/guider/ — och stäng porten i leverantörens brandvägg."
     confirm "Installera ändå?" nej || die "Servern har en publik adress."
     break
   fi
@@ -564,8 +564,8 @@ ${GREEN}${BOLD}GAWD är installerat — version ${NAV_REF#v}${RESET}
   - Bokföringslagen kräver en säkerhetskopia på en annan plats än servern:
       $AS_NAV_LOGIN $NAV_DIR/scripts/offsite-backup-setup.sh
   - Nå GAWD hemifrån eller på resa utan att öppna servern mot internet:
-      se guiderna på https://naverp.se/guider/
-  - Komma igång i GAWD: Hjälp i menyn, eller https://naverp.se/kom-igang/
+      se guiderna på https://gawd.se/guider/
+  - Komma igång i GAWD: Hjälp i menyn, eller https://gawd.se/kom-igang/
 
 Installationens logg: $LOG
 EOF

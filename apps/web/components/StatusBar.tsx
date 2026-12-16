@@ -111,7 +111,7 @@ export function StatusBar({ userName, userRole }: { userName: string; userRole: 
       )}
       <span className={styles.end}>
         {available && tabs.length > 0 && <span>{tabs.length === 1 ? "1 öppen flik" : `${tabs.length} öppna flikar`}</span>}
-        <a className={styles.version} href="https://naverp.se/versioner/" target="_blank" rel="noopener noreferrer">
+        <a className={styles.version} href="https://gawd.se/versioner/" target="_blank" rel="noopener noreferrer">
           Version {process.env.NEXT_PUBLIC_APP_VERSION}
         </a>
       </span>

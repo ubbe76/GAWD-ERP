@@ -291,7 +291,7 @@ cmd_uppdatera() {
     die "Filerna ovan är ändrade i $NAV_DIR — uppdateringen skulle skriva över dem. Ta bort ändringarna (git checkout -- <fil>) och försök igen."
   fi
   printf '%sUppdaterar GAWD %s → %s%s\n' "$BOLD" "$current" "${target#v}" "$RESET"
-  echo "Nyheterna i versionen: https://naverp.se/versioner/"
+  echo "Nyheterna i versionen: https://gawd.se/versioner/"
 
   echo "Säkerhetskopierar databasen först…"
   "$NAV_DIR/scripts/backup-db.sh" || die "Säkerhetskopian misslyckades — ingenting är uppdaterat."
@@ -463,7 +463,7 @@ ${BOLD}nav${RESET} — sköt GAWD|ERP på $WHERE
   $NAV_CMD börja-om            töm databasen och börja om från början (säkerhetskopierar först)
 
 Programmet ligger i $NAV_DIR och ägs av kontot $NAV_USER.
-Manualen: Hjälp i GAWD. Fler versioner: https://naverp.se/versioner/
+Manualen: Hjälp i GAWD. Fler versioner: https://gawd.se/versioner/
 EOF
 }
 

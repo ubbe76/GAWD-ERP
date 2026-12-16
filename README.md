@@ -24,8 +24,8 @@ medelstora svenska tillverkande företag. Byggt för att täcka kärnflödet
 **artikel → lager → inköp/försäljning → tillverkningsorder → tidrapportering →
 kalkyl**.
 
-Webbplats, funktionsöversikt och användarmanual: **[naverp.se](https://naverp.se)**.
-Prova utan att installera: [demon med ett besökskonto som bara kan läsa](https://naverp.se/kom-igang/#demo).
+Webbplats, funktionsöversikt och användarmanual: **[gawd.se](https://gawd.se)**.
+Prova utan att installera: [demon med ett besökskonto som bara kan läsa](https://gawd.se/kom-igang/#demo).
 
 **Installera på en egen server** (Ubuntu eller Debian, x86 eller ARM) med ett
 kommando. Skriptet installerar Docker, hämtar det färdigbyggda programmet,
@@ -59,7 +59,7 @@ curl -fsSL https://raw.githubusercontent.com/ubbe76/Nav-ERP/main/scripts/install
 
 Mer om skripten, andra system och installation för hand:
 [Driftsätta på en annan server](#driftsätta-på-en-annan-server-tex-en-vps)
-och [Kom igång på naverp.se](https://naverp.se/kom-igang/).
+och [Kom igång på gawd.se](https://gawd.se/kom-igang/).
 
 Se [`docs/architecture.md`](docs/architecture.md) för full kravspecifikation,
 datamodell och statusflöden, och [`CLAUDE.md`](CLAUDE.md) för
@@ -679,7 +679,7 @@ för detaljer, återställning och krav på förvaringsort.
 
 ## Status
 
-**Version 0.8.48 — inte redo för produktion**, se varningen överst. En tidig version (0.x) är till för den som vill prova systemet och ge återkoppling. Funktionerna nedan är
+**Version 0.8.49 — inte redo för produktion**, se varningen överst. En tidig version (0.x) är till för den som vill prova systemet och ge återkoppling. Funktionerna nedan är
 byggda och testade, men systemet har ännu inte använts i skarp drift.
 
 Backend (Fas 1–5 enligt byggordningen) är klart, testat och kör: Article/BOM,
@@ -992,7 +992,7 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   konversation och en valfri länk till sidan man står på
 - **Hjälp** — inbyggd användarmanual på `/hjalp` (renderad från
   [`docs/manual/`](docs/manual/) och publicerad på
-  [naverp.se/hjalp](https://naverp.se/hjalp/)) med kapitel för alla rutiner
+  [gawd.se/hjalp](https://gawd.se/hjalp/)) med kapitel för alla rutiner
   och inställningar och **sökning** i alla kapitel
 
 Se

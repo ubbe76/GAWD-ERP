@@ -146,7 +146,7 @@ export function UserMenu({ userName, userRole }: { userName: string; userRole: s
           <div className={`${styles.section} ${styles.row}`}>
             <a
               className={styles.version}
-              href="https://naverp.se/versioner/"
+              href="https://gawd.se/versioner/"
               target="_blank"
               rel="noopener noreferrer"
               title="Vad är nytt i versionerna"

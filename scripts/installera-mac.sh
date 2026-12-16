@@ -312,7 +312,7 @@ for ip in $HOST $MAC_IP; do
   if is_public_ipv4 "$ip"; then
     warn "Macen har en publik adress ($ip). GAWD blir då nåbart från hela internet på port $PORT."
     note "GAWD är gjort för det lokala nätverket. Nå det hellre på distans via ett privat nät som"
-    note "Tailscale — se guiderna på naverp.se/guider/."
+    note "Tailscale — se guiderna på gawd.se/guider/."
     confirm "Installera ändå?" nej || die "Macen har en publik adress."
     break
   fi
@@ -636,8 +636,8 @@ cat << EOF
     Time Machine till en disk som förvaras någon annanstans tar med
     ~/backups/nav-erp.
   - Nå GAWD hemifrån eller på resa utan att öppna Macen mot internet:
-    se guiderna på https://naverp.se/guider/
-  - Komma igång i GAWD: Hjälp i menyn, eller https://naverp.se/kom-igang/
+    se guiderna på https://gawd.se/guider/
+  - Komma igång i GAWD: Hjälp i menyn, eller https://gawd.se/kom-igang/
 
 Installationens logg: $LOG
 EOF

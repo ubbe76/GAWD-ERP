@@ -366,7 +366,7 @@ for ip in $HOST $NAS_IP; do
   if is_public_ipv4 "$ip"; then
     warn "NAS:en har en publik adress ($ip). GAWD blir då nåbart från hela internet på port $PORT."
     note "GAWD är gjort för det lokala nätverket. Nå det hellre på distans via ett privat nät som"
-    note "Tailscale — se guiderna på naverp.se/guider/."
+    note "Tailscale — se guiderna på gawd.se/guider/."
     confirm "Installera ändå?" nej || die "NAS:en har en publik adress."
     break
   fi
@@ -572,8 +572,8 @@ ${GREEN}${BOLD}GAWD är installerat — version ${NAV_REF#v}${RESET}
   - Kommandot nav körs över SSH. Behöver du inte SSH däremellan kan du stänga
     av det i Control Panel → Terminal & SNMP.
   - Nå GAWD hemifrån eller på resa utan att öppna NAS:en mot internet:
-    se guiderna på https://naverp.se/guider/
-  - Komma igång i GAWD: Hjälp i menyn, eller https://naverp.se/kom-igang/
+    se guiderna på https://gawd.se/guider/
+  - Komma igång i GAWD: Hjälp i menyn, eller https://gawd.se/kom-igang/
 
 Installationens logg: $LOG
 EOF

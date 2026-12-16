@@ -60,7 +60,7 @@ GAWD installeras för det lokala nätverket, över vanlig HTTP.
 
 - Skriptet öppnar ingenting mot internet.
 - Har servern en publik adress varnar skriptet och frågar innan det fortsätter.
-- Fjärråtkomst ordnas hellre med ett privat nät, se guiderna på [naverp.se/guider](https://naverp.se/guider/).
+- Fjärråtkomst ordnas hellre med ett privat nät, se guiderna på [gawd.se/guider](https://gawd.se/guider/).
 - Bokföringslagen kräver dessutom en säkerhetskopia på en annan plats än servern, se [Krypterad extern backup](#krypterad-extern-backup-bokforingslagen).
 
 Skriptet går att köra igen: finns GAWD redan installerat ändras ingenting, och skriptet hänvisar till `sudo nav uppdatera`. Allt som händer skrivs i `/var/log/nav-installera.log`. Andra system och en installation för hand beskrivs i README:n under *Driftsätta på en annan server*.

@@ -24,7 +24,7 @@ GAWD|ERP är en tidig version (0.x) och **inte redo för produktion**. Bara den 
 
 | Version | Får rättningar |
 |---|---|
-| 0.8.48 (senaste `main`) | Ja |
+| 0.8.49 (senaste `main`) | Ja |
 | Äldre | Nej — uppdatera till senaste |
 
 ## Driftsätt säkert

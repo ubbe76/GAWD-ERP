@@ -171,10 +171,10 @@ GAWD varnar innan du tappar något du har skrivit. Har du ändrat en rad med **�
 - **Favoriter**: var dina favoriter visas (se [Favoriter](#favoriter))
 - länken **Mina inställningar** (se [Mina inställningar](#mina-installningar))
 - väljaren för färgtema: **Ljust**, **Mörkt** och **Dracula** (ett mörkt tema i lila och rosa efter [Dracula](https://draculatheme.com), som används under MIT-licensen)
-- vilken version av GAWD|ERP du använder, till exempel **Version 0.8.48**
+- vilken version av GAWD|ERP du använder, till exempel **Version 0.8.49**
 - **Logga ut**.
 
-Klickar du på versionen öppnas versionssidan på naverp.se med vad som är nytt i varje version. Versionen syns också i API:ets `GET /health`.
+Klickar du på versionen öppnas versionssidan på gawd.se med vad som är nytt i varje version. Versionen syns också i API:ets `GET /health`.
 
 Temavalet sparas på användaren och följer med mellan datorer. Det gäller på alla sidor, även stämpelterminalen och inloggningen (se [Logga in](#logga-in) för väljaren där).
 

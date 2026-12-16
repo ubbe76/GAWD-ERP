@@ -200,7 +200,7 @@ step "Kontrollerar Proxmox-servern"
 
 for tool in pct pveam pvesm pvesh pveversion; do
   command -v "$tool" > /dev/null 2>&1 ||
-    die "Hittar inte $tool — skriptet körs på en Proxmox VE-server. På en vanlig Linux-server: installera.sh (se naverp.se/kom-igang)."
+    die "Hittar inte $tool — skriptet körs på en Proxmox VE-server. På en vanlig Linux-server: installera.sh (se gawd.se/kom-igang)."
 done
 PVE_VERSION=$(pveversion 2> /dev/null | sed -n 's|^pve-manager/\([0-9][0-9.]*\).*|\1|p')
 [ -n "$PVE_VERSION" ] || die "Kunde inte läsa Proxmox-versionen (pveversion)."
@@ -414,7 +414,7 @@ Kommandot **nav** i LXC:ns konsol (Console ovan), eller i Proxmox-serverns skal 
 - \`nav säkerhetskopia\` — säkerhetskopiera databasen nu
 - \`nav hjälp\` — alla kommandon
 
-[naverp.se](https://naverp.se) · [Kom igång](https://naverp.se/kom-igang/)" > /dev/null 2>&1 || true
+[gawd.se](https://gawd.se) · [Kom igång](https://gawd.se/kom-igang/)" > /dev/null 2>&1 || true
 
 dhcp_note=""
 [ -n "$IP_CIDR" ] || dhcp_note="
