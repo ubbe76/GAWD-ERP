@@ -9,15 +9,14 @@ import { useDevice } from "../../PhoneGuard";
 import { API_URL } from "../../../lib/api";
 import { configurationLines } from "../../../lib/configurationLines";
 import { formatQuantity } from "../../../lib/format";
+import { isMaterialConsumed, materialQuantityText } from "../../../lib/materialQuantity";
 import {
   MOBILE_MO_ROOT,
   OPERATION_STATE_PILL,
   coverageOfMaterial,
   hasWorkableOperation,
-  isMaterialConsumed,
   isWorkableOperation,
   materialCoverageLines,
-  materialQuantityText,
   mobileReportHref,
   mobileStampHref,
   operationState,

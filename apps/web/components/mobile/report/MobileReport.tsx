@@ -15,14 +15,13 @@ import { confirmDialog } from "../../../lib/confirm";
 import { stockholmToday } from "../../../lib/date";
 import { apiErrorMessage } from "../../../lib/errorMessages";
 import { runWithShortageConfirm } from "../../../lib/materialShortage";
-import { isMaterialConsumed, materialQuantityText } from "../../../lib/mobileManufacturingOrder";
+import { isMaterialConsumed, materialQuantityText } from "../../../lib/materialQuantity";
 import { defaultReportKind } from "../../../lib/moSuggestions";
 import {
   REPORT_MATERIAL_DRAW_TEXT,
   UNDO_REPORT_CONFIRM_LABEL,
   UNDO_REPORT_QUESTION,
   operationReportRequest,
-  reportMaterials,
   reportNotice,
   rowProgress,
   singleMatch,
@@ -34,9 +33,10 @@ import {
 import { restFieldValue } from "../../../lib/restSuggestion";
 import { formatQuantity } from "../../../lib/stampSessions";
 import { filterTerminalOperations, readinessLabel, sortTerminalOperations } from "../../../lib/terminalOperations";
+import { useReportMaterials } from "../../../lib/useReportMaterials";
 import { useReportTimeSuggestion } from "../../../lib/useReportTimeSuggestion";
 import { useScrapReasons } from "../../../lib/useScrapReasons";
-import type { EmployeeDirectoryEntry, MOMaterialConsumption, TerminalOperation, TerminalStation, TimeKind } from "../../../lib/types";
+import type { EmployeeDirectoryEntry, TerminalOperation, TerminalStation, TimeKind } from "../../../lib/types";
 import { MobileList, MobileNotice, MobileRow, MobileScreen } from "../MobileScreen";
 import { MobileStepper } from "../MobileStepper";
 import styles from "../Mobile.module.css";
@@ -586,40 +586,23 @@ function MobileReportForm({
 
 // Material (the user 2026-12-16: the parts the operation needs were not
 // shown): the operation's own rows, then the order's Vid slutrapportering —
-// reportMaterials in lib/operationReport.ts. A failed read leaves only this
-// section; the report itself does not need it.
+// useReportMaterials (lib), shared with the computer's Rapportera. A failed
+// read leaves only this section; the report itself does not need it.
 function ReportMaterial({ orderId, operationId }: { orderId: string; operationId: string }) {
-  const [materials, setMaterials] = useState<MOMaterialConsumption[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let current = true;
-    apiFetch<MOMaterialConsumption[]>(`/api/v1/manufacturing-orders/${orderId}/materials`)
-      .then((rows) => {
-        if (current) setMaterials(rows);
-      })
-      .catch((err) => {
-        if (current) setError(apiErrorMessage(err, "Kunde inte läsa materialet"));
-      });
-    return () => {
-      current = false;
-    };
-  }, [orderId]);
-
-  const shown = materials ? reportMaterials(materials, operationId) : [];
+  const { rows, error } = useReportMaterials(orderId, operationId);
 
   return (
     <section className={styles.section}>
       <h2 className={styles.sectionTitle}>Material</h2>
       {error ? (
         <MobileNotice tone="error">{error}</MobileNotice>
-      ) : materials === null ? (
+      ) : rows === null ? (
         <p className={styles.muted}>Läser materialet…</p>
-      ) : shown.length === 0 ? (
+      ) : rows.length === 0 ? (
         <p className={styles.muted}>Operationen har inget material.</p>
       ) : (
         <MobileList label="Material">
-          {shown.map(({ material: m, draw }) => (
+          {rows.map(({ material: m, draw }) => (
             <MobileRow
               key={m.id}
               title={`${m.componentArticleNumber} ${m.componentName}`}

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   REPORT_MATERIAL_DRAW_TEXT,
@@ -177,5 +178,27 @@ describe("Rapportera — the material", () => {
       operation: "Dras när operationen rapporteras",
       final: "Dras vid slutrapporteringen",
     });
+  });
+
+  // One read for both forms (the user 2026-12-16: the mobile form first, then
+  // "Visa samma sak på dator"): the hook reads the order's rows and picks them
+  // with reportMaterials; the forms only show what it gives.
+  const web = (path: string) => readFileSync(new URL(`../../web/${path}`, import.meta.url), "utf8");
+
+  it("useReportMaterials reads the order's material and picks the rows with reportMaterials", () => {
+    const hook = web("lib/useReportMaterials.ts");
+    expect(hook).toMatch(/apiFetch<MOMaterialConsumption\[\]>\(`\/api\/v1\/manufacturing-orders\/\$\{orderId\}\/materials`\)/);
+    expect(hook).toMatch(/reportMaterials\(materials, operationId\)/);
+  });
+
+  it("the computer's dialog and the mobile form both show the hook's rows, read only", () => {
+    for (const path of ["components/manufacturing/OperationReportPageClient.tsx", "components/mobile/report/MobileReport.tsx"]) {
+      const form = web(path);
+      expect(form, path).toMatch(/<ReportMaterial orderId=\{row\.manufacturingOrderId\} operationId=\{row\.operationId\} \/>/);
+      expect(form, path).toMatch(/useReportMaterials\(orderId, operationId\)/);
+      expect(form, path).toMatch(/REPORT_MATERIAL_DRAW_TEXT\[/);
+      const section = form.slice(form.indexOf("function ReportMaterial("));
+      expect(section, path).not.toMatch(/apiFetch|method:/);
+    }
   });
 });

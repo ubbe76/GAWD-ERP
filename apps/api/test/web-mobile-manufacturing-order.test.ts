@@ -5,9 +5,7 @@ import {
   OPEN_MO_STATUSES,
   coverageOfMaterial,
   hasWorkableOperation,
-  isMaterialConsumed,
   materialCoverageLines,
-  materialQuantityText,
   mobileMoListAddress,
   mobileMoListPath,
   mobileReportHref,
@@ -16,6 +14,7 @@ import {
   operationsDoneText,
   plannedDaysText,
 } from "../../web/lib/mobileManufacturingOrder";
+import { isMaterialConsumed, materialQuantityText } from "../../web/lib/materialQuantity";
 import type { CoverageAllocation, CoverageMaterial } from "../../web/lib/types";
 import { listManufacturingOrdersQuerySchema } from "@navet/shared";
 
@@ -186,15 +185,6 @@ describe("the screens", () => {
   it("the card never writes", () => {
     const card = web("components/mobile/manufacturing/MobileManufacturingOrderCard.tsx");
     expect(card).not.toMatch(/apiFetch|method:/);
-  });
-
-  // Rapportera shows the material the report draws (the user 2026-12-16),
-  // read beside the form and never written from it.
-  it("Rapportera's form reads the order's material and shows reportMaterials' rows", () => {
-    const report = web("components/mobile/report/MobileReport.tsx");
-    expect(report).toMatch(/<ReportMaterial orderId=\{row\.manufacturingOrderId\} operationId=\{row\.operationId\} \/>/);
-    expect(report).toMatch(/apiFetch<MOMaterialConsumption\[\]>\(`\/api\/v1\/manufacturing-orders\/\$\{orderId\}\/materials`\)/);
-    expect(report).toMatch(/reportMaterials\(materials, operationId\)/);
   });
 
   it("Stämpla takes the order from the address and shows only its operations", () => {
