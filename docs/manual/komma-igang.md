@@ -209,7 +209,7 @@ Mitt i raden står det som gäller sidan du har framför dig:
 
 > **Exempel:** Du ändrar leveransdatumet i huvudet på KO-5008, trycker **Ctrl+S** och vänder dig om för att svara i telefon. När du tittar igen står **Sparad** med klockslaget mitt i statusraden, så du vet att ändringen gick igenom.
 
-**Fönstrets namn:** webbläsarfliken och fönstret heter som sidan eller dokumentet du står på, till exempel *Kundorder KO-5008 – nav | ERP*. Då går fönstren att skilja åt i aktivitetsfältet och med **Alt+Tab**.
+**Fönstrets namn:** webbläsarfliken och fönstret heter som sidan eller dokumentet du står på, till exempel *Kundorder KO-5008 – gawd | ERP*. Då går fönstren att skilja åt i aktivitetsfältet och med **Alt+Tab**.
 
 ## Flikar
 

@@ -193,7 +193,7 @@ is_number() { [[ "$1" =~ ^[0-9]+$ ]]; }
 chmod 600 "$LOG"
 echo "GAWD|ERP Proxmox-installation $(date -Is)" >> "$LOG"
 
-printf '%sNav|ERP — installation på Proxmox VE%s\n' "$BOLD" "$RESET"
+printf '%sGAWD|ERP — installation på Proxmox VE%s\n' "$BOLD" "$RESET"
 printf 'Skriptet skapar en ny LXC på den här servern och installerar GAWD i den.\n'
 
 step "Kontrollerar Proxmox-servern"

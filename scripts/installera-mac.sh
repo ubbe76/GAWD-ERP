@@ -189,7 +189,7 @@ mkdir -p "$(dirname "$LOG")"
 chmod 600 "$LOG"
 echo "GAWD|ERP installation $(date '+%Y-%m-%dT%H:%M:%S%z')" >> "$LOG"
 
-printf '%sNav|ERP — installation på Mac%s\n' "$BOLD" "$RESET"
+printf '%sGAWD|ERP — installation på Mac%s\n' "$BOLD" "$RESET"
 printf 'Skriptet installerar GAWD på den här Macen för ert lokala nätverk.\n'
 
 step "Kontrollerar Macen"

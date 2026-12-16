@@ -173,7 +173,7 @@ done
 chmod 600 "$LOG"
 echo "GAWD|ERP installation $(date -Is)" >> "$LOG"
 
-printf '%sNav|ERP — installation%s\n' "$BOLD" "$RESET"
+printf '%sGAWD|ERP — installation%s\n' "$BOLD" "$RESET"
 printf 'Skriptet installerar GAWD på den här servern för ert lokala nätverk.\n'
 
 step "Kontrollerar servern"
