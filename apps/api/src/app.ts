@@ -20,6 +20,7 @@ import { createSetupCode } from "./modules/auth/service/setup-code.js";
 import { createPermissionGroupRepository } from "./modules/auth/repository/permission-group.repository.js";
 import { createPermissionGroupService } from "./modules/auth/service/permission-group.service.js";
 import { permissionGroupRoutes } from "./modules/auth/routes/permission-group.routes.js";
+import { PRICE_ADJUSTMENT_WRITE } from "./modules/auth/middleware/access-rules.js";
 import { requireAuth } from "./modules/auth/middleware/auth.middleware.js";
 import { rejectMalformedIds } from "./modules/system/middleware/reject-malformed-ids.js";
 import {
@@ -70,6 +71,8 @@ import { createYearEndClosingService } from "./modules/economy/service/year-end-
 import { fixedAssetRoutes } from "./modules/economy/routes/fixed-asset.routes.js";
 import { createLeasingContractService } from "./modules/economy/service/leasing-contract.service.js";
 import { leasingContractRoutes } from "./modules/economy/routes/leasing-contract.routes.js";
+import { priceAdjustmentRoutes } from "./modules/price-adjustment/routes/price-adjustment.routes.js";
+import { createPriceAdjustmentService } from "./modules/price-adjustment/service/price-adjustment.service.js";
 import { yearEndRoutes } from "./modules/economy/routes/year-end.routes.js";
 import { createMailRepository } from "./modules/mail/repository/mail.repository.js";
 import { createMailService, type MailTransportFactory } from "./modules/mail/service/mail.service.js";
@@ -1172,6 +1175,16 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
   // Books nothing — the fee is booked by the återkommande verifikat a
   // contract may point at.
   const leasingContractService = createLeasingContractService({ db: database, audit: auditRepository });
+  // Prisjustering i bulk: the standard price goes through the article
+  // module's ONE writer (history row + article.updated), as Bekräfta ordern's.
+  // runDue is started from server.ts, never here.
+  const priceAdjustmentService = createPriceAdjustmentService({
+    db: database,
+    audit: auditRepository,
+    writeStandardCost: writeStandardCostInTx,
+    log: (msg, extra) => app.log.error(extra ?? {}, msg),
+  });
+  app.decorate("priceAdjustments", priceAdjustmentService);
   // Årsbokslut (ekonomi etapp 2, delprojekt 3): the closing guide — steps in
   // series BS via the shared poster, close/reopen behind the closed-year
   // triggers of migration 0105, the valutaomvärdering (valuta steg 4).
@@ -1229,6 +1242,7 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
         await registerModule(protectedRoutes, articleRoutes, { service: articleService }, { read: office, write: ["artiklar"] });
         await registerModule(protectedRoutes, templateConfiguratorRoutes, { service: configuratorService }, { read: office, write: ["artiklar"] });
         await registerModule(protectedRoutes, materialRoutes, { service: materialService }, { read: office, write: ["artiklar"] });
+        await registerModule(protectedRoutes, priceAdjustmentRoutes, { service: priceAdjustmentService }, { read: office, write: PRICE_ADJUSTMENT_WRITE });
         await registerModule(protectedRoutes, importRoutes, { service: importService }, adminOnly);
         await registerModule(protectedRoutes, importExportRoutes, { service: importExportService }, adminOnly);
         await registerModule(

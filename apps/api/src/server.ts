@@ -84,6 +84,10 @@ sealSecretsAtStart()
         // Aviseringar: the daily sammanställning, once per recipient and
         // working day after Skicka sammanställningen klockan.
         { name: "alert_digest", run: () => app.alertDigest.runDigestIfDue() },
+        // Prisjustering: the planned adjustments whose Gäller från has come.
+        // FOR UPDATE SKIP LOCKED + the status is the reservation, so a second
+        // process ticking at the same time applies nothing twice.
+        { name: "price_adjustments", run: () => app.priceAdjustments.runDue() },
       ],
       { log: (msg, extra) => app.log.error(extra ?? {}, msg) }
     );
