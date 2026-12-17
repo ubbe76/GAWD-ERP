@@ -314,10 +314,16 @@ export function NewPriceAdjustmentPageClient({
             {ownUnitIsPercent ? "%" : r.currency}
           </span>
         );
+      // An Egen ändring that cannot be used gives the row no new price — the
+      // general change's would read as what the row gets.
       case "newPrice":
-        return <span className={r.problem ? styles.problem : undefined}>{formatUnitPrice(r.newPrice)}</span>;
+        return r.ownProblem ? (
+          <span className={styles.muted}>—</span>
+        ) : (
+          <span className={r.problem ? styles.problem : undefined}>{formatUnitPrice(r.newPrice)}</span>
+        );
       case "change":
-        return formatRowChange(r);
+        return r.ownProblem ? <span className={styles.muted}>—</span> : formatRowChange(r);
       case "remark":
         return r.ownProblem ? (
           <span className={styles.problem}>{r.ownProblem}</span>

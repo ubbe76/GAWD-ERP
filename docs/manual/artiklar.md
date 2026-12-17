@@ -1451,7 +1451,7 @@ Ska ett pris ändras med en annan procent eller ett annat belopp än resten skri
 - Varje rad är fristående. Ett staffelpris, en annan leverantör eller en annan kund för samma artikel får sin egen ändring i sin egen rad.
 - **0** behåller priset (avrundat).
 - Ett pris som justeringens ändring gjorde negativt kan få en egen ändring som fungerar. Raden markeras då.
-- Står det något som inte går att använda i fältet, till exempel en procent under −99,99, visas det under **Anmärkning** och raden kan inte markeras förrän du rättar eller tömmer fältet.
+- Står det något som inte går att använda i fältet, till exempel en procent under −99,99, visas det under **Anmärkning**. **Nytt** och **Ändring** visar då "—", och raden kan inte markeras förrän du rättar eller tömmer fältet.
 - Ändrar du urvalet eller ändringen töms fälten.
 
 > **Exempel:** Leverantören höjer med 4 %, men plåten 1012 har ni ett avtal på 2 % för. Du förhandsgranskar med **Procent** 4 och skriver 2 i **Egen ändring** på 1012. **Nytt** visar 1012 höjd med 2 % och alla andra med 4 %. Sammanfattningen ovanför tabellen säger *48 priser, 48 markerade, 1 med egen ändring*.
