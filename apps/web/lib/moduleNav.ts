@@ -77,6 +77,12 @@ export const ARTIKLAR_SECTIONS: ModuleNavSection[] = [
           "Förkalkylera Kopierat eller ett filtrerat urval i ett svep, jämför mot förra förkalkylen och spara — med möjlighet att sätta standardpris och försäljningspris.",
       },
       {
+        href: "/artiklar/prisjustering",
+        title: "Prisjustering",
+        description:
+          "Justera många priser i ett svep med procent eller belopp — leverantörspriser, standardpriser, försäljningspriser, prislistor och kundpriser — direkt eller från ett valt datum, med logg och Ångra.",
+      },
+      {
         href: "/artiklar/kopierat",
         title: "Kopierat",
         description: "Din egen arbetslista med artiklar — se vad som ligger i den, lägg till och ta bort artiklar, töm den eller förkalkylera den.",

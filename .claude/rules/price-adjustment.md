@@ -1,0 +1,44 @@
+---
+paths:
+  - "apps/api/src/modules/price-adjustment/**"
+  - "apps/web/app/artiklar/prisjustering/**"
+  - "apps/web/components/price-adjustment/**"
+  - "apps/web/lib/priceAdjustment*.ts"
+  - "packages/shared/src/price-adjustment.ts"
+  - "packages/db/src/schema/price-adjustment.ts"
+  - "apps/api/test/price-adjustment*"
+  - "apps/api/test/web-price-adjustment*"
+---
+
+# Prisjustering i bulk (migration 0256)
+
+Spec `docs/superpowers/specs/2026-12-17-prisjustering-design.md`. Artiklar → **Prisjustering** (`/artiklar/prisjustering`), serie `PJ-` (`price_adjustment`).
+
+## Modellen
+
+- **En pristyp per justering** (`kind`: `supplier` = leverantörens katalograd med staffel, `standard`, `sales` = artikelns försäljningspris, `price_list`, `customer` = kundprisregel på **artikel** med **pris** — aldrig rabatt-%, gruppregler eller ställpriset). Procent (−99,99 … 1 000) eller belopp i radens egen valuta; belopp över flera valutor ⇒ 400 `price-adjustment-mixed-currencies`.
+- **EN prisregel:** `adjustPrice`/`priceProblem`/`samePrice` i den rena `service/adjust-price.ts` (procenten rundas först till kolumnens fyra decimaler, sedan vald avrundning via shared `roundToDecimals`). Förhandsvisningen, sparandet och stale-kontrollen går alla genom den.
+- **Priserna fryses när justeringen sparas** (`price_adjustment_rows.old_price/new_price` + snapshot av artikelnummer, benämning, partner). Sparandet räknar om urvalet och jämför mot klientens `rows[].oldPrice` — en avvikelse ⇒ 409 `price-adjustment-stale` med ny förhandsvisning, inget skrivet. `validFrom` = idag ⇒ genomförs i samma transaktion; senare ⇒ `planned`; tidigare ⇒ 400.
+- **Radens nyckel** (`row_key`, `priceKey` i `price-selection.ts`) är den naturliga — (katalograd, från-antal), artikel, (prislista, artikel, från-antal), (kund, artikel, från-antal) — aldrig staffelradens id: leverantörskatalogens staffel ersätts som en mängd. Snapshot-kolumnerna har därför inga FK (bara `article_id`, set null).
+- **"Manuellt vinner":** Genomför skriver ett pris bara om det fortfarande är `old_price`, Ångra bara om det fortfarande är `new_price` (fyra decimaler); annars `skipped`/`undo_skipped` med `reason` `changed` (annat pris) eller `removed` (raden finns inte). CHECK:ar låser utfallet mot skälet och statusens tidsstämplar.
+- **Status:** `planned` → `applied` (Spara med idag, **Genomför nu**, jobbet; `applied_by` null = jobbet) | `cancelled`; `applied` → `undone`. Varje övergång under justeringens radlås (`lockAdjustment` FOR UPDATE).
+
+## Skrivvägarna och låsordningen (`repository/price-writers.ts`)
+
+- Justeringens rad först, sedan pristypens målrader **i id-ordning i en sats, före någon skrivning**: `articles` FOR NO KEY UPDATE (standard, sales); `article_suppliers` FOR NO KEY UPDATE och sedan staffelraderna FOR UPDATE — katalograden före staffeln som `updateArticleSupplier`; `price_list_rows`/`customer_prices` FOR UPDATE.
+- **Standardpriset går genom `writeStandardCostInTx`** (injicerad i `app.ts`) — historikraden, `valid_from`-ordningen (0190) och `article.updated` kommer därifrån; aldrig en egen UPDATE av `standard_cost`. Försäljningspriset och katalogen litar på sina triggrar (historiken skrivs av databasen).
+- **`lockArticleSalesPair` tas medvetet inte** (avsteg från `sales.md`): en justering kan röra 5 000 par, advisory-låsen ligger i den delade låstabellen, och skrivaren diffar aldrig en mängd — varje skrivning är en rads compare-and-set under radlåset.
+- En staffel som ersätts av en PATCH med `priceBreaks` exakt medan justeringen genomförs blir `removed` — accepterat fönster.
+
+## Bakgrundsjobbet
+
+- `priceAdjustments.runDue()` i `server.ts` 5-minuterslista (aldrig `buildApp`). `lockNextDue`: `status = 'planned' AND valid_from <= stockholmToday()` FOR UPDATE **SKIP LOCKED** — reservationen; en justering per transaktion; en som fallerar läggs i `failedIds` och nästa tas. Audit (`applied`, `scheduled: true`) skrivs efter commit och får inte fälla körningen.
+
+## Behörigheter
+
+- Modulen: läsa `office` (plus prisspärren), skriva `PRICE_ADJUSTMENT_WRITE`. Servicen prövar `PRICE_ADJUSTMENT_KIND_WRITE[kind]` på förhandsvisning, sparande, Genomför nu, Avbryt och Ångra (403 `price-adjustment-kind-forbidden`), med samma regel som pristypens egen skrivare: leverantörspris `articleCardWrite(["inkop"])`, standard- och försäljningspris `artiklar`, **prislista bara admin** (som `/price-lists/:id/rows`), kundpris `forsaljning`. Webbens spegel av tabellen ska hållas i takt.
+- Förhandsvisningen är `readOnlySafe` (låst i `read-only-account.test.ts`).
+
+## Tester
+
+`price-adjustment-calc.test.ts` (den rena regeln), `price-adjustments.route.test.ts` (statusflödet, stale, överhoppade och ångrade, staffeln, valutor, negativt/för stort, för många, behörighet per pristyp, läskonto, jobbet med samtidiga körningar, historikraderna), `web-price-adjustment.test.ts` (webbens rena logik).

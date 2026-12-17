@@ -62,6 +62,13 @@ const ENTRIES: readonly Entry[] = [
   // Förkalkylera flera follows the card's pre-calculation routes (Artiklar or
   // Tillverkning), so a Tillverkning-only user reaches it too.
   { path: "/artiklar/forkalkylera", rule: ["artiklar", "tillverkning"] },
+  // Prisjustering (the price-adjustment module's rules): the log and the card
+  // are read by the office — prices are office data — and a new adjustment
+  // is made by whoever may write at least one price kind
+  // (PRICE_ADJUSTMENT_WRITE; the page then offers only the kinds the user
+  // may write, lib/priceAdjustment.ts).
+  { path: "/artiklar/prisjustering/ny", rule: ["artiklar", "inkop", "forsaljning"] },
+  { path: "/artiklar/prisjustering", rule: ["office"] },
   // Kopierat is the user's own list, open to every menu like its API routes
   // (COPIED_ARTICLES = office) — a Tillverkning-only user fills it from the
   // need calculation and empties it here.
