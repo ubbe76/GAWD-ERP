@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { activeDrawingsText, latestPreCalculation, operationTimeSum, usableOnHand } from "../../web/lib/beredning";
-import type { ArticleDrawing, CostCalculation, StockBalance } from "../../web/lib/types";
+import { activeDrawingsText, articleTypesInTree, latestPreCalculation, operationTimeSum, usableOnHand } from "../../web/lib/beredning";
+import type { ArticleDrawing, BomTreeNode, CostCalculation, StockBalance } from "../../web/lib/types";
 
 // Beredning i två tabeller (2026-12-17): the Operationer table's Summa row
 // and the facts over the tables.
@@ -113,5 +113,29 @@ describe("latestPreCalculation", () => {
     const list = [calc("post", "post", "10"), calc("zero", "pre", "0"), calc("pre-new", "pre", "5"), calc("pre-old", "pre", "1")];
     expect(latestPreCalculation(list)?.id).toBe("pre-new");
     expect(latestPreCalculation([calc("post", "post", "1")])).toBeNull();
+  });
+});
+
+describe("articleTypesInTree", () => {
+  const node = (type: BomTreeNode["type"], children: BomTreeNode[] = []): BomTreeNode => ({
+    articleId: `id-${type}`,
+    articleNumber: "1",
+    name: "x",
+    type,
+    isPhantom: false,
+    quantity: null,
+    bomRowId: null,
+    costingOnly: false,
+    children,
+  });
+
+  it("lists the types in the tree once, Tillverkad first, then Köpt and Tjänst", () => {
+    const tree = node("manufactured", [node("service"), node("manufactured", [node("purchased"), node("purchased")])]);
+    expect(articleTypesInTree(tree)).toEqual(["manufactured", "purchased", "service"]);
+  });
+
+  it("leaves out types the tree does not have", () => {
+    expect(articleTypesInTree(node("manufactured", [node("purchased")]))).toEqual(["manufactured", "purchased"]);
+    expect(articleTypesInTree(node("manufactured"))).toEqual(["manufactured"]);
   });
 });

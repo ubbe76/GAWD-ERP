@@ -1,6 +1,6 @@
 import { roundToDecimals } from "./format";
 import type { OperationTimeUnit } from "./runTime";
-import type { ArticleDrawing, CostCalculation, StockBalance } from "./types";
+import { ARTICLE_TYPE_LABELS, type ArticleDrawing, type ArticleType, type BomTreeNode, type CostCalculation, type StockBalance } from "./types";
 
 // Beredning i två tabeller (2026-12-17, användarens val): the pure parts of
 // the tab — the Operationer table's Summa row and the facts over the tables.
@@ -72,4 +72,17 @@ export function activeDrawingsText(drawings: readonly ArticleDrawing[]): string 
 // arrives newest first, like the Kalkyl tab's Marginal reads it.
 export function latestPreCalculation(calculations: readonly CostCalculation[]): CostCalculation | null {
   return calculations.find((c) => c.type === "pre" && Number(c.quantity) > 0) ?? null;
+}
+
+// Artikelträdet (2026-12-17, användarens val A — "urskilja köpta kontra
+// tillverkade"): the types the line under the tree explains, only those in
+// the tree, in the order Tillverkad, Köpt, Tjänst.
+export function articleTypesInTree(tree: BomTreeNode): ArticleType[] {
+  const present = new Set<ArticleType>();
+  const walk = (node: BomTreeNode) => {
+    present.add(node.type);
+    node.children.forEach(walk);
+  };
+  walk(tree);
+  return (Object.keys(ARTICLE_TYPE_LABELS) as ArticleType[]).filter((type) => present.has(type));
 }

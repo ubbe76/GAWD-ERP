@@ -881,6 +881,8 @@ export function createArticleRepository(db: Db) {
           componentArticleNumber: articles.articleNumber,
           componentName: articles.name,
           componentIsPhantom: articles.isPhantom,
+          // Tillverkad/Köpt/Tjänst — the Beredning tree marks each node by it.
+          componentType: articles.type,
           unitId: bomComponents.unitId,
           unitFactor: bomComponents.unitFactor,
           // The unit the row displays in: the entered unit, falling back to

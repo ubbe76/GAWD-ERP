@@ -8,14 +8,16 @@ import { DrawingsPanel } from "./RevisionerTab";
 import { SectionHeading } from "../ui/SectionHeading";
 import { BeredningView } from "./BeredningView";
 import { BeredningFacts } from "./BeredningFacts";
-import type {
-  Article,
-  ArticleDrawing,
-  ArticleGroup,
-  BomComponent,
-  BomTreeNode,
-  RoutingOperation,
-  WorkCenter,
+import { articleTypesInTree } from "../../lib/beredning";
+import {
+  ARTICLE_TYPE_LABELS,
+  type Article,
+  type ArticleDrawing,
+  type ArticleGroup,
+  type BomComponent,
+  type BomTreeNode,
+  type RoutingOperation,
+  type WorkCenter,
 } from "../../lib/types";
 import styles from "./Beredning.module.css";
 
@@ -40,44 +42,47 @@ function treeContains(node: BomTreeNode, articleId: string): boolean {
   return node.children.some((child) => treeContains(child, articleId));
 }
 
+// The article type is in the type face (2026-12-17, användarens val A of
+// five mock-ups): Tillverkad in bold, Köpt in normal weight and grey, Tjänst
+// grey and italic. Children hang off guide lines and long names wrap rather
+// than being cut (the user: "lite svårläst").
 function TreeNode({
   node,
-  depth,
   selectedId,
   onSelect,
 }: {
   node: BomTreeNode;
-  depth: number;
   selectedId: string;
   onSelect: (node: BomTreeNode) => void;
 }) {
+  const active = node.articleId === selectedId;
   return (
-    <>
+    <div className={styles.treeItem}>
       <button
         type="button"
         className={styles.treeNode}
-        data-active={node.articleId === selectedId}
-        style={{ paddingLeft: 8 + depth * 18 }}
+        data-active={active}
+        data-type={node.type}
+        aria-current={active ? "true" : undefined}
+        title={ARTICLE_TYPE_LABELS[node.type]}
         onClick={() => onSelect(node)}
       >
-        <span className={styles.treeNumber}>{node.articleNumber}</span>
-        <span className={styles.treeName}>
-          {node.name}
-          {node.isPhantom ? " · Fantom" : ""}
+        <span className={styles.treeText}>
+          <span className={styles.treeNumber}>{node.articleNumber}</span> <span>{node.name}</span>
+          <span className={styles.srOnly}>, {ARTICLE_TYPE_LABELS[node.type].toLowerCase()}</span>
+          {node.isPhantom && <span className={styles.treeBadge}>Fantom</span>}
+          {node.costingOnly && <span className={styles.treeBadge}>Kalkyl</span>}
         </span>
-        {node.costingOnly && <span className={styles.kalkylBadge}>Kalkyl</span>}
         {node.quantity !== null && <span className={styles.treeQty}>× {formatQuantity(node.quantity)}</span>}
       </button>
-      {node.children.map((child) => (
-        <TreeNode
-          key={child.bomRowId ?? child.articleId}
-          node={child}
-          depth={depth + 1}
-          selectedId={selectedId}
-          onSelect={onSelect}
-        />
-      ))}
-    </>
+      {node.children.length > 0 && (
+        <div className={styles.treeChildren}>
+          {node.children.map((child) => (
+            <TreeNode key={child.bomRowId ?? child.articleId} node={child} selectedId={selectedId} onSelect={onSelect} />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -162,7 +167,14 @@ export function BeredningTab({
       <div>
         <SectionHeading>Artikelträd</SectionHeading>
         <div className={styles.treePanel}>
-          <TreeNode node={tree} depth={0} selectedId={selected.articleId} onSelect={handleSelect} />
+          <TreeNode node={tree} selectedId={selected.articleId} onSelect={handleSelect} />
+          <ul className={styles.treeLegend} aria-hidden="true">
+            {articleTypesInTree(tree).map((type) => (
+              <li key={type} data-type={type}>
+                {ARTICLE_TYPE_LABELS[type]}
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 
