@@ -188,7 +188,7 @@ gawd varnar innan du tappar något du har skrivit. Har du ändrat en rad med **�
 - **Favoriter**: var dina favoriter visas (se [Favoriter](#favoriter))
 - länken **Mina inställningar** (se [Mina inställningar](#mina-installningar))
 - väljaren för färgtema: **Ljust**, **Mörkt** och **Dracula** (ett mörkt tema i lila och rosa efter [Dracula](https://draculatheme.com), som används under MIT-licensen)
-- vilken version av gawd|ERP du använder, till exempel **Version 0.8.50**
+- vilken version av gawd|ERP du använder, till exempel **Version 0.8.51**
 - **Logga ut**.
 
 Klickar du på versionen öppnas versionssidan på gawd.se med vad som är nytt i varje version. Versionen syns också i API:ets `GET /health`.
