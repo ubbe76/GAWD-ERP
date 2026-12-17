@@ -1,10 +1,12 @@
 "use client";
 
 import { confirmDelete } from "../../lib/confirm";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../ui/Button";
 import { SectionHeading } from "../ui/SectionHeading";
 import { SegmentedToggle } from "../ui/SegmentedToggle";
+import { Table } from "../ui/Table";
+import { RowMenu } from "../ui/RowMenu";
 import { Modal } from "../ui/Modal";
 import { FormError, FormNotice } from "../ui/Form";
 import { NewArticleForm } from "./NewArticleForm";
@@ -19,9 +21,9 @@ import { apiErrorMessage } from "../../lib/errorMessages";
 import { formatQuantity, formatUnitPrice } from "../../lib/format";
 import { OPERATION_TIME_UNIT_LABELS, toUnitQuantity } from "../../lib/units";
 import { formatRunTime } from "../../lib/runTime";
-import { operationLabel } from "./operation-label";
 import { bomDuplicateText, bomDuplicates } from "../../lib/bomDuplicates";
 import { articleFileHref } from "../../lib/articleFiles";
+import { operationTimeSum } from "../../lib/beredning";
 import type { ArticleGroup, BomComponent, RoutingOperation, WorkCenter } from "../../lib/types";
 import styles from "./Beredning.module.css";
 
@@ -36,11 +38,27 @@ interface BeredningViewProps {
   onChanged: () => void;
 }
 
-// The grouped beredning view: each routing operation is a group header with
-// the BOM components tied to it nested underneath (the material drawn when
-// that operation is reported), and material without an operation link in a
-// trailing "Ej kopplat material" group. Add/edit forms live in modals so the
-// whole beredning fits on screen.
+// Beredning i två tabeller (2026-12-17, användarens val): Operationer with a
+// Summa row, then Material, where Till op. says which operation draws the
+// row. Add/edit forms live in modals so the whole beredning fits on screen.
+const OPERATION_COLUMNS = [
+  { key: "op", label: "Op", width: "40px" },
+  { key: "resource", label: "Resurs", width: "64px" },
+  { key: "name", label: "Benämning", width: "minmax(180px, 1fr)" },
+  { key: "setup", label: "Ställtid", width: "90px", align: "right" as const },
+  { key: "run", label: "Tid/enhet", width: "170px", align: "right" as const },
+  { key: "actions", label: "", width: "104px", align: "right" as const },
+];
+
+const MATERIAL_COLUMNS = [
+  { key: "position", label: "Pos.", width: "40px" },
+  { key: "article", label: "Artikel", width: "96px" },
+  { key: "name", label: "Benämning", width: "minmax(180px, 1fr)" },
+  { key: "operation", label: "Till op.", width: "150px" },
+  { key: "quantity", label: "Antal", width: "100px", align: "right" as const },
+  { key: "actions", label: "", width: "104px", align: "right" as const },
+];
+
 export function BeredningView({
   articleId,
   articleNumber,
@@ -53,11 +71,6 @@ export function BeredningView({
   // Lego inquiries are Inköp writes (POST /inquiries).
   const canInkop = useCan()(["inkop"]);
   const sortedOps = [...routing].sort((a, b) => a.sequenceNo - b.sequenceNo);
-  const opIds = new Set(sortedOps.map((op) => op.id));
-  // A component whose operation link points outside the current routing
-  // (should not happen) falls back to the unlinked group rather than vanishing.
-  const unlinked = bom.filter((row) => row.routingOperationId === null || !opIds.has(row.routingOperationId));
-
   // The same material on several rows is allowed (0176) but flagged — a
   // notice over the list and a badge on each such row.
   const duplicates = bomDuplicates(bom);
@@ -162,111 +175,288 @@ export function BeredningView({
     }
   }
 
-  function renderComponentRow(row: BomComponent) {
-    return (
-      <div key={row.id} className={styles.compRow}>
-        <span className={styles.prepCell}>
-          <span className={styles.compName}>
-            <span className={styles.compPosition} title={row.position ? `Pos. ${row.position}` : "Pos."}>
-              {row.position ?? "—"}
+  const opsById = new Map(sortedOps.map((op) => [op.id, op]));
+  const timeSum = operationTimeSum(sortedOps);
+
+  function renderOperationCell(op: RoutingOperation, key: string) {
+    const lego = op.workCenterType === "subcontract";
+    switch (key) {
+      case "op":
+        return <span className={styles.opNumber}>{op.sequenceNo}</span>;
+      case "resource":
+        return <span title={op.workCenterName}>{op.workCenterCode}</span>;
+      case "name":
+        return (
+          <span className={styles.opName}>
+            <span className={styles.opMain}>
+              <span className={styles.opLabel} title={`${op.workCenterCode} · ${op.workCenterName}`}>
+                {op.description ?? op.workCenterName}
+              </span>
+              {lego && <span className={styles.kalkylBadge}>Lego</span>}
+              {op.costingOnly && <span className={styles.kalkylBadge}>Kalkyl</span>}
             </span>
-            <span className={styles.compNumber}>
-              <ArticleLink articleId={row.componentArticleId}>{row.componentArticleNumber}</ArticleLink>
-            </span>
-            <span className={styles.compBenaming} title={row.componentName}>
-              {row.componentIsPhantom ? `${row.componentName} · Fantom` : row.componentName}
-            </span>
-            {row.costingOnly && <span className={styles.kalkylBadge}>Kalkyl</span>}
+            {lego && (
+              // A lego operation is bought, not timed — supplier and drawing
+              // source stand where an ordinary row has nothing.
+              <span className={styles.opComment}>
+                {op.subcontractSupplierName ?? "Ingen leverantör"}
+                {op.useArticleDrawing ? " · artikelns ritningar" : op.hasFile ? " · egen ritning" : " · ingen ritning"}
+                {op.showNetWeight ? " · nettovikt på IO" : ""}
+              </span>
+            )}
+            {((op.drawings?.length ?? 0) > 0 || (op.files?.length ?? 0) > 0) && (
+              // Ritningar och filer: what the operation is worked from.
+              <span className={styles.opComment}>
+                {[
+                  (op.drawings?.length ?? 0) > 0
+                    ? `${op.drawings!.length > 1 ? "Ritningar" : "Ritning"} ${op.drawings!.map((d) => d.drawingNumber).join(", ")}`
+                    : null,
+                  (op.files?.length ?? 0) > 0
+                    ? `${op.files!.length > 1 ? "Filer" : "Fil"} ${op.files!.map((f) => f.filename).join(", ")}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            )}
+            {(op.alternatives?.length ?? 0) > 0 && (
+              // Alternativa resurser, in rank order.
+              <span
+                className={styles.opComment}
+                title={`Alternativa resurser: ${op.alternatives!.map((alt) => `${alt.code} · ${alt.name}`).join(", ")}`}
+              >
+                Alt. {op.alternatives!.map((alt) => alt.code).join(", ")}
+              </span>
+            )}
+            {op.comment && (
+              <span className={styles.opComment} title={op.comment}>
+                {op.printOnWorkCard ? "🖨 " : ""}
+                {op.comment}
+              </span>
+            )}
+            {op.packingInstructions && (
+              <span className={styles.opComment} title={op.packingInstructions}>
+                📦 {op.packingInstructions}
+              </span>
+            )}
           </span>
-          {/* The component's drawings with today's active revision — the
-              file opens from the link. */}
-          {(row.componentDrawings?.length ?? 0) > 0 && (
-            <span className={styles.compDrawings}>
-              {row.componentDrawings!.map((d, i) => (
-                <span key={d.drawingNumber}>
-                  {i > 0 && ", "}
-                  {d.fileId ? (
-                    <a
-                      href={articleFileHref(row.componentArticleId, d.fileId)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={d.filename ?? undefined}
-                    >
-                      {d.drawingNumber}
-                      {d.revision ? ` rev ${d.revision}` : ""}
-                    </a>
-                  ) : (
-                    <>
-                      {d.drawingNumber}
-                      {d.revision ? ` rev ${d.revision}` : ""}
-                    </>
-                  )}
-                </span>
-              ))}
+        );
+      case "setup":
+        return lego ? (
+          <span className={styles.timeStack} title="Ställpris">
+            <span>{op.setupPrice != null ? `${Number(op.setupPrice).toLocaleString("sv-SE")} kr` : "—"}</span>
+            {op.transportPrice != null && (
+              <span className={styles.cycleTime}>Transport {Number(op.transportPrice).toLocaleString("sv-SE")} kr</span>
+            )}
+          </span>
+        ) : (
+          `${Number(op.setupTime).toLocaleString("sv-SE")} min`
+        );
+      case "run":
+        return lego ? (
+          <span title="Styckpris">{op.unitPrice != null ? `${formatUnitPrice(op.unitPrice)} kr` : "—"}</span>
+        ) : (
+          // The value plus the same min/st | sek/st | st/h switch as the
+          // dialog — a pure display preference, saved on its own without
+          // opening the operation. st/h needs a stycktid > 0 (0 st/h has no
+          // meaning), same rule as the dialog.
+          <span className={styles.timeStack}>
+            <span className={styles.timeCell}>
+              <span className={styles.timeValue}>{formatRunTime(op.runTimePerUnit, op.timeUnit)}</span>
+              <SegmentedToggle
+                size="small"
+                value={op.timeUnit}
+                disabled={pending}
+                ariaLabel={`Tidsenhet för operation ${op.sequenceNo}`}
+                onChange={(next) => void changeTimeUnit(op, next)}
+                options={[
+                  { value: "minutes_per_unit", label: OPERATION_TIME_UNIT_LABELS.minutes_per_unit },
+                  { value: "seconds_per_unit", label: OPERATION_TIME_UNIT_LABELS.seconds_per_unit },
+                  {
+                    value: "units_per_hour",
+                    label: OPERATION_TIME_UNIT_LABELS.units_per_hour,
+                    disabled: !(Number(op.runTimePerUnit) > 0),
+                    title: Number(op.runTimePerUnit) > 0 ? undefined : "Kräver stycktid större än 0",
+                  },
+                ]}
+              />
             </span>
-          )}
-        </span>
-        {/* The Ställtid column is unused on a component row — the badge sits
-            there so it never squeezes the benämning out of the name cell. */}
-        <span className={styles.prepCell} data-align="right">
-          {duplicateCount.has(row.componentArticleId) && (
-            <span
-              className={styles.duplicateBadge}
-              title={`${row.componentArticleNumber} ingår ${duplicateCount.get(row.componentArticleId)} gånger i strukturen`}
-            >
-              Flera rader
-            </span>
-          )}
-        </span>
-        <span className={styles.prepCell} data-align="right" />
-        <span className={`${styles.prepCell} num`} data-align="right" data-label="Antal">
-          {formatQuantity(toUnitQuantity(Number(row.quantity), row.unitFactor))} {row.unitCode}
-        </span>
-        <span className={`${styles.prepCell} ${styles.actionsCell}`}>
-          <Button
-            type="button"
-            size="small"
-            variant="ghost"
-            onClick={() => setCompModal({ open: true, editing: row, presetOperationId: "" })}
-          >
-            Ändra
-          </Button>
-          <Button type="button" size="small" variant="danger" disabled={pending} onClick={() => removeComponent(row)}>
-            Ta bort
-          </Button>
-        </span>
-      </div>
-    );
+            {op.cycleTimePerUnit != null && (
+              <span className={styles.cycleTime}>Cykeltid {formatRunTime(op.cycleTimePerUnit, op.timeUnit)}</span>
+            )}
+          </span>
+        );
+      case "actions":
+        return (
+          <span className={styles.rowActions}>
+            <Button type="button" size="small" variant="ghost" onClick={() => setOpModal({ open: true, editing: op })}>
+              Ändra
+            </Button>
+            <RowMenu
+              label={`Fler åtgärder för operation ${op.sequenceNo}`}
+              items={[
+                // Kalkyl operations can't carry material — the API refuses
+                // the link (409), so no add item is offered.
+                !op.costingOnly && {
+                  label: "Lägg till komponent",
+                  onSelect: () => setCompModal({ open: true, editing: null, presetOperationId: op.id }),
+                },
+                canInkop && lego && { label: "Skicka förfrågan", onSelect: () => setLegoModal({ open: true, op }) },
+                { label: "Ta bort", danger: true, disabled: pending, onSelect: () => void removeOperation(op) },
+              ]}
+            />
+          </span>
+        );
+      default:
+        return null;
+    }
   }
 
-  const empty = sortedOps.length === 0 && bom.length === 0;
+  function renderMaterialCell(row: BomComponent, key: string) {
+    switch (key) {
+      case "position":
+        return <span className={styles.muted}>{row.position ?? "—"}</span>;
+      case "article":
+        return (
+          <span className={styles.compNumber}>
+            <ArticleLink articleId={row.componentArticleId}>{row.componentArticleNumber}</ArticleLink>
+          </span>
+        );
+      case "name":
+        return (
+          <span className={styles.opName}>
+            <span className={styles.opMain}>
+              <span className={styles.compBenaming} title={row.componentName}>
+                {row.componentIsPhantom ? `${row.componentName} · Fantom` : row.componentName}
+              </span>
+              {row.costingOnly && <span className={styles.kalkylBadge}>Kalkyl</span>}
+              {duplicateCount.has(row.componentArticleId) && (
+                <span
+                  className={styles.duplicateBadge}
+                  title={`${row.componentArticleNumber} ingår ${duplicateCount.get(row.componentArticleId)} gånger i strukturen`}
+                >
+                  Flera rader
+                </span>
+              )}
+            </span>
+            {/* The component's drawings with today's active revision — the
+                file opens from the link. */}
+            {(row.componentDrawings?.length ?? 0) > 0 && (
+              <span className={styles.compDrawings}>
+                {row.componentDrawings!.map((d, i) => (
+                  <span key={d.drawingNumber}>
+                    {i > 0 && ", "}
+                    {d.fileId ? (
+                      <a
+                        href={articleFileHref(row.componentArticleId, d.fileId)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={d.filename ?? undefined}
+                      >
+                        {d.drawingNumber}
+                        {d.revision ? ` rev ${d.revision}` : ""}
+                      </a>
+                    ) : (
+                      <>
+                        {d.drawingNumber}
+                        {d.revision ? ` rev ${d.revision}` : ""}
+                      </>
+                    )}
+                  </span>
+                ))}
+              </span>
+            )}
+          </span>
+        );
+      case "operation": {
+        // A link pointing outside the current routing (should not happen)
+        // reads as unlinked rather than naming a missing operation.
+        const op = row.routingOperationId ? opsById.get(row.routingOperationId) : undefined;
+        return op ? (
+          <span className={styles.opRef} title={`${op.workCenterCode} · ${op.workCenterName}`}>
+            {op.sequenceNo} {op.description ?? op.workCenterName}
+          </span>
+        ) : (
+          <span className={styles.muted} title="Ej kopplat — dras när färdiga varor levereras in">
+            —
+          </span>
+        );
+      }
+      case "quantity":
+        return `${formatQuantity(toUnitQuantity(Number(row.quantity), row.unitFactor))} ${row.unitCode}`;
+      case "actions":
+        return (
+          <span className={styles.rowActions}>
+            <Button
+              type="button"
+              size="small"
+              variant="ghost"
+              onClick={() => setCompModal({ open: true, editing: row, presetOperationId: "" })}
+            >
+              Ändra
+            </Button>
+            <RowMenu
+              label={`Fler åtgärder för ${row.componentArticleNumber}`}
+              items={[{ label: "Ta bort", danger: true, disabled: pending, onSelect: () => void removeComponent(row) }]}
+            />
+          </span>
+        );
+      default:
+        return null;
+    }
+  }
 
   return (
     <div>
       <SectionHeading
         actions={
-          <span className={styles.headingActions}>
-            {bom.length > 0 && (
-              <Button type="button" size="small" variant="secondary" disabled={pending} onClick={() => void copyComponents()}>
-                Kopiera komponenterna
-              </Button>
-            )}
-            <Button type="button" size="small" variant="secondary" onClick={() => setOpModal({ open: true, editing: null })}>
-              + Ny operation
-            </Button>
-            <Button
-              type="button"
-              size="small"
-              variant="secondary"
-              onClick={() => setCompModal({ open: true, editing: null, presetOperationId: "" })}
-            >
-              + Lägg till komponent
-            </Button>
-          </span>
+          <Button type="button" size="small" variant="secondary" onClick={() => setOpModal({ open: true, editing: null })}>
+            + Ny operation
+          </Button>
         }
       >
-        Beredning
+        Operationer
       </SectionHeading>
+
+      <Table
+        columns={OPERATION_COLUMNS}
+        rows={sortedOps}
+        renderCell={renderOperationCell}
+        emptyText="Inga operationer tillagda än."
+        footer={
+          timeSum
+            ? {
+                name: <span className={styles.sumLabel}>{timeSum.label}</span>,
+                setup: `${timeSum.setupMinutes.toLocaleString("sv-SE")} min`,
+                run: formatRunTime(String(timeSum.runMinutes), timeSum.runUnit),
+              }
+            : undefined
+        }
+      />
+
+      <div className={styles.sectionGap}>
+        <SectionHeading
+          actions={
+            <span className={styles.headingActions}>
+              {bom.length > 0 && (
+                <Button type="button" size="small" variant="secondary" disabled={pending} onClick={() => void copyComponents()}>
+                  Kopiera komponenterna
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="small"
+                variant="secondary"
+                onClick={() => setCompModal({ open: true, editing: null, presetOperationId: "" })}
+              >
+                + Lägg till komponent
+              </Button>
+            </span>
+          }
+        >
+          Material
+        </SectionHeading>
+      </div>
 
       <FormError>{copyError}</FormError>
       {copyNotice && <FormNotice>{copyNotice}</FormNotice>}
@@ -278,203 +468,12 @@ export function BeredningView({
         </FormNotice>
       )}
 
-      <div className={styles.prep}>
-        {empty ? (
-          <p className={styles.prepEmpty}>Inga operationer eller komponenter tillagda än.</p>
-        ) : (
-          <>
-            <div className={styles.prepHeader}>
-              <span className={styles.prepHeaderCell}>Operation / Pos. · komponent</span>
-              <span className={styles.prepHeaderCell} data-align="right">
-                Ställtid
-              </span>
-              <span className={styles.prepHeaderCell} data-align="right">
-                Tid/enhet
-              </span>
-              <span className={styles.prepHeaderCell} data-align="right">
-                Antal
-              </span>
-              <span className={styles.prepHeaderCell} />
-            </div>
-
-            {sortedOps.map((op) => (
-              <Fragment key={op.id}>
-                <div className={styles.opRow}>
-                  <span className={styles.prepCell}>
-                    <span className={styles.opName}>
-                      <span className={styles.opMain}>
-                        <span className={styles.opLabel} title={`${op.workCenterCode} · ${op.workCenterName}`}>
-                          {operationLabel(op)}
-                        </span>
-                        <span className={styles.opResource}>{op.workCenterCode}</span>
-                        {op.workCenterType === "subcontract" && <span className={styles.kalkylBadge}>Lego</span>}
-                        {op.costingOnly && <span className={styles.kalkylBadge}>Kalkyl</span>}
-                      </span>
-                      {op.workCenterType === "subcontract" && (
-                        // A lego operation is bought, not timed — supplier and
-                        // drawing source stand where an ordinary row has nothing.
-                        <span className={styles.opComment}>
-                          {op.subcontractSupplierName ?? "Ingen leverantör"}
-                          {op.useArticleDrawing ? " · artikelns ritningar" : op.hasFile ? " · egen ritning" : " · ingen ritning"}
-                          {op.showNetWeight ? " · nettovikt på IO" : ""}
-                        </span>
-                      )}
-                      {((op.drawings?.length ?? 0) > 0 || (op.files?.length ?? 0) > 0) && (
-                        // Ritningar och filer: what the operation is worked from.
-                        <span className={styles.opComment}>
-                          {[
-                            (op.drawings?.length ?? 0) > 0
-                              ? `${op.drawings!.length > 1 ? "Ritningar" : "Ritning"} ${op.drawings!.map((d) => d.drawingNumber).join(", ")}`
-                              : null,
-                            (op.files?.length ?? 0) > 0
-                              ? `${op.files!.length > 1 ? "Filer" : "Fil"} ${op.files!.map((f) => f.filename).join(", ")}`
-                              : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                      )}
-                      {(op.alternatives?.length ?? 0) > 0 && (
-                        // Alternativa resurser, in rank order.
-                        <span
-                          className={styles.opComment}
-                          title={`Alternativa resurser: ${op.alternatives!.map((alt) => `${alt.code} · ${alt.name}`).join(", ")}`}
-                        >
-                          Alt. {op.alternatives!.map((alt) => alt.code).join(", ")}
-                        </span>
-                      )}
-                      {op.comment && (
-                        <span className={styles.opComment} title={op.comment}>
-                          {op.printOnWorkCard ? "🖨 " : ""}
-                          {op.comment}
-                        </span>
-                      )}
-                      {op.packingInstructions && (
-                        <span className={styles.opComment} title={op.packingInstructions}>
-                          📦 {op.packingInstructions}
-                        </span>
-                      )}
-                    </span>
-                  </span>
-                  <span
-                    className={`${styles.prepCell} num`}
-                    data-align="right"
-                    data-label={op.workCenterType === "subcontract" ? "Ställpris" : "Ställtid"}
-                  >
-                    {op.workCenterType === "subcontract" ? (
-                      <span className={styles.timeStack}>
-                        <span>
-                          {op.setupPrice != null ? `${Number(op.setupPrice).toLocaleString("sv-SE")} kr` : "—"}
-                        </span>
-                        {op.transportPrice != null && (
-                          <span className={styles.cycleTime}>
-                            Transport {Number(op.transportPrice).toLocaleString("sv-SE")} kr
-                          </span>
-                        )}
-                      </span>
-                    ) : (
-                      `${Number(op.setupTime).toLocaleString("sv-SE")} min`
-                    )}
-                  </span>
-                  <span
-                    className={`${styles.prepCell} num`}
-                    data-align="right"
-                    data-label={op.workCenterType === "subcontract" ? "Styckpris" : "Tid/enhet"}
-                  >
-                    {op.workCenterType === "subcontract" ? (
-                      op.unitPrice != null ? (
-                        `${formatUnitPrice(op.unitPrice)} kr`
-                      ) : (
-                        "—"
-                      )
-                    ) : (
-                      // The value plus the same min/st | sek/st | st/h switch as the
-                      // dialog — a pure display preference, saved on its own
-                      // without opening the operation. st/h needs a stycktid
-                      // > 0 (0 st/h has no meaning), same rule as the dialog.
-                      <span className={styles.timeStack}>
-                      <span className={styles.timeCell}>
-                        <span className={styles.timeValue}>{formatRunTime(op.runTimePerUnit, op.timeUnit)}</span>
-                        <SegmentedToggle
-                          size="small"
-                          value={op.timeUnit}
-                          disabled={pending}
-                          ariaLabel={`Tidsenhet för operation ${op.sequenceNo}`}
-                          onChange={(next) => void changeTimeUnit(op, next)}
-                          options={[
-                            { value: "minutes_per_unit", label: OPERATION_TIME_UNIT_LABELS.minutes_per_unit },
-                            { value: "seconds_per_unit", label: OPERATION_TIME_UNIT_LABELS.seconds_per_unit },
-                            {
-                              value: "units_per_hour",
-                              label: OPERATION_TIME_UNIT_LABELS.units_per_hour,
-                              disabled: !(Number(op.runTimePerUnit) > 0),
-                              title: Number(op.runTimePerUnit) > 0 ? undefined : "Kräver stycktid större än 0",
-                            },
-                          ]}
-                        />
-                      </span>
-                      {op.cycleTimePerUnit != null && (
-                        <span className={styles.cycleTime}>
-                          Cykeltid {formatRunTime(op.cycleTimePerUnit, op.timeUnit)}
-                        </span>
-                      )}
-                      </span>
-                    )}
-                  </span>
-                  <span className={styles.prepCell} data-align="right" />
-                  <span className={`${styles.prepCell} ${styles.actionsCell}`}>
-                    {canInkop && op.workCenterType === "subcontract" && (
-                      <Button
-                        type="button"
-                        size="small"
-                        variant="ghost"
-                        onClick={() => setLegoModal({ open: true, op })}
-                      >
-                        Skicka förfrågan
-                      </Button>
-                    )}
-                    <Button
-                      type="button"
-                      size="small"
-                      variant="ghost"
-                      onClick={() => setOpModal({ open: true, editing: op })}
-                    >
-                      Ändra
-                    </Button>
-                    <Button type="button" size="small" variant="danger" disabled={pending} onClick={() => removeOperation(op)}>
-                      Ta bort
-                    </Button>
-                  </span>
-                </div>
-
-                {bom.filter((row) => row.routingOperationId === op.id).map(renderComponentRow)}
-
-                {/* Kalkyl operations can't carry material — the API refuses
-                    the link (409), so no add row is offered. */}
-                {!op.costingOnly && (
-                  <div className={styles.addCompRow}>
-                    <Button
-                      type="button"
-                      size="small"
-                      variant="ghost"
-                      onClick={() => setCompModal({ open: true, editing: null, presetOperationId: op.id })}
-                    >
-                      + Komponent
-                    </Button>
-                  </div>
-                )}
-              </Fragment>
-            ))}
-
-            {unlinked.length > 0 && (
-              <>
-                <div className={styles.groupRow}>Ej kopplat material</div>
-                {unlinked.map(renderComponentRow)}
-              </>
-            )}
-          </>
-        )}
-      </div>
+      <Table
+        columns={MATERIAL_COLUMNS}
+        rows={bom}
+        renderCell={renderMaterialCell}
+        emptyText="Inget material tillagt än."
+      />
       <div ref={errorRef}>
         <FormError>{error}</FormError>
       </div>

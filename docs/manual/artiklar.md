@@ -635,24 +635,36 @@ Den öppnar en liten dialog för just det valda urvalet (grupper du inte har val
 
 ### Beredning
 
-Beredningsvyn visar hela **strukturträdet** (BOM) till vänster. Klicka på en nod för att göra den till aktiv artikel — rubriken ovanför visar **Aktiv artikel:** artikelnumret och namnet. Är en annan artikel än kortets egen aktiv är numret en länk till den artikelns kort.
+Beredningsvyn visar hela **strukturträdet** (BOM) under **Artikelträd** till vänster. Klicka på en nod för att göra den till aktiv artikel. Till höger visas den aktiva artikelns uppgifter och två tabeller:
 
-Till höger ligger den samlade vyn **Beredning** med knapparna **+ Ny operation** och **+ Lägg till komponent** i rubrikraden. Därunder finns en lista där:
-
-- varje operation är en grupprubrik (sorterad på sekvensnummer) med sina kopplade komponenter indragna direkt under
-- komponenter utan operationskoppling samlas sist under gruppen **Ej kopplat material**.
+- **Överst** artikelnumret och namnet. Är en annan artikel än kortets egen aktiv är numret en länk till den artikelns kort. Under dem visas:
+  - **Saldo**: det användbara saldot, utan spärrade lagerplatser. En fantom visar *Lagerhålls inte*.
+  - **Ritning**: artikelns ritningar med sina aktiva revisioner.
+  - **Förkalkyl**: datum och självkostnad per styck för den senast sparade förkalkylen, se [Kalkyl](#kalkyl).
+- **Operationer**: rutten i sekvensordning, med knappen **+ Ny operation**. Sista raden summerar ställtid och tid per enhet, se [Operationsraderna](#operationsraderna).
+- **Material**: strukturraderna i den ordning de lades in, med knapparna **Kopiera komponenterna** och **+ Lägg till komponent**. Kolumnen **Till op.** visar vilken operation som drar materialet. Står det "—" är raden inte kopplad till någon operation.
+- **Ritningar och filer** sist, se [Ritningar i beredningen](#ritningar-i-beredningen).
 
 Struktur och operationer kan också läsas in från fil i stället för att matas in för hand — se [Importera artikelstruktur](#importera-artikelstruktur) och [Importera operationer](#importera-operationer).
 
-> **Exempel:** Diskbänken 3004 har operationerna 10 Laserskärning, 20 Kantpress och 30 Svets. Plåten 1012 står under 10 Laserskärning, eftersom den är kopplad dit. Diskhon 1020 står under 30 Svets, och skruvarna som inte är kopplade till någon operation står sist under **Ej kopplat material**.
+> **Exempel:** Diskbänken 3004 har operationerna 10 Laserskärning, 20 Kantpress och 30 Svets. I **Material** står plåten 1012 med *10 Laserskärning* under **Till op.**, eftersom den är kopplad dit. Diskhon 1020 har *30 Svets*, och skruvarna, som inte är kopplade till någon operation, har "—".
 
 #### Operationsraderna
 
-**Operationsraden** (rutten) visar:
+Tabellen **Operationer** har en rad per operation med kolumnerna:
 
-- sekvensnummer och beskrivning — eller resursnamn om beskrivning saknas — som fetstil rubrik överst, med resursens kod och eventuella märken **Lego**/**Kalkyl** på samma rad
-- kolumnerna **Ställtid** och **Tid/enhet** (enheten står i cellen, t.ex. "12 min"). Har operationen en **Cykeltid** visas den som en liten rad under värdet i **Tid/enhet**, t.ex. "Cykeltid 8 min", i samma enhet.
-- under rubriken, var för sig på egna rader i dämpad text: en lego-operations leverantörs-/ritningsinfo, en satt kommentar och en satt **Packinstruktion**. Kommentaren har en skrivarsymbol (🖨) framför när **Skriv ut på arbetskortet** är ikryssad, och packinstruktionen en 📦-symbol. Mycket lång text klipps efter två rader (öppna **Ändra** för att läsa hela).
+- **Op**: sekvensnumret.
+- **Resurs**: resursens kod. Håll muspekaren över koden för att se resursens namn.
+- **Benämning**: operationens beskrivning, eller resursnamnet om beskrivning saknas, med eventuella märken **Lego**/**Kalkyl**. Under den, på egna rader i dämpad text, står en lego-operations leverantörs- och ritningsinfo, operationens ritningar och filer, alternativa resurser, en satt kommentar och en satt **Packinstruktion**. Kommentaren har en skrivarsymbol (🖨) framför när **Skriv ut på arbetskortet** är ikryssad, och packinstruktionen en 📦-symbol. Mycket lång text klipps efter två rader (öppna **Ändra** för att läsa hela).
+- **Ställtid** och **Tid/enhet**: enheten står i cellen, t.ex. "12 min". Har operationen en **Cykeltid** visas den som en liten rad under värdet i **Tid/enhet**, t.ex. "Cykeltid 8 min", i samma enhet.
+
+**Summeringsraden.** Sista raden summerar **Ställtid** och **Tid/enhet**, alltså den tid en tillverkningsorder på artikeln får.
+
+- Lego-operationer räknas inte, eftersom de köps och visar priser i stället för tider.
+- Kalkyloperationer räknas inte heller, eftersom de aldrig hamnar på en tillverkningsorder. Finns det en kalkyloperation heter raden **Summa utan Kalkyl**, annars **Summa**.
+- Tid per enhet summeras i minuter. Visar alla summerade operationer sekunder summeras den i sekunder. Antal per timme (st/h) går inte att lägga ihop och räknas därför om till minuter.
+
+> **Exempel:** Diskbänken 3004 har laserskärningen med ställtid 15 min och 4 min/st, kantpressen med 20 min och 120 st/h (0,5 min/st) och kalkyloperationen *Hantering* med 5 min/st. Sista raden heter **Summa utan Kalkyl** och visar 35 min ställtid och 4,5 min per enhet.
 
 **+ Ny operation** öppnar dialogen **Ny operation**, och **Ändra** på en operationsrad öppnar **Ändra operation N** (N = sekvensnummer). Båda har samma fält:
 
@@ -668,19 +680,20 @@ Struktur och operationer kan också läsas in från fil i stället för att mata
 
 Dialogen sparas med **Lägg till operation** respektive **Spara ändringar**. Se [Beskrivning på operationen](#beskrivning-pa-operationen), [Kommentar på operationen](#kommentar-pa-operationen), [Packinstruktion på operationen](#packinstruktion-pa-operationen) och [Tidsenhet på operationen](#tidsenhet-pa-operationen).
 
-**Ta bort** tar bort operationen (bekräftas först).
+Övriga åtgärder finns i radens meny **⋯**: **Lägg till komponent** (se [Komponentraderna](#komponentraderna)), **Skicka förfrågan** på en lego-operation (se [Lego-operationer](#lego-operationer)) och **Ta bort**. **Ta bort** tar bort operationen (bekräftas först).
 
 - Är strukturrader kopplade till operationen säger bekräftelsen hur många. De blir okopplade, och deras material dras då när färdiga varor levereras in i stället för vid operationen.
 - Öppna tillverkningsordrar behåller sina operationer, men de tappar operationens valda ritningar och filer.
 
 #### Komponentraderna
 
-**Komponentraden** visar:
+Tabellen **Material** har en rad per strukturrad med kolumnerna:
 
-- längst till vänster **Pos.** (ritningspositionen, "—" när den saknas)
-- artikelnummer (en länk till komponentens artikelkort)
-- namn, med tillägget "· Fantom" för fantomartiklar
-- antal + enhet i kolumnen **Antal**.
+- **Pos.**: ritningspositionen, "—" när den saknas.
+- **Artikel**: artikelnumret, en länk till komponentens artikelkort.
+- **Benämning**: namnet, med tillägget "· Fantom" för fantomartiklar.
+- **Till op.**: operationen som drar materialet, t.ex. *10 Laserskärning*. Står det "—" dras materialet när färdiga varor levereras in, se [Koppla komponent till operation](#koppla-komponent-till-operation).
+- **Antal**: antal och enhet.
 
 Rader med kryssrutan **Kalkyl** får märket **Kalkyl** efter namnet (och även i trädet till vänster), se [Kalkylrader i strukturen](#kalkylrader-i-strukturen).
 
@@ -688,8 +701,8 @@ Rader med kryssrutan **Kalkyl** får märket **Kalkyl** efter namnet (och även 
 
 **Lägga till en komponent.** Det finns två vägar till dialogen **Lägg till komponent**:
 
-- **+ Komponent** under varje operations komponenter öppnar den med den operationen förvald i fältet **Operation (valfritt)**. Kalkyloperationer saknar knappen, eftersom vanligt material inte kan kopplas till dem.
-- **+ Lägg till komponent** i rubriken öppnar samma dialog utan förvald operation.
+- **Lägg till komponent** i en operationsrads meny **⋯** öppnar den med den operationen förvald i fältet **Operation (valfritt)**. Kalkyloperationer saknar valet, eftersom vanligt material inte kan kopplas till dem.
+- **+ Lägg till komponent** vid rubriken **Material** öppnar samma dialog utan förvald operation.
 
 Dialogen har:
 
@@ -707,9 +720,9 @@ Antalet kan anges i en av **komponentens** enheter — t.ex. stål i kg per till
 **Samma artikel flera gånger.** Samma artikel kan läggas till flera gånger, t.ex. på två ritningspositioner eller till två operationer.
 
 - Dialogen varnar när den valda artikeln redan finns i strukturen ("Artikeln finns redan i strukturen … — den läggs till som en ny rad.").
-- I vyn får sådana rader märket **Flera rader**, och en notis ovanför listan räknar upp dem.
+- I tabellen **Material** får sådana rader märket **Flera rader**, och en notis ovanför tabellen räknar upp dem.
 
-**Ändra och ta bort.** **Ändra** på en komponentrad öppnar **Ändra komponent NNN**. Artikeln ligger fast, men **Antal**, **Enhet** och **Operation (valfritt)** kan ändras, och byts operationen flyttas raden till den gruppen. **Ta bort** tar bort komponenten (bekräftas först).
+**Ändra och ta bort.** **Ändra** på en komponentrad öppnar **Ändra komponent NNN**. Artikeln ligger fast, men **Antal**, **Enhet** och **Operation (valfritt)** kan ändras, och byts operationen visar **Till op.** den nya. **Ta bort** i radens meny **⋯** tar bort komponenten (bekräftas först).
 
 **Pos.** är en fri text på strukturraden (högst 20 tecken) som motsvarar positionsnumret på ritningen.
 
@@ -719,11 +732,11 @@ Antalet kan anges i en av **komponentens** enheter — t.ex. stål i kg per till
 
 > **Exempel:** Stativet 2008 har samma benrör på ritningens position 3 och 4. Du lägger in röret två gånger, med **Pos. (valfritt)** 3 och 4. Andra gången varnar dialogen att artikeln redan finns, och båda raderna får märket **Flera rader**.
 
-Knappen **Kopiera komponenterna** i rubrikraden lägger strukturens komponentartiklar, en gång var och i strukturens ordning, i din personliga lista **Kopierat** — se [Kopierat](#kopierat). Den kräver ingen skrivbehörighet.
+Knappen **Kopiera komponenterna** vid rubriken **Material** lägger strukturens komponentartiklar, en gång var och i strukturens ordning, i din personliga lista **Kopierat** — se [Kopierat](#kopierat). Den kräver ingen skrivbehörighet.
 
 #### Ritningar i beredningen
 
-Ovanför strukturen visar panelen **Ritningar och filer** den aktiva artikelns ritningsnummer med den aktiva revisionen och dess fil (länken öppnar filen). **+ Ny ritning**, **+ Ny revision** och **Lägg till fil** (när den aktiva revisionen saknar fil) öppnar samma dialoger som under fliken [Revisioner](#revisioner), där också historiken och äldre revisioners filer finns.
+Under tabellerna visar panelen **Ritningar och filer** den aktiva artikelns ritningsnummer med den aktiva revisionen och dess fil (länken öppnar filen). **+ Ny ritning**, **+ Ny revision** och **Lägg till fil** (när den aktiva revisionen saknar fil) öppnar samma dialoger som under fliken [Revisioner](#revisioner), där också historiken och äldre revisioners filer finns.
 
 Under ritningarna listas artikelns övriga filer — samma som under fliken [Filer](#filer).
 
@@ -793,19 +806,19 @@ Packinstruktionen kan också läsas in från fil — kolumnen **Packinstruktion*
 
 #### Tidsenhet på operationen
 
-Fältet **Tid/enhet** har en liten enhetsväxlare bredvid — **min/st** (förvalt), **sek/st** eller **st/h** — som styr hur talet i fältet och i beredningslistan visas. **sek/st** passar korta moment, där minuter skulle bli små decimaltal (45 sek i stället för 0,75 min).
+Fältet **Tid/enhet** har en liten enhetsväxlare bredvid — **min/st** (förvalt), **sek/st** eller **st/h** — som styr hur talet i fältet och i tabellen **Operationer** visas. **sek/st** passar korta moment, där minuter skulle bli små decimaltal (45 sek i stället för 0,75 min).
 
 **Lagringen sker alltid i minuter per styck.** Förkalkylen, beläggningen, TO-utskriften och det övriga systemet räknar oförändrat i minuter, oavsett vilken enhet operationen är inställd på — växlaren är bara en visningsinställning per operation.
 
-> **Exempel:** Kantpressen gör 120 bockningar i timmen. Du väljer **st/h** och skriver 120. gawd sparar 0,5 min/st, och förkalkylen för 100 bänkskivor räknar 100 × 0,5 = 50 minuter. Beredningslistan visar fortfarande "120 st/h".
+> **Exempel:** Kantpressen gör 120 bockningar i timmen. Du väljer **st/h** och skriver 120. gawd sparar 0,5 min/st, och förkalkylen för 100 bänkskivor räknar 100 × 0,5 = 50 minuter. Tabellen **Operationer** visar fortfarande "120 st/h".
 
 Detaljerna:
 
 - Att klicka en annan enhet räknar om det redan inmatade talet direkt (t.ex. 7 st/h blir 8,57142857 min/st och 0,75 min/st blir 45 sek/st) i stället för att nollställa fältet.
 - I **st/h**-läge måste talet vara **större än 0** — en operation kan inte ha 0 styck per timme. Är fältet 0 eller tomt visas felet "Antal per timme måste vara större än 0" när formuläret sparas; vill du ange 0 i stycktid växlar du tillbaka till **min/st**.
 - Minuterna sparas med 8 decimaler, så även korta tider blir exakta: 0,05 sek/st sparas som 0,00083333 min/st, och 36 000 st/h som 0,00166667 min/st. En tid du skriver i **sek/st** eller **st/h** visas därför tillbaka som du skrev den. Sekunder och st/h visas med högst 2 decimaler, så en tid som är skriven i minuter kan visas avrundad i en annan enhet — 13 min/st visas som 4,62 st/h. Att du bara byter visningsenhet ändrar inte den lagrade tiden i minuter — kalkylen läser alltid de lagrade minuterna.
-- Beredningslistan, tillverkningsorderns operationstabell och utskriften **Skriv ut TO** visar Stycktid i den enhet operationen sparades med (t.ex. "7 st/h" eller "45 sek"); ett värde på 0 (eller mindre) i **st/h** visas i minuter.
-- **Byt enhet direkt i listan:** varje operationsrad i beredningslistan har samma **min/st | sek/st | st/h**-växlare i kolumnen **Tid/enhet**. Ett klick sparar valet direkt utan att dialogen öppnas och ändrar bara visningen — de lagrade minuterna är desamma. **st/h** är avstängd på en rad med stycktid 0 (håll muspekaren över knappen så visas "Kräver stycktid större än 0").
+- Tabellen **Operationer**, tillverkningsorderns operationstabell och utskriften **Skriv ut TO** visar Stycktid i den enhet operationen sparades med (t.ex. "7 st/h" eller "45 sek"); ett värde på 0 (eller mindre) i **st/h** visas i minuter.
+- **Byt enhet direkt i listan:** varje rad i tabellen **Operationer** har samma **min/st | sek/st | st/h**-växlare i kolumnen **Tid/enhet**. Ett klick sparar valet direkt utan att dialogen öppnas och ändrar bara visningen — de lagrade minuterna är desamma. **st/h** är avstängd på en rad med stycktid 0 (håll muspekaren över knappen så visas "Kräver stycktid större än 0").
 - **Lego-operationer** har ingen tidsenhet — växlaren är dold tillsammans med tidsfälten, både i dialogen och i listan, se [Lego-operationer](#lego-operationer) nedan.
 
 #### Cykeltid på operationen
@@ -820,7 +833,7 @@ Fältet **Cykeltid (valfritt)** i operationsdialogen är operationens produktiva
 - Legooperationer har ingen cykeltid (fältet är dolt tillsammans med tidsfälten).
 - Cykeltiden kan också läsas in från fil, se [Importera operationer](#importera-operationer).
 
-> **Exempel:** Svetsningen av en diskbänk har **Tid/enhet** 12 min, men själva svetsandet tar 8 min — resten är att lägga i och plocka ur detaljerna. Med **Cykeltid (valfritt)** 8 ser beredningslistan "12 min" och under det "Cykeltid 8 min". Planeringen och kalkylen räknar med 12 min.
+> **Exempel:** Svetsningen av en diskbänk har **Tid/enhet** 12 min, men själva svetsandet tar 8 min — resten är att lägga i och plocka ur detaljerna. Med **Cykeltid (valfritt)** 8 visar tabellen **Operationer** "12 min" och under det "Cykeltid 8 min". Planeringen och kalkylen räknar med 12 min.
 
 #### Alternativa resurser
 
@@ -834,7 +847,7 @@ I operationsdialogen finns avsnittet **Alternativa resurser** på en egen operat
 - Klicka **+ Lägg till alternativ** för en ny rad. Högst fem alternativ går att lägga till.
 - **Upp** och **Ned** ändrar ordningen, som är alternativens rangordning (det första alternativet är rang 1). **Ta bort** tar bort raden.
 - Alternativen sparas tillsammans med operationen när du klickar **Spara ändringar** eller **Lägg till operation**.
-- Operationen visar *Alt. 120, 130* under resurskoden i beredningslistan.
+- Operationen visar *Alt. 120, 130* under benämningen i tabellen **Operationer**.
 
 > **Exempel:** Laserskärningen går normalt på resurs 110. Den äldre lasern 120 kan ta samma jobb men är långsammare, så du lägger till 120 som alternativ med en egen **Tid/enhet**. Ställtiden lämnar du tom, och den visar *Som ordinarie*. Står 110 still kan planeraren flytta operationen till 120 på tillverkningsordern.
 
@@ -869,13 +882,13 @@ Väljs en **legoresurs** i operationsdialogens **Resurs**-lista (resurserna är 
 - Ikryssad: operationens valda ritningar och filer (se [Ritningar i beredningen](#ritningar-i-beredningen)) i den revision tillverkningsordern byggs efter. Utan val alla artikelns gällande ritningar och filerna under fliken Filer.
 - Inte ikryssad: en fil (PDF/JPEG/PNG, max 20 MB) som laddas upp här på operationen. En redan uppladdad ritning kan öppnas, ersättas med en ny uppladdning eller tas bort.
 
-**I beredningslistan** bär operationen märket **Lego** och visar leverantör och ritningsval på raden. Kolumnerna visar **Ställpris** och **Styckpris** i stället för tider, och en satt transportkostnad visas som en liten rad **Transport** under ställpriset.
+**I tabellen Operationer** bär operationen märket **Lego** och visar leverantör och ritningsval på raden. Kolumnerna visar **Ställpris** och **Styckpris** i stället för tider, och en satt transportkostnad visas som en liten rad **Transport** under ställpriset.
 
 - Ställtid/Tid per enhet sparas som 0. En lego-operation belastar inte [beläggningen](/hjalp/tillverkning#belaggning) och visas inte i stämpelterminalen.
 - Legofälten fryses vid frisläppet precis som tiderna. Ritningen läses dock alltid live från operationen/artikeln när inköpsordern skickas.
 - Byts operationens resurs till en vanlig resurs rensas legofälten.
 
-På en lego-operations rad finns knappen **Skicka förfrågan** — en ren prisförfrågan för kalkyl eller offert, utan att någon tillverkningsorder behöver finnas. Dialogen tar **Antal**, en valfri **Anteckning** och en lista med leverantörer att kryssa i. Är flera leverantörer ikryssade skickas en förfrågan per leverantör, för konkurrerande offerter. Se [Legorader på förfrågan](/hjalp/inkop#legorader-pa-forfragan) i Inköp-kapitlet för hur en sådan rad ser ut och drivs vidare, och [Lego-rader](/hjalp/inkop#lego-rader) i Inköpsförslag för samma flöde utgående från en tillverkningsorders operationsbehov.
+I en lego-operations meny **⋯** finns **Skicka förfrågan** — en ren prisförfrågan för kalkyl eller offert, utan att någon tillverkningsorder behöver finnas. Dialogen tar **Antal**, en valfri **Anteckning** och en lista med leverantörer att kryssa i. Är flera leverantörer ikryssade skickas en förfrågan per leverantör, för konkurrerande offerter. Se [Legorader på förfrågan](/hjalp/inkop#legorader-pa-forfragan) i Inköp-kapitlet för hur en sådan rad ser ut och drivs vidare, och [Lego-rader](/hjalp/inkop#lego-rader) i Inköpsförslag för samma flöde utgående från en tillverkningsorders operationsbehov.
 
 #### Kalkyloperationer
 

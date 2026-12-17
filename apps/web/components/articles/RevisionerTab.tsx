@@ -39,7 +39,7 @@ type FileChoiceValue = { kind: "upload"; file: File } | { kind: "loose"; fileId:
 
 // The registers, their loading and the dialogs — shared by the Revisioner
 // tab and the Beredning's Ritningar panel.
-function useRevisionRegisters(articleId: string) {
+function useRevisionRegisters(articleId: string, onDrawings?: (drawings: ArticleDrawing[]) => void) {
   const [revisions, setRevisions] = useState<ArticleRevision[] | null>(null);
   const [drawings, setDrawings] = useState<ArticleDrawing[] | null>(null);
   // The article's loose files — the ones a drawing revision can take.
@@ -47,6 +47,10 @@ function useRevisionRegisters(articleId: string) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+
+  // Beredningens faktarad shows the active revisions: told after every load.
+  const onDrawingsRef = useRef(onDrawings);
+  onDrawingsRef.current = onDrawings;
 
   const base = `/api/v1/articles/${articleId}`;
   // A drawing revision takes a drawing: a DXF stays a loose file.
@@ -61,6 +65,7 @@ function useRevisionRegisters(articleId: string) {
       ]);
       setRevisions(revs);
       setDrawings(draws);
+      onDrawingsRef.current?.(draws);
       setLooseFiles(files.filter((f) => !f.drawingRevisionId));
     } catch (err) {
       setError(apiErrorMessage(err, "Kunde inte hämta revisionerna"));
@@ -395,9 +400,15 @@ function dialogTitle(dialog: Dialog | null): string {
 // as the Revisioner tab, which keeps the history and the older revisions'
 // files), and the article's other files — the Filer tab's, uploaded and
 // removed here too.
-export function DrawingsPanel({ articleId }: { articleId: string }) {
+export function DrawingsPanel({
+  articleId,
+  onDrawings,
+}: {
+  articleId: string;
+  onDrawings?: (drawings: ArticleDrawing[]) => void;
+}) {
   const canEdit = useCan()(["artiklar"]);
-  const { drawings, looseFiles, error, pending, setDialog, run, base, dialogs } = useRevisionRegisters(articleId);
+  const { drawings, looseFiles, error, pending, setDialog, run, base, dialogs } = useRevisionRegisters(articleId, onDrawings);
   const uploadRef = useRef<HTMLInputElement>(null);
   if (drawings === null) return error ? <FormError>{error}</FormError> : null;
   return (
