@@ -78,6 +78,8 @@ Kan dölja allvarliga fel — och kan redan vara gjort.
 
 ### Hög
 
+- [ ] **Prisjustering i bulk** (användarens önskan 2026-12-17, nästa jobb efter navigeringen): en rutin som justerar många priser på en gång, med procent eller belopp. Gäller leverantörspriser, standardpriser och försäljningspriser, och urvalet görs per leverantör, varugrupp, artikeltyp med mera.
+
 ### Medel
 
 ### Låg
