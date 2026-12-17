@@ -7,9 +7,10 @@ import { formatQuantity } from "../../lib/format";
 import { DrawingsPanel } from "./RevisionerTab";
 import { SectionHeading } from "../ui/SectionHeading";
 import { BeredningView } from "./BeredningView";
-import { ArticleLink } from "./ArticleLink";
+import { BeredningFacts } from "./BeredningFacts";
 import type {
   Article,
+  ArticleDrawing,
   ArticleGroup,
   BomComponent,
   BomTreeNode,
@@ -31,6 +32,7 @@ interface SelectedArticle {
   articleId: string;
   articleNumber: string;
   name: string;
+  isPhantom: boolean;
 }
 
 function treeContains(node: BomTreeNode, articleId: string): boolean {
@@ -81,8 +83,8 @@ function TreeNode({
 
 // Beredning (Monitor G5 term): structure + operations for the article in one
 // view. The tree on the left shows the whole BOM; clicking a node makes it
-// the active article whose grouped beredning (operations with their linked
-// components nested underneath) is edited on the right.
+// the active article, whose facts, Operationer and Material (two tables,
+// 2026-12-17) and Ritningar och filer are on the right.
 export function BeredningTab({
   article,
   tree,
@@ -97,7 +99,11 @@ export function BeredningTab({
     articleId: article.id,
     articleNumber: article.articleNumber,
     name: article.name,
+    isPhantom: article.isPhantom,
   });
+  // The selected article's drawings, as the Ritningar och filer panel last
+  // read them — the facts show their active revisions.
+  const [drawings, setDrawings] = useState<ArticleDrawing[] | null>(null);
   // null while the selected article's data is being fetched.
   const [data, setData] = useState<{ bom: BomComponent[]; routing: RoutingOperation[] } | null>({
     bom: initialBom,
@@ -128,15 +134,22 @@ export function BeredningTab({
   // fall back to the root article rather than pointing outside the tree.
   useEffect(() => {
     if (!treeContains(tree, selected.articleId)) {
-      setSelected({ articleId: article.id, articleNumber: article.articleNumber, name: article.name });
+      setSelected({
+        articleId: article.id,
+        articleNumber: article.articleNumber,
+        name: article.name,
+        isPhantom: article.isPhantom,
+      });
       setData(null);
+      setDrawings(null);
     }
-  }, [tree, selected.articleId, article.id, article.articleNumber, article.name]);
+  }, [tree, selected.articleId, article.id, article.articleNumber, article.name, article.isPhantom]);
 
   function handleSelect(node: BomTreeNode) {
     if (node.articleId === selected.articleId) return;
-    setSelected({ articleId: node.articleId, articleNumber: node.articleNumber, name: node.name });
+    setSelected({ articleId: node.articleId, articleNumber: node.articleNumber, name: node.name, isPhantom: node.isPhantom });
     setData(null);
+    setDrawings(null);
   }
 
   function handleChanged() {
@@ -154,20 +167,15 @@ export function BeredningTab({
       </div>
 
       <div>
-        <div className={styles.activeArticle}>
-          Aktiv artikel:{" "}
-          <strong>
-            {selected.articleId === article.id ? (
-              selected.articleNumber
-            ) : (
-              <ArticleLink articleId={selected.articleId}>{selected.articleNumber}</ArticleLink>
-            )}
-          </strong>{" "}
-          — {selected.name}
-        </div>
-
-        {/* The selected article's drawings (Ritningar i Beredningen). */}
-        <DrawingsPanel key={`drawings-${selected.articleId}`} articleId={selected.articleId} />
+        <BeredningFacts
+          key={`facts-${selected.articleId}`}
+          articleId={selected.articleId}
+          articleNumber={selected.articleNumber}
+          name={selected.name}
+          isPhantom={selected.isPhantom}
+          isCardArticle={selected.articleId === article.id}
+          drawings={drawings}
+        />
 
         {data ? (
           <BeredningView
@@ -183,6 +191,11 @@ export function BeredningTab({
         ) : (
           <p className={styles.loading}>Laddar…</p>
         )}
+
+        {/* The selected article's drawings (Ritningar i Beredningen). */}
+        <div className={styles.sectionGap}>
+          <DrawingsPanel key={`drawings-${selected.articleId}`} articleId={selected.articleId} onDrawings={setDrawings} />
+        </div>
       </div>
     </div>
   );
