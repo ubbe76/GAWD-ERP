@@ -18,6 +18,7 @@ import {
   adjustmentCurrency,
   appliedByText,
   formatChange,
+  ownValueCount,
   formatRowChange,
   hasStaffelRows,
   partnerColumnLabel,
@@ -126,6 +127,9 @@ export function PriceAdjustmentCard({
   const partnerLabel = partnerColumnLabel(adjustment.kind);
   const staffel = hasStaffelRows(adjustment.rows);
   const anyReason = adjustment.rows.some((r) => r.reason !== null);
+  // Egen ändring: shown when a row was given another change than the
+  // adjustment's in the preview.
+  const ownCount = ownValueCount(adjustment.rows);
   const columns = useMemo(
     () => [
       { key: "articleNumber", label: "Artikel", width: shareTrack(100) },
@@ -134,12 +138,13 @@ export function PriceAdjustmentCard({
       ...(staffel ? [{ key: "fromQuantity", label: "Från antal", width: shareTrack(70), align: "right" as const }] : []),
       { key: "currency", label: "Valuta", width: "56px" },
       { key: "oldPrice", label: "Tidigare", width: shareTrack(90), align: "right" as const },
+      ...(ownCount > 0 ? [{ key: "own", label: "Egen ändring", width: shareTrack(100), align: "right" as const }] : []),
       { key: "newPrice", label: "Nytt", width: shareTrack(90), align: "right" as const },
       { key: "change", label: "Ändring", width: shareTrack(120), align: "right" as const },
       { key: "outcome", label: "Utfall", width: shareTrack(100) },
       ...(anyReason ? [{ key: "reason", label: "Skäl", width: shareTrack(150) }] : []),
     ],
-    [partnerLabel, staffel, anyReason]
+    [partnerLabel, staffel, anyReason, ownCount]
   );
 
   function renderCell(r: PriceAdjustmentRow, key: string) {
@@ -157,6 +162,8 @@ export function PriceAdjustmentCard({
         return r.currency;
       case "oldPrice":
         return formatUnitPrice(r.oldPrice);
+      case "own":
+        return r.ownValue === null ? <span className={styles.muted}>–</span> : formatChange(adjustment.method, r.ownValue, r.currency);
       case "newPrice":
         return formatUnitPrice(r.newPrice);
       case "change":
@@ -212,7 +219,10 @@ export function PriceAdjustmentCard({
         <Card maxWidth="none">
           <div className={styles.facts}>
             <Fact label="Pristyp">{PRICE_ADJUSTMENT_KIND_LABELS[adjustment.kind]}</Fact>
-            <Fact label="Ändring">{change}</Fact>
+            <Fact label="Ändring">
+              {change}
+              {ownCount > 0 && <span className={styles.muted}>{` · ${ownCount === 1 ? "1 pris" : `${ownCount.toLocaleString("sv-SE")} priser`} med egen ändring`}</span>}
+            </Fact>
             <Fact label="Avrundning">{PRICE_ADJUSTMENT_ROUNDING_LABELS[adjustment.rounding]}</Fact>
             <Fact label="Gäller från">{adjustment.validFrom}</Fact>
             <Fact label="Status">{statusLabel(adjustment, today)}</Fact>

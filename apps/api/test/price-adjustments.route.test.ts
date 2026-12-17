@@ -545,6 +545,109 @@ describe("the status flow", () => {
   });
 });
 
+describe("Egen ändring", () => {
+  type SavedRow = { fromQuantity: number; oldPrice: number; newPrice: number; ownValue: number | null; outcome: string };
+  const rowsOf = (adjustment: { rows: SavedRow[] }) => adjustment.rows.map((r) => [r.fromQuantity, r.oldPrice, r.newPrice, r.ownValue, r.outcome]);
+
+  it("a row's own percentage gives its new price with the adjustment's rounding, is kept on the row and undone like the others", async () => {
+    const s = await seed();
+    const admin = await userWith("admin", "Admin");
+    const change = steelPlus10(s);
+    const rows = (await preview(admin, change)).rows.map((r) => ({
+      key: r.key,
+      oldPrice: r.oldPrice,
+      // 7 + 5 % = 7.35; 6 − 33.333 % = 4.00002 ⇒ 4 (öre); the base price
+      // takes its own value 10, the adjustment's — no own change.
+      ...(r.fromQuantity === 10 ? { value: 5 } : r.fromQuantity === 100 ? { value: -33.333 } : { value: 10 }),
+    }));
+    const created = await admin.post("/price-adjustments", { ...change, validFrom: today, rows });
+    expect(created.statusCode, created.body).toBe(201);
+    const adjustment = created.json();
+    expect(rowsOf(adjustment)).toEqual([
+      [1, 8, 8.8, null, "applied"],
+      [10, 7, 7.35, 5, "applied"],
+      [100, 6, 4, -33.333, "applied"],
+    ]);
+    expect(await supplierPrices(s.sheetSteel.id)).toEqual([8.8, 7.35, 4]);
+    const [createdEntry] = await db.select().from(auditLog).where(and(eq(auditLog.entityType, "price_adjustment"), eq(auditLog.action, "created")));
+    expect(createdEntry!.detail).toMatchObject({ rows: 3, ownValueRows: 2 });
+
+    const read = await admin.get(`/price-adjustments/${adjustment.id}`);
+    expect(rowsOf(read.json())).toEqual(rowsOf(adjustment));
+
+    const undone = await admin.post(`/price-adjustments/${adjustment.id}/undo`);
+    expect(undone.statusCode, undone.body).toBe(200);
+    expect(await supplierPrices(s.sheetSteel.id)).toEqual([8, 7, 6]);
+  });
+
+  it("a planned adjustment keeps the own price it was saved with until Genomför nu", async () => {
+    const s = await seed();
+    const admin = await userWith("admin", "Admin");
+    const change: Change = { kind: "sales", selection: { search: "A-" }, method: "amount", value: 5, rounding: "unit" };
+    const rows = (await preview(admin, change)).rows.map((r) => ({ key: r.key, oldPrice: r.oldPrice, ...(r.articleNumber === "A-200" ? { value: 0.4 } : {}) }));
+    expect(rows).toHaveLength(2);
+    const created = await admin.post("/price-adjustments", { ...change, validFrom: tomorrow, rows });
+    expect(created.statusCode, created.body).toBe(201);
+    // 20 + 5 = 25; 199.5 + 0.4 = 199.9 ⇒ 200 (hela kronor).
+    expect(rowsOf(created.json())).toEqual([
+      [1, 20, 25, null, "pending"],
+      [1, 199.5, 200, 0.4, "pending"],
+    ]);
+    expect((await articlePrices(s.bolt.id)).salesPrice).toBe(199.5);
+    const applied = await admin.post(`/price-adjustments/${created.json().id}/apply`);
+    expect(applied.statusCode, applied.body).toBe(200);
+    expect((await articlePrices(s.sheet.id)).salesPrice).toBe(25);
+    expect((await articlePrices(s.bolt.id)).salesPrice).toBe(200);
+  });
+
+  it("an own change may make a row saveable that the adjustment's would not, or one unsaveable", async () => {
+    const s = await seed();
+    const admin = await userWith("admin", "Admin");
+    const change: Change = { kind: "supplier", selection: { supplierId: s.steel.id }, method: "amount", value: -6.5, rounding: "none" };
+    const previewed = (await preview(admin, change)).rows;
+    expect(previewed.find((r) => r.fromQuantity === 100)!.problem).toBe("negative");
+    const keyOf = (q: number) => previewed.find((r) => r.fromQuantity === q)!.key;
+
+    // −7 on the base price: 8 − 7 = 1; −7 on the 10 step: 7 − 7 = 0; −8 ⇒ negative.
+    const refused = await admin.post("/price-adjustments", {
+      ...change,
+      validFrom: today,
+      rows: [
+        { key: keyOf(1), oldPrice: 8, value: -7 },
+        { key: keyOf(10), oldPrice: 7, value: -8 },
+      ],
+    });
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json()).toMatchObject({ code: "price-adjustment-invalid-price", keys: [keyOf(10)] });
+    expect(await db.select().from(priceAdjustments)).toEqual([]);
+
+    // The step the adjustment's −6,50 made negative is saved with its own −1.
+    const saved = await admin.post("/price-adjustments", {
+      ...change,
+      validFrom: today,
+      rows: previewed.map((r) => ({ key: r.key, oldPrice: r.oldPrice, ...(r.fromQuantity === 100 ? { value: -1 } : {}) })),
+    });
+    expect(saved.statusCode, saved.body).toBe(201);
+    expect(await supplierPrices(s.sheetSteel.id)).toEqual([1.5, 0.5, 5]);
+  });
+
+  it("validates a row's own percentage with the adjustment's limits", async () => {
+    const s = await seed();
+    const admin = await userWith("admin", "Admin");
+    const change = steelPlus10(s);
+    const [first] = (await preview(admin, change)).rows;
+    for (const value of [-100, 1000.01, ""]) {
+      const res = await admin.post("/price-adjustments", { ...change, validFrom: today, rows: [{ key: first!.key, oldPrice: first!.oldPrice, value }] });
+      expect(res.statusCode, String(value)).toBe(400);
+      expect(res.json().code).toBe("validation-failed");
+    }
+    // null is no own change.
+    const plain = await admin.post("/price-adjustments", { ...change, validFrom: today, rows: [{ key: first!.key, oldPrice: first!.oldPrice, value: null }] });
+    expect(plain.statusCode, plain.body).toBe(201);
+    expect(rowsOf(plain.json())).toEqual([[1, 8, 8.8, null, "applied"]]);
+  });
+});
+
 describe("the price kinds and their histories", () => {
   it("standard price: through the article's own writer, with a history row; Ångra writes one more", async () => {
     const s = await seed();

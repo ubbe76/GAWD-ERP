@@ -1,0 +1,1 @@
+ALTER TABLE "price_adjustment_rows" ADD COLUMN "own_value" numeric(14, 4);

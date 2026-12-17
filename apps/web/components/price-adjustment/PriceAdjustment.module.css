@@ -120,7 +120,22 @@
 }
 
 .tableMin {
-  min-width: 860px;
+  min-width: 960px;
+}
+
+/* Egen ändring: the row's own percentage or amount, with its unit after. */
+.ownCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-body);
+  font-size: var(--font-size-control);
+  color: var(--color-text-muted);
+}
+
+.ownInput {
+  width: 76px;
+  text-align: right;
 }
 
 @media (max-width: 640px) {

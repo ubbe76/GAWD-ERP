@@ -97,6 +97,11 @@ export const priceAdjustmentRows = pgTable(
     currency: varchar("currency", { length: 3 }).notNull(),
     oldPrice: numeric("old_price", { precision: 14, scale: 4 }).notNull(),
     newPrice: numeric("new_price", { precision: 14, scale: 4 }).notNull(),
+    // Egen ändring (0257): the row's own percentage or amount, in the
+    // adjustment's method, when the user gave the row another change than
+    // the adjustment's value in the preview; null = the adjustment's value.
+    // new_price was computed from it with the adjustment's rounding.
+    ownValue: numeric("own_value", { precision: 14, scale: 4 }),
     // pending | applied | skipped | undone | undo_skipped
     outcome: varchar("outcome", { length: 12 }).notNull().default("pending"),
     // changed | removed — why a row was skipped (or not undone).

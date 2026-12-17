@@ -156,6 +156,7 @@ export function createPriceAdjustmentService(deps: PriceAdjustmentServiceDeps) {
       currency: row.currency,
       oldPrice: Number(row.oldPrice),
       newPrice: Number(row.newPrice),
+      ownValue: row.ownValue === null ? null : Number(row.ownValue),
       outcome: row.outcome as PriceAdjustmentRowOutcome,
       reason: row.reason as PriceAdjustmentRowReason | null,
     };
@@ -268,7 +269,9 @@ export function createPriceAdjustmentService(deps: PriceAdjustmentServiceDeps) {
     // — applies it in the same transaction. A chosen row whose price is no
     // longer the one the preview showed, or that is no longer in the
     // selection: PriceAdjustmentStaleError with a fresh preview, nothing
-    // written.
+    // written. A row with its own change (Egen ändring) gets its new price
+    // from that value, through the same adjustPrice and rounding; one equal
+    // to the adjustment's value is no own change.
     async create(input: CreatePriceAdjustmentInput, user: PriceAdjustmentUser): Promise<PriceAdjustmentDetailView> {
       assertMayWrite(user, input.kind);
       const today = todayFn();
@@ -281,7 +284,13 @@ export function createPriceAdjustmentService(deps: PriceAdjustmentServiceDeps) {
         return !current || !samePrice(current.oldPrice, chosen.oldPrice);
       });
       if (stale) throw new PriceAdjustmentStaleError(preview);
-      const chosen = input.rows.map((r) => byKey.get(r.key)!);
+      const chosen = input.rows.map((r) => {
+        const row = byKey.get(r.key)!;
+        const ownValue = r.value === undefined || r.value === null || r.value === change.value ? null : r.value;
+        if (ownValue === null) return { ...row, ownValue };
+        const newPrice = adjustPrice(row.oldPrice, change.method, ownValue, change.rounding);
+        return { ...row, ownValue, newPrice, problem: priceProblem(newPrice) };
+      });
       const invalid = chosen.filter((r) => r.problem !== null);
       if (invalid.length > 0) throw new PriceAdjustmentInvalidPriceError(invalid.map((r) => r.key));
 
@@ -320,6 +329,7 @@ export function createPriceAdjustmentService(deps: PriceAdjustmentServiceDeps) {
               currency: price.currency,
               oldPrice: String(row.oldPrice),
               newPrice: String(row.newPrice),
+              ownValue: row.ownValue === null ? null : String(row.ownValue),
             };
           })
         );
@@ -340,6 +350,7 @@ export function createPriceAdjustmentService(deps: PriceAdjustmentServiceDeps) {
           validFrom: input.validFrom,
           selection: change.selection,
           rows: chosen.length,
+          ownValueRows: chosen.filter((r) => r.ownValue !== null).length,
         },
       });
       if (outcome) {
