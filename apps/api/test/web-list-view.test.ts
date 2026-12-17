@@ -66,9 +66,10 @@ describe("SPLIT_LISTS", () => {
     expect(purchase.row({ ...io, status: "received", supplierConfirmation: null }).note).toBeNull();
     const article = SPLIT_LISTS["/artiklar/register"]!.row({ id: "a1", articleNumber: "1001", name: "Plåt", type: "purchased", active: true });
     expect(functionOf(`/artiklar/3f2a1b4c-1d2e-4f5a-8b9c-0d1e2f3a4b5c`)).toBe("/artiklar/register");
-    // Programramen steg 3: the list's row opens the summary beside the list;
-    // the summary and the whole card are the same function (one tab).
-    expect(article).toMatchObject({ href: "/artiklar/register/a1", secondary: "1001 · Köpt", status: null });
+    // 2026-12-17: the list's row opens the whole article card at once (the
+    // summary beside the list is gone; its old address sends on to the card,
+    // and both are the register's function — one tab).
+    expect(article).toMatchObject({ href: "/artiklar/a1", secondary: "1001 · Köpt", status: null });
     expect(functionOf(`/artiklar/register/3f2a1b4c-1d2e-4f5a-8b9c-0d1e2f3a4b5c`)).toBe("/artiklar/register");
   });
 });

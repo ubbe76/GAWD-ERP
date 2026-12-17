@@ -1,8 +1,9 @@
 import type { ArticleOverview, StockBalance } from "./types";
 
-// An article's stock at a glance — I lager, Disponibelt, Inkommande — as the
-// article register's summary (components/articles/ArticleSummary.tsx) shows
-// them, for the mobile part's Artikel och saldo. No React or DB imports, so
+// An article's stock at a glance — I lager, Disponibelt, Inkommande — for
+// the mobile part's Artikel och saldo (the article register's summary beside
+// the list showed them too until 2026-12-17, when a row came to open the
+// whole card). No React or DB imports, so
 // the API test suite loads it directly (test/web-article-stock-figures.test.ts).
 //
 //   I lager      = the overview's usable onHand (without spärrade platser);

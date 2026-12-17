@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { useDocumentTabs } from "./DocumentTabs";
 import { favoriteIcon } from "../ui/Nav";
 import { moduleKeyOf } from "../../lib/navFunctions";
+import { returnsToList as canReturn } from "../../lib/documentTabs";
 import styles from "./TabStrip.module.css";
 
 // The tab strip (Programramen, flikar per funktion): one tab per open
@@ -14,7 +15,8 @@ import styles from "./TabStrip.module.css";
 // its right half). Mounting it also tells the provider that an app frame is
 // on screen.
 export function TabStrip() {
-  const { available, tabs, activeId, activate, move, close, registerShell, restoredCount, closeRestored, dismissRestored } = useDocumentTabs();
+  const { available, tabs, activeId, activate, move, close, registerShell, restoredCount, closeRestored, dismissRestored, returnToList } =
+    useDocumentTabs();
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
 
@@ -98,8 +100,14 @@ export function TabStrip() {
               tabIndex={tab.id === activeId ? 0 : -1}
               data-tab-key={tab.id}
               className={styles.tab}
-              title={tab.title}
-              onClick={() => activate(tab.id)}
+              title={tab.id === activeId && canReturn(tab) ? `${tab.title} (klicka för att gå tillbaka till listan)` : tab.title}
+              // Tillbaka till listan (2026-12-17): the shown tab, clicked
+              // again, goes back to its function's list as it was left.
+              // A double click on another tab shows it and stays (detail > 1).
+              onClick={(e) => {
+                if (tab.id !== activeId) activate(tab.id);
+                else if (e.detail <= 1) returnToList(tab.id);
+              }}
               onAuxClick={(e) => onAuxClick(e, tab.id)}
             >
               <span className={styles.icon} aria-hidden="true">

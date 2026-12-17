@@ -9,6 +9,7 @@ import { SaveShortcut } from "./SaveShortcut";
 import { KeyboardShortcuts } from "./KeyboardShortcuts";
 import Link from "next/link";
 import { Wordmark } from "./ui/Wordmark";
+import { HistoryButtons } from "./HistoryButtons";
 import styles from "./AppToolbar.module.css";
 
 // The fixed band above every page (Nav som program, punkt 1; across the
@@ -27,6 +28,7 @@ export function AppToolbar({ userName, userRole }: { userName: string; userRole:
         <Link href="/" className={styles.brand} aria-label="Översikt" data-nav-menu="" data-nav-title="Översikt">
           <Wordmark height={24} />
         </Link>
+        <HistoryButtons />
         <div className={styles.search}>
           <CommandPalette />
         </div>

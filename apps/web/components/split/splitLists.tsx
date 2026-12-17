@@ -252,8 +252,11 @@ export const SPLIT_LISTS: Record<string, SplitListConfig> = {
       const a = raw as Article;
       return {
         id: a.id,
-        // Programramen steg 3: the summary beside the list; Öppna artikelkort there.
-        href: `/artiklar/register/${a.id}`,
+        // The whole article card at once (the user 2026-12-17: "öppnas som
+        // artikelkort direkt i stället för att man behöver klicka på
+        // ytterligare en knapp") — without the list: its tabs need the width.
+        // The way back is the crumb, ← or the tab (lib/listReturn.ts).
+        href: `/artiklar/${a.id}`,
         primary: a.name,
         // A hit on a supplier's or customer's article number says which.
         secondary: join(a.articleNumber, ARTICLE_TYPE_LABELS[a.type], a.searchMatch && articleSearchMatchText(a.searchMatch)),

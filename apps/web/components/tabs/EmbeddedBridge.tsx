@@ -8,6 +8,7 @@ import { postToFrame } from "../../lib/tabNavigation";
 import { confirmLeave } from "../../lib/unsavedGuard";
 import shellStyles from "../AppShell.module.css";
 import { readPageTitle } from "../../lib/pageTitle";
+import { rememberPlace } from "../../lib/listReturn";
 import { useDocumentTabs } from "./DocumentTabs";
 
 // The page's side of a tab (Programramen, flikar per funktion) — does
@@ -23,7 +24,7 @@ export function EmbeddedBridge() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { available } = useDocumentTabs();
+  const { available, recordMain } = useDocumentTabs();
 
   // Fönstertitel (Nav som program 2, förslag 3): without the tabs (a
   // narrow window, the setting off) the window is named after the page as
@@ -52,15 +53,38 @@ export function EmbeddedBridge() {
     };
   }, [available, pathname, searchParams]);
 
+  // Tillbaka till listan (lib/listReturn.ts): a list is remembered as the
+  // way back to it, a document as the row to mark there — on every page,
+  // in a tab or not, at every change of the address.
+  useEffect(() => {
+    const query = searchParams.toString();
+    rememberPlace(query ? `${pathname}?${query}` : pathname);
+  }, [pathname, searchParams]);
+
+  // Where the tab is: at once without a name (← → know the page has come,
+  // the tab keeps its old name a moment), and named once the page has said
+  // its own.
   useEffect(() => {
     if (!isEmbedded()) return;
+    const query = searchParams.toString();
+    const href = query ? `${pathname}?${query}` : pathname;
+    postToFrame({ type: "nav-tab-state", href, title: "" });
     const timer = setTimeout(() => {
-      const title = readPageTitle(shellStyles.title);
-      const query = searchParams.toString();
-      postToFrame({ type: "nav-tab-state", href: query ? `${pathname}?${query}` : pathname, title });
+      postToFrame({ type: "nav-tab-state", href, title: readPageTitle(shellStyles.title) });
     }, 300);
     return () => clearTimeout(timer);
   }, [pathname, searchParams]);
+
+  // Tillbaka och Framåt without the tabs: the frame's own page is the
+  // history (a tab's page says it with nav-tab-state above).
+  useEffect(() => {
+    if (isEmbedded() || available) return;
+    const query = searchParams.toString();
+    const href = query ? `${pathname}?${query}` : pathname;
+    recordMain(href, "");
+    const timer = setTimeout(() => recordMain(href, readPageTitle(shellStyles.title)), 300);
+    return () => clearTimeout(timer);
+  }, [pathname, searchParams, available, recordMain]);
 
   useEffect(() => {
     if (!isEmbedded()) return;
@@ -100,6 +124,8 @@ export function EmbeddedBridge() {
       const page = appHref(message.href, window.location.origin);
       if (!page) return;
       void confirmLeave().then((ok) => {
+        // For a step of ← → on its way (lib/navHistory.ts).
+        postToFrame({ type: ok ? "nav-tab-going" : "nav-tab-stayed" });
         if (ok) router.push(page);
       });
     }

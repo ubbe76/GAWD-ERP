@@ -13,10 +13,8 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ChevronRight } from "lucide-react";
 import { actionsToHide } from "../../lib/actionBarFit";
-import { crumbsFor } from "../../lib/navFunctions";
+import { CrumbLinks } from "../ui/Crumbs";
 import { Button } from "../ui/Button";
 import buttonStyles from "../ui/Button.module.css";
 import { PrintButton } from "./PrintButton";
@@ -108,9 +106,6 @@ export function DocumentActionBar({
 }) {
   const sentinel = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
-  // Programramen steg 3: the breadcrumb — module › function › the document —
-  // at the left, the buttons at the right (the user's sketch).
-  const crumbs = crumbsFor(usePathname());
   const actionsRef = useRef<HTMLDivElement>(null);
   const [overflowed, setOverflowed] = useState<Overflowed[]>([]);
 
@@ -198,15 +193,11 @@ export function DocumentActionBar({
     <>
       <div ref={sentinel} className={styles.sentinel} aria-hidden="true" />
       <div className={styles.bar} data-stuck={stuck}>
-        <nav className={styles.crumbs} aria-label="Du är här">
-          {crumbs.map((c) => (
-            <span key={c.href} className={styles.crumb}>
-              <Link href={c.href} data-nav-title={c.label}>
-                {c.label}
-              </Link>
-              <ChevronRight size={14} strokeWidth={1.8} aria-hidden="true" />
-            </span>
-          ))}
+        {/* Programramen steg 3: the breadcrumb — module › function › the
+            document — at the left, the buttons at the right (the user's
+            sketch). data-doc-crumbs: AutoCrumbs gives way to it. */}
+        <nav className={styles.crumbs} aria-label="Du är här" data-doc-crumbs="">
+          <CrumbLinks />
           {label && <span className={styles.number}>{label}</span>}
           {label && pill && (
             <span className={styles.ident} aria-hidden={!stuck}>

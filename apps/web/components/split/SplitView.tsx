@@ -24,6 +24,8 @@ import { useUserPrefs } from "../UserPrefsProvider";
 import { listColumnsKey } from "../../lib/listColumns";
 import { filterPart } from "../../lib/listFilterMemory";
 import { TableIcon, useSetListView } from "./ListViewToggle";
+import { AutoCrumbs } from "../ui/Crumbs";
+import { documentLeft, linkOpens } from "../../lib/listReturn";
 import styles from "./SplitView.module.css";
 
 // Lista och kort (Programramen, steg 2, the user's sketch): the function's
@@ -68,7 +70,10 @@ export function SplitView({
   return (
     <div className={styles.split} data-split-view="" data-selected={selectedId ? "" : undefined}>
       <SplitList list={list} selectedId={selectedId} renderedAt={renderedAt} />
-      <div className={styles.detail}>{children}</div>
+      <div className={styles.detail} data-split-detail="">
+        {selectedId && <AutoCrumbs place="split" />}
+        {children}
+      </div>
     </div>
   );
 }
@@ -108,6 +113,13 @@ function SplitList({ list, selectedId, renderedAt }: { list: string; selectedId?
   const state = useRef({ rows, total, search, chosen, ticked });
   state.current = { rows, total, search, chosen, ticked };
   const setView = useSetListView();
+  // Tillbaka till listan: the list without a card beside it, come back to
+  // from one of its documents (an article card opens without the list),
+  // marks that document's row — read once the list is on screen.
+  const [recentPath, setRecentPath] = useState<string | null>(null);
+  useEffect(() => {
+    if (!selectedId) setRecentPath(documentLeft(`${window.location.pathname}${window.location.search}`));
+  }, [list, selectedId]);
 
   // The search and the chosen filter values — `api`: as the API is asked
   // (the finished statuses left out unless shown), otherwise as the table
@@ -282,7 +294,7 @@ function SplitList({ list, selectedId, renderedAt }: { list: string; selectedId?
             key={row.id}
             href={row.href}
             className={styles.row}
-            data-selected={row.id === selectedId || undefined}
+            data-selected={row.id === selectedId || (!selectedId && recentPath !== null && linkOpens(row.href, recentPath)) || undefined}
             aria-current={row.id === selectedId ? "page" : undefined}
           >
             <span className={styles.primary}>{row.primary}</span>

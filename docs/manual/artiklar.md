@@ -39,21 +39,13 @@ Sökfältet går att använda helt från tangentbordet:
 - **Esc** tar bort markeringen, och skriver du något nytt börjar du om.
 - I läget **Redigera** gäller inte piltangenterna i sökfältet — där styr Enter och Esc cellerna.
 
-### Sammanfattningen bredvid listan
+### Öppna en artikel
 
-I listläget (se [Lista och kort](/hjalp/komma-igang#lista-och-kort)) visar ett klick på en artikel en **sammanfattning** bredvid listan:
+Ett klick på en artikel i registret öppnar [artikelkortet](#artikelkortet) direkt, både i den smala listan och i tabellen. Kortet visas utan listan, eftersom flikarna Struktur och Beredning behöver bredden.
 
-- **I lager** — utan spärrade lagerplatser, som står för sig.
-- **Disponibelt** — i lager minus de öppna behoven.
-- **Inkommande** — med första datumet.
-- **Standardpris** och lagervärdet till standardpris.
-- **Saldo per lagerplats** med **Flytta**, som öppnar [Lagerflytt](/hjalp/lager#lagerflytt) med platsen och artikeln valda.
-- **Behov och inkommande** — de åtta närmaste raderna ur [Artikelöversikten](#artikeloversikt).
-- Huvudleverantören, beställningspunkten och orderkvantiteten.
+Tillbaka till listan kommer du med **Artikelregister** i sökvägen överst på kortet, med **←** i toppremsan eller genom att klicka på fliken **Artikelregister** igen. Listan har då kvar samma sökning, filter och sortering, och artikeln du kom från är markerad. Se [Tillbaka till listan](/hjalp/komma-igang#tillbaka-till-listan).
 
-Priserna visas för den som får se priser. **Öppna artikelkort** visar hela artikelkortet, utan listan.
-
-> **Exempel:** Du klickar på diskhon 1020. Sammanfattningen visar 12 st **I lager** och 4 st **Disponibelt**, eftersom 8 st behövs till öppna ordrar. Under **Behov och inkommande** ser du vilka ordrar det är, utan att öppna kortet.
+> **Exempel:** Du söker på *diskho* och öppnar 1020 för att se lagersaldot. Sedan klickar du på **Artikelregister** i sökvägen. Listan visar fortfarande träffarna för *diskho*, och 1020 är markerad så att du ser var du var.
 
 ### Skapa en artikel
 
@@ -184,7 +176,7 @@ Alla fält är redigerbara i efterhand, även artikelnummer, typ och fantomflagg
 
 ## Artikelkortet
 
-Klicka på ett artikelnummer i registret för att öppna artikelkortet, som är uppdelat i flikar.
+Klicka på en artikel i registret för att öppna artikelkortet, som är uppdelat i flikar. Överst står sökvägen **Artiklar › Artikelregister**, och ett klick på **Artikelregister** tar dig tillbaka till listan som du lämnade den.
 
 Vilka flikar som visas beror på artikelns **typ**:
 
