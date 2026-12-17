@@ -635,7 +635,15 @@ Den öppnar en liten dialog för just det valda urvalet (grupper du inte har val
 
 ### Beredning
 
-Beredningsvyn visar hela **strukturträdet** (BOM) under **Artikelträd** till vänster. Klicka på en nod för att göra den till aktiv artikel. Till höger visas den aktiva artikelns uppgifter och två tabeller:
+Beredningsvyn visar hela **strukturträdet** (BOM) under **Artikelträd** till vänster. Klicka på en nod för att göra den till aktiv artikel.
+
+- **Artikeltypen** syns på stilen: *Tillverkad* står i fetstil, *Köpt* i vanlig stil och grått och *Tjänst* i grått och kursivt. Förklaringen står längst ner i trädet, och håller du muspekaren över en rad visas typen.
+- Linjerna visar vilken artikel en komponent sitter under, och antalet per förälder står till höger (× 4).
+- En fantom har märket **Fantom** och en kalkylrad märket **Kalkyl**. Långa benämningar bryts på flera rader i stället för att kapas.
+
+> **Exempel:** I arbetsbordet 3002 står underredet *2002* och benpaketet *2100* i fetstil eftersom de tillverkas. Fyrkantröret *1010* och skruven *1021* står i grått eftersom de köps.
+
+Till höger visas den aktiva artikelns uppgifter och två tabeller:
 
 - **Överst** artikelnumret och namnet. Är en annan artikel än kortets egen aktiv är numret en länk till den artikelns kort. Under dem visas:
   - **Saldo**: det användbara saldot, utan spärrade lagerplatser. En fantom visar *Lagerhålls inte*.

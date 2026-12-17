@@ -293,6 +293,8 @@ export interface BomTreeNode {
   articleId: string;
   articleNumber: string;
   name: string;
+  // Tillverkad/Köpt/Tjänst — the Beredning tree marks each node by it.
+  type: ArticleType;
   isPhantom: boolean;
   quantity: string | null;
   bomRowId: string | null;

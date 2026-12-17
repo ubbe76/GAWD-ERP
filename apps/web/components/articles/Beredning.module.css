@@ -1,6 +1,9 @@
+/* The tree grows with the window; the right column may shrink below its
+   tables' width (minmax(0, …)) so they scroll inside themselves instead of
+   pushing the page wider than the window. */
 .layout {
   display: grid;
-  grid-template-columns: minmax(240px, 320px) 1fr;
+  grid-template-columns: minmax(260px, 28%) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
@@ -116,20 +119,23 @@
   gap: 8px;
 }
 
+/* Tree geometry: the text starts at the button's 6px padding and its first
+   line is 20px high, so a child's elbow meets it 16px down. */
 .treeNode {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   gap: 8px;
   width: 100%;
   text-align: left;
   background: none;
   border: none;
   border-radius: var(--radius-control-sm);
-  padding: 6px 8px;
+  padding: 6px;
   cursor: pointer;
   color: var(--color-text-primary);
   font-family: var(--font-body);
   font-size: 13.5px;
+  line-height: 20px;
 }
 .treeNode:hover {
   background: var(--color-track);
@@ -139,16 +145,55 @@
   color: var(--accent-text);
 }
 
-.treeNumber {
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.treeName {
+.treeText {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.treeNumber {
+  font-weight: 500;
+}
+
+/* The article type in the type face (användarens val A): Tillverkad bold,
+   Köpt normal weight in grey, Tjänst grey and italic. The selected row keeps
+   the accent's text colour. */
+.treeNode[data-type="manufactured"] .treeText,
+.treeLegend [data-type="manufactured"] {
+  font-weight: 600;
+}
+.treeNode[data-type="manufactured"] .treeNumber {
+  font-weight: 700;
+}
+.treeNode:not([data-type="manufactured"]):not([data-active="true"]) .treeText,
+.treeLegend li:not([data-type="manufactured"]) {
+  color: var(--color-text-secondary);
+}
+.treeNode[data-type="service"] .treeText,
+.treeLegend [data-type="service"] {
+  font-style: italic;
+}
+
+.treeBadge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--status-done-bg);
+  color: var(--status-done-text);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 18px;
+  vertical-align: 1px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  text-overflow: ellipsis;
+  clip: rect(0 0 0 0);
   white-space: nowrap;
 }
 
@@ -159,6 +204,51 @@
 .treeNode[data-active="true"] .treeQty {
   color: var(--accent-text);
   opacity: 0.85;
+}
+
+/* Children hang off a line under the parent's number: each child draws its
+   part of the vertical line (the last one only down to its own elbow) and an
+   elbow over to its text. */
+.treeChildren {
+  margin-left: 12px;
+}
+.treeChildren > .treeItem {
+  position: relative;
+  padding-left: 10px;
+}
+.treeChildren > .treeItem::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--color-border);
+}
+.treeChildren > .treeItem:last-child::before {
+  bottom: auto;
+  height: 16px;
+}
+.treeChildren > .treeItem::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 16px;
+  width: 13px;
+  border-top: 1px solid var(--color-border);
+}
+
+/* What the type faces mean, each word in its own face. */
+.treeLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 10px 0 0;
+  padding: 10px 6px 0;
+  border-top: 1px solid var(--color-border);
+  list-style: none;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  color: var(--color-text-primary);
 }
 
 .loading {

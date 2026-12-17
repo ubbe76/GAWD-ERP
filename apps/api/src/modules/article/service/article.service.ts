@@ -206,6 +206,8 @@ export interface BomTreeNode {
   articleId: string;
   articleNumber: string;
   name: string;
+  // Tillverkad/Köpt/Tjänst — the tree marks each node with its type.
+  type: ArticleType;
   isPhantom: boolean;
   quantity: string | null;
   bomRowId: string | null;
@@ -1067,6 +1069,7 @@ export function createArticleService(
             articleId: row.componentArticleId,
             articleNumber: row.componentArticleNumber,
             name: row.componentName,
+            type: row.componentType,
             isPhantom: row.componentIsPhantom,
             quantity: row.quantity,
             bomRowId: row.id,
@@ -1080,6 +1083,7 @@ export function createArticleService(
         articleId: root.id,
         articleNumber: root.articleNumber,
         name: root.name,
+        type: root.type,
         isPhantom: root.isPhantom,
         quantity: null,
         bomRowId: null,

@@ -179,6 +179,27 @@ describe("article service — BOM tree", () => {
     expect(phantomNode.children[0]!.articleId).toBe(leaf.id);
   });
 
+  it("carries each node's article type — the tree marks Tillverkad, Köpt and Tjänst", async () => {
+    const make = (articleNumber: string, type: "manufactured" | "purchased" | "service") =>
+      service.createArticle(parsed(createArticleSchema, { articleNumber, name: articleNumber, type, active: true }));
+    const root = await make("TYPE-ROOT", "manufactured");
+    const sub = await make("TYPE-SUB", "manufactured");
+    const bought = await make("TYPE-BOUGHT", "purchased");
+    const service_ = await make("TYPE-SERVICE", "service");
+
+    await service.addBomComponent(root.id, { componentArticleId: sub.id, quantity: 1 });
+    await service.addBomComponent(root.id, { componentArticleId: service_.id, quantity: 1 });
+    await service.addBomComponent(sub.id, { componentArticleId: bought.id, quantity: 2 });
+
+    const tree = await service.getBomTree(root.id);
+    expect(tree.type).toBe("manufactured");
+    expect(tree.children.map((c) => [c.articleNumber, c.type])).toEqual([
+      ["TYPE-SUB", "manufactured"],
+      ["TYPE-SERVICE", "service"],
+    ]);
+    expect(tree.children[0]!.children[0]!.type).toBe("purchased");
+  });
+
   it("throws ArticleNotFoundError for a missing article", async () => {
     const fakeId = "00000000-0000-0000-0000-000000000000";
     await expect(service.getBomTree(fakeId)).rejects.toThrow(ArticleNotFoundError);
