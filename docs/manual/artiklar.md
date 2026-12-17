@@ -43,6 +43,8 @@ Sökfältet går att använda helt från tangentbordet:
 
 Ett klick på en artikel i registret öppnar [artikelkortet](#artikelkortet) direkt, både i den smala listan och i tabellen. Kortet visas utan listan, eftersom flikarna Struktur och Beredning behöver bredden.
 
+Vill du ha kvar listan när du går mellan artiklar klickar du på **nålen** överst i den smala listan, bredvid rubriken **Artikelregister**. När nålen är intryckt (ifylld) ligger listan kvar till vänster och artikelkortet öppnas till höger, som för kunder och ordrar. Klicka på nålen igen för att låsa upp listan; står du då på ett kort får kortet hela bredden direkt. Valet gäller tills du ändrar det, i den här webbläsaren.
+
 Tillbaka till listan kommer du med **Artikelregister** i sökvägen överst på kortet, med **←** i toppremsan eller genom att klicka på fliken **Artikelregister** igen. Listan har då kvar samma sökning, filter och sortering, och artikeln du kom från är markerad. Se [Tillbaka till listan](/hjalp/komma-igang#tillbaka-till-listan).
 
 > **Exempel:** Du söker på *diskho* och öppnar 1020 för att se lagersaldot. Sedan klickar du på **Artikelregister** i sökvägen. Listan visar fortfarande träffarna för *diskho*, och 1020 är markerad så att du ser var du var.

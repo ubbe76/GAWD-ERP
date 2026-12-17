@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasListQuery, listViewOf, tablesOf, withListView } from "../../web/lib/listView";
+import { hasListQuery, isListPinned, listViewOf, tablesOf, withListPin, withListView } from "../../web/lib/listView";
 import { SPLIT_LISTS } from "../../web/components/split/splitLists";
 import { functionOf } from "../../web/lib/navFunctions";
 
@@ -71,5 +71,27 @@ describe("SPLIT_LISTS", () => {
     // and both are the register's function — one tab).
     expect(article).toMatchObject({ href: "/artiklar/a1", secondary: "1001 · Köpt", status: null });
     expect(functionOf(`/artiklar/register/3f2a1b4c-1d2e-4f5a-8b9c-0d1e2f3a4b5c`)).toBe("/artiklar/register");
+  });
+});
+
+// Lås listan: a list whose card opens without it can be pinned beside it.
+describe("list pin cookie", () => {
+  it("pins and unpins per list", () => {
+    expect(isListPinned(undefined, "/artiklar/register")).toBe(false);
+    const pinned = withListPin(undefined, "/artiklar/register", true);
+    expect(isListPinned(pinned, "/artiklar/register")).toBe(true);
+    expect(isListPinned(pinned, "/kunder")).toBe(false);
+    // Pinning twice keeps one entry; unpinning takes it away.
+    expect(tablesOf(withListPin(pinned, "/artiklar/register", true))).toEqual(["/artiklar/register"]);
+    expect(isListPinned(withListPin(pinned, "/artiklar/register", false), "/artiklar/register")).toBe(false);
+    // A broken cookie pins nothing.
+    expect(isListPinned("%E0%A4%A", "/artiklar/register")).toBe(false);
+  });
+
+  it("is offered only where the card opens without the list", () => {
+    const pinnable = Object.values(SPLIT_LISTS)
+      .filter((c) => c.pinnable)
+      .map((c) => c.path);
+    expect(pinnable).toEqual(["/artiklar/register"]);
   });
 });

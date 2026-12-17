@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Plus, Search } from "lucide-react";
+import { Pin, PinOff, Plus, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { apiFetch } from "../../lib/api";
 import type { Paged } from "../../lib/types";
 import {
@@ -24,6 +25,7 @@ import { useUserPrefs } from "../UserPrefsProvider";
 import { listColumnsKey } from "../../lib/listColumns";
 import { filterPart } from "../../lib/listFilterMemory";
 import { TableIcon, useSetListView } from "./ListViewToggle";
+import { LIST_PIN_COOKIE, withListPin } from "../../lib/listView";
 import { AutoCrumbs } from "../ui/Crumbs";
 import { documentLeft, linkOpens } from "../../lib/listReturn";
 import styles from "./SplitView.module.css";
@@ -56,20 +58,24 @@ const cache = new Map<string, Cached>();
 // on the card ends in router.refresh(), which draws the page again with a new
 // one — the list then reads its rows again, so a new status or Bekräftad av
 // leverantör shows beside the card too, not only after the next card.
+// pinned: Lås listan (a pinnable list, lib/listView.ts) — read on the server
+// from the cookie, so the button is drawn as it is.
 export function SplitView({
   list,
   selectedId,
   renderedAt,
+  pinned = false,
   children,
 }: {
   list: string;
   selectedId?: string;
   renderedAt?: number;
+  pinned?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className={styles.split} data-split-view="" data-selected={selectedId ? "" : undefined}>
-      <SplitList list={list} selectedId={selectedId} renderedAt={renderedAt} />
+      <SplitList list={list} selectedId={selectedId} renderedAt={renderedAt} pinned={pinned} />
       <div className={styles.detail} data-split-detail="">
         {selectedId && <AutoCrumbs place="split" />}
         {children}
@@ -83,8 +89,37 @@ export function SplitEmpty({ list }: { list: string }) {
   return <div className={styles.empty}>Välj {config?.noun ?? "en rad"} i listan.</div>;
 }
 
-function SplitList({ list, selectedId, renderedAt }: { list: string; selectedId?: string; renderedAt?: number }) {
+function readPinCookie(): string | undefined {
+  return document.cookie
+    .split("; ")
+    .find((c) => c.startsWith(`${LIST_PIN_COOKIE}=`))
+    ?.slice(LIST_PIN_COOKIE.length + 1);
+}
+
+function SplitList({
+  list,
+  selectedId,
+  renderedAt,
+  pinned: pinnedOnServer,
+}: {
+  list: string;
+  selectedId?: string;
+  renderedAt?: number;
+  pinned: boolean;
+}) {
   const config = SPLIT_LISTS[list]!;
+  const router = useRouter();
+  // Lås listan: the cookie set here, the page drawn again — beside a card,
+  // unpinning gives the card the whole width at once; on the list page the
+  // next card opens beside the list (or without it).
+  const [pinned, setPinned] = useState(pinnedOnServer);
+  useEffect(() => setPinned(pinnedOnServer), [pinnedOnServer]);
+  const togglePin = () => {
+    const next = !pinned;
+    setPinned(next);
+    document.cookie = `${LIST_PIN_COOKIE}=${withListPin(readPinCookie(), list, next)}; path=/; max-age=31536000; samesite=lax`;
+    router.refresh();
+  };
   const saved = cache.get(list);
   // Arbetsytan sparas (förslag 6): the list's saved filter (the same as its
   // table's) when this browser tab has not shown the list yet.
@@ -251,6 +286,19 @@ function SplitList({ list, selectedId, renderedAt }: { list: string; selectedId?
     <aside className={styles.list} aria-label={config.title}>
       <div className={styles.head}>
         <span className={styles.title}>{config.title}</span>
+        {config.pinnable && (
+          <button
+            type="button"
+            className={styles.iconButton}
+            onClick={togglePin}
+            aria-pressed={pinned}
+            title={pinned ? "Listan ligger kvar bredvid kortet — klicka för att låsa upp" : "Lås listan bredvid kortet"}
+            aria-label="Lås listan bredvid kortet"
+            data-pin=""
+          >
+            {pinned ? <Pin size={15} strokeWidth={2} aria-hidden="true" /> : <PinOff size={15} strokeWidth={1.8} aria-hidden="true" />}
+          </button>
+        )}
         <button
           type="button"
           className={styles.iconButton}

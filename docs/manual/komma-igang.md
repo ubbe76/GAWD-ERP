@@ -630,7 +630,7 @@ Listan har ett sökfält, filterknappar och två rader per dokument: kundens ell
 
 **Breda tabeller på dokumentet:** är en tabell bredare än kortet, till exempel radlistan på en kundorder bredvid listan på en bärbar dator, rullar den i sidled. **Första kolumnen** (artikelnumret, sekvensnumret) står kvar till vänster medan resten rullar, som i ett kalkylark. Det gäller alla tabeller i gawd utom på mobilen. Vill du se hela tabellen på en gång kan du fälla ihop modulpanelen med modulens ikon eller med **«** överst i panelen.
 
-I **Artikelregistret** öppnar ett klick på en artikel hela artikelkortet direkt, utan listan, eftersom kortets flikar behöver bredden. Sökvägen överst, **←** eller ett klick på fliken tar dig tillbaka till listan med samma sökning och urval, och artikeln du kom från är markerad. Se [Tillbaka till listan](#tillbaka-till-listan).
+I **Artikelregistret** öppnar ett klick på en artikel hela artikelkortet direkt, utan listan, eftersom kortets flikar behöver bredden. Vill du ha kvar listan låser du den med **nålen** bredvid rubriken i den smala listan; då öppnas artikelkortet till höger om listan som andra dokument. Se [Öppna en artikel](/hjalp/artiklar#oppna-en-artikel). Sökvägen överst, **←** eller ett klick på fliken tar dig tillbaka till listan med samma sökning och urval, och artikeln du kom från är markerad. Se [Tillbaka till listan](#tillbaka-till-listan).
 
 ### Filterknapparna
 
