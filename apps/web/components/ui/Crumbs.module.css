@@ -1,0 +1,46 @@
+/* The breadcrumb's links: module › function (CrumbLinks) — in the
+   documents' toolbar and on their own line (AutoCrumbs). */
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--color-text-muted);
+}
+.crumb a {
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  padding: 2px 4px;
+  border-radius: var(--radius-control-sm);
+}
+.crumb a:hover {
+  color: var(--color-text-primary);
+  background: var(--color-divider);
+}
+
+/* A line of its own above the page, starting where the page's text does
+   (the link's padding pulled back). */
+.auto {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  margin: 0 0 var(--space-2) -4px;
+  font-family: var(--font-body);
+  font-size: var(--font-size-control);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* The page's crumb gives way to the documents' toolbar's, and to the card's
+   own beside the narrow list. */
+:global([data-app-main]):has(:global([data-doc-crumbs])) .page,
+:global([data-app-main]):has(:global([data-split-view])) .page,
+:global([data-split-detail]):has(:global([data-doc-crumbs])) .split {
+  display: none;
+}
+
+@media print {
+  .auto {
+    display: none;
+  }
+}

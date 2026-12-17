@@ -83,6 +83,7 @@ På **mobilen** och i fönster smalare än en surfplatta ligger menyn bakom knap
 **Toppremsan** överst står kvar när du scrollar, liksom menyn.
 
 - Längst till vänster finns gawds logga, som öppnar **Översikten**.
+- Bredvid loggan finns **←** (Tillbaka) och **→** (Framåt), se [Tillbaka till listan](#tillbaka-till-listan).
 - Mitt i remsan finns **Sök eller gå till** (se nedan).
 - Till höger finns **Favorit**, som lägger till sidan du står på (se [Favoriter](#favoriter)), en klocka för [Aviseringar](/hjalp/aviseringar), ett kuvert för [Meddelanden](#meddelanden) och din användarmeny.
 
@@ -122,6 +123,22 @@ På kundorder, offert, inköpsorder, förfrågan, tillverkningsorder och kundfak
 - När du scrollar ned bland raderna står raden kvar under toppremsan och visar då dokumentets nummer och status. På mobilen följer raden med sidan som förut.
 - Raden är alltid en rad. Får knapparna inte plats, i ett smalt fönster eller på mobilen, samlas de som inte får plats under **⋯** (Fler åtgärder) sist i raden.
 - Huvudknappen ligger alltid kvar, och de mer sällsynta som **Förlorad…** och **Avbryt order** flyttar först.
+
+### Tillbaka till listan
+
+När du har öppnat ett kort från en lista, till exempel en artikel i **Artikelregister** eller en kund i **Kunder**, finns det tre sätt att komma tillbaka. Du behöver inte använda webbläsarens bakåtknapp.
+
+- **Sökvägen** överst på kortet, till exempel **Artiklar › Artikelregister**. Klicka på **Artikelregister** för att komma till listan, eller på **Artiklar** för modulens sida. På kundorder, offert, inköpsorder, förfrågan, tillverkningsorder och faktura står sökvägen till vänster i verktygsraden, följd av dokumentets nummer.
+- **Fliken:** klicka på fliken du står i, till exempel **Artikelregister**, så går den tillbaka till listan. Håller du muspekaren över fliken står det i verktygstipset. Se [Flikar](#flikar).
+- **←** (Tillbaka) i toppremsan går till sidan du var på innan, och **→** (Framåt) dit igen. Håller du muspekaren över knappen ser du vilken sida den går till.
+
+Listan är **som du lämnade den**: samma sökning, samma filter och samma sortering. Raden du kom från är markerad, så att du ser var du var. I tabellen kan du sedan gå vidare med **↑**, **↓** och **Enter**.
+
+**←** och **→** följer fliken du står i. Varje flik har sin egen historik, så **←** går aldrig tillbaka i en annan flik. Ändrar du bara sökningen, filtret eller sorteringen på en sida räknas det inte som en ny sida, så **←** går till sidan innan och inte genom varje sökning du har skrivit. Har du osparade ändringar frågar gawd först, precis som när du klickar på en länk.
+
+Webbläsarens egen bakåtknapp, musens bakåtknapp och **Alt+←** fungerar som förut. När flera flikar är öppna kan de dock backa i en annan flik än den du står i, så använd hellre **←** i toppremsan.
+
+> **Exempel:** I **Kundorder** har du valt **Visa som tabell**, sökt på *Storkök* och sorterat på leveransdatum. Du öppnar KO-5008, tittar på raderna och klickar sedan på **←**. Listan visar träffarna för *Storkök* i samma ordning, och KO-5008 är markerad. Med **↓** och **Enter** öppnar du nästa order.
 
 ### Kortkommandon
 
@@ -221,6 +238,7 @@ Varje flik har en linje i sin moduls färg överst och ikonen i samma färg, så
 
 - **Öppna en funktion** i menyn, bland **Favoriter** eller i **Sök eller gå till** (Ctrl+K), så öppnas den i en ny flik. Har funktionen redan en flik visas den fliken i stället, så som du lämnade den.
 - Väljer du i menyn den funktion vars flik du redan står i, går fliken tillbaka till funktionens första sida, till exempel listan.
+- **Klickar du på fliken du står i** går den tillbaka till listan, som du lämnade den, se [Tillbaka till listan](#tillbaka-till-listan).
 - **Dokumenten öppnas i funktionens flik:** klickar du på en order i listan **Kundorder** visas ordern i samma flik.
 - En länk till en annan funktion, som kunden på ordern eller en kundorder i en artikels översikt, öppnar den funktionens flik. Fliken du stod i ligger kvar.
 - **Ctrl+klick** (**⌘+klick** på Mac) på ett dokument öppnar det i en egen flik bredvid funktionens flik, så att du till exempel kan ha två kundorder öppna samtidigt.
@@ -606,20 +624,13 @@ Kundorder, Offerter, Inköpsorder, Förfrågningar, Tillverkningsordrar, Fakturo
 
 Listan har ett sökfält, filterknappar och två rader per dokument: kundens eller leverantörens namn, numret med datum och status. Under en öppen inköpsorder står på en tredje rad om leverantören har bekräftat den. Längst ned står hur många som visas av hur många det finns, och fler rader hämtas när du rullar mot slutet.
 
-- **Klicka på en rad** så visas dokumentet till höger, och raden markeras i listan. Listan står kvar med samma sökning, urval och rullning när du byter dokument.
+- **Klicka på en rad** så visas dokumentet till höger, och raden markeras i listan. Listan står kvar med samma sökning, urval och rullning när du byter dokument. I **Artikelregister** öppnas i stället hela artikelkortet, se nedan.
 - **+** överst i listan skapar ett nytt dokument, som **+ Ny kundorder**.
 - På **mobilen** och i smala fönster visas listan eller dokumentet, inte båda.
 
 **Breda tabeller på dokumentet:** är en tabell bredare än kortet, till exempel radlistan på en kundorder bredvid listan på en bärbar dator, rullar den i sidled. **Första kolumnen** (artikelnumret, sekvensnumret) står kvar till vänster medan resten rullar, som i ett kalkylark. Det gäller alla tabeller i gawd utom på mobilen. Vill du se hela tabellen på en gång kan du fälla ihop modulpanelen med modulens ikon eller med **«** överst i panelen.
 
-I **Artikelregistret** visar högersidan en **sammanfattning** av artikeln:
-
-- **I lager**, **Disponibelt** (i lager minus de öppna behoven) och **Inkommande**
-- **Standardpris** med lagervärdet till standardpris
-- saldot per lagerplats, med **Flytta** till [Lagerflytt](/hjalp/lager#lagerflytt)
-- de närmaste behoven och inleveranserna.
-
-**Öppna artikelkort** visar hela kortet med alla flikar, utan listan.
+I **Artikelregistret** öppnar ett klick på en artikel hela artikelkortet direkt, utan listan, eftersom kortets flikar behöver bredden. Sökvägen överst, **←** eller ett klick på fliken tar dig tillbaka till listan med samma sökning och urval, och artikeln du kom från är markerad. Se [Tillbaka till listan](#tillbaka-till-listan).
 
 ### Filterknapparna
 

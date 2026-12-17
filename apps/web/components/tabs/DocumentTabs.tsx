@@ -15,6 +15,7 @@ import {
   provisionalTitle,
   reassertEmbedded,
   restoreTabs,
+  returnsToList,
   tabForDigit,
   tabMoved,
   TABS_MIN_WIDTH,
@@ -25,7 +26,9 @@ import { functionOf, functionTitle } from "../../lib/navFunctions";
 import { registerTabOpener } from "../../lib/tabNavigation";
 import { confirmDialog } from "../../lib/confirm";
 import { notify } from "../../lib/notice";
-import { UNSAVED_MESSAGE } from "../../lib/unsavedGuard";
+import { UNSAVED_MESSAGE, confirmLeave } from "../../lib/unsavedGuard";
+import { listReturnHref } from "../../lib/listReturn";
+import { EMPTY_HISTORY, stayed, stepTarget, stepping, visited, type HistoryEntry, type PageHistory } from "../../lib/navHistory";
 import { API_URL, apiFetch } from "../../lib/api";
 import styles from "./DocumentTabs.module.css";
 
@@ -63,6 +66,16 @@ interface TabsValue {
   restoredCount: number;
   closeRestored: () => void;
   dismissRestored: () => void;
+  // Tillbaka till listan (2026-12-17): a click on the shown tab takes it
+  // back to its function's list, as the list was left (lib/listReturn.ts).
+  returnToList: (id: string) => void;
+  // Tillbaka och Framåt (← → in the toolbar, lib/navHistory.ts): the pages
+  // before and after the one shown — in the shown tab, or on the frame's
+  // own page when the tabs are off. null: none, or a step on its way.
+  history: { back: HistoryEntry | null; forward: HistoryEntry | null };
+  step: (delta: -1 | 1) => void;
+  // The frame's own page (tabs off) says where it is (EmbeddedBridge).
+  recordMain: (href: string, title: string) => void;
 }
 
 const TabsContext = createContext<TabsValue>({
@@ -79,11 +92,25 @@ const TabsContext = createContext<TabsValue>({
   restoredCount: 0,
   closeRestored: () => {},
   dismissRestored: () => {},
+  returnToList: () => {},
+  history: { back: null, forward: null },
+  step: () => {},
+  recordMain: () => {},
 });
 
 const STORAGE_KEY = "nav-erp-tabs";
 // A new tab's frame is shown at its page's load, or after this at the latest.
 const FRAME_SHOW_FALLBACK_MS = 3000;
+// The history of the frame's own page (tabs off) — the tabs' are by tab id.
+const MAIN_HISTORY = "main";
+// A step of ← → whose page never says where it went (a page without the
+// app frame) frees the buttons again this long after the page went — the
+// unsaved-changes question may take its time before that.
+const STEP_FALLBACK_MS = 8000;
+// …and a step whose page never even answers the go (a page without the
+// bridge, an error page) after this. A late arrival still lands right: it is
+// the page next to the shown one (visited).
+const STEP_GIVE_UP_MS = 60000;
 
 function readSession(key: string): string | null {
   try {
@@ -155,6 +182,25 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
   tabsRef.current = tabs;
   const activeRef = useRef(activeId);
   activeRef.current = activeId;
+  // Tillbaka och Framåt: one history per tab (and MAIN_HISTORY), redrawn by
+  // historyTick.
+  const histories = useRef(new Map<string, PageHistory>());
+  const [historyTick, setHistoryTick] = useState(0);
+  const stepSeq = useRef(0);
+  const updateHistory = useCallback((key: string, change: (h: PageHistory) => PageHistory) => {
+    const before = histories.current.get(key) ?? EMPTY_HISTORY;
+    const after = change(before);
+    if (after === before) return;
+    histories.current.set(key, after);
+    setHistoryTick((n) => n + 1);
+  }, []);
+  const forget = useCallback((id: string) => {
+    frames.current.delete(id);
+    sources.current.delete(id);
+    ready.current.delete(id);
+    pendingGo.current.delete(id);
+    histories.current.delete(id);
+  }, []);
 
   const available = enabled && wide && shells > 0 && !embedded;
 
@@ -249,12 +295,7 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
         notify({ tone: "error", message: "Alla flikar har osparade ändringar — spara eller stäng en flik först." });
         return true;
       }
-      for (const id of result.closed) {
-        frames.current.delete(id);
-        sources.current.delete(id);
-        ready.current.delete(id);
-        pendingGo.current.delete(id);
-      }
+      for (const id of result.closed) forget(id);
       tabsRef.current = result.tabs;
       activeRef.current = result.activeId;
       setTabs(result.tabs);
@@ -262,7 +303,7 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
       if (result.navigate) goTo(result.activeId, result.navigate);
       return true;
     },
-    [hasDrafts, goTo]
+    [hasDrafts, goTo, forget]
   );
 
   const open = useCallback(
@@ -273,10 +314,7 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
   const close = useCallback(
     async (id: string) => {
       if (hasDrafts(id) && !(await confirmDialog(UNSAVED_MESSAGE, { confirmLabel: "Stäng fliken" }))) return;
-      frames.current.delete(id);
-      sources.current.delete(id);
-      ready.current.delete(id);
-      pendingGo.current.delete(id);
+      forget(id);
       const next = closeTabRule(tabsRef.current, id, activeRef.current);
       tabsRef.current = next.tabs;
       activeRef.current = next.activeId;
@@ -285,7 +323,7 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
       // The last tab closed: Översikt, so the frame is never empty.
       if (next.tabs.length === 0) openPage("/", "Översikt");
     },
-    [hasDrafts, openPage]
+    [hasDrafts, openPage, forget]
   );
 
   const registerShell = useCallback(() => {
@@ -373,12 +411,7 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
   const dismissRestored = useCallback(() => setRestoredIds([]), []);
   const closeRestored = useCallback(() => {
     const ids = new Set(restoredIds);
-    for (const id of ids) {
-      frames.current.delete(id);
-      sources.current.delete(id);
-      ready.current.delete(id);
-      pendingGo.current.delete(id);
-    }
+    for (const id of ids) forget(id);
     const remaining = tabsRef.current.filter((t) => !ids.has(t.id));
     const active = remaining.some((t) => t.id === activeRef.current) ? activeRef.current : (remaining[0]?.id ?? null);
     tabsRef.current = remaining;
@@ -387,7 +420,64 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
     setActiveId(active);
     setRestoredIds([]);
     if (remaining.length === 0) openPage("/", "Översikt");
-  }, [restoredIds, openPage]);
+  }, [restoredIds, openPage, forget]);
+
+  // Tillbaka till listan: the shown tab's function's list, as it was left —
+  // not for a document in a tab of its own, nor when the list is shown.
+  const returnToList = useCallback(
+    (id: string) => {
+      const tab = tabsRef.current.find((t) => t.id === id);
+      if (!tab || !returnsToList(tab)) return;
+      goTo(id, listReturnHref(tab.fn));
+    },
+    [goTo]
+  );
+
+  const recordMain = useCallback(
+    (href: string, title: string) => updateHistory(MAIN_HISTORY, (h) => visited(h, href, title)),
+    [updateHistory]
+  );
+
+  // ← → : the shown tab to the page before or after, as a new navigation of
+  // the tab (after its unsaved-changes question); without the tabs the
+  // frame's own page.
+  // The page went (its question answered): a step that never arrives is
+  // let go after STEP_FALLBACK_MS — that step only.
+  const awaitArrival = useCallback(
+    (key: string) => {
+      const seq = histories.current.get(key)?.pending?.seq;
+      if (seq === undefined) return;
+      window.setTimeout(() => updateHistory(key, (h) => stayed(h, seq)), STEP_FALLBACK_MS);
+    },
+    [updateHistory]
+  );
+
+  const step = useCallback(
+    (delta: -1 | 1) => {
+      const key = available ? activeRef.current : MAIN_HISTORY;
+      if (!key) return;
+      const history = histories.current.get(key) ?? EMPTY_HISTORY;
+      const target = stepTarget(history, delta);
+      if (target === null) return;
+      const href = history.entries[target]!.href;
+      const seq = ++stepSeq.current;
+      updateHistory(key, (h) => stepping(h, target, seq));
+      window.setTimeout(() => updateHistory(key, (h) => stayed(h, seq)), STEP_GIVE_UP_MS);
+      if (available) {
+        goTo(key, href);
+        return;
+      }
+      void confirmLeave().then((ok) => {
+        if (!ok) {
+          updateHistory(key, (h) => stayed(h, seq));
+          return;
+        }
+        awaitArrival(key);
+        router.push(href);
+      });
+    },
+    [available, goTo, router, updateHistory, awaitArrival]
+  );
 
   // The address bar and the window's name follow the shown tab, so a reload
   // or a bookmark gives the same page (history.replaceState is synced with
@@ -456,6 +546,7 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
       if (message.type === "nav-tab-state") {
         ready.current.add(from);
         setTabs((list) => tabMoved(list, from, message.href, message.title));
+        updateHistory(from, (h) => visited(h, message.href, message.title));
         const pending = pendingGo.current.get(from);
         if (pending !== undefined) {
           pendingGo.current.delete(from);
@@ -465,11 +556,15 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
         openPage(message.href, message.title, { own: message.own === true });
       } else if (message.type === "nav-tab-activate") {
         activateDigit(message.digit);
+      } else if (message.type === "nav-tab-going") {
+        awaitArrival(from);
+      } else if (message.type === "nav-tab-stayed") {
+        updateHistory(from, (h) => stayed(h));
       }
     }
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [openPage, activateDigit, goTo]);
+  }, [openPage, activateDigit, goTo, updateHistory, awaitArrival]);
 
   // The frame's state for the CSS (globals.css): the strip's row and the
   // shown tab (which hides the frame's own page).
@@ -512,6 +607,15 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
     }
   }, [showLayer, activeId, activeLoaded]);
 
+  // The buttons' state: the shown tab's history, or the frame's own page's.
+  const historyKey = available ? activeId : MAIN_HISTORY;
+  const shownHistory = useMemo(() => {
+    const h = (historyKey && histories.current.get(historyKey)) || EMPTY_HISTORY;
+    const back = stepTarget(h, -1);
+    const forward = stepTarget(h, 1);
+    return { back: back === null ? null : h.entries[back]!, forward: forward === null ? null : h.entries[forward]! };
+  }, [historyKey, historyTick]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const value = useMemo(
     () => ({
       available,
@@ -527,8 +631,29 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
       restoredCount,
       closeRestored,
       dismissRestored,
+      returnToList,
+      history: shownHistory,
+      step,
+      recordMain,
     }),
-    [available, tabs, activeId, activate, activateDigit, move, close, open, registerShell, restoredCount, closeRestored, dismissRestored]
+    [
+      available,
+      tabs,
+      activeId,
+      activate,
+      activateDigit,
+      move,
+      close,
+      open,
+      registerShell,
+      restoredCount,
+      closeRestored,
+      dismissRestored,
+      returnToList,
+      shownHistory,
+      step,
+      recordMain,
+    ]
   );
 
   return (

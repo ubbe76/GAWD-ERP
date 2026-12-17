@@ -35,9 +35,9 @@ export default async function ArticleDetailPage(props: { params: Promise<{ id: s
 
   return (
     <AppShell>
-      {/* The whole card, without the list (Programramen steg 3): the register's
-          list stands beside the summary (/artiklar/register/:id), and the
-          card's tabs — Struktur, Beredning — need the width. */}
+      {/* The whole card, without the list: a row in Artikelregister opens it
+          (2026-12-17), and its tabs — Struktur, Beredning — need the width.
+          The crumb above (AutoCrumbs) goes back to the list as it was left. */}
       <ArticleCardHeader article={article} totalOnHand={totalOnHand} blockedOnHand={blockedOnHand} />
 
       <ArticleTabs

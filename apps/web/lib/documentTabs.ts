@@ -137,6 +137,15 @@ export function openTab(tabs: readonly AppTab[], href: string, options: OpenOpti
   return { kind: "opened", tabs: [...kept, tab], activeId: tab.id, closed, navigate: null };
 }
 
+// Tillbaka till listan (2026-12-17): whether a click on the shown tab takes
+// it back to its function's list — a tab on a card or sub-page of its
+// function; never a document in a tab of its own, nor the list itself.
+export function returnsToList(tab: Pick<AppTab, "href" | "fn" | "own">): boolean {
+  if (tab.own) return false;
+  const path = tab.href.split(/[?#]/)[0] || "/";
+  return (path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path) !== tab.fn;
+}
+
 // Where a tab's own page says it is now: its address, its name and so its
 // function (a document tab of its own stays its own).
 export function tabMoved(tabs: readonly AppTab[], id: string, href: string, title: string): AppTab[] {
@@ -311,6 +320,10 @@ export type TabMessage =
   // From the frame: go to this page (inside the tab, after the page's own
   // unsaved-changes question).
   | { type: "nav-tab-go"; href: string }
+  // From the page: a go it was sent is followed (after Lämna sidan?) or not
+  // (Avbryt) — for a step of ← → on its way (lib/navHistory.ts).
+  | { type: "nav-tab-going" }
+  | { type: "nav-tab-stayed" }
   // From the page: Namn under ikonerna changed in it (Mina inställningar in
   // a tab) — the menu is the frame's, so the frame shows the new choice.
   | { type: "nav-labels"; navLabels: string };

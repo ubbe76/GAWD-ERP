@@ -8,6 +8,7 @@ import { isEmbedded } from "../lib/documentTabs";
 import { navigateTo, postToFrame } from "../lib/tabNavigation";
 import { publishPageStatus, sumCells, type SumKind } from "../lib/pageStatus";
 import { findListRows } from "../lib/listTable";
+import { documentLeft, linkOpens } from "../lib/listReturn";
 import styles from "./KeyboardShortcuts.module.css";
 
 // Tangentbordet först (Nav som program, punkt 4). Only plain keys, and only
@@ -169,6 +170,31 @@ export function KeyboardShortcuts() {
     mark(null);
     clearMarked();
   }, [pathname, searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Tillbaka till listan (lib/listReturn.ts): back on a list from one of its
+  // documents, that document's row is marked as ↑/↓ would mark it, so Enter
+  // opens it again — once per page, after the effect above.
+  useEffect(() => {
+    const path = documentLeft(`${window.location.pathname}${window.location.search}`);
+    if (!path) return;
+    let timer = 0;
+    const find = (): boolean => {
+      const row = listRows().find((r) => {
+        const link = r.querySelector<HTMLAnchorElement>("a[href]");
+        return link !== null && linkOpens(link.pathname, path);
+      });
+      if (row && !focused.current) mark(row);
+      return row !== undefined;
+    };
+    // The rows are drawn with the page; a list that reads its own a moment later gets a second look.
+    const frame = requestAnimationFrame(() => {
+      if (!find()) timer = window.setTimeout(find, 500);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sparad hh:mm belongs to the page it was saved on.
   useEffect(() => {

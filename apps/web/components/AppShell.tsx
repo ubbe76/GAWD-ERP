@@ -12,6 +12,7 @@ import { EmbeddedBridge } from "./tabs/EmbeddedBridge";
 import { TabbedContent } from "./tabs/DocumentTabs";
 import { TabStrip } from "./tabs/TabStrip";
 import { ReadOnlyBanner } from "./ReadOnlyBanner";
+import { AutoCrumbs } from "./ui/Crumbs";
 import { FavoritesProvider } from "./FavoritesProvider";
 import { getCurrentUser } from "../lib/api";
 import { loadShellSettings } from "../lib/favorites";
@@ -71,6 +72,8 @@ export async function AppShell({ children, articleOverview = true }: AppShellPro
               <main className={styles.main} data-app-main="">
                 <TabbedContent>
                   <ReadOnlyBanner readOnly={user.readOnly} />
+                  {/* The way back to the function's list on a card or sub-page (Tillbaka till listan). */}
+                  <AutoCrumbs place="page" />
                   {/* Flera lager: whether a place is shown with its warehouse. */}
                   {articleOverview ? <OverviewProvider>{page}</OverviewProvider> : page}
                 </TabbedContent>

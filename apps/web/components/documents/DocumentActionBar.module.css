@@ -40,22 +40,7 @@
   white-space: nowrap;
   overflow: hidden;
 }
-.crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  color: var(--color-text-muted);
-}
-.crumb a {
-  color: var(--color-text-secondary);
-  text-decoration: none;
-  padding: 2px 4px;
-  border-radius: var(--radius-control-sm);
-}
-.crumb a:hover {
-  color: var(--color-text-primary);
-  background: var(--color-divider);
-}
+/* The links themselves: CrumbLinks (ui/Crumbs.module.css). */
 .ident {
   display: none;
   align-items: center;
