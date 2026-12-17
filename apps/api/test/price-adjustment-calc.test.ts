@@ -67,3 +67,13 @@ describe("samePrice", () => {
     expect(samePrice(10, 10.00004)).toBe(true);
   });
 });
+
+describe("the change's value", () => {
+  it("is rounded to the four decimals price_adjustments.value keeps", async () => {
+    const { previewPriceAdjustmentSchema } = await import("@navet/shared");
+    const parsed = previewPriceAdjustmentSchema.parse({ kind: "standard", selection: {}, method: "percent", value: 2.55555, rounding: "none" });
+    expect(parsed.value).toBe(2.5556);
+    // So a price is computed from the value the card shows.
+    expect(adjustPrice(100, "percent", parsed.value, "none")).toBe(102.5556);
+  });
+});

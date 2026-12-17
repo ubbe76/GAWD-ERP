@@ -19,6 +19,7 @@ import {
   formatChange,
   rowCountsText,
   selectionSummary,
+  statusLabel,
   type PriceAdjustmentListRow,
 } from "../../lib/priceAdjustment";
 import type { Paged } from "../../lib/types";
@@ -30,10 +31,13 @@ export function PriceAdjustmentsPageClient({
   adjustments,
   source,
   pageSize,
+  today,
 }: {
   adjustments: Paged<PriceAdjustmentListRow>;
   source: string;
   pageSize: number;
+  // The Stockholm day the page was rendered — for "försenad".
+  today: string;
 }) {
   const canWrite = useCan()(PRICE_ADJUSTMENT_WRITE);
   const list = useListRows(adjustments, source);
@@ -105,9 +109,9 @@ export function PriceAdjustmentsPageClient({
             case "validFrom":
               return a.validFrom;
             case "status":
-              return <StatusPill status={PRICE_ADJUSTMENT_STATUS_PILL[a.status]} label={PRICE_ADJUSTMENT_STATUS_LABELS[a.status]} compact />;
+              return <StatusPill status={PRICE_ADJUSTMENT_STATUS_PILL[a.status]} label={statusLabel(a, today)} compact />;
             case "rows":
-              return rowCountsText(a.counts);
+              return rowCountsText(a.counts, a.status);
             case "createdBy":
               return a.createdByName ?? "–";
             default:

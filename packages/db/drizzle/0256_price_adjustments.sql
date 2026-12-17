@@ -68,6 +68,7 @@ ALTER TABLE "price_adjustments" ADD CONSTRAINT "price_adjustments_applied_by_use
 ALTER TABLE "price_adjustments" ADD CONSTRAINT "price_adjustments_cancelled_by_users_id_fk" FOREIGN KEY ("cancelled_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "price_adjustments" ADD CONSTRAINT "price_adjustments_undone_by_users_id_fk" FOREIGN KEY ("undone_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "idx_price_adjustment_rows_pending_key" ON "price_adjustment_rows" USING btree ("row_key") WHERE "price_adjustment_rows"."outcome" = 'pending';--> statement-breakpoint
+CREATE INDEX "idx_price_adjustment_rows_article" ON "price_adjustment_rows" USING btree ("article_id");--> statement-breakpoint
 CREATE INDEX "idx_price_adjustments_due" ON "price_adjustments" USING btree ("valid_from") WHERE "price_adjustments"."status" = 'planned';--> statement-breakpoint
 INSERT INTO "number_series" ("key", "prefix", "next_number", "digits") VALUES ('price_adjustment', 'PJ-', 1001, 0)
 ON CONFLICT ("key") DO NOTHING;

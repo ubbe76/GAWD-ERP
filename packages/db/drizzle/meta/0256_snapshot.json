@@ -18506,7 +18506,7 @@
         },
         "stock_batches_number_not_reserved": {
           "name": "stock_batches_number_not_reserved",
-          "value": "lower(\"stock_batches\".\"batch_number\") <> 'okänd'"
+          "value": "lower(\"stock_batches\".\"batch_number\") <> 'ok\u00e4nd'"
         }
       },
       "isRLSEnabled": false
@@ -29029,6 +29029,21 @@
           ],
           "isUnique": false,
           "where": "\"price_adjustment_rows\".\"outcome\" = 'pending'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_price_adjustment_rows_article": {
+          "name": "idx_price_adjustment_rows_article",
+          "columns": [
+            {
+              "expression": "article_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}

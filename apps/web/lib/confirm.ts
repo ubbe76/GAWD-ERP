@@ -10,6 +10,9 @@ export interface ConfirmOptions {
   confirmLabel?: string;
   // Destructive action: the confirming button uses the danger style.
   danger?: boolean;
+  // Label of the dismissing button; defaults to "Avbryt". Give one when the
+  // action itself is an Avbryt, so the dialog never shows two.
+  cancelLabel?: string;
 }
 
 type ConfirmOpener = (message: string, options: ConfirmOptions) => Promise<boolean>;

@@ -11,6 +11,8 @@ import styles from "./ConfirmDialogHost.module.css";
 interface Pending {
   message: string;
   choices: ChooseChoice<unknown>[];
+  // The dismissing button's label (confirmDialog's cancelLabel).
+  cancelLabel: string;
   resolve: (value: unknown) => void;
 }
 
@@ -22,10 +24,10 @@ export function ConfirmDialogHost() {
   const actionsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    function open(message: string, choices: ChooseChoice<unknown>[]): Promise<unknown> {
+    function open(message: string, choices: ChooseChoice<unknown>[], cancelLabel = "Avbryt"): Promise<unknown> {
       return new Promise<unknown>((resolve) => {
         pendingRef.current?.resolve(null);
-        const next = { message, choices, resolve };
+        const next = { message, choices, cancelLabel, resolve };
         pendingRef.current = next;
         setPending(next);
       });
@@ -34,9 +36,9 @@ export function ConfirmDialogHost() {
       async (message, options) =>
         (await open(message, [
           { label: options.confirmLabel ?? "OK", value: true, variant: options.danger ? "danger" : "primary" },
-        ])) === true
+        ], options.cancelLabel)) === true
     );
-    registerChooseOpener(open);
+    registerChooseOpener((message, choices) => open(message, choices));
     return () => {
       registerConfirmOpener(null);
       registerChooseOpener(null);
@@ -67,7 +69,7 @@ export function ConfirmDialogHost() {
           <p className={styles.message}>{pending.message}</p>
           <div ref={actionsRef} className={styles.actions}>
             <Button type="button" variant="ghost" onClick={() => answer(null)}>
-              Avbryt
+              {pending.cancelLabel}
             </Button>
             {pending.choices.map((choice) => (
               <Button key={choice.label} type="button" variant={choice.variant ?? "primary"} onClick={() => answer(choice.value)}>

@@ -106,6 +106,9 @@ export const priceAdjustmentRows = pgTable(
     unique("price_adjustment_rows_key_unique").on(table.adjustmentId, table.rowKey),
     // "Another planned adjustment already touches this price".
     index("idx_price_adjustment_rows_pending_key").on(table.rowKey).where(sql`${table.outcome} = 'pending'`),
+    // The FK's own check: deleting an article finds its rows here (set null),
+    // as 0210 indexed the other price tables' article references.
+    index("idx_price_adjustment_rows_article").on(table.articleId),
     check("price_adjustment_rows_outcome", sql`${table.outcome} IN ('pending', 'applied', 'skipped', 'undone', 'undo_skipped')`),
     check("price_adjustment_rows_reason", sql`${table.reason} IS NULL OR ${table.reason} IN ('changed', 'removed')`),
     check("price_adjustment_rows_reason_outcome", sql`(${table.reason} IS NOT NULL) = (${table.outcome} IN ('skipped', 'undo_skipped'))`),

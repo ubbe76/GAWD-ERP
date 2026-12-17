@@ -11,10 +11,8 @@ import { formatQuantity, formatUnitPrice } from "../../lib/format";
 import {
   PRICE_ADJUSTMENT_KIND_LABELS,
   PRICE_ADJUSTMENT_KIND_WRITE,
-  PRICE_ADJUSTMENT_OUTCOME_LABELS,
   PRICE_ADJUSTMENT_REASON_LABELS,
   PRICE_ADJUSTMENT_ROUNDING_LABELS,
-  PRICE_ADJUSTMENT_STATUS_LABELS,
   PRICE_ADJUSTMENT_STATUS_PILL,
   adjustmentActions,
   adjustmentCurrency,
@@ -24,7 +22,9 @@ import {
   hasStaffelRows,
   partnerColumnLabel,
   rowCountsText,
+  rowOutcomeLabel,
   selectionSummary,
+  statusLabel,
   type PriceAdjustmentDetail,
   type PriceAdjustmentRow,
   type PriceAdjustmentRowOutcome,
@@ -62,7 +62,16 @@ function Fact({ label, wide, children }: { label: string; wide?: boolean; childr
 
 type Action = "apply" | "cancel" | "undo";
 
-export function PriceAdjustmentCard({ adjustment, help }: { adjustment: PriceAdjustmentDetail; help?: ReactNode }) {
+export function PriceAdjustmentCard({
+  adjustment,
+  today,
+  help,
+}: {
+  adjustment: PriceAdjustmentDetail;
+  // The Stockholm day the page was rendered — for "försenad".
+  today: string;
+  help?: ReactNode;
+}) {
   const router = useRouter();
   const can = useCan();
   // The kind's own writer's rule, as the API tests it for every action.
@@ -71,13 +80,13 @@ export function PriceAdjustmentCard({ adjustment, help }: { adjustment: PriceAdj
   const [error, setError] = useState<string | null>(null);
 
   const actions = adjustmentActions(adjustment.status);
-  const pill = { status: PRICE_ADJUSTMENT_STATUS_PILL[adjustment.status], label: PRICE_ADJUSTMENT_STATUS_LABELS[adjustment.status] };
+  const pill = { status: PRICE_ADJUSTMENT_STATUS_PILL[adjustment.status], label: statusLabel(adjustment, today) };
   const change = formatChange(adjustment.method, adjustment.value, adjustmentCurrency(adjustment.kind, adjustment.selection));
   const rowCount = adjustment.rowCount === 1 ? "1 pris" : `${adjustment.rowCount.toLocaleString("sv-SE")} priser`;
 
   async function run(action: Action) {
     if (pending) return;
-    const question: Record<Action, { text: string; confirmLabel: string; danger?: boolean; fallback: string }> = {
+    const question: Record<Action, { text: string; confirmLabel: string; cancelLabel?: string; danger?: boolean; fallback: string }> = {
       apply: {
         text: `Genomför ${adjustment.number} nu? ${rowCount} ändras direkt i stället för ${adjustment.validFrom}. Ett pris som ändrats sedan justeringen gjordes hoppas över.`,
         confirmLabel: "Genomför nu",
@@ -86,6 +95,8 @@ export function PriceAdjustmentCard({ adjustment, help }: { adjustment: PriceAdj
       cancel: {
         text: `Avbryt ${adjustment.number}? Inga priser ändras, och justeringen kan inte planeras om — gör en ny med samma urval.`,
         confirmLabel: "Avbryt prisjusteringen",
+        // Not a second "Avbryt" beside the confirming one.
+        cancelLabel: "Behåll",
         danger: true,
         fallback: "Kunde inte avbryta prisjusteringen",
       },
@@ -97,7 +108,7 @@ export function PriceAdjustmentCard({ adjustment, help }: { adjustment: PriceAdj
       },
     };
     const q = question[action];
-    if (!(await confirmDialog(q.text, { confirmLabel: q.confirmLabel, danger: q.danger }))) return;
+    if (!(await confirmDialog(q.text, { confirmLabel: q.confirmLabel, cancelLabel: q.cancelLabel, danger: q.danger }))) return;
     setPending(action);
     setError(null);
     try {
@@ -151,7 +162,7 @@ export function PriceAdjustmentCard({ adjustment, help }: { adjustment: PriceAdj
       case "change":
         return formatRowChange(r);
       case "outcome":
-        return <StatusPill status={OUTCOME_PILL[r.outcome]} label={PRICE_ADJUSTMENT_OUTCOME_LABELS[r.outcome]} compact />;
+        return <StatusPill status={OUTCOME_PILL[r.outcome]} label={rowOutcomeLabel(r.outcome, adjustment.status)} compact />;
       case "reason":
         return r.reason ? PRICE_ADJUSTMENT_REASON_LABELS[r.reason] : null;
       default:
@@ -204,9 +215,9 @@ export function PriceAdjustmentCard({ adjustment, help }: { adjustment: PriceAdj
             <Fact label="Ändring">{change}</Fact>
             <Fact label="Avrundning">{PRICE_ADJUSTMENT_ROUNDING_LABELS[adjustment.rounding]}</Fact>
             <Fact label="Gäller från">{adjustment.validFrom}</Fact>
-            <Fact label="Status">{PRICE_ADJUSTMENT_STATUS_LABELS[adjustment.status]}</Fact>
+            <Fact label="Status">{statusLabel(adjustment, today)}</Fact>
             <Fact label="Rader">
-              {rowCount}: {rowCountsText(adjustment.counts)}
+              {rowCount}: {rowCountsText(adjustment.counts, adjustment.status)}
             </Fact>
             <Fact label="Urval" wide>
               {selectionSummary(adjustment.kind, adjustment.selection, adjustment.selectionNames)}

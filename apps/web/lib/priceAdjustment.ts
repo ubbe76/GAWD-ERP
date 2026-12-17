@@ -406,9 +406,10 @@ export function formatRowChange(row: { oldPrice: number; newPrice: number }): st
 
 // --- Förhandsgranskningen ---
 
-// Från antal is shown only when the preview holds a staffel step.
+// Från antal is shown only when the preview holds a staffel step — any
+// from-quantity but 1 (a price list's or customer's step may be below 1).
 export function hasStaffelRows(rows: readonly { fromQuantity: number }[]): boolean {
-  return rows.some((r) => r.fromQuantity > 1);
+  return rows.some((r) => r.fromQuantity !== 1);
 }
 
 // Every row that can be saved starts ticked.
@@ -489,10 +490,29 @@ export function stalePreviewOf(body: unknown): PriceAdjustmentPreview | null {
 
 // --- Listan och kortet ---
 
+// A row of a cancelled adjustment was never applied: it stays `pending` in
+// the API, but "Väntar" would say it still may be.
+export function rowOutcomeLabel(outcome: PriceAdjustmentRowOutcome, status: PriceAdjustmentStatus): string {
+  if (outcome === "pending" && status === "cancelled") return "Inte genomförd";
+  return PRICE_ADJUSTMENT_OUTCOME_LABELS[outcome];
+}
+
+// A planned adjustment whose Gäller från has passed: the job applies it just
+// after midnight, so one still planned the next day could not be applied
+// (the API log says why) — shown, rather than left looking like any planned.
+export function isOverdue(adjustment: { status: PriceAdjustmentStatus; validFrom: string }, today: string): boolean {
+  return adjustment.status === "planned" && adjustment.validFrom < today;
+}
+
+export function statusLabel(adjustment: { status: PriceAdjustmentStatus; validFrom: string }, today: string): string {
+  return isOverdue(adjustment, today) ? "Planerad, försenad" : PRICE_ADJUSTMENT_STATUS_LABELS[adjustment.status];
+}
+
 // "48 genomförda, 2 överhoppade" — the outcomes that have rows.
-export function rowCountsText(counts: PriceAdjustmentRowCounts): string {
+export function rowCountsText(counts: PriceAdjustmentRowCounts, status?: PriceAdjustmentStatus): string {
   const parts: string[] = [];
-  if (counts.pending > 0) parts.push(`${count(counts.pending)} väntar`);
+  if (counts.pending > 0)
+    parts.push(status === "cancelled" ? `${count(counts.pending)} inte ${counts.pending === 1 ? "genomförd" : "genomförda"}` : `${count(counts.pending)} väntar`);
   if (counts.applied > 0) parts.push(counts.applied === 1 ? "1 genomförd" : `${count(counts.applied)} genomförda`);
   if (counts.skipped > 0) parts.push(counts.skipped === 1 ? "1 överhoppad" : `${count(counts.skipped)} överhoppade`);
   if (counts.undone > 0) parts.push(counts.undone === 1 ? "1 ångrad" : `${count(counts.undone)} ångrade`);

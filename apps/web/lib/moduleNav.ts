@@ -151,6 +151,13 @@ export const INKOP_SECTIONS: ModuleNavSection[] = [
         title: "Avsändning lego",
         description: "Rapportera gods som skickats till legoleverantör — Skickat per rad, kolli och pallkort.",
       },
+      // Also under Artiklar: an Inköp-only user cannot open that module, and
+      // justerar leverantörspriser here.
+      {
+        href: "/artiklar/prisjustering",
+        title: "Prisjustering",
+        description: "Höj eller sänk leverantörspriser med staffel i ett svep — direkt eller från ett valt datum, med logg och Ångra.",
+      },
     ],
   },
   {
@@ -269,6 +276,13 @@ export const FORSALJNING_SECTIONS: ModuleNavSection[] = [
         href: "/forsaljning/prislistor",
         title: "Prislistor",
         description: "Prislistor med staffelpriser som kunder kopplas till — grunden i priskedjan.",
+      },
+      // Also under Artiklar: a Försäljning-only user cannot open that
+      // module, and justerar kundpriser here.
+      {
+        href: "/artiklar/prisjustering",
+        title: "Prisjustering",
+        description: "Höj eller sänk kundpriser, prislistor och försäljningspriser i ett svep — direkt eller från ett valt datum, med logg och Ångra.",
       },
     ],
   },

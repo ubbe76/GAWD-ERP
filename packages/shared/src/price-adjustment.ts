@@ -4,6 +4,7 @@ import { businessDateSchema } from "./business-date.js";
 import { blankSafe, numericMax, optionalText } from "./coerce.js";
 import { currencyCodeSchema } from "./currency.js";
 import { listQuerySchema, sortParam } from "./list.js";
+import { round4 } from "./money.js";
 
 // Prisjustering i bulk (Artiklar → Prisjustering, migration 0256): many
 // prices of ONE kind changed by a percentage or an amount, from a chosen
@@ -82,7 +83,9 @@ const changeFields = {
   selection: priceAdjustmentSelectionSchema,
   method: priceAdjustmentMethodSchema,
   // Percent: −99,99 … +1 000. Amount: ±, in each row's own currency.
-  value: blankSafe(z.coerce.number().min(-PRICE_MAX).max(PRICE_MAX)),
+  // Rounded to the four decimals price_adjustments.value keeps, so the
+  // prices are computed from the value the card shows (2.55555 % ⇒ 2.5556).
+  value: blankSafe(z.coerce.number().min(-PRICE_MAX).max(PRICE_MAX)).transform(round4),
   rounding: priceAdjustmentRoundingSchema,
 };
 

@@ -4,6 +4,7 @@ import { AppShell } from "../../../../components/AppShell";
 import { PriceAdjustmentCard } from "../../../../components/price-adjustment/PriceAdjustmentCard";
 import { HelpLink } from "../../../../components/ui/HelpLink";
 import { ApiError, apiGet, getCurrentUser } from "../../../../lib/api";
+import { stockholmToday } from "../../../../lib/date";
 import { canOpen } from "../../../../lib/pageAccess";
 import type { PriceAdjustmentDetail } from "../../../../lib/priceAdjustment";
 
@@ -34,6 +35,7 @@ export default async function PriceAdjustmentPage(props: { params: Promise<{ id:
     <AppShell>
       <PriceAdjustmentCard
         adjustment={adjustment}
+        today={stockholmToday()}
         help={<HelpLink chapter="artiklar" anchor="prisjustering" label="Hjälp om prisjustering" />}
       />
     </AppShell>

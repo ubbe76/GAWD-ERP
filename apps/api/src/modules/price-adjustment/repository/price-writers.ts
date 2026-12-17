@@ -25,7 +25,12 @@ import { priceKey } from "./price-selection.js";
 //     live in the shared lock table), and it never diffs a set — each write
 //     is one row's compare-and-set under its row lock.
 // Two adjustments applied at once therefore meet in the same order, and so
-// does an adjustment and each kind's own writer.
+// does an adjustment and a writer of ONE row of the kind. A writer of several
+// rows in another order can still deadlock with it (Postgres aborts one,
+// 40P01): updateArticleSupplier with isPrimary locks its row and then demotes
+// the article's other catalog row, applyOrderConfirmation locks catalog rows
+// in article order. Accepted: the window is one statement wide, the user
+// gets an error and can press again, and the job retries on its next tick.
 
 export interface PriceWrite {
   // price_adjustment_rows.id

@@ -28,7 +28,13 @@ Spec `docs/superpowers/specs/2026-12-17-prisjustering-design.md`. Artiklar → *
 - Justeringens rad först, sedan pristypens målrader **i id-ordning i en sats, före någon skrivning**: `articles` FOR NO KEY UPDATE (standard, sales); `article_suppliers` FOR NO KEY UPDATE och sedan staffelraderna FOR UPDATE — katalograden före staffeln som `updateArticleSupplier`; `price_list_rows`/`customer_prices` FOR UPDATE.
 - **Standardpriset går genom `writeStandardCostInTx`** (injicerad i `app.ts`) — historikraden, `valid_from`-ordningen (0190) och `article.updated` kommer därifrån; aldrig en egen UPDATE av `standard_cost`. Försäljningspriset och katalogen litar på sina triggrar (historiken skrivs av databasen).
 - **`lockArticleSalesPair` tas medvetet inte** (avsteg från `sales.md`): en justering kan röra 5 000 par, advisory-låsen ligger i den delade låstabellen, och skrivaren diffar aldrig en mängd — varje skrivning är en rads compare-and-set under radlåset.
+- **Deadlock möjlig mot flerradsskrivare** i annan ordning (accepterat, inget återförsök): `updateArticleSupplier` med `isPrimary` låser sin rad och sedan artikelns andra katalograd, `applyOrderConfirmation` låser katalograder i artikelordning. Postgres avbryter en (40P01): användaren får ett fel och kan trycka igen, jobbet tar justeringen vid nästa körning. Bara en enradsskrivare möter alltid justeringen i samma ordning.
 - En staffel som ersätts av en PATCH med `priceBreaks` exakt medan justeringen genomförs blir `removed` — accepterat fönster.
+- **Värdet** rundas till fyra decimaler redan i zod (`value` … `.transform(round4)`), så priserna räknas på det värde kortet visar.
+- **Försenad:** en `planned` med `valid_from` före idag (jobbet har inte kunnat genomföra den — loggen säger varför) visas som *Planerad, försenad* (`statusLabel` i `lib/priceAdjustment.ts`). En avbruten justerings rader står kvar som `pending` i API:t och visas *Inte genomförd* (`rowOutcomeLabel`).
+- **Ny med samma urval** (`?from=`): ett id tappas bara när registret lästes **helt** och inte har det; ett register läst i del (över 1 000, eller ett fel) behåller id:t och får ett eget alternativ med justeringens namn.
+- **Menyn:** sidan står under Artiklar och dessutom under Försäljning och Inköp — en användare med bara Försäljning eller Inköp kan inte öppna Artiklar-modulen.
+- **Midnatt:** sidan Ny räknar om Stockholmsdagen när man sparar (`dayHasChanged`) — en sida öppen över midnatt skulle annars säga Planera för ett datum servern genomför direkt.
 
 ## Bakgrundsjobbet
 

@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError, apiFetch } from "../../lib/api";
 import { confirmDialog } from "../../lib/confirm";
+import { stockholmToday } from "../../lib/date";
 import { apiErrorMessage } from "../../lib/errorMessages";
 import { formatQuantity, formatUnitPrice } from "../../lib/format";
 import {
@@ -68,7 +69,7 @@ const KEEPS_PREVIEW: readonly (keyof PriceAdjustmentForm)[] = ["validFrom", "not
 export function NewPriceAdjustmentPageClient({
   kinds,
   initial,
-  today,
+  today: renderedToday,
   suppliers,
   articleGroups,
   articleCodes,
@@ -88,6 +89,11 @@ export function NewPriceAdjustmentPageClient({
 }) {
   const router = useRouter();
   const [form, setForm] = useState<PriceAdjustmentForm>(initial);
+  // The day the page was rendered, moved on when the user saves on a later
+  // day (a page left open past midnight): the button, the question and the
+  // date check must say what the server will do — Gäller från equal to the
+  // server's today is applied at once.
+  const [today, setToday] = useState(renderedToday);
   const [shown, setShown] = useState<Shown | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [running, setRunning] = useState(false);
@@ -151,16 +157,30 @@ export function NewPriceAdjustmentPageClient({
   const selectedCount = selectable.filter((key) => selected.has(key)).length;
   const tableRows: TableRow[] = useMemo(() => (rows ?? []).map((r) => ({ ...r, id: r.key })), [rows]);
 
+  // True (and the user told) when the Stockholm day is no longer the one the
+  // page shows: nothing is sent, the button and the question follow the new
+  // day on the next click.
+  function dayHasChanged(): boolean {
+    const now = stockholmToday();
+    if (now === today) return false;
+    setToday(now);
+    setSaveError("Dagen har bytts sedan sidan öppnades — kontrollera Gäller från och spara igen.");
+    return true;
+  }
+
   async function onSave() {
     if (!shown || saving) return;
     const chosen = rowsPayload(shown.preview.rows, selected);
     if (chosen.length === 0) return;
+    if (dayHasChanged()) return;
     if (dateProblem) {
       setSaveError(dateProblem);
       return;
     }
     const label = saveLabel(form.validFrom, today);
     if (!(await confirmDialog(confirmSaveText(chosen.length, form.validFrom, today), { confirmLabel: label }))) return;
+    // The question may have stood open across midnight too.
+    if (dayHasChanged()) return;
     setSaving(true);
     setSaveError(null);
     setStaleNotice(false);

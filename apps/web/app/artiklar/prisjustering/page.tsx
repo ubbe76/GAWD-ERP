@@ -4,6 +4,7 @@ import { PriceAdjustmentsPageClient } from "../../../components/price-adjustment
 import { apiGet, getCurrentUser } from "../../../lib/api";
 import type { PageSearchParams } from "../../../lib/listQuery";
 import { listRequest } from "../../../lib/listPageSize";
+import { stockholmToday } from "../../../lib/date";
 import { canOpen } from "../../../lib/pageAccess";
 import type { PriceAdjustmentListRow } from "../../../lib/priceAdjustment";
 import type { Paged } from "../../../lib/types";
@@ -28,7 +29,7 @@ export default async function PriceAdjustmentsPage(props: { searchParams: Promis
 
   return (
     <AppShell>
-      <PriceAdjustmentsPageClient adjustments={adjustments} source={source} pageSize={pageSize} />
+      <PriceAdjustmentsPageClient adjustments={adjustments} source={source} pageSize={pageSize} today={stockholmToday()} />
     </AppShell>
   );
 }

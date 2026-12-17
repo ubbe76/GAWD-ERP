@@ -47,7 +47,9 @@ import {
   previewBodyOf,
   previewSummary,
   rowChange,
+  isOverdue,
   rowCountsText,
+  rowOutcomeLabel,
   rowsPayload,
   saveLabel,
   selectableKeys,
@@ -56,6 +58,7 @@ import {
   selectionOf,
   selectionSummary,
   stalePreviewOf,
+  statusLabel,
   validFromProblem,
   writablePriceKinds,
   type PriceAdjustmentPreviewRow,
@@ -308,6 +311,8 @@ describe("förhandsgranskningen", () => {
     expect(selectableKeys(rows)).toEqual(["a", "b"]);
     expect(hasStaffelRows(rows)).toBe(true);
     expect(hasStaffelRows([previewRow("a")])).toBe(false);
+    // A price list's or customer's step may lie below 1.
+    expect(hasStaffelRows([previewRow("a"), previewRow("b", { fromQuantity: 0.5 })])).toBe(true);
   });
 
   it("sends the ticked rows with the price the preview showed, never a row with a problem", () => {
@@ -373,6 +378,23 @@ describe("listan och kortet", () => {
     expect(rowCountsText({ pending: 0, applied: 0, skipped: 1, undone: 47, undoSkipped: 1 })).toBe("1 överhoppad, 47 ångrade, 1 inte ångrad");
     expect(rowCountsText({ pending: 0, applied: 1, skipped: 0, undone: 1, undoSkipped: 2 })).toBe("1 genomförd, 1 ångrad, 2 inte ångrade");
     expect(rowCountsText({ pending: 0, applied: 0, skipped: 0, undone: 0, undoSkipped: 0 })).toBe("Inga rader");
+  });
+
+  it("never says a cancelled adjustment's rows are waiting", () => {
+    expect(rowCountsText({ pending: 6, applied: 0, skipped: 0, undone: 0, undoSkipped: 0 }, "cancelled")).toBe("6 inte genomförda");
+    expect(rowCountsText({ pending: 1, applied: 0, skipped: 0, undone: 0, undoSkipped: 0 }, "cancelled")).toBe("1 inte genomförd");
+    expect(rowCountsText({ pending: 6, applied: 0, skipped: 0, undone: 0, undoSkipped: 0 }, "planned")).toBe("6 väntar");
+    expect(rowOutcomeLabel("pending", "cancelled")).toBe("Inte genomförd");
+    expect(rowOutcomeLabel("pending", "planned")).toBe("Väntar");
+    expect(rowOutcomeLabel("skipped", "applied")).toBe("Överhoppad");
+  });
+
+  it("marks a planned adjustment whose day has passed as försenad", () => {
+    expect(isOverdue({ status: "planned", validFrom: "2026-12-16" }, "2026-12-17")).toBe(true);
+    expect(isOverdue({ status: "planned", validFrom: "2026-12-17" }, "2026-12-17")).toBe(false);
+    expect(isOverdue({ status: "applied", validFrom: "2026-12-16" }, "2026-12-17")).toBe(false);
+    expect(statusLabel({ status: "planned", validFrom: "2026-12-16" }, "2026-12-17")).toBe("Planerad, försenad");
+    expect(statusLabel({ status: "planned", validFrom: "2027-01-01" }, "2026-12-17")).toBe("Planerad");
   });
 
   it("says the job applied a planned adjustment that came due", () => {

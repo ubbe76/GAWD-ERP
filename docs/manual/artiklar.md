@@ -1386,7 +1386,7 @@ Efteråt visas *N förkalkyler sparade.* tillsammans med hur många standardpris
 
 ## Prisjustering
 
-**Artiklar → Prisjustering** (`/artiklar/prisjustering`) ändrar många priser på en gång, med procent eller ett belopp:
+**Artiklar → Prisjustering** (`/artiklar/prisjustering`) ändrar många priser på en gång, med procent eller ett belopp. Sidan finns också under **Försäljning** och **Inköp**, så att den som bara har en av de behörigheterna hittar den:
 
 1. Du väljer vilka priser som ska ändras.
 2. Du förhandsgranskar dem.
@@ -1394,7 +1394,9 @@ Efteråt visas *N förkalkyler sparade.* tillsammans med hur många standardpris
 
 Varje justering får ett nummer (*PJ-1001*) och sparas med alla priser före och efter. Därför går den att följa upp och ångra i efterhand.
 
-Listan visar alla justeringar med **Nummer**, **Pristyp**, **Ändring**, **Urval**, **Gäller från**, **Status** (**Planerad**, **Genomförd**, **Avbruten** eller **Ångrad**), **Rader** och **Skapad av**. Du kan filtrera på status och pristyp. Klicka på en rad för att öppna justeringen.
+Listan visar alla justeringar med **Nummer**, **Pristyp**, **Ändring**, **Urval**, **Gäller från**, **Status** (**Planerad**, **Genomförd**, **Avbruten** eller **Ångrad**), **Rader** och **Skapad av**. Du kan filtrera på status och pristyp. Klicka på numret för att öppna justeringen.
+
+En planerad justering vars datum har passerat utan att den genomförts står som **Planerad, försenad**. Det betyder att något hindrade den. Öppna den och prova **Genomför nu** så ser du felet.
 
 ### Pristyp
 
@@ -1413,7 +1415,7 @@ Du ser bara de pristyper du har behörighet att ändra: leverantörspris med **A
 Under **Urval** väljer du vilka priser som ska med. Ett tomt fält begränsar ingenting.
 
 - **Leverantör** — för leverantörspris: just den leverantörens priser. För de andra pristyperna heter fältet **Huvudleverantör** och väljer artiklar som har leverantören som huvudleverantör.
-- **Artikelkod** och **Sök** (artikelnummer eller benämning, som i artikelregistret).
+- **Artikelkod** och **Sök** — artikelnummer, benämning eller leverantörens eller kundens artikelnummer, som i artikelregistret.
 - **Varugrupp** och **Artikeltyp** — kryssa en eller flera. Ingen markerad betyder alla.
 - **Bara aktiva artiklar** — förvalt på.
 - **Valuta** — för leverantörspris, prislista och kundpris.
@@ -1460,11 +1462,12 @@ Under **Priser** står varje pris med **Tidigare**, **Nytt**, **Ändring** och *
 - **Genomförd** — priset ändrades.
 - **Överhoppad** — priset ändrades inte. **Skäl** säger varför: *Priset har ändrats* (någon har ändrat priset efter att justeringen sparades) eller *Priset finns inte längre* (raden har tagits bort).
 - **Ångrad** och **Inte ångrad** — se Ångra nedan.
+- **Inte genomförd** — justeringen avbröts innan priset ändrades.
 
 Knapparna överst:
 
 - **Genomför nu** (planerad) — ändrar priserna direkt i stället för på datumet.
-- **Avbryt** (planerad) — inga priser ändras. En avbruten justering kan inte planeras om; gör en ny med samma urval.
+- **Avbryt** (planerad) — inga priser ändras. Frågan har knapparna **Behåll** och **Avbryt prisjusteringen**. En avbruten justering kan inte planeras om; gör en ny med samma urval.
 - **Ångra** (genomförd) — sätter tillbaka priserna till vad de var före justeringen. Ett pris som har ändrats igen sedan justeringen lämnas orört och står som **Inte ångrad**.
 - **Ny med samma urval** — öppnar en ny justering med samma pristyp, urval och ändring, att justera och förhandsgranska.
 
