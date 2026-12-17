@@ -4361,6 +4361,7 @@ export type NumberSeriesKey =
   | "supplier"
   | "fixed_asset"
   | "leasing_contract"
+  | "price_adjustment"
   | "payment_batch"
   | "delivery"
   | "shipment"
@@ -4388,6 +4389,7 @@ export const NUMBER_SERIES_LABELS: Record<NumberSeriesKey, string> = {
   supplier: "Leverantörsnummer",
   fixed_asset: "Anläggning",
   leasing_contract: "Leasingavtal",
+  price_adjustment: "Prisjustering",
   payment_batch: "Betalfil",
   delivery: "Följesedel",
   shipment: "Försändelse",
@@ -6092,6 +6094,8 @@ export const AUDIT_ENTITY_TYPE_LABELS: Record<string, string> = {
   fixed_asset_depreciation_run: "Avskrivningskörning",
   // Leasingavtal (Ekonomi).
   leasing_contract: "Leasingavtal",
+  // Prisjustering i bulk (Artiklar).
+  price_adjustment: "Prisjustering",
   // Bankfiler (ISO 20022).
   payment_batch: "Betalfil",
   bank_file: "Bankfil",
@@ -6158,6 +6162,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   reopened: "Öppnad igen",
   // Leasingavtal: Avsluta avtal.
   ended: "Avslutad",
+  // Prisjustering: Genomförd (direkt, Genomför nu eller av jobbet) och Ångrad.
+  applied: "Genomförd",
+  undone: "Ångrad",
   issued: "Utfärdad",
   released: "Frisläppt",
   component_orders_created: "Halvfabrikat skapade",

@@ -413,6 +413,7 @@ export const numberSeriesKeys = [
   "stock_count",
   "fixed_asset",
   "leasing_contract",
+  "price_adjustment",
   "payment_batch",
   "invoice_scan",
   "deviation",

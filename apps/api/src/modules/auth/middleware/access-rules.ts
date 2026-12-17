@@ -104,3 +104,21 @@ export function canSeePrices(user: { role: UserRole; permissions?: readonly Perm
 export function canSeeStockCost(user: { role: UserRole; permissions?: readonly Permission[] }): boolean {
   return satisfiesRule(user, ["ekonomi"]);
 }
+
+// Prisjustering i bulk (Artiklar → Prisjustering). The routes take any of
+// the three menus that write a price; the service then tests the adjustment's
+// price KIND against the rule of that kind's own writer, so an adjustment
+// never writes a price its user could not write one at a time:
+//   supplier   — the article card's Inköp tab (/articles/:id/suppliers)
+//   standard   — PATCH /articles/:id/standard-cost (the article module's write)
+//   sales      — PATCH /articles/:id (the article's own försäljningspris)
+//   price_list — the price list register's rows: requireRole("admin")
+//   customer   — the customer card's prices (the sales module's write)
+export const PRICE_ADJUSTMENT_WRITE: AccessRule = ["artiklar", "inkop", "forsaljning"];
+export const PRICE_ADJUSTMENT_KIND_WRITE = {
+  supplier: articleCardWrite(["inkop"]),
+  standard: ["artiklar"],
+  sales: ["artiklar"],
+  price_list: ["admin"],
+  customer: ["forsaljning"],
+} as const satisfies Record<string, AccessRule>;

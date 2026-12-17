@@ -547,6 +547,27 @@ const MESSAGES: Record<string, MessageEntry> = {
   "leasing-contract-file-not-found": "Filen finns inte längre — ladda om sidan.",
   "invalid-leasing-contract-file-type": "Filtypen stöds inte — ladda upp PDF, JPEG eller PNG.",
   "leasing-contract-file-too-large": "Filen är för stor — max 20 MB.",
+  // Prisjustering i bulk
+  "price-adjustment-not-found": "Prisjusteringen hittades inte — den kan ha tagits bort.",
+  "price-adjustment-kind-forbidden": "Du har inte behörighet att justera den här pristypen.",
+  "price-adjustment-mixed-currencies": (err) => {
+    const body = err.body as { currencies?: unknown } | undefined;
+    const currencies = Array.isArray(body?.currencies) ? body.currencies.filter((c): c is string => typeof c === "string") : [];
+    return currencies.length > 0
+      ? `Ett belopp gäller i en valuta, men urvalet har priser i ${currencies.join(", ")} — välj valuta i urvalet eller justera med procent.`
+      : "Ett belopp gäller i en valuta, men urvalet har priser i flera — välj valuta i urvalet eller justera med procent.";
+  },
+  "price-adjustment-too-many": (err) => {
+    const body = err.body as { max?: unknown } | undefined;
+    return typeof body?.max === "number"
+      ? `Urvalet har fler än ${body.max} priser — smalna av urvalet.`
+      : "Urvalet har för många priser — smalna av urvalet.";
+  },
+  "price-adjustment-invalid-price": "Ett av de valda priserna skulle bli negativt eller för stort — avmarkera raden eller ändra justeringen.",
+  "price-adjustment-date-in-past": "Gäller från kan inte vara före i dag.",
+  "price-adjustment-stale": "Priserna har ändrats sedan förhandsgranskningen — granska den nya förhandsvisningen och spara igen.",
+  "price-adjustment-not-planned": "Prisjusteringen är inte längre planerad — ladda om sidan.",
+  "price-adjustment-not-applied": "Prisjusteringen är inte genomförd och kan inte ångras — ladda om sidan.",
   // sales / purchase
   "sales-order-row-not-found": "Orderraden hittades inte — den kan ha tagits bort.",
   // Ordertexter: texts on the quote/sales order and the purchase order.

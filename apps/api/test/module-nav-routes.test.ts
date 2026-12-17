@@ -54,6 +54,7 @@ const NOT_IN_NAV = new Set([
   "/leverantorer/import", // ditto, supplier list
   "/lager/inventering/ny", // "+ Ny inventering" on the count list
   "/system/teman/ny", // "Nytt tema" on the themes list
+  "/artiklar/prisjustering/ny", // "+ Ny prisjustering" on the log and "Ny med samma urval" on a card
   "/kvalitet/avvikelser/ny", // "+ Ny avvikelse" on the list and "Ny reklamation"/"Ny avvikelse" on the documents
   "/tillverkning/resurser/import", // "Importera" on the resource, lego resource and production group lists
   "/tillverkning/dagplan/mote", // "Mötesläge" on Dagplan (no AppShell)

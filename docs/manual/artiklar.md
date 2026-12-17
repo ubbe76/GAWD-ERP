@@ -1384,6 +1384,95 @@ Efteråt visas *N förkalkyler sparade.* tillsammans med hur många standardpris
 - En artikel vars kalkyl sparades men vars pris inte kunde sättas finns både bland de sparade och i felen.
 - Därefter räknas tabellen om automatiskt, så **Förra TVK/st**, **Standardpris** och **Försäljningspris** visar det nya läget.
 
+## Prisjustering
+
+**Artiklar → Prisjustering** (`/artiklar/prisjustering`) ändrar många priser på en gång, med procent eller ett belopp. Sidan finns också under **Försäljning** och **Inköp**, så att den som bara har en av de behörigheterna hittar den:
+
+1. Du väljer vilka priser som ska ändras.
+2. Du förhandsgranskar dem.
+3. Du genomför justeringen direkt eller planerar den till ett senare datum.
+
+Varje justering får ett nummer (*PJ-1001*) och sparas med alla priser före och efter. Därför går den att följa upp och ångra i efterhand.
+
+Listan visar alla justeringar med **Nummer**, **Pristyp**, **Ändring**, **Urval**, **Gäller från**, **Status** (**Planerad**, **Genomförd**, **Avbruten** eller **Ångrad**), **Rader** och **Skapad av**. Du kan filtrera på status och pristyp. Klicka på numret för att öppna justeringen.
+
+En planerad justering vars datum har passerat utan att den genomförts står som **Planerad, försenad**. Det betyder att något hindrade den. Öppna den och prova **Genomför nu** så ser du felet.
+
+### Pristyp
+
+En justering ändrar en sorts pris. Vill du höja både standardpriset och försäljningspriset gör du två justeringar.
+
+- **Leverantörspris** — priserna i artiklarnas leverantörskatalog (fliken [Inköp](#inkop)), i leverantörens valuta. Staffelpriserna justeras också.
+- **Standardpris** — artikelns standardpris. Ändringen syns i prishistoriken.
+- **Försäljningspris** — artikelns försäljningspris på kortet. Ändringen syns i prishistoriken.
+- **Prislista** — raderna i prislistorna, med staffel, i prislistans valuta. Bara en administratör kan justera prislistor.
+- **Kundpris** — kundernas priser per artikel, med staffel. Rabatter i procent, regler på varugrupp och ställpriser ändras inte.
+
+Du ser bara de pristyper du har behörighet att ändra: leverantörspris med **Artiklar** eller **Inköp**, standardpris och försäljningspris med **Artiklar**, kundpris med **Försäljning**.
+
+### Urval
+
+Under **Urval** väljer du vilka priser som ska med. Ett tomt fält begränsar ingenting.
+
+- **Leverantör** — för leverantörspris: just den leverantörens priser. För de andra pristyperna heter fältet **Huvudleverantör** och väljer artiklar som har leverantören som huvudleverantör.
+- **Artikelkod** och **Sök** — artikelnummer, benämning eller leverantörens eller kundens artikelnummer, som i artikelregistret.
+- **Varugrupp** och **Artikeltyp** — kryssa en eller flera. Ingen markerad betyder alla.
+- **Bara aktiva artiklar** — förvalt på.
+- **Valuta** — för leverantörspris, prislista och kundpris.
+- **Prislista** och **Kund** — för pristyperna med samma namn.
+
+Ett leverantörspris som saknas (inget pris på katalograden) tas inte med.
+
+### Ändring
+
+- **Ändra med** **Procent** eller **Belopp**. Ett positivt värde höjer och ett negativt (med minustecken) sänker. Procent kan vara från −99,99 till 1 000.
+- Ett belopp gäller i varje pris egen valuta. Har urvalet priser i flera valutor måste du välja **Valuta** i urvalet, eller använda procent.
+- **Avrundning** — **Ingen** (fyra decimaler som priserna sparas), **Öre**, **Hela kronor** eller **Tiotal**. Varje pris avrundas för sig, även staffelpriserna.
+- **Gäller från** — förvalt i dag. Ett senare datum planerar justeringen. Ett datum före i dag går inte att välja.
+- **Anteckning** — fri text, till exempel varför priserna ändras.
+
+### Förhandsgranska
+
+**Förhandsgranska** visar varje pris som ändras, med **Artikel**, **Benämning**, leverantör, prislista eller kund, **Från antal** (när urvalet har staffelpriser), **Valuta**, **Nuvarande**, **Nytt** och **Ändring**. Inget sparas ännu.
+
+- Alla priser är markerade från början. Avmarkera de som inte ska ändras; rubrikens kryssruta markerar eller avmarkerar alla.
+- Ett pris som skulle bli negativt (*Blir negativt*) eller större än ett pris kan vara (*För stort pris*) kan inte markeras.
+- *Redan planerad* betyder att priset redan finns i en annan planerad justering. Den som genomförs sist hoppar över priset, eftersom det då inte längre är det gamla.
+- Högst 5 000 priser åt gången. Blir urvalet större visas ett felmeddelande — snäva in det.
+- Ändrar du urvalet eller ändringen försvinner tabellen, så den aldrig visar gamla siffror. Klicka **Förhandsgranska** igen.
+
+### Genomför och planera
+
+Knappen under tabellen heter **Genomför** när **Gäller från** är i dag och **Planera** när datumet är senare. Systemet frågar först, till exempel *Planera prisjusteringen? 48 priser ändras 2027-01-01.*
+
+- **Genomför** ändrar priserna direkt.
+- **Planera** sparar justeringen som **Planerad**. Priserna ändras automatiskt strax efter midnatt den dag **Gäller från** anger.
+
+De nya priserna räknas fram när du sparar. Har ett pris ändrats sedan du förhandsgranskade sparas ingenting; tabellen visas i stället igen med priserna som de är nu, så att du kan granska och spara på nytt.
+
+> **Exempel:** Leverantören höjer alla priser med 4 % från årsskiftet. Du väljer **Leverantörspris**, leverantören i **Leverantör**, **Procent** 4, **Avrundning** **Öre** och **Gäller från** 2027-01-01, och klickar **Förhandsgranska**. Tabellen visar 48 priser, varav 6 staffelpriser. Du avmarkerar en artikel där ni har ett fast avtalspris och klickar **Planera**. Den 1 januari ändras de 47 priserna. Hade någon i december redan skrivit in ett nytt pris på en av artiklarna, lämnas just det priset orört.
+
+### Justeringen
+
+Kortet visar justeringens **Pristyp**, **Ändring**, **Avrundning**, **Gäller från**, **Status**, **Rader**, **Urval**, vem som skapade den och när, och vem som genomförde, avbröt eller ångrade den. En planerad justering som genomförts på sitt datum står som genomförd *av jobbet*.
+
+Under **Priser** står varje pris med **Tidigare**, **Nytt**, **Ändring** och **Utfall**:
+
+- **Väntar** — justeringen är planerad.
+- **Genomförd** — priset ändrades.
+- **Överhoppad** — priset ändrades inte. **Skäl** säger varför: *Priset har ändrats* (någon har ändrat priset efter att justeringen sparades) eller *Priset finns inte längre* (raden har tagits bort).
+- **Ångrad** och **Inte ångrad** — se Ångra nedan.
+- **Inte genomförd** — justeringen avbröts innan priset ändrades.
+
+Knapparna överst:
+
+- **Genomför nu** (planerad) — ändrar priserna direkt i stället för på datumet.
+- **Avbryt** (planerad) — inga priser ändras. Frågan har knapparna **Behåll** och **Avbryt prisjusteringen**. En avbruten justering kan inte planeras om; gör en ny med samma urval.
+- **Ångra** (genomförd) — sätter tillbaka priserna till vad de var före justeringen. Ett pris som har ändrats igen sedan justeringen lämnas orört och står som **Inte ångrad**.
+- **Ny med samma urval** — öppnar en ny justering med samma pristyp, urval och ändring, att justera och förhandsgranska.
+
+Du behöver samma behörighet för knapparna som för att skapa justeringen av den pristypen.
+
 ## Artikelöversikt
 
 **Artiklar → Artikelöversikt** (`/artiklar/oversikt`) är artikelns planeringsbild: alla öppna behov och allt inkommande för en artikel, rad för rad i datumordning, med löpande disponibelt antal. Välj artikel i fältet **Artikel** (sökbart på artikelnummer eller benämning). Vald artikel ligger i adressen så sidan kan bokmärkas.

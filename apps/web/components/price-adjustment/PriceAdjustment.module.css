@@ -1,0 +1,174 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+/* The list's Urval: one line, cut with an ellipsis. */
+.clip {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section {
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.legend {
+  padding: 0 6px;
+  font-family: var(--font-body);
+  font-size: var(--font-size-label);
+  font-weight: 600;
+  color: var(--color-text-label);
+}
+
+.label {
+  font-family: var(--font-body);
+  font-size: var(--font-size-label);
+  font-weight: 600;
+  color: var(--color-text-label);
+}
+
+.compactField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* As many fields per line as fit, each at least 170px, stacking on a phone. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px 12px;
+  align-items: start;
+}
+
+.checkLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-body);
+  font-size: var(--font-size-control);
+  color: var(--color-text-primary);
+}
+
+.checkRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  min-height: 30px;
+  align-items: center;
+}
+
+/* Varugrupp: every group with a checkbox, scrolling inside its box. */
+.checkList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 132px;
+  overflow-y: auto;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.changeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 20px;
+}
+
+.valueLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: var(--font-size-control);
+  color: var(--color-text-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.summary {
+  font-family: var(--font-body);
+  font-size: var(--font-size-control);
+  color: var(--color-text-secondary);
+}
+
+.tableWrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.tableMin {
+  min-width: 860px;
+}
+
+@media (max-width: 640px) {
+  .tableMin {
+    min-width: 0;
+  }
+}
+
+.up {
+  color: var(--status-stopped-text);
+}
+
+.down {
+  color: var(--status-running-text);
+}
+
+.problem {
+  color: var(--status-stopped-text);
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px 20px;
+}
+
+.factWide {
+  grid-column: 1 / -1;
+}
+
+.factLabel {
+  font-family: var(--font-body);
+  font-size: var(--font-size-label);
+  font-weight: 600;
+  color: var(--color-text-label);
+}
+
+.factValue {
+  font-family: var(--font-body);
+  font-size: var(--font-size-control);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  white-space: pre-wrap;
+}

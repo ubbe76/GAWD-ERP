@@ -64,6 +64,10 @@ const EXACT: Record<string, LucideIcon> = {
   Inleveransrutinen: ListChecks,
   "Stäng order": Lock,
   "Makulera order": Ban,
+  // Prisjustering.
+  "Genomför nu": Check,
+  Ångra: RotateCcw,
+  "Ny med samma urval": FilePlus2,
 };
 
 // A label not listed: by its first word.

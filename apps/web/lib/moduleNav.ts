@@ -77,6 +77,12 @@ export const ARTIKLAR_SECTIONS: ModuleNavSection[] = [
           "Förkalkylera Kopierat eller ett filtrerat urval i ett svep, jämför mot förra förkalkylen och spara — med möjlighet att sätta standardpris och försäljningspris.",
       },
       {
+        href: "/artiklar/prisjustering",
+        title: "Prisjustering",
+        description:
+          "Justera många priser i ett svep med procent eller belopp — leverantörspriser, standardpriser, försäljningspriser, prislistor och kundpriser — direkt eller från ett valt datum, med logg och Ångra.",
+      },
+      {
         href: "/artiklar/kopierat",
         title: "Kopierat",
         description: "Din egen arbetslista med artiklar — se vad som ligger i den, lägg till och ta bort artiklar, töm den eller förkalkylera den.",
@@ -144,6 +150,13 @@ export const INKOP_SECTIONS: ModuleNavSection[] = [
         href: "/inkop/avsandning",
         title: "Avsändning lego",
         description: "Rapportera gods som skickats till legoleverantör — Skickat per rad, kolli och pallkort.",
+      },
+      // Also under Artiklar: an Inköp-only user cannot open that module, and
+      // justerar leverantörspriser here.
+      {
+        href: "/artiklar/prisjustering",
+        title: "Prisjustering",
+        description: "Höj eller sänk leverantörspriser med staffel i ett svep — direkt eller från ett valt datum, med logg och Ångra.",
       },
     ],
   },
@@ -263,6 +276,13 @@ export const FORSALJNING_SECTIONS: ModuleNavSection[] = [
         href: "/forsaljning/prislistor",
         title: "Prislistor",
         description: "Prislistor med staffelpriser som kunder kopplas till — grunden i priskedjan.",
+      },
+      // Also under Artiklar: a Försäljning-only user cannot open that
+      // module, and justerar kundpriser here.
+      {
+        href: "/artiklar/prisjustering",
+        title: "Prisjustering",
+        description: "Höj eller sänk kundpriser, prislistor och försäljningspriser i ett svep — direkt eller från ett valt datum, med logg och Ångra.",
       },
     ],
   },

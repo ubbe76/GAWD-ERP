@@ -475,6 +475,10 @@ describe("Endast läsning — the allowlist", () => {
         // its own route and is refused.
         "POST /api/v1/costing/post-calculations/batch",
         "POST /api/v1/costing/post-calculations/batch/selection",
+        // Prisjustering i bulk: the preview — what the selection holds and
+        // what each price becomes. Saving, Genomför nu, Avbryt and Ångra are
+        // their own routes and are refused.
+        "POST /api/v1/price-adjustments/preview",
         // The one route that writes: the account's own preferences.
         "PATCH /api/v1/me/settings",
         // Kopierat (#28): the three writes to the user's own working list of
