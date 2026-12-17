@@ -78,8 +78,6 @@ Kan dölja allvarliga fel — och kan redan vara gjort.
 
 ### Hög
 
-- [ ] **Prisjustering i bulk** (användarens önskan 2026-12-17, nästa jobb efter navigeringen): en rutin som justerar många priser på en gång, med procent eller belopp. Gäller leverantörspriser, standardpriser och försäljningspriser, och urvalet görs per leverantör, varugrupp, artikeltyp med mera.
-
 ### Medel
 
 ### Låg
@@ -105,6 +103,7 @@ Kan dölja allvarliga fel — och kan redan vara gjort.
 
 Avslutade punkter, i den ordning de stod under Aktuellt. Flyttas till arkivet utanför det publika repot när de inte längre behövs som referens.
 
+- [x] **Prisjustering i bulk** — **klar 2026-12-17**: Artiklar → Prisjustering justerar leverantörspriser (med staffel), standardpriser, försäljningspriser, prislistor och kundpriser med procent eller belopp, med valbar avrundning, direkt eller från ett valt datum, med logg och Ångra. Urval per leverantör, varugrupp, artikeltyp, artikelkod, sökning, valuta, prislista och kund.
 - [x] **Skärmbilderna (README och hemsidan)** — **klar 2026-12-13**: alla 28 vyer omtagna i tre teman ur ett nybyggt exempelscenario. Behovet 599 998 på artikel 1001 kom från kvarglömda testordrar i skärmbildsdatabasen, inte från exempeldatan (`demo-data.ts` och demon var opåverkade). Tillverkningsförslag har rader igen (en kundorder utan tillverkningsorder i scenariot) och bilden står i Tillverknings galleri på hemsidan; skärmbildsskriptet sätter kontots tema före varje tema.
 - [x] **import-export.md, paket A–D** — **klar 2026-09-06**: Avrundning (`articles.rounding`), tidsenhet i beredningen och operationsimportens **Enhet** med **Uppdatera befintliga operationer**, importentiteterna enheter/inköpspriser/kundpriser plus planeringsfliken, och flerfilsimporten **Alla filer**. Detaljerna står i `.claude/rules/`.
 - [x] **Orderradens 400 vid tom priskedja** (S) — **klar 2026-10-15**: raden behåller sitt pris och sin rabatt när kedjan är tom. — en rad-PATCH som ändrar antalet utan `unitPrice` prisar om raden (C3: en ny kvantitet kan ha passerat en staffelgräns) och kastar `PriceNotFoundError` → 400 om kedjan är **helt tom**, trots att raden redan har ett pris. Motivet "stale-pris vore värre vid staffel" bär inte i just det fallet: finns ingen prisregel alls finns ingen staffel att ha passerat. Kandidatfix: behåll radens befintliga pris och rabatt när kedjan inte ger något, och lämna kastet i `addRow`/`createQuote` orört — där är det både testat (`sales.service.test.ts` "throws PriceNotFoundError when omitted and the chain is empty") och manualdokumenterat ("Saknas pris i alla fyra stegen går det inte att lägga raden"). Webben är opåverkad (skickar alltid pris); det gäller främst konfiguratorn. Fällan syns i testfilen: två tester kringgår den genom att skicka `unitPrice`, och ett tredje förklarar den i en kommentar. Se C3-uppföljningarnas punkt 7.
