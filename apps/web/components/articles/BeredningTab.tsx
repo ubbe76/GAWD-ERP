@@ -168,7 +168,7 @@ export function BeredningTab({
 
       <div>
         <BeredningFacts
-          key={selected.articleId}
+          key={`facts-${selected.articleId}`}
           articleId={selected.articleId}
           articleNumber={selected.articleNumber}
           name={selected.name}

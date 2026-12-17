@@ -46,7 +46,7 @@ const OPERATION_COLUMNS = [
   { key: "resource", label: "Resurs", width: "64px" },
   { key: "name", label: "Benämning", width: "minmax(180px, 1fr)" },
   { key: "setup", label: "Ställtid", width: "90px", align: "right" as const },
-  { key: "run", label: "Tid/enhet", width: "170px", align: "right" as const },
+  { key: "run", label: "Tid/enhet", width: "200px", align: "right" as const },
   { key: "actions", label: "", width: "104px", align: "right" as const },
 ];
 
