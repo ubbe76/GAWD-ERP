@@ -63,6 +63,10 @@ export interface SplitListConfig {
   // status (or article type) and what narrows them (Sen) — several at once,
   // the same definition as the table's Status menu. None on the registers.
   filter?: MultiFilter;
+  // Lås listan: the card opens without the list unless the user pins it
+  // (lib/listView.ts) — the article card, whose tabs need the width. The
+  // card page reads the pin and draws the list beside the card when set.
+  pinnable?: boolean;
   row: (raw: unknown) => SplitRow;
 }
 
@@ -248,14 +252,16 @@ export const SPLIT_LISTS: Record<string, SplitListConfig> = {
     newLabel: "Ny artikel",
     searchPlaceholder: "Sök i artikelregister",
     filter: ARTICLE_TYPE_FILTER,
+    pinnable: true,
     row: (raw) => {
       const a = raw as Article;
       return {
         id: a.id,
         // The whole article card at once (the user 2026-12-17: "öppnas som
         // artikelkort direkt i stället för att man behöver klicka på
-        // ytterligare en knapp") — without the list: its tabs need the width.
-        // The way back is the crumb, ← or the tab (lib/listReturn.ts).
+        // ytterligare en knapp") — without the list, its tabs need the width,
+        // unless the list is pinned (pinnable). The way back is the crumb, ←
+        // or the tab (lib/listReturn.ts).
         href: `/artiklar/${a.id}`,
         primary: a.name,
         // A hit on a supplier's or customer's article number says which.

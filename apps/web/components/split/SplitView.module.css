@@ -77,6 +77,16 @@
 .iconButton[data-new] {
   color: var(--accent-fg);
 }
+/* Lås listan: pressed while the list stays beside the card. */
+.iconButton[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.iconButton[aria-pressed="true"]:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+}
 .iconButton:focus-visible,
 .chip:focus-visible,
 .row:focus-visible,

@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { AppShell } from "../../../components/AppShell";
 import { ArticleTabs } from "../../../components/articles/ArticleTabs";
 import { ArticleCardHeader } from "../../../components/articles/ArticleCardHeader";
+import { SplitView } from "../../../components/split/SplitView";
+import { listPinned } from "../../../lib/listViewServer";
 import { apiGet } from "../../../lib/api";
 import type { Article, ArticleLocations, ArticleGroup, BomComponent, BomTreeNode, CostCalculation, Paged, RoutingOperation, StockBalance, WorkCenter } from "../../../lib/types";
 
@@ -33,11 +35,8 @@ export default async function ArticleDetailPage(props: { params: Promise<{ id: s
   // carries (the API's onHandByArticle splits the same way).
   const blockedOnHand = balances.reduce((sum, b) => sum + (b.locationBlocked && Number(b.quantityOnHand) > 0 ? Number(b.quantityOnHand) : 0), 0);
 
-  return (
-    <AppShell>
-      {/* The whole card, without the list: a row in Artikelregister opens it
-          (2026-12-17), and its tabs — Struktur, Beredning — need the width.
-          The crumb above (AutoCrumbs) goes back to the list as it was left. */}
+  const card = (
+    <>
       <ArticleCardHeader article={article} totalOnHand={totalOnHand} blockedOnHand={blockedOnHand} />
 
       <ArticleTabs
@@ -51,6 +50,23 @@ export default async function ArticleDetailPage(props: { params: Promise<{ id: s
         groups={groups}
         articleLocations={articleLocations}
       />
+    </>
+  );
+
+  return (
+    <AppShell>
+      {/* The whole card, without the list: a row in Artikelregister opens it
+          (2026-12-17), and its tabs — Struktur, Beredning — need the width.
+          The crumb above (AutoCrumbs) goes back to the list as it was left.
+          With the list pinned (Lås listan, the list's pin button) the card
+          opens beside it, like every other function's card. */}
+      {(await listPinned("/artiklar/register")) ? (
+        <SplitView list="/artiklar/register" selectedId={article.id} renderedAt={Date.now()} pinned>
+          {card}
+        </SplitView>
+      ) : (
+        card
+      )}
     </AppShell>
   );
 }
