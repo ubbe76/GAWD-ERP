@@ -15,6 +15,7 @@ import {
   previewPriceAdjustmentSchema,
 } from "@navet/shared";
 import { PRICE_ADJUSTMENT_KIND_WRITE as API_KIND_WRITE, PRICE_ADJUSTMENT_WRITE as API_WRITE } from "../src/modules/auth/middleware/access-rules.js";
+import * as apiRule from "../src/modules/price-adjustment/service/adjust-price.js";
 import { canOpen, pageAccessFor } from "../../web/lib/pageAccess";
 import {
   PRICE_ADJUSTMENT_AMOUNT_MAX,
@@ -30,6 +31,7 @@ import {
   PRICE_ADJUSTMENT_STATUSES,
   PRICE_ADJUSTMENT_STATUS_LABELS,
   PRICE_ADJUSTMENT_WRITE,
+  adjustPrice,
   adjustmentActions,
   adjustmentCurrency,
   alreadyPlannedWarning,
@@ -38,21 +40,28 @@ import {
   changeProblem,
   changeValueOf,
   confirmSaveText,
+  editedRow,
+  editedRows,
   emptyPriceAdjustmentForm,
   formFromAdjustment,
   formatChange,
   formatRowChange,
   hasStaffelRows,
+  ownValueCount,
+  ownValueProblem,
   partnerColumnLabel,
+  priceProblem,
   previewBodyOf,
   previewSummary,
   rowChange,
   isOverdue,
   rowCountsText,
   rowOutcomeLabel,
+  roundPrice,
   rowsPayload,
   saveLabel,
   selectableKeys,
+  selectedAfterOwnChange,
   selectedAfterStale,
   selectionFieldsOf,
   selectionOf,
@@ -348,6 +357,97 @@ describe("förhandsgranskningen", () => {
     expect(stalePreviewOf({ error: "x", preview: { rows: [] } })).toEqual({ rows: [], currencies: [], alreadyPlannedCount: 0 });
     expect(stalePreviewOf({ error: "x" })).toBeNull();
     expect(stalePreviewOf(undefined)).toBeNull();
+  });
+});
+
+describe("prisregeln (spegeln av API:ts adjust-price.ts)", () => {
+  it("gives the same new price and problem for every price, value and rounding", () => {
+    const prices = [0, 0.01, 0.125, 1, 1.005, 2.175, 7, 8.8, 99.995, 100, 199.5, 245.8333, 1234.5678, 9999999999.9999];
+    const values = [-100, -99.99, -33.333, -6.5, -2.5, -0.005, 0, 0.4, 1.1, 2.5556, 4, 10, 25, 1000];
+    for (const rounding of PRICE_ADJUSTMENT_ROUNDINGS) {
+      for (const price of prices) {
+        expect(roundPrice(price, rounding)).toBe(apiRule.roundPrice(price, rounding));
+        for (const value of values)
+          for (const method of ["percent", "amount"] as const) {
+            const web = adjustPrice(price, method, value, rounding);
+            expect(web, `${price} ${method} ${value} ${rounding}`).toBe(apiRule.adjustPrice(price, method, value, rounding));
+            expect(priceProblem(web)).toBe(apiRule.priceProblem(web));
+          }
+      }
+    }
+  });
+});
+
+describe("egen ändring", () => {
+  const change = { method: "percent" as const, value: 10, rounding: "cent" as const };
+  const row = previewRow("a", { oldPrice: 7, newPrice: 7.7 });
+
+  it("an empty field is the adjustment's change", () => {
+    expect(editedRow(row, "", change)).toEqual({ ...row, ownText: "", ownValue: null, ownProblem: null });
+    expect(editedRow(row, "  ", change)).toMatchObject({ newPrice: 7.7, ownValue: null, ownProblem: null });
+  });
+
+  it("computes the row's new price from its own value with the adjustment's rounding", () => {
+    expect(editedRow(row, "5", change)).toMatchObject({ ownText: "5", ownValue: 5, newPrice: 7.35, problem: null, ownProblem: null });
+    // Comma and the typographic minus read as the main field does; four decimals as the server keeps them.
+    expect(editedRow(row, "−33,33333", change)).toMatchObject({ ownValue: -33.3333, newPrice: 4.67 });
+    // The adjustment's own value is no own change.
+    expect(editedRow(row, "10", change)).toMatchObject({ ownValue: null, newPrice: 7.7 });
+    // 0 keeps the price, rounded.
+    expect(editedRow(previewRow("b", { oldPrice: 7.123 }), "0", change)).toMatchObject({ ownValue: 0, newPrice: 7.12 });
+    expect(editedRow(row, "-2", { method: "amount", value: -6.5, rounding: "none" })).toMatchObject({ ownValue: -2, newPrice: 5 });
+  });
+
+  it("a field that cannot be used, or a price that cannot be saved, makes the row unsaveable", () => {
+    expect(ownValueProblem("percent", "abc")).toBe("Ange ett tal");
+    expect(ownValueProblem("percent", "-100")).toBe("Mellan −99,99 och 1 000 %");
+    expect(ownValueProblem("percent", "1000.01")).toBe("Mellan −99,99 och 1 000 %");
+    expect(ownValueProblem("percent", "-99.99")).toBeNull();
+    expect(ownValueProblem("amount", "-1e11")).toBe("För stort belopp");
+    expect(ownValueProblem("amount", "")).toBeNull();
+    const bad = editedRow(row, "abc", change);
+    expect(bad).toMatchObject({ ownProblem: "Ange ett tal", ownValue: null, newPrice: 7.7 });
+    expect(editedRow(row, "-8", { method: "amount", value: 1, rounding: "none" })).toMatchObject({ ownValue: -8, newPrice: -1, problem: "negative" });
+    expect(selectableKeys([bad, editedRow(previewRow("b"), "", change)])).toEqual(["b"]);
+  });
+
+  it("ticks a row its own change made saveable, and leaves every other tick as it was", () => {
+    const amount = { method: "amount" as const, value: -6.5, rounding: "none" as const };
+    const negative = previewRow("c", { oldPrice: 6, newPrice: -0.5, problem: "negative" });
+    const before = editedRow(negative, "", amount);
+    const fixed = editedRow(negative, "-1", amount);
+    expect(fixed).toMatchObject({ newPrice: 5, problem: null });
+    expect([...selectedAfterOwnChange(before, fixed, new Set(["a"]))].sort()).toEqual(["a", "c"]);
+    // A saveable row the user unticked stays unticked.
+    const plainRow = editedRow(row, "", change);
+    expect([...selectedAfterOwnChange(plainRow, editedRow(row, "5", change), new Set())]).toEqual([]);
+    // A row that becomes unsaveable keeps its key: fixed again, it is ticked as before.
+    expect([...selectedAfterOwnChange(plainRow, editedRow(row, "abc", change), new Set(["a"]))]).toEqual(["a"]);
+  });
+
+  it("sends a row's own value only when it has one, counts and sums them up", () => {
+    const rows = editedRows(
+      [previewRow("a", { oldPrice: 7 }), previewRow("b", { oldPrice: 8 }), previewRow("c", { oldPrice: 6 }), previewRow("d", { oldPrice: 5 })],
+      { a: "5", b: "10", c: "abc" },
+      change
+    );
+    expect(rowsPayload(rows, new Set(["a", "b", "c", "d"]))).toEqual([
+      { key: "a", oldPrice: 7, value: 5 },
+      { key: "b", oldPrice: 8 },
+      { key: "d", oldPrice: 5 },
+    ]);
+    expect(ownValueCount(rows)).toBe(1);
+    expect(plain(previewSummary(rows, 3))).toBe("4 priser, 3 markerade, 1 med egen ändring, 1 kan inte justeras");
+    expect(confirmSaveText(3, TODAY, TODAY, 1)).toBe("Genomför prisjusteringen nu? 3 priser ändras direkt. Ett av dem har egen ändring.");
+    expect(confirmSaveText(48, "2027-01-01", TODAY, 5)).toBe("Planera prisjusteringen? 48 priser ändras 2027-01-01. 5 av dem har egen ändring.");
+  });
+
+  it("the create schema takes a row's own value, rounded, with the adjustment's percent limits", () => {
+    const base = { kind: "sales", selection: {}, method: "percent", value: 4, rounding: "none", validFrom: TODAY };
+    const parsed = createPriceAdjustmentSchema.parse({ ...base, rows: [{ key: "a", oldPrice: 1, value: 2.55555 }, { key: "b", oldPrice: 1, value: null }, { key: "c", oldPrice: 1 }] });
+    expect(parsed.rows.map((r) => r.value)).toEqual([2.5556, null, undefined]);
+    expect(createPriceAdjustmentSchema.safeParse({ ...base, rows: [{ key: "a", oldPrice: 1, value: -100 }] }).success).toBe(false);
+    expect(createPriceAdjustmentSchema.safeParse({ ...base, method: "amount", rows: [{ key: "a", oldPrice: 1, value: -100 }] }).success).toBe(true);
   });
 });
 

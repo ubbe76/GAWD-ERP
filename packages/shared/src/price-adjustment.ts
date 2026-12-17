@@ -78,38 +78,52 @@ export const priceAdjustmentSelectionSchema = z.object({
 });
 export type PriceAdjustmentSelection = z.infer<typeof priceAdjustmentSelectionSchema>;
 
+// Percent: −99,99 … +1 000. Amount: ±, in each row's own currency.
+// Rounded to the four decimals price_adjustments.value (and a row's
+// own_value) keeps, so the prices are computed from the value the card shows
+// (2.55555 % ⇒ 2.5556).
+const changeValueSchema = blankSafe(z.coerce.number().min(-PRICE_MAX).max(PRICE_MAX)).transform(round4);
+
 const changeFields = {
   kind: priceAdjustmentKindSchema,
   selection: priceAdjustmentSelectionSchema,
   method: priceAdjustmentMethodSchema,
-  // Percent: −99,99 … +1 000. Amount: ±, in each row's own currency.
-  // Rounded to the four decimals price_adjustments.value keeps, so the
-  // prices are computed from the value the card shows (2.55555 % ⇒ 2.5556).
-  value: blankSafe(z.coerce.number().min(-PRICE_MAX).max(PRICE_MAX)).transform(round4),
+  value: changeValueSchema,
   rounding: priceAdjustmentRoundingSchema,
 };
 
-function percentInRange(input: { method: PriceAdjustmentMethod; value: number }, ctx: z.RefinementCtx): void {
-  if (input.method !== "percent") return;
-  if (input.value < PRICE_ADJUSTMENT_PERCENT_MIN) {
+function percentValueInRange(value: number, path: (string | number)[], ctx: z.RefinementCtx): void {
+  if (value < PRICE_ADJUSTMENT_PERCENT_MIN) {
     ctx.addIssue({
       code: "too_small",
       origin: "number",
       minimum: PRICE_ADJUSTMENT_PERCENT_MIN,
       inclusive: true,
-      path: ["value"],
+      path,
       message: `A percentage must be at least ${PRICE_ADJUSTMENT_PERCENT_MIN}`,
     });
-  } else if (input.value > PRICE_ADJUSTMENT_PERCENT_MAX) {
+  } else if (value > PRICE_ADJUSTMENT_PERCENT_MAX) {
     ctx.addIssue({
       code: "too_big",
       origin: "number",
       maximum: PRICE_ADJUSTMENT_PERCENT_MAX,
       inclusive: true,
-      path: ["value"],
+      path,
       message: `A percentage must be at most ${PRICE_ADJUSTMENT_PERCENT_MAX}`,
     });
   }
+}
+
+// The adjustment's percentage and every row's own one hold the same limits.
+function percentInRange(
+  input: { method: PriceAdjustmentMethod; value: number; rows?: { value?: number | null }[] },
+  ctx: z.RefinementCtx
+): void {
+  if (input.method !== "percent") return;
+  percentValueInRange(input.value, ["value"], ctx);
+  input.rows?.forEach((row, i) => {
+    if (row.value !== undefined && row.value !== null) percentValueInRange(row.value, ["rows", i, "value"], ctx);
+  });
 }
 
 // POST /price-adjustments/preview
@@ -117,7 +131,10 @@ export const previewPriceAdjustmentSchema = z.object(changeFields).superRefine(p
 export type PreviewPriceAdjustmentInput = z.infer<typeof previewPriceAdjustmentSchema>;
 
 // POST /price-adjustments — the selection and the change again, the day and
-// the rows the user left ticked, each with the price the preview showed.
+// the rows the user left ticked, each with the price the preview showed and,
+// when the user gave the row another change (Egen ändring), its own
+// percentage or amount in the adjustment's method. The server computes the
+// row's new price from it with the adjustment's rounding.
 export const createPriceAdjustmentSchema = z
   .object({
     ...changeFields,
@@ -128,6 +145,7 @@ export const createPriceAdjustmentSchema = z
         z.object({
           key: z.string().min(1).max(120),
           oldPrice: blankSafe(z.coerce.number().min(0).max(PRICE_MAX)),
+          value: changeValueSchema.nullable().optional(),
         })
       )
       .min(1)
@@ -233,6 +251,9 @@ export interface PriceAdjustmentRow {
   currency: string;
   oldPrice: number;
   newPrice: number;
+  // Egen ändring: the row's own percentage or amount (the adjustment's
+  // method); null = the adjustment's value.
+  ownValue: number | null;
   outcome: PriceAdjustmentRowOutcome;
   reason: PriceAdjustmentRowReason | null;
 }

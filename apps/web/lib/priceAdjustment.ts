@@ -2,7 +2,7 @@
 // packages/shared/src/price-adjustment.ts (the web cannot import
 // @navet/shared), and the page's rules are here as pure functions:
 // web-price-adjustment.test.ts.
-import { formatUnitPrice } from "./format";
+import { formatUnitPrice, round4, roundToDecimals } from "./format";
 import { satisfiesRule, type AccessRule, type Permission } from "./permissions";
 import type { Status } from "../components/ui/StatusPill";
 import { ARTICLE_TYPE_LABELS, type ArticleType } from "./types";
@@ -155,6 +155,8 @@ export interface PriceAdjustmentRow {
   currency: string;
   oldPrice: number;
   newPrice: number;
+  // Egen ändring: the row's own percentage or amount; null = the adjustment's.
+  ownValue: number | null;
   outcome: PriceAdjustmentRowOutcome;
   reason: PriceAdjustmentRowReason | null;
 }
@@ -404,7 +406,80 @@ export function formatRowChange(row: { oldPrice: number; newPrice: number }): st
   return percent === null ? text : `${text} (${signOf(percent)}${PERCENT.format(Math.abs(percent))} %)`;
 }
 
+// --- Prisregeln ---
+
+// Mirror of the API's ONE price rule (price-adjustment/service/adjust-price.ts),
+// so Egen ändring shows the new price as the server will save it; the test
+// compares the two over a spread of prices, values and roundings.
+const ROUNDING_DECIMALS: Record<Exclude<PriceAdjustmentRounding, "ten">, number> = { none: 4, cent: 2, unit: 0 };
+
+export function roundPrice(price: number, rounding: PriceAdjustmentRounding): number {
+  if (rounding === "ten") return roundToDecimals(price / 10, 0) * 10;
+  return roundToDecimals(price, ROUNDING_DECIMALS[rounding]);
+}
+
+export function adjustPrice(oldPrice: number, method: PriceAdjustmentMethod, value: number, rounding: PriceAdjustmentRounding): number {
+  const raw = method === "percent" ? oldPrice + (oldPrice * value) / 100 : oldPrice + value;
+  return roundPrice(round4(raw), rounding);
+}
+
+export function priceProblem(newPrice: number): PriceAdjustmentRowProblem | null {
+  if (newPrice < 0) return "negative";
+  if (newPrice > PRICE_ADJUSTMENT_AMOUNT_MAX) return "out_of_range";
+  return null;
+}
+
 // --- Förhandsgranskningen ---
+
+// The change the preview was computed for.
+export interface PriceAdjustmentChange {
+  method: PriceAdjustmentMethod;
+  value: number;
+  rounding: PriceAdjustmentRounding;
+}
+
+// A preview row as the table shows it: with the row's Egen ändring (the text
+// in its field, "" = none) applied. ownValue is null when the row takes the
+// adjustment's value — also when the field holds that same value;
+// ownProblem says why the field's text cannot be used (the row cannot be
+// saved until it is fixed or emptied).
+export type PriceAdjustmentEditedRow = PriceAdjustmentPreviewRow & {
+  ownText: string;
+  ownValue: number | null;
+  ownProblem: string | null;
+};
+
+// Why a row's own change cannot be used (null = it can, or the field is
+// empty). The limits are the adjustment's own, except that 0 is allowed: the
+// price keeps its value, rounded.
+export function ownValueProblem(method: PriceAdjustmentMethod, text: string): string | null {
+  if (text.trim() === "") return null;
+  const value = changeValueOf(text);
+  if (value === null) return "Ange ett tal";
+  if (method === "percent" && (value < PRICE_ADJUSTMENT_PERCENT_MIN || value > PRICE_ADJUSTMENT_PERCENT_MAX)) return "Mellan −99,99 och 1 000 %";
+  if (method === "amount" && Math.abs(value) > PRICE_ADJUSTMENT_AMOUNT_MAX) return "För stort belopp";
+  return null;
+}
+
+export function editedRow(row: PriceAdjustmentPreviewRow, ownText: string, change: PriceAdjustmentChange): PriceAdjustmentEditedRow {
+  const ownProblem = ownValueProblem(change.method, ownText);
+  const parsed = ownText.trim() === "" || ownProblem !== null ? null : changeValueOf(ownText);
+  if (parsed === null) return { ...row, ownText, ownValue: null, ownProblem };
+  // Rounded to four decimals as the server keeps it (changeValueSchema).
+  const value = round4(parsed);
+  const newPrice = adjustPrice(row.oldPrice, change.method, value, change.rounding);
+  return { ...row, ownText, ownValue: value === change.value ? null : value, ownProblem: null, newPrice, problem: priceProblem(newPrice) };
+}
+
+export function editedRows(
+  rows: readonly PriceAdjustmentPreviewRow[],
+  ownTexts: Readonly<Record<string, string>>,
+  change: PriceAdjustmentChange
+): PriceAdjustmentEditedRow[] {
+  return rows.map((r) => editedRow(r, ownTexts[r.key] ?? "", change));
+}
+
+const rowSelectable = (r: PriceAdjustmentPreviewRow & { ownProblem?: string | null }) => r.problem === null && !r.ownProblem;
 
 // Från antal is shown only when the preview holds a staffel step — any
 // from-quantity but 1 (a price list's or customer's step may be below 1).
@@ -413,8 +488,21 @@ export function hasStaffelRows(rows: readonly { fromQuantity: number }[]): boole
 }
 
 // Every row that can be saved starts ticked.
-export function selectableKeys(rows: readonly PriceAdjustmentPreviewRow[]): string[] {
-  return rows.filter((r) => r.problem === null).map((r) => r.key);
+export function selectableKeys(rows: readonly (PriceAdjustmentPreviewRow & { ownProblem?: string | null })[]): string[] {
+  return rows.filter(rowSelectable).map((r) => r.key);
+}
+
+// The ticked keys after a row's Egen ändring changed: a row the field made
+// saveable (it had a problem, it has none now) is ticked — typing a change
+// that fixes it says the price should change. Anything else keeps its tick.
+export function selectedAfterOwnChange(
+  before: PriceAdjustmentEditedRow,
+  after: PriceAdjustmentEditedRow,
+  selected: ReadonlySet<string>
+): Set<string> {
+  const next = new Set(selected);
+  if (!rowSelectable(before) && rowSelectable(after)) next.add(after.key);
+  return next;
 }
 
 // After a 409 stale: what was unticked stays unticked, rows new to the
@@ -422,28 +510,41 @@ export function selectableKeys(rows: readonly PriceAdjustmentPreviewRow[]): stri
 export function selectedAfterStale(
   before: readonly PriceAdjustmentPreviewRow[],
   selected: ReadonlySet<string>,
-  fresh: readonly PriceAdjustmentPreviewRow[]
+  fresh: readonly (PriceAdjustmentPreviewRow & { ownProblem?: string | null })[]
 ): Set<string> {
   const known = new Set(before.map((r) => r.key));
   return new Set(selectableKeys(fresh).filter((key) => !known.has(key) || selected.has(key)));
 }
 
 // POST /price-adjustments' rows: the ticked rows with the price the preview
-// showed. A row with a problem is never sent.
+// showed, and a row's Egen ändring when it has one. A row with a problem is
+// never sent.
 export function rowsPayload(
-  rows: readonly PriceAdjustmentPreviewRow[],
+  rows: readonly (PriceAdjustmentPreviewRow & { ownValue?: number | null; ownProblem?: string | null })[],
   selected: ReadonlySet<string>
-): { key: string; oldPrice: number }[] {
-  return rows.filter((r) => r.problem === null && selected.has(r.key)).map((r) => ({ key: r.key, oldPrice: r.oldPrice }));
+): { key: string; oldPrice: number; value?: number }[] {
+  return rows
+    .filter((r) => rowSelectable(r) && selected.has(r.key))
+    .map((r) => ({ key: r.key, oldPrice: r.oldPrice, ...(r.ownValue !== undefined && r.ownValue !== null ? { value: r.ownValue } : {}) }));
+}
+
+// How many of the rows have an Egen ändring of their own.
+export function ownValueCount(rows: readonly { ownValue?: number | null }[]): number {
+  return rows.filter((r) => r.ownValue !== undefined && r.ownValue !== null).length;
 }
 
 const count = (n: number) => n.toLocaleString("sv-SE");
 const prices = (n: number) => (n === 1 ? "1 pris" : `${count(n)} priser`);
 
-// "48 priser, 46 markerade, 2 kan inte justeras".
-export function previewSummary(rows: readonly PriceAdjustmentPreviewRow[], selectedCount: number): string {
-  const problems = rows.filter((r) => r.problem !== null).length;
+// "48 priser, 46 markerade, 3 med egen ändring, 2 kan inte justeras".
+export function previewSummary(
+  rows: readonly (PriceAdjustmentPreviewRow & { ownValue?: number | null; ownProblem?: string | null })[],
+  selectedCount: number
+): string {
+  const problems = rows.filter((r) => !rowSelectable(r)).length;
+  const own = ownValueCount(rows);
   const parts = [prices(rows.length), selectedCount === 1 ? "1 markerat" : `${count(selectedCount)} markerade`];
+  if (own > 0) parts.push(`${count(own)} med egen ändring`);
   if (problems > 0) parts.push(`${count(problems)} kan inte justeras`);
   return parts.join(", ");
 }
@@ -471,10 +572,11 @@ export function validFromProblem(validFrom: string, today: string): string | nul
   return null;
 }
 
-export function confirmSaveText(selectedCount: number, validFrom: string, today: string): string {
+export function confirmSaveText(selectedCount: number, validFrom: string, today: string, ownCount = 0): string {
+  const own = ownCount > 0 ? ` ${ownCount === 1 ? "Ett av dem har" : `${count(ownCount)} av dem har`} egen ändring.` : "";
   return appliesNow(validFrom, today)
-    ? `Genomför prisjusteringen nu? ${prices(selectedCount)} ändras direkt.`
-    : `Planera prisjusteringen? ${prices(selectedCount)} ändras ${validFrom}.`;
+    ? `Genomför prisjusteringen nu? ${prices(selectedCount)} ändras direkt.${own}`
+    : `Planera prisjusteringen? ${prices(selectedCount)} ändras ${validFrom}.${own}`;
 }
 
 // The fresh preview a 409 price-adjustment-stale carries in its body.

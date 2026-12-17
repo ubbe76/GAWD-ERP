@@ -1435,13 +1435,26 @@ Ett leverantörspris som saknas (inget pris på katalograden) tas inte med.
 
 ### Förhandsgranska
 
-**Förhandsgranska** visar varje pris som ändras, med **Artikel**, **Benämning**, leverantör, prislista eller kund, **Från antal** (när urvalet har staffelpriser), **Valuta**, **Nuvarande**, **Nytt** och **Ändring**. Inget sparas ännu.
+**Förhandsgranska** visar varje pris som ändras, med **Artikel**, **Benämning**, leverantör, prislista eller kund, **Från antal** (när urvalet har staffelpriser), **Valuta**, **Nuvarande**, **Egen ändring**, **Nytt** och **Ändring**. Inget sparas ännu.
 
 - Alla priser är markerade från början. Avmarkera de som inte ska ändras; rubrikens kryssruta markerar eller avmarkerar alla.
 - Ett pris som skulle bli negativt (*Blir negativt*) eller större än ett pris kan vara (*För stort pris*) kan inte markeras.
 - *Redan planerad* betyder att priset redan finns i en annan planerad justering. Den som genomförs sist hoppar över priset, eftersom det då inte längre är det gamla.
 - Högst 5 000 priser åt gången. Blir urvalet större visas ett felmeddelande — snäva in det.
 - Ändrar du urvalet eller ändringen försvinner tabellen, så den aldrig visar gamla siffror. Klicka **Förhandsgranska** igen.
+
+#### Egen ändring
+
+Ska ett pris ändras med en annan procent eller ett annat belopp än resten skriver du det i radens fält **Egen ändring**. Fältet har samma enhet som justeringen: procent när du valt **Procent**, och radens valuta när du valt **Belopp**. Ett tomt fält betyder justeringens ändring, som står i fältet i grått.
+
+- **Nytt** och **Ändring** räknas om direkt, med samma **Avrundning** som resten.
+- Varje rad är fristående. Ett staffelpris, en annan leverantör eller en annan kund för samma artikel får sin egen ändring i sin egen rad.
+- **0** behåller priset (avrundat).
+- Ett pris som justeringens ändring gjorde negativt kan få en egen ändring som fungerar. Raden markeras då.
+- Står det något som inte går att använda i fältet, till exempel en procent under −99,99, visas det under **Anmärkning** och raden kan inte markeras förrän du rättar eller tömmer fältet.
+- Ändrar du urvalet eller ändringen töms fälten.
+
+> **Exempel:** Leverantören höjer med 4 %, men plåten 1012 har ni ett avtal på 2 % för. Du förhandsgranskar med **Procent** 4 och skriver 2 i **Egen ändring** på 1012. **Nytt** visar 1012 höjd med 2 % och alla andra med 4 %. Sammanfattningen ovanför tabellen säger *48 priser, 48 markerade, 1 med egen ändring*.
 
 ### Genomför och planera
 
@@ -1458,7 +1471,7 @@ De nya priserna räknas fram när du sparar. Har ett pris ändrats sedan du för
 
 Kortet visar justeringens **Pristyp**, **Ändring**, **Avrundning**, **Gäller från**, **Status**, **Rader**, **Urval**, vem som skapade den och när, och vem som genomförde, avbröt eller ångrade den. En planerad justering som genomförts på sitt datum står som genomförd *av jobbet*.
 
-Under **Priser** står varje pris med **Tidigare**, **Nytt**, **Ändring** och **Utfall**:
+Under **Priser** står varje pris med **Tidigare**, **Nytt**, **Ändring** och **Utfall**. Har något pris fått en egen ändring står kolumnen **Egen ändring** också där, och **Ändring** överst säger hur många priser som har det:
 
 - **Väntar** — justeringen är planerad.
 - **Genomförd** — priset ändrades.
@@ -1471,7 +1484,7 @@ Knapparna överst:
 - **Genomför nu** (planerad) — ändrar priserna direkt i stället för på datumet.
 - **Avbryt** (planerad) — inga priser ändras. Frågan har knapparna **Behåll** och **Avbryt prisjusteringen**. En avbruten justering kan inte planeras om; gör en ny med samma urval.
 - **Ångra** (genomförd) — sätter tillbaka priserna till vad de var före justeringen. Ett pris som har ändrats igen sedan justeringen lämnas orört och står som **Inte ångrad**.
-- **Ny med samma urval** — öppnar en ny justering med samma pristyp, urval och ändring, att justera och förhandsgranska.
+- **Ny med samma urval** — öppnar en ny justering med samma pristyp, urval och ändring, att justera och förhandsgranska. Radernas egna ändringar följer inte med.
 
 Du behöver samma behörighet för knapparna som för att skapa justeringen av den pristypen.
 

@@ -15,23 +15,27 @@ import {
   alreadyPlannedWarning,
   changeProblem,
   confirmSaveText,
+  editedRow,
+  editedRows,
   formatRowChange,
   hasStaffelRows,
+  ownValueCount,
   partnerColumnLabel,
   previewBodyOf,
   previewSummary,
   rowsPayload,
   saveLabel,
   selectableKeys,
+  selectedAfterOwnChange,
   selectedAfterStale,
   selectionFieldsOf,
   stalePreviewOf,
   validFromProblem,
   type PriceAdjustmentChangeBody,
+  type PriceAdjustmentEditedRow,
   type PriceAdjustmentForm,
   type PriceAdjustmentKind,
   type PriceAdjustmentPreview,
-  type PriceAdjustmentPreviewRow,
   type PriceAdjustmentRounding,
 } from "../../lib/priceAdjustment";
 import { useUnsavedGuard } from "../../lib/unsavedGuard";
@@ -61,7 +65,7 @@ interface Shown {
   preview: PriceAdjustmentPreview;
 }
 
-type TableRow = PriceAdjustmentPreviewRow & { id: string };
+type TableRow = PriceAdjustmentEditedRow & { id: string };
 
 // The fields outside the preview: changing them keeps it.
 const KEEPS_PREVIEW: readonly (keyof PriceAdjustmentForm)[] = ["validFrom", "note"];
@@ -96,6 +100,9 @@ export function NewPriceAdjustmentPageClient({
   const [today, setToday] = useState(renderedToday);
   const [shown, setShown] = useState<Shown | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Egen ändring per row (key → the field's text; "" or absent = the
+  // adjustment's value). Dropped with the preview.
+  const [ownTexts, setOwnTexts] = useState<Record<string, string>>({});
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -115,6 +122,7 @@ export function NewPriceAdjustmentPageClient({
     setRunning(false);
     setShown(null);
     setSelected(new Set());
+    setOwnTexts({});
     setError(null);
     setSaveError(null);
     setStaleNotice(false);
@@ -141,6 +149,8 @@ export function NewPriceAdjustmentPageClient({
         body: JSON.stringify(body),
       });
       if (seq !== requestSeq.current) return;
+      // A new preview of the same change keeps the rows' Egen ändring (any
+      // change of the form has dropped them already).
       setShown({ body, preview });
       setSelected(new Set(selectableKeys(preview.rows)));
     } catch (err) {
@@ -152,10 +162,20 @@ export function NewPriceAdjustmentPageClient({
     }
   }
 
-  const rows = shown?.preview.rows;
+  // The preview's rows with each row's Egen ändring applied — what the table
+  // shows and the save sends.
+  const rows = useMemo(() => (shown ? editedRows(shown.preview.rows, ownTexts, shown.body) : undefined), [shown, ownTexts]);
+  const previewByKey = useMemo(() => new Map((shown?.preview.rows ?? []).map((r) => [r.key, r])), [shown]);
   const selectable = useMemo(() => (rows ? selectableKeys(rows) : []), [rows]);
   const selectedCount = selectable.filter((key) => selected.has(key)).length;
   const tableRows: TableRow[] = useMemo(() => (rows ?? []).map((r) => ({ ...r, id: r.key })), [rows]);
+
+  function onOwnChange(row: PriceAdjustmentEditedRow, text: string) {
+    const base = previewByKey.get(row.key);
+    if (!shown || !base) return;
+    setOwnTexts((current) => ({ ...current, [row.key]: text }));
+    setSelected((current) => selectedAfterOwnChange(row, editedRow(base, text, shown.body), current));
+  }
 
   // True (and the user told) when the Stockholm day is no longer the one the
   // page shows: nothing is sent, the button and the question follow the new
@@ -169,8 +189,8 @@ export function NewPriceAdjustmentPageClient({
   }
 
   async function onSave() {
-    if (!shown || saving) return;
-    const chosen = rowsPayload(shown.preview.rows, selected);
+    if (!shown || saving || !rows) return;
+    const chosen = rowsPayload(rows, selected);
     if (chosen.length === 0) return;
     if (dayHasChanged()) return;
     if (dateProblem) {
@@ -178,7 +198,8 @@ export function NewPriceAdjustmentPageClient({
       return;
     }
     const label = saveLabel(form.validFrom, today);
-    if (!(await confirmDialog(confirmSaveText(chosen.length, form.validFrom, today), { confirmLabel: label }))) return;
+    if (!(await confirmDialog(confirmSaveText(chosen.length, form.validFrom, today, ownValueCount(chosen.map((r) => ({ ownValue: r.value ?? null })))), { confirmLabel: label })))
+      return;
     // The question may have stood open across midnight too.
     if (dayHasChanged()) return;
     setSaving(true);
@@ -197,7 +218,9 @@ export function NewPriceAdjustmentPageClient({
       // answer carries what the selection holds now.
       const fresh = err instanceof ApiError && err.code === "price-adjustment-stale" ? stalePreviewOf(err.body) : null;
       if (fresh) {
-        setSelected(selectedAfterStale(shown.preview.rows, selected, fresh.rows));
+        // The rows' Egen ändring stays: a key still in the selection keeps
+        // its field.
+        setSelected(selectedAfterStale(shown.preview.rows, selected, editedRows(fresh.rows, ownTexts, shown.body)));
         setShown({ body: shown.body, preview: fresh });
         setStaleNotice(true);
       } else {
@@ -209,7 +232,10 @@ export function NewPriceAdjustmentPageClient({
 
   const partnerLabel = partnerColumnLabel(form.kind);
   const staffel = rows ? hasStaffelRows(rows) : false;
-  const anyRemark = rows ? rows.some((r) => r.problem !== null || r.alreadyPlanned) : false;
+  const anyRemark = rows ? rows.some((r) => r.problem !== null || r.ownProblem !== null || r.alreadyPlanned) : false;
+  const ownUnitIsPercent = shown?.body.method === "percent";
+  // The adjustment's value as the empty field's placeholder: "4", "−2,5".
+  const ownPlaceholder = shown ? String(shown.body.value).replace(".", ",").replace("-", "−") : "";
   const columns = [
     {
       key: "select",
@@ -231,6 +257,7 @@ export function NewPriceAdjustmentPageClient({
     ...(staffel ? [{ key: "fromQuantity", label: "Från antal", width: shareTrack(70), align: "right" as const }] : []),
     { key: "currency", label: "Valuta", width: "56px" },
     { key: "oldPrice", label: "Nuvarande", width: shareTrack(90), align: "right" as const },
+    { key: "own", label: "Egen ändring", width: "120px", align: "right" as const },
     { key: "newPrice", label: "Nytt", width: shareTrack(90), align: "right" as const },
     { key: "change", label: "Ändring", width: shareTrack(120), align: "right" as const },
     ...(anyRemark ? [{ key: "remark", label: "Anmärkning", width: shareTrack(110) }] : []),
@@ -241,9 +268,9 @@ export function NewPriceAdjustmentPageClient({
       case "select":
         return (
           <Checkbox
-            checked={r.problem === null && selected.has(r.key)}
-            disabled={r.problem !== null || saving}
-            title={r.problem ? PRICE_ADJUSTMENT_PROBLEM_LABELS[r.problem] : undefined}
+            checked={r.problem === null && r.ownProblem === null && selected.has(r.key)}
+            disabled={r.problem !== null || r.ownProblem !== null || saving}
+            title={r.problem ? PRICE_ADJUSTMENT_PROBLEM_LABELS[r.problem] : (r.ownProblem ?? undefined)}
             aria-label={`Markera ${r.articleNumber}`}
             onChange={(e) =>
               setSelected((prev) => {
@@ -267,12 +294,34 @@ export function NewPriceAdjustmentPageClient({
         return r.currency;
       case "oldPrice":
         return formatUnitPrice(r.oldPrice);
+      case "own":
+        return (
+          <span className={styles.ownCell}>
+            <Input
+              type="number"
+              size="sm"
+              className={styles.ownInput}
+              step={ownUnitIsPercent ? "0.01" : "any"}
+              inputMode="decimal"
+              value={r.ownText}
+              placeholder={ownPlaceholder}
+              disabled={saving}
+              aria-invalid={r.ownProblem ? true : undefined}
+              aria-label={`Egen ändring för ${r.articleNumber}${r.partner ? `, ${r.partner}` : ""}${staffel ? `, från antal ${formatQuantity(r.fromQuantity)}` : ""}`}
+              title="Tomt fält = justeringens ändring"
+              onChange={(e) => onOwnChange(r, e.target.value)}
+            />
+            {ownUnitIsPercent ? "%" : r.currency}
+          </span>
+        );
       case "newPrice":
         return <span className={r.problem ? styles.problem : undefined}>{formatUnitPrice(r.newPrice)}</span>;
       case "change":
         return formatRowChange(r);
       case "remark":
-        return r.problem ? (
+        return r.ownProblem ? (
+          <span className={styles.problem}>{r.ownProblem}</span>
+        ) : r.problem ? (
           <span className={styles.problem}>{PRICE_ADJUSTMENT_PROBLEM_LABELS[r.problem]}</span>
         ) : r.alreadyPlanned ? (
           <span className={styles.muted}>Redan planerad</span>

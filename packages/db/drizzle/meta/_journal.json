@@ -1800,6 +1800,13 @@
       "when": 1797491653279,
       "tag": "0256_price_adjustments",
       "breakpoints": true
+    },
+    {
+      "idx": 257,
+      "version": "7",
+      "when": 1797508202308,
+      "tag": "0257_price_adjustment_own_value",
+      "breakpoints": true
     }
   ]
 }
