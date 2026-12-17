@@ -682,7 +682,7 @@ för detaljer, återställning och krav på förvaringsort.
 
 ## Status
 
-**Version 0.8.50 — inte redo för produktion**, se varningen överst. En tidig version (0.x) är till för den som vill prova systemet och ge återkoppling. Funktionerna nedan är
+**Version 0.8.51 — inte redo för produktion**, se varningen överst. En tidig version (0.x) är till för den som vill prova systemet och ge återkoppling. Funktionerna nedan är
 byggda och testade, men systemet har ännu inte använts i skarp drift.
 
 Backend (Fas 1–5 enligt byggordningen) är klart, testat och kör: Article/BOM,
@@ -729,7 +729,11 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   operationen; **Streckkod (EAN)** på artikeln, **etiketter** för artiklar
   och lagerplatser (A4-ark eller etikettskrivare, Code 128 eller QR) och
   **prishistorik** för standardkostnad, försäljningspris och
-  leverantörskatalog; **material** (Artiklar → Material) med fysisk
+  leverantörskatalog; **prisjustering i bulk** (Artiklar → Prisjustering:
+  leverantörspriser med staffel, standard- och försäljningspriser, prislistor
+  och kundpriser med procent eller belopp, urval på leverantör, varugrupp
+  och artikeltyp, valbar avrundning, direkt eller från ett datum, med logg
+  över varje pris och Ångra); **material** (Artiklar → Material) med fysisk
   densitet och stålhandelns **handelsdensitet**, hämtade ur **gawds
   materiallista** (omkring 160 material som är vanliga i svenska
   verkstäder: stål, rostfritt, gjutjärn, aluminium, koppar och mässing,
