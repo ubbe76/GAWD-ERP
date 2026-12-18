@@ -98,7 +98,11 @@
 }
 
 
+/* The Artikel column is max-content (BeredningView): this is its floor, so
+   short numbers keep the column at the old 96px. */
 .compNumber {
+  display: inline-block;
+  min-width: 96px;
   font-weight: 600;
   white-space: nowrap;
 }
