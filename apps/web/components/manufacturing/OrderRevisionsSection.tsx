@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "../ui/Button";
 import { FormError, FormNotice } from "../ui/Form";
-import { SectionHeading } from "../ui/SectionHeading";
+import { CardSection } from "../ui/CardSection";
 import { Table } from "../ui/Table";
 import { apiFetch, API_URL } from "../../lib/api";
 import { apiErrorMessage } from "../../lib/errorMessages";
@@ -80,19 +80,22 @@ export function OrderRevisionsSection({
   const changedDrawings = view.drawings.filter((d) => d.changed);
 
   return (
-    <section className={styles.section} aria-label="Ritningar">
-      <SectionHeading
-        actions={
-          canRefresh &&
-          view.changed && (
-            <Button type="button" variant="secondary" size="small" disabled={pending} onClick={() => void refresh()}>
-              {pending ? "Uppdaterar…" : "Uppdatera till gällande revisioner"}
-            </Button>
-          )
-        }
-      >
-        Ritningar
-      </SectionHeading>
+    // A newer revision since release is the group's state: yellow, and said
+    // in the shortcut row too.
+    <CardSection
+      id="ritningar"
+      title="Ritningar"
+      tone={view.changed ? "late" : null}
+      summary={view.changed ? "Ny revision" : null}
+      actions={
+        canRefresh &&
+        view.changed && (
+          <Button type="button" variant="secondary" size="small" disabled={pending} onClick={() => void refresh()}>
+            {pending ? "Uppdaterar…" : "Uppdatera till gällande revisioner"}
+          </Button>
+        )
+      }
+    >
       <FormError margin="below">{error}</FormError>
       {view.changed && (
         <FormNotice style={{ marginBottom: 12 }} role="status">
@@ -153,7 +156,7 @@ export function OrderRevisionsSection({
           ))}
         </p>
       )}
-    </section>
+    </CardSection>
   );
 }
 

@@ -264,6 +264,45 @@ I läsläget:
 - finns **Skriv ut TO** och pallkorten kvar
 - visas legooperationernas priser som **–**: priser är kontorsdata, och den som saknar menyrättigheter ser dem inte.
 
+### Kortets grupper
+
+TO-kortet är uppdelat i grupper: **Ritningar**, **Material**, **Går till**, **Operationer**, **Rapporterad tid**, **Kassationer**, **Rapportera**, **Rapporteringar**, **Kalkyl**, **Historik** och **Avvikelser** — de som har något att visa för ordern och din behörighet. Varje grupp står i en egen ram, och kanten överst visar gruppens läge:
+
+| Kanten | Betyder |
+|---|---|
+| Grön | Klart — allt material finns eller är förbrukat, alla operationer är klara. |
+| Blå | På väg — material kommer i tid, eller några operationer är klara. |
+| Gul | Något kommer sent, eller **Ny revision** på **Ritningar**. |
+| Röd | Material saknas. |
+| Grå | Gruppen har inget läge. |
+
+Under statusraden och orderns anteckning står en rad med gruppernas namn i samma ordning som på kortet. Klicka på ett namn för att hoppa till gruppen. **Material** och **Operationer** har sin sammanfattning med i raden och en prick i gruppens färg:
+
+| Sammanfattning | Färg |
+|---|---|
+| *3 av 3 saknas* | röd — så många rader har ett antal som ingenting täcker |
+| *1 av 4 kommer sent* | gul — så många rader täcks av något som kommer efter att materialet behövs |
+| *2 av 4 finns · 2 kommer* | blå — resten kommer i tid |
+| *Allt material finns* eller *Allt material förbrukat* | grön |
+| *1 av 4 klara* (operationer) | blå när någon operation är klar, grön när alla är det, utan färg innan dess |
+
+Samma sammanfattning står i gruppens rubrik.
+
+**Materialraderna** har en etikett under artikeln och en kant i samma färg till vänster:
+
+- **I lager** (grön) — lagret täcker raden.
+- **Kommer 9 nov** (blå) — inköps- eller tillverkningsordrar täcker raden i tid. Datumet är dagen den sista kommer.
+- **Datum saknas** (blå) — en order som täcker raden saknar datum. Den räknas inte som sen.
+- **Sent** (gul) — något som täcker raden kommer efter att materialet behövs. **Täcks av** visar vad och hur många dagar.
+- **Saknas 48 st** (röd) — det antal som ingenting täcker, i radens enhet.
+- **Förbrukat** (grön) — allt planerat är uttaget.
+
+En tjänst får ingen etikett. Etiketterna räknas fram ur samma koppling som **Täcks av** och märkena **Material saknas**, **Material sent** och **Halvfabrikat sent** (se [Täcks av och Går till](#tacks-av-och-gar-till)), och de ändrar ingenting. En sen tillverkningsorder för ett halvfabrikat ger alltså **Sent** på raden och **Halvfabrikat sent** på kortet.
+
+Tabellen **Material** har kolumnerna **Artikel**, **Operation**, **Planerat** och **Täcks av**. **Planerat** visar antalet i radens enhet och, när något är uttaget, det förbrukade under (*6 förbrukat*). **Ändra** står på raden och **Ta bort** i radens **⋯**-meny.
+
+> **Exempel:** TO-1042 har fyra materialrader. Gruppraden visar **Material** *1 av 4 kommer sent* med gul prick. Du klickar på **Material** och ser att raden med diskhoarna har etiketten **Sent** och en gul kant, och att **Täcks av** visar *IO-1024 · 2026-12-18* med *2 dagar för sent*. De andra tre raderna har **I lager** eller **Kommer 14 dec**.
+
 ### Skapa och frisläppa
 
 1. Klicka **+ Ny tillverkningsorder**.
@@ -460,7 +499,7 @@ Ordern får status **Pågår** automatiskt vid första instämplingen eller inle
 2. Klicka **Förbruka** på materialraden.
 3. Ange antal. **Antal** är förifyllt med det som återstår av radens planerade mängd (planerat − förbrukat). Skriv över det om uttaget ska vara ett annat.
 
-Ett materialuttag bokförs i lagret. Överuttag utöver planerat stoppas. Är strukturraden skriven i en alternativ enhet (se [Artiklar](/hjalp/artiklar)) visas och matas materialraden in i den enheten (kolumnen **Enhet**). Uttaget bokförs alltid i komponentens grundenhet.
+Ett materialuttag bokförs i lagret. Överuttag utöver planerat stoppas. Är strukturraden skriven i en alternativ enhet (se [Artiklar](/hjalp/artiklar)) visas och matas materialraden in i den enheten (den står efter antalet i kolumnen **Planerat**). Uttaget bokförs alltid i komponentens grundenhet.
 
 > **Exempel:** TO-1042 har 10 diskhoar planerade och 6 redan förbrukade. **Förbruka** föreslår 4 i **Antal**. Skriver du 5 stoppas uttaget, eftersom det skulle bli mer än planerat.
 
@@ -546,7 +585,7 @@ Räcker inte lagersaldot (utan [spärrade lagerplatser](/hjalp/lager#sparrade-la
 
 **Material på en klar operation.** Kopplat material dras när operationen rapporteras, och en **Klar** operation rapporteras inte mer. Därför går en klar operation inte att välja för nytt material. Höjs antalet på en rad som redan ligger på en klar operation sparas ändringen, men notisrutan säger "Operation N är klar — materialet dras inte automatiskt, använd Förbruka." Dra det då med **Förbruka** på raden.
 
-**Ta bort** finns bara på en rad utan förbrukning.
+**Ta bort** finns i radens **⋯**-meny, bara på en rad utan förbrukning.
 
 > **Exempel:** Svetsen på TO-1042 behöver 20 skruvar M6 som inte finns i diskbänkens struktur. Du klickar **+ Lägg till material**, väljer skruven, skriver 20 st och väljer svetsoperationen. Skruvarna dras när svetsen rapporteras, och diskbänkens struktur i beredningen är oförändrad.
 
@@ -973,6 +1012,8 @@ I tabellen **Material** på TO-kortet visar kolumnen **Täcks av** vad som täck
 
 Ordernumren är länkar till kortet. Täcks raden av flera källor, eller delvis, visas antalet på varje rad. Kommer en källa efter att materialet behövs står *N dagar för sent* i varningsfärg, och saknar den datum står *saknar datum*. Lagret är aldrig sent.
 
+Raden får också en etikett under artikeln — **I lager**, **Kommer …**, **Datum saknas**, **Sent**, **Saknas …** eller **Förbrukat** — se [Kortets grupper](#kortets-grupper).
+
 > **Exempel:** TO-1042 behöver 10 diskhoar och ska starta onsdag 16 dec. **Täcks av** visar *Lager* med 6 st och *IO-1024 · 2026-12-18* med 4 st. Inköpsordern kommer två arbetsdagar efter att hoarna behövs, så den raden får *2 dagar för sent*.
 
 Sektionen **Går till** visar åt andra hållet vilka behov ordern själv täcker: kundorder eller tillverkningsorder, **Behovsdatum**, **Antal** och *N dagar för sent* när ordern inte hinner. Det som blir över står som *Till lager 10 st*, och ett negativt lagersaldo visas som *Negativt lagersaldo*. Sektionen visas så länge ordern har något kvar att tillverka.
@@ -1094,7 +1135,7 @@ Kortet **Ritningar** på tillverkningsordern visar dem:
 
 Utskriften, legoinköpets mejl och terminalen använder samma revisioner, även om en nyare aktiveras sedan.
 
-- **Ny revision sedan frisläpp.** Har en ny revision aktiverats, en ritning tillkommit eller tagits bort efter frisläppet står det ovanför tabellen, och kolumnen **Gällande nu** visar den nya revisionen med länk till dess fil (*samma* när inget ändrats).
+- **Ny revision sedan frisläpp.** Har en ny revision aktiverats, en ritning tillkommit eller tagits bort efter frisläppet får gruppen en gul kant och **Ny revision** i rubriken, det står ovanför tabellen, och kolumnen **Gällande nu** visar den nya revisionen med länk till dess fil (*samma* när inget ändrats).
 - **Uppdatera till gällande revisioner** (frisläppt eller pågående order) låter ordern ta de gällande revisionerna efter en bekräftelse. Ändringen loggas i orderns historik som **Revisioner uppdaterade** med raden före och efter.
 - En äldre order som redan var klar eller stängd när revisionerna började sparas har inga sparade revisioner och visar de gällande.
 - Kortet visas inte när artikeln saknar både revisioner, ritningar och filer.

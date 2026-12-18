@@ -10,15 +10,23 @@ interface SectionHeadingProps {
   // The heading follows earlier content in the same card instead of opening
   // it — adds the gap that separates two blocks.
   spaced?: boolean;
+  // The heading's id — a CardSection names its <section> by it.
+  headingId?: string;
+  // Beside the title, inside the heading (so a screen reader hears it with
+  // the title): the CardSection's summary, e.g. "1 av 4 kommer sent".
+  badge?: ReactNode;
 }
 
 // Sektionsrubrik — the heading above a group of fields or rows inside a card.
 // One component so every panel in the app heads its sections the same way;
 // it replaces the ad-hoc inline-styled <h3>s that used to differ per module.
-export function SectionHeading({ children, actions, spaced }: SectionHeadingProps) {
+export function SectionHeading({ children, actions, spaced, headingId, badge }: SectionHeadingProps) {
   return (
     <div className={styles.row} data-spaced={spaced || undefined}>
-      <h3 className={styles.heading}>{children}</h3>
+      <h3 className={styles.heading} id={headingId}>
+        {children}
+        {badge}
+      </h3>
       {actions && <div className={styles.actions}>{actions}</div>}
     </div>
   );

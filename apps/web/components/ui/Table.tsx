@@ -67,6 +67,9 @@ interface TableProps<T extends { id: string }> {
   // in the stacked row cards of a phone it is hidden (it would land after
   // the card's last line) — the caller shows it inside a cell there.
   rowDetail?: (row: T) => ReactNode;
+  // A row's state as a coloured left edge (the TO card's Material rows:
+  // finns/kommer/sent/saknas, lib/materialReadiness.ts). null = no edge.
+  rowTone?: (row: T) => "ok" | "wait" | "late" | "bad" | null;
   // Sortering: the list's sort (useListSort) — the columns with a sortKey
   // get a clickable header showing the direction.
   sort?: ListSort;
@@ -124,6 +127,7 @@ export function Table<T extends { id: string }>({
   loadingRows = 5,
   onRowFocus,
   rowDetail,
+  rowTone,
   sort,
   sums,
 }: TableProps<T>) {
@@ -195,6 +199,7 @@ export function Table<T extends { id: string }>({
               className={styles.row}
               data-row=""
               data-highlighted={row.id === highlightedRowId || undefined}
+              data-tone={rowTone?.(row) ?? undefined}
               onClick={onRowFocus ? () => onRowFocus(row) : undefined}
               onFocus={onRowFocus ? () => onRowFocus(row) : undefined}
             >

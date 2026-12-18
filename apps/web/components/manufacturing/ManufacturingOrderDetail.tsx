@@ -1,7 +1,7 @@
 "use client";
 
 import { RowDeviationLink } from "../quality/RowDeviationLink";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Table } from "../ui/Table";
@@ -61,7 +61,10 @@ import { CostChain } from "../ui/CostChain";
 import { VarianceSummary } from "../costing/VarianceSummary";
 import { chainLines } from "../../lib/costChain";
 import { perUnitDivisor } from "../../lib/calculationDivisor";
-import { SectionHeading } from "../ui/SectionHeading";
+import { CardSection, ToneBadge } from "../ui/CardSection";
+import { SectionNav } from "../ui/SectionNav";
+import { shareTrack } from "../ui/Table";
+import { materialRowReadiness, materialSummary, operationsSummary } from "../../lib/materialReadiness";
 import { AuditTrailSection } from "../system/AuditTrailSection";
 import { Lock } from "lucide-react";
 import { suggestionText } from "../../lib/resourceSuggestion";
@@ -162,6 +165,15 @@ export function ManufacturingOrderDetail({
   // Material sent / Material saknas (KO → TO → inköp etapp 4), the same batch.
   const materialLate = coverage?.materialLate ?? order.materialLate === true;
   const materialMissing = coverage?.materialMissing ?? order.materialMissing === true;
+  // Materialets läge (2026-12-18): each Material row's label and the group's
+  // summary — the same coverage as Täcks av (lib/materialReadiness.ts).
+  const readiness = useMemo(
+    () => new Map(materials.map((m) => [m.id, materialRowReadiness(m, coverageOfRow(coverage, m))])),
+    [materials, coverage]
+  );
+  // Without coverage only the drawn rows are known — no summary then.
+  const materialState = coverage ? materialSummary([...readiness.values()]) : null;
+  const operationState = operationsSummary(operations);
   // Opens the specification for the calculation that was just made.
   const [openCalculationId, setOpenCalculationId] = useState<string | null>(null);
   // The toolbar's status actions (Frisläpp, Stäng order, Makulera order) —
@@ -455,6 +467,9 @@ export function ManufacturingOrderDetail({
       )}
       {order.note && <p>{order.note}</p>}
 
+      {/* Genvägsraden: the card's groups, Material's and Operationer's state. */}
+      <SectionNav />
+
       {releaseWarnings && releaseWarnings.length > 0 && (
         <FormError margin="below">
           <strong>Varning vid frisläpp:</strong>
@@ -487,7 +502,11 @@ export function ManufacturingOrderDetail({
         onRefreshed={() => setHistoryKey((k) => k + 1)}
       />
 
-      <SectionHeading
+      <CardSection
+        id="material"
+        title="Material"
+        tone={materialState?.tone ?? null}
+        summary={materialState?.text ?? null}
         actions={
           <>
             <StructureLink manufacturingOrderId={order.id} />
@@ -499,58 +518,84 @@ export function ManufacturingOrderDetail({
           </>
         }
       >
-        Material
-      </SectionHeading>
-      {canSupply && !dueDateDirty && <ManufacturingSupplyHint orderId={order.id} refreshKey={materials} onOpen={() => setMissingOpen(true)} />}
-      {materials.length > 0 ? (
-        <Table<MOMaterialConsumption>
-          columns={[
-            { key: "componentArticleNumber", label: "Artikelnummer", width: "150px" },
-            { key: "componentName", label: "Benämning", width: "1fr" },
-            { key: "moOperationId", label: "Operation", width: "130px" },
-            { key: "quantityPlanned", label: "Planerat", width: "90px", align: "right" },
-            { key: "unitCode", label: "Enhet", width: "70px" },
-            { key: "quantityConsumed", label: "Förbrukat", width: "90px", align: "right" },
-            ...((coverage?.materials.length ?? 0) > 0 ? [{ key: "coveredBy", label: "Täcks av", width: "minmax(170px, 1.2fr)" }] : []),
-            ...(canEditLines ? [{ key: "id", label: "", width: "150px", align: "right" as const }] : []),
-          ]}
-          rows={materials}
-          renderCell={(row, key) => {
-            switch (key) {
-              case "quantityPlanned":
-              case "quantityConsumed":
-                // Displayed in the BOM row's unit (snapshotted at release) —
-                // stored values are in the component's base unit.
-                return toUnitQuantity(Number(row[key]), row.unitFactor);
-              case "coveredBy":
-                return <CoveredByCell row={row} material={coverageOfRow(coverage, row)} />;
-              case "id":
-                return (
-                  <span style={{ display: "inline-flex", gap: 2, flexWrap: "nowrap", whiteSpace: "nowrap", justifyContent: "flex-end", alignItems: "center" }}>
-                    <Button type="button" variant="ghost" size="small" style={{ padding: "4px 8px" }} onClick={() => setMaterialDialog({ editing: row })}>
-                      Ändra
-                    </Button>
-                    {Number(row.quantityConsumed) === 0 && !reportedMaterialIds.has(row.id) && (
-                      <Button type="button" variant="ghost" size="small" style={{ padding: "4px 8px" }} onClick={() => removeMaterial(row)}>
-                        Ta bort
+        {canSupply && !dueDateDirty && <ManufacturingSupplyHint orderId={order.id} refreshKey={materials} onOpen={() => setMissingOpen(true)} />}
+        {materials.length > 0 ? (
+          <Table<MOMaterialConsumption>
+            // Narrow enough for Täcks av beside the list (Lista och kort on a
+            // 1440 px screen): number and name share a cell like Operationer's,
+            // the unit stands with the quantity and Förbrukat under it, and
+            // Ta bort sits in the ⋯ menu.
+            columns={[
+              { key: "componentArticleNumber", label: "Artikel", width: shareTrack(150, 1.3) },
+              { key: "moOperationId", label: "Operation", width: shareTrack(100, 0.8) },
+              { key: "quantityPlanned", label: "Planerat", width: "96px", align: "right" },
+              ...((coverage?.materials.length ?? 0) > 0 ? [{ key: "coveredBy", label: "Täcks av", width: shareTrack(150, 1.2) }] : []),
+              ...(canEditLines ? [{ key: "id", label: "", width: "104px", align: "right" as const }] : []),
+            ]}
+            rows={materials}
+            rowTone={(row) => readiness.get(row.id)?.tone ?? null}
+            renderCell={(row, key) => {
+              switch (key) {
+                // ONE block: the mobile stack lays a cell's children out as a flex row.
+                case "componentArticleNumber": {
+                  const state = readiness.get(row.id);
+                  return (
+                    <div>
+                      {row.componentArticleNumber} · {row.componentName}
+                      {state && (
+                        <div>
+                          <ToneBadge tone={state.tone}>{state.label}</ToneBadge>
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+                case "quantityPlanned": {
+                  // Displayed in the BOM row's unit (snapshotted at release) —
+                  // stored values are in the component's base unit.
+                  const consumed = toUnitQuantity(Number(row.quantityConsumed), row.unitFactor);
+                  return (
+                    <div>
+                      {formatQuantity(toUnitQuantity(Number(row.quantityPlanned), row.unitFactor))} {row.unitCode}
+                      {consumed > 0 && (
+                        <div style={{ fontSize: 12, color: "var(--color-text-secondary)" }}>{formatQuantity(consumed)} förbrukat</div>
+                      )}
+                    </div>
+                  );
+                }
+                case "coveredBy":
+                  return <CoveredByCell row={row} material={coverageOfRow(coverage, row)} />;
+                case "id":
+                  // The order cards' row pattern: Ändra visible, Ta bort in the ⋯ menu.
+                  return (
+                    <span style={{ display: "inline-flex", gap: 2, flexWrap: "nowrap", whiteSpace: "nowrap", justifyContent: "flex-end", alignItems: "center" }}>
+                      <Button type="button" variant="ghost" size="small" style={{ padding: "4px 8px" }} onClick={() => setMaterialDialog({ editing: row })}>
+                        Ändra
                       </Button>
-                    )}
-                  </span>
-                );
-              case "moOperationId": {
-                // Linked material is drawn when its operation is completed;
-                // unlinked material is drawn at final reporting.
-                const op = operations.find((o) => o.id === row.moOperationId);
-                return op ? moOperationLabel(op) : "Vid slutrapportering";
+                      <RowMenu
+                        label={`Fler åtgärder för ${row.componentArticleNumber}`}
+                        items={[
+                          Number(row.quantityConsumed) === 0 &&
+                            !reportedMaterialIds.has(row.id) && { label: "Ta bort", onSelect: () => removeMaterial(row), danger: true },
+                        ]}
+                      />
+                    </span>
+                  );
+                case "moOperationId": {
+                  // Linked material is drawn when its operation is completed;
+                  // unlinked material is drawn at final reporting.
+                  const op = operations.find((o) => o.id === row.moOperationId);
+                  return op ? moOperationLabel(op) : "Vid slutrapportering";
+                }
+                default:
+                  return null;
               }
-              default:
-                return row[key as keyof MOMaterialConsumption];
-            }
-          }}
-        />
-      ) : (
-        <p>Inga materialrader (artikeln saknar struktur, eller ordern är inte frisläppt än).</p>
-      )}
+            }}
+          />
+        ) : (
+          <p>Inga materialrader (artikeln saknar struktur, eller ordern är inte frisläppt än).</p>
+        )}
+      </CardSection>
 
       <GoesToSection coverage={coverage} unit={order.articleUnitCode ?? "st"} />
 
@@ -588,8 +633,11 @@ export function ManufacturingOrderDetail({
         }}
       />
 
-      <SectionHeading
-        spaced
+      <CardSection
+        id="operationer"
+        title="Operationer"
+        tone={operationState?.tone ?? null}
+        summary={operationState?.text ?? null}
         actions={
           canEditLines && (
             <Button type="button" variant="ghost" size="small" onClick={() => openOperationDialog(null)}>
@@ -598,233 +646,231 @@ export function ManufacturingOrderDetail({
           )
         }
       >
-        Operationer
-      </SectionHeading>
-      {operations.length > 0 ? (
-        <Table<MOOperation>
-          columns={[
-            { key: "sequenceNo", label: "Sekvensnr", width: "64px", align: "right" },
-            { key: "workCenterName", label: "Operation", width: "minmax(100px, 1fr)" },
-            { key: "plannedWeek", label: "Planerad", width: "80px" },
-            { key: "setupTime", label: "Ställtid (min)", width: "62px", align: "right" },
-            { key: "runTimePerUnit", label: "Tid/enhet", width: "62px", align: "right" },
-            { key: "status", label: "Status", width: "76px" },
-            { key: "quantityCompleted", label: "Antal OK", width: "50px", align: "right" },
-            { key: "quantityScrapped", label: "Kasserat", width: "60px", align: "right" },
-            { key: "actualTime", label: "Faktisk tid (h)", width: "54px", align: "right" },
-            { key: "id", label: "", width: canEditLines ? "110px" : "80px", align: "right" },
-          ]}
-          rows={operations}
-          renderCell={(row, key) => {
-            switch (key) {
-              case "sequenceNo":
-                return row.sequenceNo;
-              case "id": {
-                // Reprint the pallet card for the operation — no quantity
-                // param, so it shows the accumulated reported quantity.
-                const openPalletCard = () =>
-                  setPalletCard({
-                    kind: "single",
-                    url: `/api/v1/manufacturing-orders/${order.id}/operations/${row.id}/pallet-card`,
-                    // Same default as the API: accumulated OK, else the order quantity.
-                    quantity: Number(row.quantityCompleted ?? 0) > 0 ? Number(row.quantityCompleted) : Number(order.quantity),
-                    unit: order.articleUnitCode,
-                  });
-                // Läsläge and a closed order: Pallkort is the one action.
-                if (!canEditLines) {
-                  return (
-                    <Button type="button" variant="ghost" size="small" style={{ padding: "4px 8px" }} onClick={openPalletCard}>
-                      Pallkort
-                    </Button>
-                  );
-                }
-                // The order cards' row pattern: Ändra visible, the rest in
-                // the ⋯ menu — so a lego row with its purchase actions stays
-                // as narrow as the others.
-                return (
-                  <span style={{ display: "inline-flex", gap: 2, flexWrap: "nowrap", whiteSpace: "nowrap", justifyContent: "flex-end", alignItems: "center" }}>
-                    {row.status === "pending" && (
-                      <Button type="button" variant="ghost" size="small" style={{ padding: "4px 8px" }} onClick={() => openOperationDialog(row)}>
-                        Ändra
-                      </Button>
-                    )}
-                    <RowMenu
-                      label={`Fler åtgärder för operation ${row.sequenceNo}`}
-                      items={[
-                        legoBuyable(row) && {
-                          label: "Skapa inköpsorder",
-                          onSelect: () => setLegoPurchaseOp(row),
-                          // Supplier and prices come from the operation —
-                          // without a supplier there is nobody to buy from.
-                          // The delivery date counts back from the saved
-                          // färdigdatum, so an unsaved one waits.
-                          disabled: row.subcontractSupplierId === null || dueDateDirty,
-                        },
-                        legoBuyable(row) && canInkop && { label: "Skapa förfrågan", onSelect: () => setLegoInquiryOp(row) },
-                        // Avsändning lego: one entry per open IO that buys the
-                        // operation, linking to the routine.
-                        ...(canInkop && row.workCenterType === "subcontract"
-                          ? (purchasesOf(row.id)?.purchaseOrders ?? [])
-                              .filter((po) => ["draft", "sent", "confirmed", "partially_received"].includes(po.status))
-                              .map((po) => ({ label: `Avsändning ${po.orderNumber}`, href: `/inkop/avsandning?order=${po.purchaseOrderId}` }))
-                          : []),
-                        { label: "Pallkort", onSelect: openPalletCard },
-                        operationUntouched(row) && { label: "Ta bort", onSelect: () => removeOperation(row), danger: true },
-                      ]}
-                    />
-                  </span>
-                );
-              }
-              // The description is what the step IS; the resource code keeps
-              // the machine visible. Falls back to the resource name.
-              // ONE block: the mobile stack lays a cell's children out as a
-              // flex row, so loose lines would sit side by side.
-              case "workCenterName":
-                return (
-                  <div>
-                    {row.workCenterCode} · {row.description ?? row.workCenterName}
-                    {(row.resources?.length ?? 0) > 0 && row.workCenterType !== "subcontract" && (
-                      // Alternativa resurser: which resource the order uses and
-                      // whether it is an alternative; Vald för hand = switched by hand.
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 2 }}>
-                        {row.resources!.find((r) => r.workCenterId === row.workCenterId)?.rank !== 0 && (
-                          <span title={`Ordinarie: ${row.resources!.find((r) => r.rank === 0)?.code ?? ""}`}>
-                            <StatusPill status="running" label="Alternativ" compact />
-                          </span>
-                        )}
-                        {row.resourceLocked && (
-                          <span title="Resursen är vald för hand — Planeringen föreslår inget byte">
-                            <StatusPill status="draft" label="Vald för hand" compact />
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    {canEditLines && row.suggestion && (
-                      // Förslag på alternativ resurs (derived at read; Planera
-                      // never switches). Byt till X = PATCH workCenterId.
-                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 4, fontSize: 12, color: "var(--color-text-secondary)" }}>
-                        <StatusPill status="delayed" label={`Förslag: ${row.suggestion.code}`} compact />
-                        <span>{suggestionText(row.suggestion)}</span>
-                        <SwitchResourceButton
-                          manufacturingOrderId={order.id}
-                          moOperationId={row.id}
-                          fromWorkCenterId={row.workCenterId}
-                          workCenterId={row.suggestion.workCenterId}
-                          code={row.suggestion.code}
-                          onSwitched={() => {
-                            setChangeNotice(null);
-                            afterLineChange();
-                          }}
-                          onError={setLineError}
-                        />
-                      </div>
-                    )}
-                    {row.workCenterType === "subcontract" && (
-                      // Lego: bought from a supplier, not stamped — the
-                      // terminal hides it, so say where the receipt comes
-                      // from. Slutför operation stays as manual fallback.
-                      <div style={{ color: "var(--color-text-muted)", fontSize: 12, marginTop: 2 }}>
-                        Lego · {row.subcontractSupplierName ?? "leverantör saknas"} — avrapporteras vid inleverans
-                      </div>
-                    )}
-                    {row.workCenterType === "subcontract" && (
-                      <LegoPurchaseLines purchases={purchasesOf(row.id)} unit={order.articleUnitCode ?? "st"} pending={row.status === "pending"} />
-                    )}
-                    {row.packingInstructions && (
-                      <div
-                        style={{ color: "var(--color-text-muted)", fontSize: 12, marginTop: 2 }}
-                        title={row.packingInstructions}
-                      >
-                        📦 {row.packingInstructions}
-                      </div>
-                    )}
-                  </div>
-                );
-              // Produktionsplanering: the planned days; Låst = moved by hand
-              // in the Beläggning and left alone by Planera.
-              case "plannedWeek": {
-                if (row.status === "done" || row.workCenterType === "subcontract") return "–";
-                const weeks = plannedDateLabel(row.plannedStartDate, row.plannedEndDate);
-                if (!weeks) return <span style={{ color: "var(--color-text-muted)" }}>Ej planerad</span>;
-                return (
-                  <span style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
-                    {weeks}
-                    {row.planLocked && (
-                      <span
-                        title="Flyttad för hand — Planera låter dagen ligga kvar"
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 3,
-                          fontSize: 12,
-                          color: "var(--color-text-secondary)",
-                        }}
-                      >
-                        <Lock size={12} aria-hidden="true" />
-                        Låst
-                      </span>
-                    )}
-                  </span>
-                );
-              }
-              case "setupTime":
-              case "runTimePerUnit": {
-                // Lego operations carry prices, not times.
-                if (row.workCenterType === "subcontract") {
-                  const price = key === "setupTime" ? row.setupPrice : row.unitPrice;
-                  // Styckpris has four decimals (numeric(12,4)), Ställpris öre.
-                  const priceText =
-                    price != null ? `${key === "setupTime" ? formatMoney(price) : formatUnitPrice(price)} kr` : "–";
-                  if (key === "setupTime" && row.transportPrice != null) {
+        {operations.length > 0 ? (
+          <Table<MOOperation>
+            columns={[
+              { key: "sequenceNo", label: "Sekvensnr", width: "64px", align: "right" },
+              { key: "workCenterName", label: "Operation", width: "minmax(100px, 1fr)" },
+              { key: "plannedWeek", label: "Planerad", width: "80px" },
+              { key: "setupTime", label: "Ställtid (min)", width: "62px", align: "right" },
+              { key: "runTimePerUnit", label: "Tid/enhet", width: "62px", align: "right" },
+              { key: "status", label: "Status", width: "76px" },
+              { key: "quantityCompleted", label: "Antal OK", width: "50px", align: "right" },
+              { key: "quantityScrapped", label: "Kasserat", width: "60px", align: "right" },
+              { key: "actualTime", label: "Faktisk tid (h)", width: "54px", align: "right" },
+              { key: "id", label: "", width: canEditLines ? "110px" : "80px", align: "right" },
+            ]}
+            rows={operations}
+            renderCell={(row, key) => {
+              switch (key) {
+                case "sequenceNo":
+                  return row.sequenceNo;
+                case "id": {
+                  // Reprint the pallet card for the operation — no quantity
+                  // param, so it shows the accumulated reported quantity.
+                  const openPalletCard = () =>
+                    setPalletCard({
+                      kind: "single",
+                      url: `/api/v1/manufacturing-orders/${order.id}/operations/${row.id}/pallet-card`,
+                      // Same default as the API: accumulated OK, else the order quantity.
+                      quantity: Number(row.quantityCompleted ?? 0) > 0 ? Number(row.quantityCompleted) : Number(order.quantity),
+                      unit: order.articleUnitCode,
+                    });
+                  // Läsläge and a closed order: Pallkort is the one action.
+                  if (!canEditLines) {
                     return (
-                      <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
-                        <span>{priceText}</span>
-                        {/* Wraps in the narrow Ställtid column instead of being clipped. */}
-                        <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
-                          Transport {formatMoney(row.transportPrice)} kr
-                        </span>
-                      </span>
+                      <Button type="button" variant="ghost" size="small" style={{ padding: "4px 8px" }} onClick={openPalletCard}>
+                        Pallkort
+                      </Button>
                     );
                   }
-                  return priceText;
+                  // The order cards' row pattern: Ändra visible, the rest in
+                  // the ⋯ menu — so a lego row with its purchase actions stays
+                  // as narrow as the others.
+                  return (
+                    <span style={{ display: "inline-flex", gap: 2, flexWrap: "nowrap", whiteSpace: "nowrap", justifyContent: "flex-end", alignItems: "center" }}>
+                      {row.status === "pending" && (
+                        <Button type="button" variant="ghost" size="small" style={{ padding: "4px 8px" }} onClick={() => openOperationDialog(row)}>
+                          Ändra
+                        </Button>
+                      )}
+                      <RowMenu
+                        label={`Fler åtgärder för operation ${row.sequenceNo}`}
+                        items={[
+                          legoBuyable(row) && {
+                            label: "Skapa inköpsorder",
+                            onSelect: () => setLegoPurchaseOp(row),
+                            // Supplier and prices come from the operation —
+                            // without a supplier there is nobody to buy from.
+                            // The delivery date counts back from the saved
+                            // färdigdatum, so an unsaved one waits.
+                            disabled: row.subcontractSupplierId === null || dueDateDirty,
+                          },
+                          legoBuyable(row) && canInkop && { label: "Skapa förfrågan", onSelect: () => setLegoInquiryOp(row) },
+                          // Avsändning lego: one entry per open IO that buys the
+                          // operation, linking to the routine.
+                          ...(canInkop && row.workCenterType === "subcontract"
+                            ? (purchasesOf(row.id)?.purchaseOrders ?? [])
+                                .filter((po) => ["draft", "sent", "confirmed", "partially_received"].includes(po.status))
+                                .map((po) => ({ label: `Avsändning ${po.orderNumber}`, href: `/inkop/avsandning?order=${po.purchaseOrderId}` }))
+                            : []),
+                          { label: "Pallkort", onSelect: openPalletCard },
+                          operationUntouched(row) && { label: "Ta bort", onSelect: () => removeOperation(row), danger: true },
+                        ]}
+                      />
+                    </span>
+                  );
                 }
-                if (key === "setupTime") return formatQuantity(row.setupTime);
-                // Tid/enhet shows the unit the beredning was saved in — see
-                // packages/shared/src/units.ts. Guard: 0 has no meaningful
-                // st/h conversion, so it always renders in minutes.
-                const runTimePerUnit = Number(row.runTimePerUnit);
-                if (row.timeUnit === "units_per_hour" && runTimePerUnit > 0) {
-                  return `${minutesPerUnitToUnitsPerHour(runTimePerUnit).toLocaleString("sv-SE")} st/h`;
+                // The description is what the step IS; the resource code keeps
+                // the machine visible. Falls back to the resource name.
+                // ONE block: the mobile stack lays a cell's children out as a
+                // flex row, so loose lines would sit side by side.
+                case "workCenterName":
+                  return (
+                    <div>
+                      {row.workCenterCode} · {row.description ?? row.workCenterName}
+                      {(row.resources?.length ?? 0) > 0 && row.workCenterType !== "subcontract" && (
+                        // Alternativa resurser: which resource the order uses and
+                        // whether it is an alternative; Vald för hand = switched by hand.
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 2 }}>
+                          {row.resources!.find((r) => r.workCenterId === row.workCenterId)?.rank !== 0 && (
+                            <span title={`Ordinarie: ${row.resources!.find((r) => r.rank === 0)?.code ?? ""}`}>
+                              <StatusPill status="running" label="Alternativ" compact />
+                            </span>
+                          )}
+                          {row.resourceLocked && (
+                            <span title="Resursen är vald för hand — Planeringen föreslår inget byte">
+                              <StatusPill status="draft" label="Vald för hand" compact />
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {canEditLines && row.suggestion && (
+                        // Förslag på alternativ resurs (derived at read; Planera
+                        // never switches). Byt till X = PATCH workCenterId.
+                        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 4, fontSize: 12, color: "var(--color-text-secondary)" }}>
+                          <StatusPill status="delayed" label={`Förslag: ${row.suggestion.code}`} compact />
+                          <span>{suggestionText(row.suggestion)}</span>
+                          <SwitchResourceButton
+                            manufacturingOrderId={order.id}
+                            moOperationId={row.id}
+                            fromWorkCenterId={row.workCenterId}
+                            workCenterId={row.suggestion.workCenterId}
+                            code={row.suggestion.code}
+                            onSwitched={() => {
+                              setChangeNotice(null);
+                              afterLineChange();
+                            }}
+                            onError={setLineError}
+                          />
+                        </div>
+                      )}
+                      {row.workCenterType === "subcontract" && (
+                        // Lego: bought from a supplier, not stamped — the
+                        // terminal hides it, so say where the receipt comes
+                        // from. Slutför operation stays as manual fallback.
+                        <div style={{ color: "var(--color-text-muted)", fontSize: 12, marginTop: 2 }}>
+                          Lego · {row.subcontractSupplierName ?? "leverantör saknas"} — avrapporteras vid inleverans
+                        </div>
+                      )}
+                      {row.workCenterType === "subcontract" && (
+                        <LegoPurchaseLines purchases={purchasesOf(row.id)} unit={order.articleUnitCode ?? "st"} pending={row.status === "pending"} />
+                      )}
+                      {row.packingInstructions && (
+                        <div
+                          style={{ color: "var(--color-text-muted)", fontSize: 12, marginTop: 2 }}
+                          title={row.packingInstructions}
+                        >
+                          📦 {row.packingInstructions}
+                        </div>
+                      )}
+                    </div>
+                  );
+                // Produktionsplanering: the planned days; Låst = moved by hand
+                // in the Beläggning and left alone by Planera.
+                case "plannedWeek": {
+                  if (row.status === "done" || row.workCenterType === "subcontract") return "–";
+                  const weeks = plannedDateLabel(row.plannedStartDate, row.plannedEndDate);
+                  if (!weeks) return <span style={{ color: "var(--color-text-muted)" }}>Ej planerad</span>;
+                  return (
+                    <span style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                      {weeks}
+                      {row.planLocked && (
+                        <span
+                          title="Flyttad för hand — Planera låter dagen ligga kvar"
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 3,
+                            fontSize: 12,
+                            color: "var(--color-text-secondary)",
+                          }}
+                        >
+                          <Lock size={12} aria-hidden="true" />
+                          Låst
+                        </span>
+                      )}
+                    </span>
+                  );
                 }
-                if (row.timeUnit === "seconds_per_unit") {
-                  return `${formatQuantity(minutesPerUnitToSecondsPerUnit(runTimePerUnit))} sek`;
+                case "setupTime":
+                case "runTimePerUnit": {
+                  // Lego operations carry prices, not times.
+                  if (row.workCenterType === "subcontract") {
+                    const price = key === "setupTime" ? row.setupPrice : row.unitPrice;
+                    // Styckpris has four decimals (numeric(12,4)), Ställpris öre.
+                    const priceText =
+                      price != null ? `${key === "setupTime" ? formatMoney(price) : formatUnitPrice(price)} kr` : "–";
+                    if (key === "setupTime" && row.transportPrice != null) {
+                      return (
+                        <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
+                          <span>{priceText}</span>
+                          {/* Wraps in the narrow Ställtid column instead of being clipped. */}
+                          <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
+                            Transport {formatMoney(row.transportPrice)} kr
+                          </span>
+                        </span>
+                      );
+                    }
+                    return priceText;
+                  }
+                  if (key === "setupTime") return formatQuantity(row.setupTime);
+                  // Tid/enhet shows the unit the beredning was saved in — see
+                  // packages/shared/src/units.ts. Guard: 0 has no meaningful
+                  // st/h conversion, so it always renders in minutes.
+                  const runTimePerUnit = Number(row.runTimePerUnit);
+                  if (row.timeUnit === "units_per_hour" && runTimePerUnit > 0) {
+                    return `${minutesPerUnitToUnitsPerHour(runTimePerUnit).toLocaleString("sv-SE")} st/h`;
+                  }
+                  if (row.timeUnit === "seconds_per_unit") {
+                    return `${formatQuantity(minutesPerUnitToSecondsPerUnit(runTimePerUnit))} sek`;
+                  }
+                  return formatRunMinutes(runTimePerUnit);
                 }
-                return formatRunMinutes(runTimePerUnit);
+                case "status":
+                  return row.status === "done" ? (
+                    <StatusPill status="done" label="Klar" compact />
+                  ) : (
+                    <StatusPill status="draft" label="Väntar" compact />
+                  );
+                case "quantityCompleted":
+                  return row.quantityCompleted !== null ? formatQuantity(row.quantityCompleted) : "–";
+                case "quantityScrapped":
+                  return Number(row.quantityScrapped) > 0 ? formatQuantity(row.quantityScrapped) : "–";
+                case "actualTime":
+                  return row.actualTime !== null ? Number(row.actualTime) : "–";
+                default:
+                  return null;
               }
-              case "status":
-                return row.status === "done" ? (
-                  <StatusPill status="done" label="Klar" compact />
-                ) : (
-                  <StatusPill status="draft" label="Väntar" compact />
-                );
-              case "quantityCompleted":
-                return row.quantityCompleted !== null ? formatQuantity(row.quantityCompleted) : "–";
-              case "quantityScrapped":
-                return Number(row.quantityScrapped) > 0 ? formatQuantity(row.quantityScrapped) : "–";
-              case "actualTime":
-                return row.actualTime !== null ? Number(row.actualTime) : "–";
-              default:
-                return null;
-            }
-          }}
-        />
-      ) : (
-        <p>Inga operationer (artikeln saknar operationer i beredningen, eller ordern är inte frisläppt än).</p>
-      )}
+            }}
+          />
+        ) : (
+          <p>Inga operationer (artikeln saknar operationer i beredningen, eller ordern är inte frisläppt än).</p>
+        )}
+      </CardSection>
 
       {timeReports.length > 0 && (
-        <>
-          <SectionHeading spaced>Rapporterad tid</SectionHeading>
+        <CardSection id="rapporterad-tid" title="Rapporterad tid">
           <Table<TimeReport>
             columns={[
               { key: "employeeName", label: "Anställd", width: "1fr" },
@@ -850,12 +896,11 @@ export function ManufacturingOrderDetail({
               }
             }}
           />
-        </>
+        </CardSection>
       )}
 
       {scrap.length > 0 && (
-        <>
-          <SectionHeading spaced>Kassationer</SectionHeading>
+        <CardSection id="kassationer" title="Kassationer">
           <Table<ScrapEntry>
             columns={[
               { key: "createdAt", label: "Tid", width: "150px" },
@@ -901,7 +946,7 @@ export function ManufacturingOrderDetail({
               }
             }}
           />
-        </>
+        </CardSection>
       )}
 
       {canEditLines && (
@@ -972,8 +1017,7 @@ export function ManufacturingOrderDetail({
       {/* Efterrapportering: a done order still takes reports (time, scrap
           and material, no finished goods) until Stäng order. */}
       {!readOnly && (order.status === "released" || order.status === "in_progress" || order.status === "done") && (
-        <>
-          <SectionHeading spaced>Rapportera</SectionHeading>
+        <CardSection id="rapportera" title="Rapportera">
           <ReportPanel
             orderId={order.id}
             orderStatus={order.status}
@@ -989,7 +1033,7 @@ export function ManufacturingOrderDetail({
             canUndoReports={canUndoReports}
             onDone={() => router.refresh()}
           />
-        </>
+        </CardSection>
       )}
 
       <ReportsSection
@@ -1008,19 +1052,18 @@ export function ManufacturingOrderDetail({
       />
 
       {!readOnly && costCalculations.length > 0 && (
-        <>
-          <SectionHeading spaced>Kalkyl</SectionHeading>
+        <CardSection id="kalkyl" title="Kalkyl">
           <CostCalculationList
             calculations={costCalculations}
             openId={openCalculationId}
             onCloseSpecification={() => setOpenCalculationId(null)}
             onDeleted={() => router.refresh()}
           />
-        </>
+        </CardSection>
       )}
 
       {/* The audit-log API is admin-only. */}
-      {isAdmin && <AuditTrailSection key={historyKey} entityType="manufacturing_order" entityId={order.orderNumber} />}
+      {isAdmin && <AuditTrailSection key={historyKey} entityType="manufacturing_order" entityId={order.orderNumber} framed />}
     </div>
   );
 }

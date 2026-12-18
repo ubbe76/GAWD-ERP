@@ -20,12 +20,15 @@ export async function DeviationsSection({
   filter,
   newDeviation,
   buttonLabel,
+  framed,
 }: {
   filter: DeviationsSectionFilter;
   // What Ny avvikelse is prefilled with (type + the document's ids).
   newDeviation: NewDeviationParams;
   // "Ny reklamation" on customer documents, "Ny avvikelse" elsewhere.
   buttonLabel: string;
+  // A CardSection of its own (the TO card's framed groups).
+  framed?: boolean;
 }) {
   const cookieHeader = (await headers()).get("cookie") ?? undefined;
   const qs = new URLSearchParams({ status: "all", limit: "10", ...filter });
@@ -40,6 +43,7 @@ export async function DeviationsSection({
       newHref={newDeviationHref(newDeviation)}
       buttonLabel={buttonLabel}
       allHref={`/kvalitet/avvikelser?${allQs.toString()}`}
+      framed={framed}
     />
   );
 }
