@@ -13,7 +13,7 @@ import { StatusPill } from "../ui/StatusPill";
 import { Wordmark } from "../ui/Wordmark";
 import styles from "./Mobile.module.css";
 
-type ModuleKey = "articles" | "purchase" | "sales" | "manufacturing" | "stock";
+type ModuleKey = "articles" | "purchase" | "sales" | "manufacturing";
 
 // The routines of the mobile part, in the order the start shows them. Each
 // is shown only when the account can open its screen (lib/pageAccess.ts).
@@ -38,7 +38,7 @@ const TILES: readonly Tile[] = [
   { href: "/mobil/kundorder", label: "Kundorder", module: "sales", icon: ClipboardList },
   { href: "/mobil/tillverkningsorder", label: "Tillverkningsorder", module: "manufacturing", icon: Factory },
   { href: "/mobil/artikel", label: "Artikel och saldo", module: "articles", icon: Package },
-  { href: "/mobil/flytta", label: "Flytta", module: "stock", icon: ArrowLeftRight },
+  { href: "/mobil/flytta", label: "Flytta", module: "articles", icon: ArrowLeftRight },
   { href: "/mobil/rapportera", label: "Rapportera", module: "manufacturing", icon: Timer },
 ];
 

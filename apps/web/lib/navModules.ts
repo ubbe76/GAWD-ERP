@@ -8,28 +8,82 @@ import {
   EKONOMI_SECTIONS,
   FORSALJNING_SECTIONS,
   INKOP_SECTIONS,
-  KVALITET_SECTIONS,
-  LAGER_SECTIONS,
-  PERSONAL_SECTIONS,
-  RAPPORTER_SECTIONS,
   SYSTEM_SECTIONS,
   TILLVERKNING_SECTIONS,
   type ModuleNavSection,
 } from "./moduleNav";
+import type { PluginPageModule } from "./plugins";
 
 // `key` names the module's colour, --module-<key> in tokens.css (the rail
 // icon, the tab's top line, the panel's marker; 2026-12-03).
-export type ModuleKey = "articles" | "purchase" | "sales" | "manufacturing" | "stock" | "staff" | "quality" | "finance" | "reports" | "system";
+export type ModuleKey = "articles" | "purchase" | "sales" | "manufacturing" | "finance" | "system";
 
-export const NAV_MODULES: readonly { key: ModuleKey; title: string; href: string; sections: ModuleNavSection[] }[] = [
-  { key: "articles", title: "Artiklar", href: "/artiklar", sections: ARTIKLAR_SECTIONS },
-  { key: "purchase", title: "Inköp", href: "/inkop", sections: INKOP_SECTIONS },
-  { key: "sales", title: "Försäljning", href: "/forsaljning", sections: FORSALJNING_SECTIONS },
-  { key: "manufacturing", title: "Tillverkning", href: "/tillverkning", sections: TILLVERKNING_SECTIONS },
-  { key: "stock", title: "Lager", href: "/lager", sections: LAGER_SECTIONS },
-  { key: "staff", title: "Personal & lön", href: "/personal", sections: PERSONAL_SECTIONS },
-  { key: "quality", title: "Kvalitet", href: "/kvalitet", sections: KVALITET_SECTIONS },
-  { key: "finance", title: "Ekonomi", href: "/ekonomi", sections: EKONOMI_SECTIONS },
-  { key: "reports", title: "Rapporter", href: "/rapporter", sections: RAPPORTER_SECTIONS },
-  { key: "system", title: "System", href: "/system", sections: SYSTEM_SECTIONS },
+export interface NavModule {
+  key: ModuleKey;
+  title: string;
+  // The module's own page (its Översikt in the panel) — also its key in the menu.
+  href: string;
+  // The address prefixes that belong to the module: its own, and the pages of
+  // the modules it took over on 2026-12-18 (the user's choice — seven icons
+  // in the menu instead of fourteen). Those old module pages forward to
+  // `href`; the pages under them kept their addresses.
+  paths: readonly string[];
+  // The plugin pages it shows (a plugin page names a module of its own —
+  // PLUGIN_PAGE_MODULES, unchanged so installed plugins keep working).
+  pluginModules: readonly PluginPageModule[];
+  sections: ModuleNavSection[];
+}
+
+export const NAV_MODULES: readonly NavModule[] = [
+  {
+    key: "articles",
+    title: "Artiklar & lager",
+    href: "/artiklar",
+    paths: ["/artiklar", "/lager"],
+    pluginModules: ["artiklar", "lager"],
+    sections: ARTIKLAR_SECTIONS,
+  },
+  { key: "purchase", title: "Inköp", href: "/inkop", paths: ["/inkop"], pluginModules: ["inkop"], sections: INKOP_SECTIONS },
+  {
+    key: "sales",
+    title: "Försäljning",
+    href: "/forsaljning",
+    paths: ["/forsaljning"],
+    pluginModules: ["forsaljning"],
+    sections: FORSALJNING_SECTIONS,
+  },
+  {
+    key: "manufacturing",
+    title: "Tillverkning",
+    href: "/tillverkning",
+    paths: ["/tillverkning", "/kvalitet"],
+    pluginModules: ["tillverkning"],
+    sections: TILLVERKNING_SECTIONS,
+  },
+  {
+    key: "finance",
+    title: "Ekonomi & lön",
+    href: "/ekonomi",
+    paths: ["/ekonomi", "/personal"],
+    // A plugin's report page (module "rapporter") lands here: the menu has no
+    // Rapporter of its own any more.
+    pluginModules: ["ekonomi", "personal", "rapporter"],
+    sections: EKONOMI_SECTIONS,
+  },
+  { key: "system", title: "System", href: "/system", paths: ["/system"], pluginModules: [], sections: SYSTEM_SECTIONS },
 ];
+
+function under(path: string, base: string): boolean {
+  return path === base || path.startsWith(`${base}/`);
+}
+
+// The module whose addresses a path lies under (/lager/saldon is Artiklar &
+// lager's), or undefined.
+export function moduleOfPath(path: string): NavModule | undefined {
+  return NAV_MODULES.find((m) => m.paths.some((base) => under(path, base)));
+}
+
+// The module a plugin page is shown in.
+export function moduleOfPluginPage(module: PluginPageModule): NavModule | undefined {
+  return NAV_MODULES.find((m) => m.pluginModules.includes(module));
+}

@@ -226,7 +226,7 @@ Bokföringslagen kräver att räkenskapsinformationen bevaras i sju år efter ut
    - på en server: `sudo grep SECRETS_KEY /home/naverp/Nav-ERP/.env`
    - på en Mac: `grep SECRETS_KEY ~/Nav-ERP/.env`
    - på en Synology: `sudo grep SECRETS_KEY /volume1/docker/nav-erp/.env`
-3. Ladda också ner en SIE-fil för varje räkenskapsår under **Ekonomi → SIE-filer**. Den kan läsas av andra bokföringsprogram, utan gawd.
+3. Ladda också ner en SIE-fil för varje räkenskapsår under **Ekonomi & lön → SIE-filer**. Den kan läsas av andra bokföringsprogram, utan gawd.
 
 Förvara kopiorna utanför servern. En [krypterad extern backup](#krypterad-extern-backup-bokforingslagen) påverkas inte av avinstallationen: kopiorna ligger kvar hos lagringstjänsten och läses med lösenfrasen.
 
@@ -474,7 +474,7 @@ Skriptet kan köras om när som helst för att byta eller lägga till mål. En b
 
 Övrigt:
 
-- **Årsarkiv** efter varje årsbokslut: `scripts/offsite-backup.sh arkiv 2026` lägger räkenskapsårets SIE 4-fil (ett öppet standardformat som går att läsa utan PostgreSQL om sju år) och en full dump i `arkiv/2026/`. Etiketten är räkenskapsårets namn i **Ekonomi → Räkenskapsår**.
+- **Årsarkiv** efter varje årsbokslut: `scripts/offsite-backup.sh arkiv 2026` lägger räkenskapsårets SIE 4-fil (ett öppet standardformat som går att läsa utan PostgreSQL om sju år) och en full dump i `arkiv/2026/`. Etiketten är räkenskapsårets namn i **Ekonomi & lön → Räkenskapsår**.
 - **Lista och hämta:** `scripts/offsite-restore.sh lista` visar kopiorna. `scripts/offsite-restore.sh hämta <fil> [katalog]` laddar ner, kontrollerar summan och dekrypterar. En `.sql.gz` läses sedan in med `scripts/restore-db.sh` som ovan.
 - **Provåterställning:** `scripts/offsite-restore.sh verifiera` hämtar senaste dagliga kopian, kontrollerar summan, dekrypterar och testar att dumpen är komplett. Körs automatiskt varje månad; resultatet hamnar i `~/backups/nav-erp/offsite.log` (`OK:`/`FEL:`).
 
@@ -519,7 +519,7 @@ Ska företaget synas i sökningar är det en egen webbplats som ska göra det, i
 
 **Formulärens rullistor hämtar högst 1000 poster.** Registerlistorna (artiklar, kunder, ordrar …) söker och bläddrar serversidigt och skalar till tusentals poster, och artikelval görs med den sökbara artikelväljaren. Men vissa rullistor i formulär hämtar fortfarande hela registret, upp till 1000 poster: kund- och leverantörsval, ordervalen i Inleverans/Utleverans och orderlistan i stämpelterminalen. Växer ett register förbi det behöver rullistan ersättas med en sökbar väljare.
 
-**Rapporterna ligger på två ställen.** Menyvalet **Rapporter** samlar de analyserande rapporterna (leveransprecision, statistik, kassation, kalkylutfall). De ekonomiska rapporterna (Balansräkning, Resultaträkning, Momsrapport) hör till bokföringen och nås från **Ekonomi**.
+**Rapporterna ligger på flera ställen.** De analyserande rapporterna ligger under modulen de handlar om: statistiken under **Försäljning** och **Inköp**, och leveransprecision, kassation och kalkylutfall under **Tillverkning** (se [Rapporter](/hjalp/rapporter)). De ekonomiska rapporterna (Balansräkning, Resultaträkning, Momsrapport) hör till bokföringen och nås från **Ekonomi & lön**.
 
 **Planeringen sker per dag.**
 

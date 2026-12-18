@@ -4,9 +4,9 @@ Artikelregistret är grunden för allt annat i gawd|ERP — lager, inköp, förs
 
 ## Artikelregistret
 
-Menyvalet **Artiklar** öppnar modulens sida med artikelregistret, importen och grunddata i ett rutnät.
+Menyvalet **Artiklar & lager** öppnar modulens sida med artikelregistret, lagerfunktionerna, importen och grunddata i ett rutnät. Lagret beskrivs i kapitlet [Lager](/hjalp/lager).
 
-**Artiklar → Artikelregister** (`/artiklar/register`) listar alla artiklar. Kolumnerna är nummer, benämning, typ, **ABC** (klassen i [ABC-analysen](/hjalp/lager#abc-analys), **–** utanför klassningen), varugrupp, artikelkod, standardenhet, standardkostnad och status.
+**Artiklar & lager → Artikelregister** (`/artiklar/register`) listar alla artiklar. Kolumnerna är nummer, benämning, typ, **ABC** (klassen i [ABC-analysen](/hjalp/lager#abc-analys), **–** utanför klassningen), varugrupp, artikelkod, standardenhet, standardkostnad och status.
 
 ### Söka och filtrera
 
@@ -178,7 +178,7 @@ Alla fält är redigerbara i efterhand, även artikelnummer, typ och fantomflagg
 
 ## Artikelkortet
 
-Klicka på en artikel i registret för att öppna artikelkortet, som är uppdelat i flikar. Överst står sökvägen **Artiklar › Artikelregister**, och ett klick på **Artikelregister** tar dig tillbaka till listan som du lämnade den.
+Klicka på en artikel i registret för att öppna artikelkortet, som är uppdelat i flikar. Överst står sökvägen **Artiklar & lager › Artikelregister**, och ett klick på **Artikelregister** tar dig tillbaka till listan som du lämnade den.
 
 Vilka flikar som visas beror på artikelns **typ**:
 
@@ -1292,7 +1292,7 @@ Innehåller **Kopierat** redan artiklar frågar systemet *Kopierat innehåller N
 
 ### Sidan Kopierat
 
-**Artiklar → Kopierat** (`/artiklar/kopierat`) visar hela din lista i den ordning artiklarna kopierades, med löpnummer, **Artikelnummer** (länk till artikelkortet), **Benämning**, **Typ** och **Status** (**Aktiv** eller **Inaktiv**). Sidan är öppen för alla som har någon meny, även ett konto som är **Endast läsning**. Sidhuvudet visar antalet, till exempel *12 artiklar i listan — i den ordning de kopierades*.
+**Artiklar & lager → Kopierat** (`/artiklar/kopierat`) visar hela din lista i den ordning artiklarna kopierades, med löpnummer, **Artikelnummer** (länk till artikelkortet), **Benämning**, **Typ** och **Status** (**Aktiv** eller **Inaktiv**). Sidan är öppen för alla som har någon meny, även ett konto som är **Endast läsning**. Sidhuvudet visar antalet, till exempel *12 artiklar i listan — i den ordning de kopierades*.
 
 - **Lägg till artikel** — sök fram en artikel i fältet överst och välj den; den läggs sist i listan och beskedet *A-100 lades till sist. 13 artiklar i Kopierat.* visas. Finns artikeln redan säger sidan *A-100 finns redan i Kopierat och behåller sin plats.* Fler artiklar på en gång kopierar du från artikelregistret, inköps- och tillverkningsförslagen eller en artikels struktur (se ovan).
 - **Ta bort** på raden tar bort den artikeln ur listan; markera flera rader och klicka **Ta bort markerade (N)** i sidhuvudet för att ta bort dem på en gång. Rubrikens kryssruta markerar alla.
@@ -1318,7 +1318,7 @@ Samma sak går att göra på [sidan Kopierat](#sidan-kopierat). Raderas en artik
 
 ## Förkalkylera flera
 
-**Artiklar → Förkalkylera flera** (`/artiklar/forkalkylera`) förkalkylerar många artiklar i ett svep:
+**Artiklar & lager → Förkalkylera flera** (`/artiklar/forkalkylera`) förkalkylerar många artiklar i ett svep:
 
 1. Du väljer ett urval.
 2. Du tittar på siffrorna.
@@ -1409,7 +1409,7 @@ Efteråt visas *N förkalkyler sparade.* tillsammans med hur många standardpris
 
 ## Prisjustering
 
-**Artiklar → Prisjustering** (`/artiklar/prisjustering`) ändrar många priser på en gång, med procent eller ett belopp. Sidan finns också under **Försäljning** och **Inköp**, så att den som bara har en av de behörigheterna hittar den:
+**Artiklar & lager → Prisjustering** (`/artiklar/prisjustering`) ändrar många priser på en gång, med procent eller ett belopp. Sidan finns också under **Försäljning** och **Inköp**, så att den som bara har en av de behörigheterna hittar den:
 
 1. Du väljer vilka priser som ska ändras.
 2. Du förhandsgranskar dem.
@@ -1511,7 +1511,7 @@ Du behöver samma behörighet för knapparna som för att skapa justeringen av d
 
 ## Artikelöversikt
 
-**Artiklar → Artikelöversikt** (`/artiklar/oversikt`) är artikelns planeringsbild: alla öppna behov och allt inkommande för en artikel, rad för rad i datumordning, med löpande disponibelt antal. Välj artikel i fältet **Artikel** (sökbart på artikelnummer eller benämning). Vald artikel ligger i adressen så sidan kan bokmärkas.
+**Artiklar & lager → Artikelöversikt** (`/artiklar/oversikt`) är artikelns planeringsbild: alla öppna behov och allt inkommande för en artikel, rad för rad i datumordning, med löpande disponibelt antal. Välj artikel i fältet **Artikel** (sökbart på artikelnummer eller benämning). Vald artikel ligger i adressen så sidan kan bokmärkas.
 
 Överst visas:
 
@@ -1588,7 +1588,7 @@ Samma panel visar också översikter över inköpsorder, kundorder och tillverkn
 
 ## Importera alla filer
 
-Fliken **Alla filer** på **Artiklar → Importera** tar emot **alla exportfiler på en gång** i stället för en fil per flik. Guiden har fyra steg: **Filer**, **Kolumner**, **Förhandsgranska** och **Resultat**.
+Fliken **Alla filer** på **Artiklar & lager → Importera** tar emot **alla exportfiler på en gång** i stället för en fil per flik. Guiden har fyra steg: **Filer**, **Kolumner**, **Förhandsgranska** och **Resultat**.
 
 Mallar för varje fil laddas ned med **Ladda ned mall** i respektive flik; kolumnerna förklaras i [Importmallar](/hjalp/importmallar). Varje flik har också **Exportera**, som ger registret som en importfil — en export på fler än 10 000 rader kommer som flera filer i en zip-fil, som packas upp och läses in här; se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
 
@@ -1630,7 +1630,7 @@ Raderna med omräkningsfaktor 1 i Enheter-filen räknas som överhoppade — se 
 
 ## Importera artiklar
 
-**Artiklar → Importera** läser in artiklar från fil, till exempel exporterade från ett tidigare affärssystem.
+**Artiklar & lager → Importera** läser in artiklar från fil, till exempel exporterade från ett tidigare affärssystem.
 
 - Både **CSV** (semikolon, komma och tabb känns alla igen — även teckenkodningen identifieras automatiskt) och **Excel (.xlsx)** fungerar. Av en arbetsbok läses bara det **första bladet**.
 - Endast administratörer har åtkomst.
@@ -1747,7 +1747,7 @@ Krysset gäller bara poster som redan finns i databasen.
 
 ## Importera artikelstruktur
 
-Fliken **Struktur** på **Artiklar → Importera** läser in strukturrader (BOM) — en rad per komponent. Guiden har samma fyra steg som artikelimporten.
+Fliken **Struktur** på **Artiklar & lager → Importera** läser in strukturrader (BOM) — en rad per komponent. Guiden har samma fyra steg som artikelimporten.
 
 Mallen laddas ned med **Ladda ned mall** i fliken; kolumnerna förklaras i [Importmallar](/hjalp/importmallar#artikelstruktur). **Exportera** bredvid ger det som redan finns i registret i samma kolumner, se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
 
@@ -1808,7 +1808,7 @@ Materiallistan bär allt som behövs för de komponenter som inte kom med i arti
 
 ## Importera operationer
 
-Fliken **Operationer** på **Artiklar → Importera** läser in rutter — en rad per operation.
+Fliken **Operationer** på **Artiklar & lager → Importera** läser in rutter — en rad per operation.
 
 Mallen laddas ned med **Ladda ned mall** i fliken; kolumnerna förklaras i [Importmallar](/hjalp/importmallar#operationer). **Exportera** bredvid ger det som redan finns i registret i samma kolumner, se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
 
@@ -1871,7 +1871,7 @@ Regler per kolumn:
 
 ## Material och densitet
 
-**Artiklar → Material** (`/artiklar/material`) är registret över material med två densiteter i kg/dm³:
+**Artiklar & lager → Material** (`/artiklar/material`) är registret över material med två densiteter i kg/dm³:
 
 - **Fysisk densitet** — materialets verkliga densitet, som ger den verkliga vikten (t.ex. ur en volym från CAD, för frakt och lyft).
 - **Handelsdensitet** — det värde stålhandeln räknar *teoretisk vikt* med när den prissätter och fakturerar per kg. Det är en konvention och inte den verkliga densiteten.
@@ -2091,7 +2091,7 @@ På inköpsordern visar raden artikelns teoretiska vikt med leverantörens hande
 
 ## Varugrupper
 
-**Artiklar → Varugrupper** är registret som styr artikelns **kontering och moms**. Varugruppen avgör:
+**Artiklar & lager → Varugrupper** är registret som styr artikelns **kontering och moms**. Varugruppen avgör:
 
 - vilket intäkts- och kostnadskonto en fakturarad bokförs mot (konteringsreglerna sätts per varugrupp och momskod, se [Konteringsregler](/hjalp/ekonomi#konteringsregler))
 - vilken **Momssats** artikeln har.

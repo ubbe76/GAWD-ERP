@@ -230,7 +230,7 @@ export class BatchExpiryMismatchError extends Error {
     readonly expiresOn: string,
     readonly requested: string
   ) {
-    super(`Batch ${batchNumber} har redan utgångsdatum ${expiresOn} — ${requested} skiljer sig. Rätta batchens datum under Lager → Spårbarhet eller ange samma datum`);
+    super(`Batch ${batchNumber} har redan utgångsdatum ${expiresOn} — ${requested} skiljer sig. Rätta batchens datum under Artiklar & lager → Spårbarhet eller ange samma datum`);
     this.name = "BatchExpiryMismatchError";
   }
 }

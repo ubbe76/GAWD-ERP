@@ -1,30 +1,10 @@
-import { headers } from "next/headers";
-import { AppShell } from "../../components/AppShell";
-import { HelpLink } from "../../components/ui/HelpLink";
-import { HubSections } from "../../components/ui/HubSections";
-import { KVALITET_SECTIONS, sectionsForUser } from "../../lib/moduleNav";
-import { getCurrentUser } from "../../lib/api";
-import shellStyles from "../../components/AppShell.module.css";
+import { redirect } from "next/navigation";
 
-// Module menu for Kvalitet: the avvikelseregister, the follow-up reports and
-// the Kvalitetsorsaker register. Filtered by the page-access table like every
-// hub, so a report the user's group can't open is not offered.
-export default async function QualityPage() {
-  const cookieHeader = (await headers()).get("cookie") ?? undefined;
-  const user = await getCurrentUser(cookieHeader);
-  const sections = sectionsForUser(KVALITET_SECTIONS, user ?? { role: "user", permissions: [] });
-
-  return (
-    <AppShell>
-      <div className={shellStyles.topbar}>
-        <div>
-          <div className={shellStyles.title}>Kvalitet</div>
-          <div className={shellStyles.meta}>Reklamationer och avvikelser</div>
-        </div>
-        <HelpLink chapter="kvalitet" label="Hjälp om kvalitet" />
-      </div>
-
-      <HubSections sections={sections} />
-    </AppShell>
-  );
+// Kvalitet's module page until 2026-12-18, when the menu went down to seven
+// icons and Kvalitet became a section of Tillverkning. Old bookmarks,
+// favourites and saved tabs land on that module's page instead; the pages
+// under /kvalitet kept their addresses. /tillverkning's page rule lets this module's
+// users in (pageAccess.ts).
+export default function QualityPage() {
+  redirect("/tillverkning");
 }

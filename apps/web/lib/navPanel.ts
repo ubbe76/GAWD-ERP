@@ -36,6 +36,19 @@ export async function loadNavPanel(
   } catch {
     // No Tillägg sections.
   }
+  return navPanelModules(user, pluginPages);
+}
+
+// Pure (web-nav-panel.test.ts): the modules and rows for the user — a module
+// is there when the user may open its page, as it always was. A merged
+// module's page opens for each part's permission (pageAccess.ts), so a
+// Lager-only user has Artiklar & lager with Lager's rows; a row's own rule
+// never brings a module (Prisjustering, open to the whole office, would put
+// Inköp and Försäljning in everyone's menu).
+export function navPanelModules(
+  user: { role: string; permissions: readonly Permission[] },
+  pluginPages: PluginUi["pages"]
+): NavPanelModule[] {
   const role = user.role as "admin" | "supervisor" | "user";
   return NAV_MODULES.filter((m) => canOpen({ role, permissions: user.permissions }, m.href)).map((m) => {
     const sections = sectionsForUser(m.sections, user).map((s) => ({
@@ -43,7 +56,7 @@ export async function loadNavPanel(
       items: s.items.map((i) => ({ href: i.href, title: i.title })),
     }));
     const plugins = pluginPages
-      .filter((page) => `/${page.module}` === m.href)
+      .filter((page) => m.pluginModules.includes(page.module))
       .map((page) => ({ href: pluginPageHref(page.pluginKey, page.key), title: page.title }));
     return {
       href: m.href,

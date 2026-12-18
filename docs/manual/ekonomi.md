@@ -16,19 +16,24 @@ Det här finns i modulen:
 - Ovanpå grundbokföringen finns de härledda ekonomirapporterna **balansräkning** och **resultaträkning**, se [Balansräkning](#balansrakning) och [Resultaträkning](#resultatrakning).
 - Med **Budget** planerar du intäkter och kostnader per konto, månad och kostnadsställe och jämför dem mot utfallet i resultaträkningen, se [Budget](#budget).
 
-Hela Ekonomi-sektionen kräver rättigheten **Ekonomi** i användarens behörighetsgrupp (administratörer har den alltid). Varken menyn eller sidorna visas för andra, se [Behörighetsgrupper](/hjalp/system#behorighetsgrupper).
+Hela Ekonomi-sektionen kräver rättigheten **Ekonomi** i användarens behörighetsgrupp (administratörer har den alltid). Varken ekonomifunktionerna i menyn eller sidorna visas för andra, se [Behörighetsgrupper](/hjalp/system#behorighetsgrupper).
 
-Menyvalet **Ekonomi** öppnar modulens sida, där ekonomifunktionerna ligger grupperade i ett rutnät:
+Menyvalet **Ekonomi & lön** öppnar modulens sida, där funktionerna ligger grupperade i ett rutnät:
 
 | Grupp | Funktioner |
 | --- | --- |
 | **Bokföring** | Verifikat, **Verifikatmallar**, **Återkommande verifikat**, Huvudbok, **Bankavstämning**, Anläggningsregister, Bokslut |
 | **Rapporter** | Balansräkning, Resultaträkning, Momsrapport, **Budget**, **Periodisk sammanställning**, Avskrivningsplan |
+| **Personal** | Anställda |
+| **Löneperiod** | Stämplingar, Attestering, Löneunderlag |
+| **Löneinställningar** | Lönekoder, **Lön, PAXml & schema** |
 | **Grunddata** | Kontoplan, Räkenskapsår, Konteringsregler, **Momskoder**, **Bankkonton**, **Bankregler**, **Valutakurser**, **Referensränta**, Anläggningsgrupper, Kostnadsställen, Projekt, SIE-filer |
+
+Grupperna **Personal**, **Löneperiod** och **Löneinställningar** kräver i stället rättigheten **Personal & lön** och beskrivs i kapitlet [Personal & lön](/hjalp/lon).
 
 ## Kontoplan
 
-**Ekonomi → Kontoplan** listar företagets konton. Du kan söka på kontonummer eller namn och filtrera med **Endast aktiva**/**Visa alla (inkl. inaktiva)**.
+**Ekonomi & lön → Kontoplan** listar företagets konton. Du kan söka på kontonummer eller namn och filtrera med **Endast aktiva**/**Visa alla (inkl. inaktiva)**.
 
 Varje konto har ett fyrsiffrigt **Nummer** och ett **Namn**. Till skillnad från de flesta andra register i systemet är namnet inte unikt, eftersom BAS-kontoplanen återanvänder samma namn på flera konton. Bara numret måste vara unikt.
 
@@ -62,7 +67,7 @@ Ett konto kan ha kryssrutan **Kräver kostnadsställe**. En bokning på kontot u
 
 ## Räkenskapsår och perioder
 
-**Ekonomi → Räkenskapsår** listar företagets räkenskapsår, nyast först.
+**Ekonomi & lön → Räkenskapsår** listar företagets räkenskapsår, nyast först.
 
 **+ Nytt räkenskapsår** öppnar en dialog med **Namn**, **Startdatum** och **Slutdatum**.
 
@@ -89,7 +94,7 @@ Ett stängt räkenskapsår visas med **Stängt**, och i stället för **Lås upp
 
 ## Verifikat
 
-**Ekonomi → Verifikat** listar företagets verifikat. Du kan filtrera på **räkenskapsår**, **serie** och status (**Utkast**/**Bokförd**) och fritextsöka på beskrivning.
+**Ekonomi & lön → Verifikat** listar företagets verifikat. Du kan filtrera på **räkenskapsår**, **serie** och status (**Utkast**/**Bokförd**) och fritextsöka på beskrivning.
 
 - **+ Nytt verifikat** öppnar sidan **Nytt verifikat**, där huvudet och raderna fylls i direkt.
 - **Ny från mall** skapar ett verifikat ur en mall, se [Verifikatmallar](#verifikatmallar).
@@ -99,7 +104,7 @@ Ett verifikat visas som **Utkast** tills det bokförs.
 
 ### Nytt verifikat
 
-Sidan **Nytt verifikat** (**Ekonomi → Verifikat → + Nytt verifikat**) har ett huvud med **Serie**, **Datum** (förval i dag) och **Beskrivning**, och under det tabellen **Rader**. Verifikatet skapas först när du sparar:
+Sidan **Nytt verifikat** (**Ekonomi & lön → Verifikat → + Nytt verifikat**) har ett huvud med **Serie**, **Datum** (förval i dag) och **Beskrivning**, och under det tabellen **Rader**. Verifikatet skapas först när du sparar:
 
 - **Spara** skapar ett utkast med raderna och tar dig till verifikatkortet.
 - **Spara och bokför** skapar och bokför verifikatet i ett steg. Knappen är aktiv först när verifikatet har minst två rader och **Differens** är 0. Går bokföringen inte igenom (till exempel för att perioden är låst) skapas inget verifikat alls.
@@ -168,7 +173,7 @@ Mer om momshjälpen:
 
 - Beloppet delas först när det finns ett belopp på raden: väljer du momskod före beloppet delas raden när du lämnar **Debet** eller **Kredit**.
 - Momskoden sparas inte — servern ser bara vanliga rader, och fältet töms när raden har delats. Redigerar du beloppet efteråt delas det inte om; ändra raderna för hand.
-- Momskontona kommer från **Ekonomi → Momskoder**. Saknas kontot eller är det inaktivt visas en varning, och momsraden måste få ett giltigt konto innan du sparar.
+- Momskontona kommer från **Ekonomi & lön → Momskoder**. Saknas kontot eller är det inaktivt visas en varning, och momsraden måste få ett giltigt konto innan du sparar.
 
 ### Bokför, kopiera och ta bort
 
@@ -246,7 +251,7 @@ Utskriften skriver ingenting till databasen. Den kan tas fram hur många gånger
 
 ## Verifikatmallar
 
-**Ekonomi → Verifikatmallar** är registret över mallar för verifikat som du bokför ofta — hyra, leasing, avgifter, periodiseringar.
+**Ekonomi & lön → Verifikatmallar** är registret över mallar för verifikat som du bokför ofta — hyra, leasing, avgifter, periodiseringar.
 
 En mall har ett **Namn** (unikt), en **Serie**, en **Beskrivning** och rader med konto, beskrivning och valfria belopp. Mallarna används:
 
@@ -268,7 +273,7 @@ Knapparna:
 
 ## Återkommande verifikat
 
-**Ekonomi → Återkommande verifikat** skapar ett verifikat varje månad ur en [mall](#verifikatmallar) — hyra, leasing, prenumerationer. Listan visar för varje post **Dag**, **Period**, **Läge**, **Nästa körning**, **Senaste körning** (med månad och om den lyckades) och **Status**.
+**Ekonomi & lön → Återkommande verifikat** skapar ett verifikat varje månad ur en [mall](#verifikatmallar) — hyra, leasing, prenumerationer. Listan visar för varje post **Dag**, **Period**, **Läge**, **Nästa körning**, **Senaste körning** (med månad och om den lyckades) och **Status**.
 
 **+ Ny återkommande post** frågar efter:
 
@@ -341,7 +346,7 @@ Själva ursprungsverifikatet — där kostnaden bokfördes på balanskontot — 
 
 ## Huvudbok
 
-**Ekonomi → Huvudbok** visar ett valt kontos alla bokförda rader inom ett datumintervall, med ingående och utgående saldo.
+**Ekonomi & lön → Huvudbok** visar ett valt kontos alla bokförda rader inom ett datumintervall, med ingående och utgående saldo.
 
 Välj **Konto** i listan (t.ex. **"1930 · Företagskonto"**) och ange **Från**- och **Till**-datum. Fälten är förifyllda med start- och slutdatum för det räkenskapsår som gäller idag (det senaste om inget täcker dagens datum, och innevarande kalenderår om inget räkenskapsår är upplagt än). Huvudboken hämtas om automatiskt så fort kontot eller intervallet ändras — det finns ingen separat sökknapp.
 
@@ -380,7 +385,7 @@ Ett inaktivt konto med bokförd historik går att välja i **Ett konto**-läget,
 
 ## Balansräkning
 
-**Ekonomi → Balansräkning** visar företagets tillgångar, eget kapital och skulder vid ett givet datum. Kräver rättigheten **Ekonomi**, som resten av modulen.
+**Ekonomi & lön → Balansräkning** visar företagets tillgångar, eget kapital och skulder vid ett givet datum. Kräver rättigheten **Ekonomi**, som resten av modulen.
 
 Sidan har ett enda styrfält, datumfältet **Per datum**, förifyllt med slutdatumet för det räkenskapsår som gäller idag (det senaste om inget täcker dagens datum). Rapporten hämtas om automatiskt så fort datumet ändras — det finns ingen sökknapp. Räkenskapsåret som datumet faller inom härleds och visas som **"Räkenskapsår 2026"** ovanför tabellen.
 
@@ -414,7 +419,7 @@ Bara **bokförda** verifikat räknas med, ett utkast syns aldrig. Rapporten skri
 
 ## Resultaträkning
 
-**Ekonomi → Resultaträkning** visar rörelsens intäkter och kostnader för en period. Fälten **Från** och **Till** är förifyllda med start- och slutdatum för det räkenskapsår som gäller idag (det senaste om inget täcker dagens datum). Rapporten hämtas om automatiskt så fort något av dem ändras.
+**Ekonomi & lön → Resultaträkning** visar rörelsens intäkter och kostnader för en period. Fälten **Från** och **Till** är förifyllda med start- och slutdatum för det räkenskapsår som gäller idag (det senaste om inget täcker dagens datum). Rapporten hämtas om automatiskt så fort något av dem ändras.
 
 Raderna kommer i fast ordning med fem delsummerader: **Rörelseresultat**, **Resultat efter finansiella poster**, **Resultat före skatt**, **Årets resultat** och **Beräknat resultat**. Varje delsumma är en löpande summering av **alla** rader ovanför den, inte bara raderna sedan föregående delsumma.
 
@@ -453,7 +458,7 @@ Med en budget får tabellen kolumnerna **Utfall**, **Budget**, **Avvikelse** och
 
 ## Budget
 
-**Ekonomi → Budget** är ledningens plan för året: belopp per konto och månad för intäkter och kostnader, som sedan jämförs med utfallet i [Resultaträkning](#resultatrakning).
+**Ekonomi & lön → Budget** är ledningens plan för året: belopp per konto och månad för intäkter och kostnader, som sedan jämförs med utfallet i [Resultaträkning](#resultatrakning).
 
 Budgeten är ren planering. Den bokför ingenting och påverkar inte bokföringen, och den kan ändras även för stängda år och låsta perioder.
 
@@ -512,7 +517,7 @@ Sidan kräver rättigheten **Ekonomi**.
 
 ## Momskoder
 
-**Ekonomi → Momskoder** visar de momskoder systemet bokför med.
+**Ekonomi & lön → Momskoder** visar de momskoder systemet bokför med.
 
 En **momskod** beskriver hur en rad beskattas:
 
@@ -600,7 +605,7 @@ Har företaget använt gawd före momskoderna finns tre saker att kontrollera:
 
 ## Momsrapport
 
-**Ekonomi → Momsrapport** sammanställer momsdeklarationens alla rutor för en vald redovisningsperiod, direkt ur de bokförda verifikaten.
+**Ekonomi & lön → Momsrapport** sammanställer momsdeklarationens alla rutor för en vald redovisningsperiod, direkt ur de bokförda verifikaten.
 
 Välj **Räkenskapsår** och **Period**:
 
@@ -755,7 +760,7 @@ Importmomsen hamnar i momsrapporten via kontonas momsrutor: underlaget i ruta 50
 
 ## Periodisk sammanställning
 
-**Ekonomi → Periodisk sammanställning** sammanställer företagets försäljning av varor och tjänster till företag i andra EU-länder, per köparens momsnummer — det underlag Skatteverket kräver för all EU-försäljning.
+**Ekonomi & lön → Periodisk sammanställning** sammanställer företagets försäljning av varor och tjänster till företag i andra EU-länder, per köparens momsnummer — det underlag Skatteverket kräver för all EU-försäljning.
 
 Sammanställningen bygger på de **utfärdade** kund- och kreditfakturorna, hämtas om automatiskt när perioden ändras och skriver ingenting.
 
@@ -843,7 +848,7 @@ De motsvarar dimension 1 (Kostnadsställe) och 6 (Projekt) i SIE, så revisorn f
 
 ### Registren
 
-**Ekonomi → Kostnadsställen** och **Ekonomi → Projekt** är registren, under Grunddata. Klicka **+ Nytt kostnadsställe** eller **+ Nytt projekt**, eller på namnet i listan för att redigera.
+**Ekonomi & lön → Kostnadsställen** och **Ekonomi & lön → Projekt** är registren, under Grunddata. Klicka **+ Nytt kostnadsställe** eller **+ Nytt projekt**, eller på namnet i listan för att redigera.
 
 - **Kod** — 1–20 tecken och unik (*"Koden används redan av ett annat kostnadsställe"*). Koden blir objektkoden i SIE-filen.
 - **Namn**.
@@ -894,11 +899,11 @@ Kryssrutan **Kräver kostnadsställe** på ett konto (se [Kontoplan](#kontoplan)
 
 - [Resultaträkningen](#resultatrakning) har urval **Kostnadsställe** och **Projekt** och lägena **Per kostnadsställe** och **Per projekt**. Där finns en kolumn per objekt som har bokningar på resultatkonton i perioden och en för rader **utan** objekt (bara när sådana finns).
 - [Huvudboken](#huvudbok) och verifikatlistan har samma urval och visar objekten per rad.
-- **Rapporter → Projektrapport** visar intäkter, kostnader och resultat per projekt och månad ur bokföringen, per konto och de kundordrar som har projektet (offerter och makulerade order räknas inte), se [Projektrapport](/hjalp/rapporter#projektrapport).
+- **Artiklar & lager → Projektrapport** visar intäkter, kostnader och resultat per projekt och månad ur bokföringen, per konto och de kundordrar som har projektet (offerter och makulerade order räknas inte), se [Projektrapport](/hjalp/rapporter#projektrapport).
 
 ## Valutakurser
 
-**Ekonomi → Valutakurser** håller de växelkurser gawd räknar om fakturor och utbetalningar i utländsk valuta med.
+**Ekonomi & lön → Valutakurser** håller de växelkurser gawd räknar om fakturor och utbetalningar i utländsk valuta med.
 
 En kurs anges som **kronor per 1 enhet** av valutan — 11,131 för EUR betyder att 1 EUR kostar 11,131 kr. SEK har alltid kurs 1 och behöver ingen kurs.
 
@@ -970,7 +975,7 @@ Hela sidan kräver rättigheten **Ekonomi**, som resten av modulen.
 
 ## Referensränta
 
-**Ekonomi → Referensränta** håller Riksbankens referensränta per kalenderhalvår — grunden för [dröjsmålsräntan](/hjalp/forsaljning#rantefakturering).
+**Ekonomi & lön → Referensränta** håller Riksbankens referensränta per kalenderhalvår — grunden för [dröjsmålsräntan](/hjalp/forsaljning#rantefakturering).
 
 - Räntan fastställs den 1 januari och den 1 juli.
 - Dröjsmålsräntan är referensräntan för halvåret plus **Räntemarginal (procentenheter)** (8 enligt räntelagen).
@@ -993,7 +998,7 @@ Listan visar halvåren med det senaste först: **Gäller från** (1 januari elle
 
 ## SIE-filer
 
-**Ekonomi → SIE-filer** hanterar utbyte av bokföring med revisor eller ett annat bokföringsprogram, i det svenska SIE-formatet (typ 4). Sidan har två flikar: **Export och ingående balanser** och **Importera verifikat**. Kräver rättigheten **Ekonomi**, som resten av modulen.
+**Ekonomi & lön → SIE-filer** hanterar utbyte av bokföring med revisor eller ett annat bokföringsprogram, i det svenska SIE-formatet (typ 4). Sidan har två flikar: **Export och ingående balanser** och **Importera verifikat**. Kräver rättigheten **Ekonomi**, som resten av modulen.
 
 ### Exportera
 
@@ -1069,7 +1074,7 @@ Regler att känna till:
 
 ## Bankavstämning
 
-**Ekonomi → Bankavstämning** stämmer av bankkontot i bokföringen (till exempel 1930) mot **kontoutdraget** från banken. Hela sidan kräver rättigheten **Ekonomi**.
+**Ekonomi & lön → Bankavstämning** stämmer av bankkontot i bokföringen (till exempel 1930) mot **kontoutdraget** från banken. Hela sidan kräver rättigheten **Ekonomi**.
 
 Arbetsgången:
 
@@ -1125,7 +1130,7 @@ Startpunkten knyter ihop alla poster och rader på kontot till och med datumet i
 
 ### Bankkonton
 
-**Ekonomi → Bankkonton** är registret över bankkonton som kan stämmas av. **+ Nytt bankkonto** öppnar ett formulär med:
+**Ekonomi & lön → Bankkonton** är registret över bankkonton som kan stämmas av. **+ Nytt bankkonto** öppnar ett formulär med:
 
 - **Namn**,
 - **IBAN eller kontonummer** — versaler och mellanslag spelar ingen roll, och numret måste vara unikt. Kontoutdraget känns igen på det nummer du anger här.
@@ -1251,7 +1256,7 @@ Med flera poster som en regel känner igen kryssar du i dem och klickar **Bokfö
 
 ### Bankregler
 
-**Ekonomi → Bankregler** innehåller reglerna som känner igen återkommande poster. gawd lägger upp några förslag första gången:
+**Ekonomi & lön → Bankregler** innehåller reglerna som känner igen återkommande poster. gawd lägger upp några förslag första gången:
 
 - avgifter mot 6570,
 - ränta mot 8310 (in) och 8410 (ut),
@@ -1300,14 +1305,14 @@ Avstämningen är ingen spärr — du kan fortfarande bokföra — men [årsboks
 
 ## Anläggningsregister
 
-**Ekonomi → Anläggningsregister** håller företagets anläggningstillgångar (maskiner, inventarier, bilar, datorer, byggnader) och bokför de planenliga avskrivningarna.
+**Ekonomi & lön → Anläggningsregister** håller företagets anläggningstillgångar (maskiner, inventarier, bilar, datorer, byggnader) och bokför de planenliga avskrivningarna.
 
 - Registret bokför **inte** själva anskaffningen. Den är redan bokförd via leverantörsfakturan eller ett manuellt verifikat på tillgångskontot.
 - Registret bokför avskrivningar och avyttringar, i verifikatserien **AV** (Anläggningar), som skapas automatiskt första gången den behövs.
 
 ### Anläggningsgrupper
 
-**Ekonomi → Anläggningsgrupper** är grunddata. Varje grupp bär fem konton och en förvald nyttjandetid:
+**Ekonomi & lön → Anläggningsgrupper** är grunddata. Varje grupp bär fem konton och en förvald nyttjandetid:
 
 | Fält | Exempel |
 | --- | --- |
@@ -1449,7 +1454,7 @@ Tillgången får status **Avyttrad** och kortet länkar till avyttringsverifikat
 
 ### Avskrivningsplan
 
-**Ekonomi → Avskrivningsplan** visar, per räkenskapsår (välj under **Räkenskapsår**) och grupp, varje anläggnings **IB ansk.**, **Anskaffningar**, **Avyttringar**, **UB ansk.**, **IB ack.**, **Årets avskr.**, **Avskr. avyttrat**, **UB ack.** och **Bokfört värde**, med summor per grupp och en rad **Summa alla grupper**.
+**Ekonomi & lön → Avskrivningsplan** visar, per räkenskapsår (välj under **Räkenskapsår**) och grupp, varje anläggnings **IB ansk.**, **Anskaffningar**, **Avyttringar**, **UB ansk.**, **IB ack.**, **Årets avskr.**, **Avskr. avyttrat**, **UB ack.** och **Bokfört värde**, med summor per grupp och en rad **Summa alla grupper**.
 
 - Kolumnen **Anläggning** visar numret och benämningen med anskaffningsdatumet under.
 - **Avyttringar** och **Avskr. avyttrat** visas bara när något har avyttrats under året.
@@ -1470,7 +1475,7 @@ En skillnad betyder typiskt att ett köp bokförts på tillgångskontot utan att
 
 ## Leasingavtal
 
-**Ekonomi → Leasingavtal** är förteckningen över det som företaget leasar: maskiner, fordon, datorer och annan utrustning. För varje avtal ser du:
+**Ekonomi & lön → Leasingavtal** är förteckningen över det som företaget leasar: maskiner, fordon, datorer och annan utrustning. För varje avtal ser du:
 
 - vad det kostar och hur mycket som är kvar att betala;
 - restvärdet när avtalet tar slut;
@@ -1596,7 +1601,7 @@ Hur långt i förväg aviseringen kommer anges i **Leasingavtal att säga upp in
 
 ## Årsbokslut
 
-**Ekonomi → Bokslut** är guiden som stänger ett räkenskapsår.
+**Ekonomi & lön → Bokslut** är guiden som stänger ett räkenskapsår.
 
 1. Välj **Räkenskapsår** överst. Förvalt är det äldsta öppna året vars slutdatum har passerat.
 2. Finns inget bokslut för året ännu väljer du **Bokslutsdatum** (förval årets sista dag; datumet måste ligga i årets sista månad) och klickar **Starta bokslut**.
@@ -1895,7 +1900,7 @@ Momskoden avgör också momsen: utgående moms bokförs på kodens konto för ut
 
 ## Konteringsregler
 
-**Ekonomi → Konteringsregler** styr automatkonteringen:
+**Ekonomi & lön → Konteringsregler** styr automatkonteringen:
 
 - **standardkontona** gäller när ingen regel matchar,
 - **konteringsreglerna** styr enskilda varugrupper.

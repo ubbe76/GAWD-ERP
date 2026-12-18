@@ -26,49 +26,49 @@ export const IMPORT_TEMPLATES: ImportTemplateInfo[] = [
     entity: "articles",
     fileName: "importmall-artiklar.xlsx",
     title: "Artiklar",
-    guide: "**Artiklar → Importera**, fliken **Artiklar**",
+    guide: "**Artiklar & lager → Importera artiklar**, fliken **Artiklar**",
     chapterLink: "/hjalp/artiklar#importera-artiklar",
   },
   {
     entity: "articleUnits",
     fileName: "importmall-enheter.xlsx",
     title: "Alternativa enheter",
-    guide: "**Artiklar → Importera**, fliken **Enheter**",
+    guide: "**Artiklar & lager → Importera artiklar**, fliken **Enheter**",
     chapterLink: "/hjalp/artiklar#importera-alternativa-enheter",
   },
   {
     entity: "routing",
     fileName: "importmall-operationer.xlsx",
     title: "Operationer",
-    guide: "**Artiklar → Importera**, fliken **Operationer**",
+    guide: "**Artiklar & lager → Importera artiklar**, fliken **Operationer**",
     chapterLink: "/hjalp/artiklar#importera-operationer",
   },
   {
     entity: "bom",
     fileName: "importmall-struktur.xlsx",
     title: "Artikelstruktur",
-    guide: "**Artiklar → Importera**, fliken **Struktur**",
+    guide: "**Artiklar & lager → Importera artiklar**, fliken **Struktur**",
     chapterLink: "/hjalp/artiklar#importera-artikelstruktur",
   },
   {
     entity: "supplierPrices",
     fileName: "importmall-inkopspriser.xlsx",
     title: "Inköpspriser",
-    guide: "**Artiklar → Importera**, fliken **Inköpspriser**",
+    guide: "**Artiklar & lager → Importera artiklar**, fliken **Inköpspriser**",
     chapterLink: "/hjalp/inkop#importera-inkopspriser",
   },
   {
     entity: "customerPrices",
     fileName: "importmall-kundpriser.xlsx",
     title: "Kundpriser",
-    guide: "**Artiklar → Importera**, fliken **Kundpriser**",
+    guide: "**Artiklar & lager → Importera artiklar**, fliken **Kundpriser**",
     chapterLink: "/hjalp/forsaljning#importera-kundpriser",
   },
   {
     entity: "stockBalances",
     fileName: "importmall-lagersaldon.xlsx",
     title: "Lagersaldon",
-    guide: "**Artiklar → Importera**, fliken **Lagersaldon**",
+    guide: "**Artiklar & lager → Importera artiklar**, fliken **Lagersaldon**",
     chapterLink: "/hjalp/lager#importera-lagersaldon",
   },
   {
@@ -288,7 +288,7 @@ export function buildImportTemplateManual(): string {
     "**Format** — **Excel (.xlsx)** eller **CSV**. I Excel-filen är tal riktiga tal, och nummer- och kodkolumnerna är textformaterade som i mallen."
   );
   lines.push("");
-  lines.push("**Urval** (flikarna på **Artiklar → Importera**):");
+  lines.push("**Urval** (flikarna på **Artiklar & lager → Importera artiklar**):");
   lines.push("");
   lines.push("- **Alla artiklar**");
   lines.push("- **Kopierat** — din egen lista från artikelregistret");

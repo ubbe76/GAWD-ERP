@@ -185,25 +185,9 @@ button,
   --module-color: var(--module-manufacturing);
   --module-tint: var(--module-manufacturing-tint);
 }
-[data-module="stock"] {
-  --module-color: var(--module-stock);
-  --module-tint: var(--module-stock-tint);
-}
-[data-module="staff"] {
-  --module-color: var(--module-staff);
-  --module-tint: var(--module-staff-tint);
-}
-[data-module="quality"] {
-  --module-color: var(--module-quality);
-  --module-tint: var(--module-quality-tint);
-}
 [data-module="finance"] {
   --module-color: var(--module-finance);
   --module-tint: var(--module-finance-tint);
-}
-[data-module="reports"] {
-  --module-color: var(--module-reports);
-  --module-tint: var(--module-reports-tint);
 }
 [data-module="system"] {
   --module-color: var(--module-system);

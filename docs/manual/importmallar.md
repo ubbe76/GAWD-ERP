@@ -36,7 +36,7 @@ Så ändrar du många poster på en gång:
 
 **Format** — **Excel (.xlsx)** eller **CSV**. I Excel-filen är tal riktiga tal, och nummer- och kodkolumnerna är textformaterade som i mallen.
 
-**Urval** (flikarna på **Artiklar → Importera**):
+**Urval** (flikarna på **Artiklar & lager → Importera artiklar**):
 
 - **Alla artiklar**
 - **Kopierat** — din egen lista från artikelregistret
@@ -77,7 +77,7 @@ Exporten kräver, som importen, en administratör.
 
 ## Artiklar
 
-[Ladda ned mallen](/importmallar/importmall-artiklar.xlsx) — importeras på **Artiklar → Importera**, fliken **Artiklar**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-artiklar).
+[Ladda ned mallen](/importmallar/importmall-artiklar.xlsx) — importeras på **Artiklar & lager → Importera artiklar**, fliken **Artiklar**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-artiklar).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -90,7 +90,7 @@ Exporten kräver, som importen, en administratör.
 | **Standardpris** | Nej | Standardkostnad per grundenhet i SEK, decimalkomma eller punkt, aldrig negativ (t.ex. 1 250,50). Tom cell lämnar fältet orört; ett annat värde än det sparade uppdaterar artikeln. | 1250,50 |
 | **Vikt (kg)** | Nej | Vikt i kilogram per grundenhet, decimalkomma eller punkt, aldrig negativ. Tom cell lämnar fältet orört på en befintlig post. | 18,5 |
 | **Vikt per meter (kg/m)** | Nej | Vikt i kilogram per meter ur tabell — balkens eller standardprofilens vikt, och på andra former den teoretiska vikten i stället för den som räknas ur formen och materialets handelsdensitet, decimalkomma eller punkt, aldrig negativ, högst 4 decimaler (fler avrundas med en varning). 0 tömmer fältet. Tom cell lämnar fältet orört på en befintlig post. | 42,3 |
-| **Material** | Nej | Materialets benämning, materialnummer eller en av dess andra beteckningar (som SS 2333, SS2333 eller 2333) ur registret Artiklar → Material (stora och små bokstäver spelar ingen roll). Materialet måste finnas och vara aktivt — importen skapar inga material — och cellen måste peka ut exakt ett; ange materialnumret när flera material har samma benämning. Tom cell lämnar fältet orört på en befintlig post. | S235JR |
+| **Material** | Nej | Materialets benämning, materialnummer eller en av dess andra beteckningar (som SS 2333, SS2333 eller 2333) ur registret Artiklar & lager → Material (stora och små bokstäver spelar ingen roll). Materialet måste finnas och vara aktivt — importen skapar inga material — och cellen måste peka ut exakt ett; ange materialnumret när flera material har samma benämning. Tom cell lämnar fältet orört på en befintlig post. | S235JR |
 | **Form** | Nej | Artikelns form: Plåt, Plåtdetalj, Plattstång, Rundstång, Fyrkantstång, Sexkantstång, Rundrör, Fyrkant-/rektangelrör eller Balk/standardprofil. Formen läses tillsammans med radens Form-mått och ersätter den sparade formen i sin helhet — ett mått som formen kräver måste vara ifyllt, och ett tomt valfritt mått tas bort. Tom cell lämnar formen och måtten orörda. | Fyrkant-/rektangelrör |
 | **Form: tjocklek (mm)** | Nej | Tjockleken på plåt, plåtdetalj och plattstång, i millimeter, decimalkomma eller punkt. Läses bara när Form är ifylld på raden; ett mått som formen inte har ignoreras med en varning. | 2 |
 | **Form: bredd (mm)** | Nej | Bredden på plåt, plattstång och fyrkant-/rektangelrör, i millimeter, decimalkomma eller punkt. Läses bara när Form är ifylld på raden; ett mått som formen inte har ignoreras med en varning. | 40 |
@@ -130,7 +130,7 @@ Exporten kräver, som importen, en administratör.
 
 ## Alternativa enheter
 
-[Ladda ned mallen](/importmallar/importmall-enheter.xlsx) — importeras på **Artiklar → Importera**, fliken **Enheter**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-alternativa-enheter).
+[Ladda ned mallen](/importmallar/importmall-enheter.xlsx) — importeras på **Artiklar & lager → Importera artiklar**, fliken **Enheter**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-alternativa-enheter).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -142,7 +142,7 @@ Exporten kräver, som importen, en administratör.
 
 ## Operationer
 
-[Ladda ned mallen](/importmallar/importmall-operationer.xlsx) — importeras på **Artiklar → Importera**, fliken **Operationer**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-operationer).
+[Ladda ned mallen](/importmallar/importmall-operationer.xlsx) — importeras på **Artiklar & lager → Importera artiklar**, fliken **Operationer**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-operationer).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -164,7 +164,7 @@ Exporten kräver, som importen, en administratör.
 
 ## Artikelstruktur
 
-[Ladda ned mallen](/importmallar/importmall-struktur.xlsx) — importeras på **Artiklar → Importera**, fliken **Struktur**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-artikelstruktur).
+[Ladda ned mallen](/importmallar/importmall-struktur.xlsx) — importeras på **Artiklar & lager → Importera artiklar**, fliken **Struktur**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-artikelstruktur).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -181,7 +181,7 @@ Exporten kräver, som importen, en administratör.
 
 ## Inköpspriser
 
-[Ladda ned mallen](/importmallar/importmall-inkopspriser.xlsx) — importeras på **Artiklar → Importera**, fliken **Inköpspriser**. Reglerna beskrivs i [Inköp](/hjalp/inkop#importera-inkopspriser).
+[Ladda ned mallen](/importmallar/importmall-inkopspriser.xlsx) — importeras på **Artiklar & lager → Importera artiklar**, fliken **Inköpspriser**. Reglerna beskrivs i [Inköp](/hjalp/inkop#importera-inkopspriser).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -197,7 +197,7 @@ Exporten kräver, som importen, en administratör.
 
 ## Kundpriser
 
-[Ladda ned mallen](/importmallar/importmall-kundpriser.xlsx) — importeras på **Artiklar → Importera**, fliken **Kundpriser**. Reglerna beskrivs i [Försäljning](/hjalp/forsaljning#importera-kundpriser).
+[Ladda ned mallen](/importmallar/importmall-kundpriser.xlsx) — importeras på **Artiklar & lager → Importera artiklar**, fliken **Kundpriser**. Reglerna beskrivs i [Försäljning](/hjalp/forsaljning#importera-kundpriser).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -212,7 +212,7 @@ Exporten kräver, som importen, en administratör.
 
 ## Lagersaldon
 
-[Ladda ned mallen](/importmallar/importmall-lagersaldon.xlsx) — importeras på **Artiklar → Importera**, fliken **Lagersaldon**. Reglerna beskrivs i [Lager](/hjalp/lager#importera-lagersaldon).
+[Ladda ned mallen](/importmallar/importmall-lagersaldon.xlsx) — importeras på **Artiklar & lager → Importera artiklar**, fliken **Lagersaldon**. Reglerna beskrivs i [Lager](/hjalp/lager#importera-lagersaldon).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |

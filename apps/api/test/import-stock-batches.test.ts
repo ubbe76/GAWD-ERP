@@ -369,8 +369,8 @@ describe("Importera lagersaldon — Batchdatum och Utgångsdatum", () => {
     const preview = await imports.preview("stockBalances", other);
     expect(preview.rows[0]!.errors).toEqual([]);
     expect(preview.rows[0]!.warnings.slice(0, 2)).toEqual([
-      "Batch L-1 har redan batchdatum 2026-02-02 — det står kvar (ändra det under Lager → Spårbarhet)",
-      "Batch L-1 har redan utgångsdatum 2027-02-02 — det står kvar (ändra det under Lager → Spårbarhet)",
+      "Batch L-1 har redan batchdatum 2026-02-02 — det står kvar (ändra det under Artiklar & lager → Spårbarhet)",
+      "Batch L-1 har redan utgångsdatum 2027-02-02 — det står kvar (ändra det under Artiklar & lager → Spårbarhet)",
     ]);
     expect(await imports.commit("stockBalances", other)).toMatchObject({ updated: 1 });
     expect(await batchDates()).toEqual([["L-1", "2026-02-02", "2027-02-02"]]);

@@ -6,12 +6,13 @@ Tillverkningsmodulen i gawd|ERP driver tillverkningsordrar (TO) genom flödet fr
 
 Menyvalet **Tillverkning** öppnar modulens sida. Där ligger alla tillverkningsfunktioner grupperade i ett rutnät:
 
-- **Ordrar** — **Tillverkningsordrar**.
+- **Ordrar** — **Tillverkningsordrar**, **Efterkalkylera flera** och **Kalkylutfall**.
 - **Verkstad** — **Stämpelterminal**, **Rapportera**, **Pågående arbete**, **Tidrapporter** och **Rapporteringslogg**.
 - **Planering** — **Tillverkningsförslag**, **Beläggning**, **Dagplan**, **Körplan** och **Scheman**.
+- **Kvalitet** — **Avvikelser**, **Leveransprecision**, **Kassation** och **Kvalitetsorsaker** (se kapitlet [Kvalitet](/hjalp/kvalitet)).
 - **Resurser** — **Resurser** och **Produktionsgrupper**.
 
-Personal och lön har en egen meny, **Personal & lön** (se kapitlet [Personal & lön](/hjalp/lon)). Nyckeltal för pågående tillverkning finns på **Översikt**, startsidan.
+Personal och lön finns under **Ekonomi & lön** (se kapitlet [Personal & lön](/hjalp/lon)). Nyckeltal för pågående tillverkning finns på **Översikt**, startsidan.
 
 ## Resurser
 
@@ -756,7 +757,7 @@ Sektionen **Rapporteringar** på detaljsidan listar allt som rapporterats på or
 | **Materialuttag** | **Förbruka** för hand |
 | **Slutför order** | ordern slutförd med **Slutför order** |
 | **Automatisk utstämpling** | tiden för någon som stämplades ut när operationen eller ordern blev klar (se [Pågående arbete](#pagaende-arbete)). Den kan ångras som en vanlig utstämpling. |
-| **Rättad stämpling** | en stämpling som rättats eller lagts till i efterhand under [Personal & lön → Stämplingar](/hjalp/lon#stamplingar) |
+| **Rättad stämpling** | en stämpling som rättats eller lagts till i efterhand under [Ekonomi & lön → Stämplingar](/hjalp/lon#stamplingar) |
 | **Manuell rapport** | tid och antal som rapporterats under [Tillverkning → Rapportera](#rapportera) |
 
 Varje rad visar operation, **OK**, **Kasserat**, **Inlevererat**, stämplingens **Timmar**, vem som rapporterade och vilket material som drogs, med lagerplats.
@@ -2105,6 +2106,6 @@ Tidrapporten får stämplingens typ (**Ställ** eller **Produktion**), om den ha
 
 Tid som registrerades innan inställningen infördes förblir **Ej uppdelad**.
 
-**Rätta tid.** En stämplings tid, operation och antal rättas under [Personal & lön → Stämplingar](/hjalp/lon#stamplingar), där också manuella tidrapporter kan ändras och tas bort. Servern kräver aldrig någon typ. Bara typen går att rätta även i en låst löneperiod, eftersom lönen läses ur närvaron och inte ur tidrapporterna.
+**Rätta tid.** En stämplings tid, operation och antal rättas under [Ekonomi & lön → Stämplingar](/hjalp/lon#stamplingar), där också manuella tidrapporter kan ändras och tas bort. Servern kräver aldrig någon typ. Bara typen går att rätta även i en låst löneperiod, eftersom lönen läses ur närvaron och inte ur tidrapporterna.
 
 > **Exempel:** Lisa glömde stämpla på slipningen av TO-1042 i går. Arbetsledaren väljer **+ Ny tidrapport**, Lisa, TO-1042, operationen för slipningen och gårdagens datum, och ändrar **Tid (tt:mm)** från 1:00 till 0:45. Med ställ och produktion uppdelat låter hon **Typ** stå kvar på **Produktion**. Rapporten syns sedan i listan med källan **Manuell**.

@@ -37,7 +37,7 @@ import {
 
 export class LateInterestDisabledError extends Error {
   constructor() {
-    super("Dröjsmålsränta är avstängd — slå på Debitera dröjsmålsränta under Ekonomi → Konteringsregler");
+    super("Dröjsmålsränta är avstängd — slå på Debitera dröjsmålsränta under Ekonomi & lön → Konteringsregler");
     this.name = "LateInterestDisabledError";
   }
 }

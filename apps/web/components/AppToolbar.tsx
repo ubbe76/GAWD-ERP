@@ -3,6 +3,7 @@
 import { FavoriteToggle } from "./FavoriteToggle";
 import { AlertsBell } from "./AlertsBell";
 import { MessagesBell } from "./messages/MessagesBell";
+import { HelpButton } from "./HelpButton";
 import { UserMenu } from "./UserMenu";
 import { CommandPalette } from "./CommandPalette";
 import { SaveShortcut } from "./SaveShortcut";
@@ -15,8 +16,9 @@ import styles from "./AppToolbar.module.css";
 // The fixed band above every page (Nav som program, punkt 1; across the
 // whole window since Programramen, with the logo at its left end): the search
 // (Ctrl+K, punkt 2), the page's Favorit star, Aviseringar with a count,
-// Meddelanden (the envelope with the unread count and + Nytt meddelande) and
-// the user menu (theme, version, Logga ut) — what used to sit in a row at the
+// Meddelanden (the envelope with the unread count and + Nytt meddelande),
+// Hjälp (since 2026-12-18; it was in the menu's rail) and the user menu
+// (theme, version, Logga ut) — what used to sit in a row at the
 // top of each page's content. Inside PermissionsProvider (the bell and the
 // palette read the access profile).
 export function AppToolbar({ userName, userRole }: { userName: string; userRole: string }) {
@@ -38,6 +40,7 @@ export function AppToolbar({ userName, userRole }: { userName: string; userRole:
           <FavoriteToggle />
           <AlertsBell />
           <MessagesBell />
+          <HelpButton />
           <UserMenu userName={userName} userRole={userRole} />
         </div>
       </div>

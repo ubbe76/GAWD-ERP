@@ -4,6 +4,7 @@ import { HelpLink } from "../../components/ui/HelpLink";
 import { withPluginPages } from "../../lib/pluginHub";
 import { HubSections } from "../../components/ui/HubSections";
 import { TILLVERKNING_SECTIONS, sectionsForUser } from "../../lib/moduleNav";
+import { NAV_MODULES } from "../../lib/navModules";
 import { getCurrentUser } from "../../lib/api";
 import shellStyles from "../../components/AppShell.module.css";
 
@@ -17,14 +18,18 @@ export default async function ManufacturingPage() {
   const user = await getCurrentUser(cookieHeader);
   // AppShell redirects an unauthenticated visitor to /login before this
   // renders; "user" as the fallback role is simply the least-privileged one.
-  const sections = await withPluginPages(sectionsForUser(TILLVERKNING_SECTIONS, user ?? { role: "user", permissions: [] }), "tillverkning", cookieHeader);
+  const sections = await withPluginPages(
+    sectionsForUser(TILLVERKNING_SECTIONS, user ?? { role: "user", permissions: [] }),
+    NAV_MODULES.find((m) => m.href === "/tillverkning")!.pluginModules,
+    cookieHeader
+  );
 
   return (
     <AppShell>
       <div className={shellStyles.topbar}>
         <div>
           <div className={shellStyles.title}>Tillverkning</div>
-          <div className={shellStyles.meta}>Tillverkningsorder, resurser och tidrapportering</div>
+          <div className={shellStyles.meta}>Tillverkningsorder, planering, tidrapportering och kvalitet</div>
         </div>
         <HelpLink chapter="tillverkning" anchor="oversikt" label="Hjälp om tillverkningsmodulen" />
       </div>

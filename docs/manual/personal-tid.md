@@ -4,7 +4,7 @@ Personalregistret (se [Personal & lön](/hjalp/lon)), scheman/kalendrar och ATF 
 
 ## Personal
 
-Personalregistret och personalkortet finns i menyn **Personal & lön → Anställda** och beskrivs i kapitlet [Personal & lön](/hjalp/lon#anstallda). Scheman och ATF nedan är en del av personalkortet.
+Personalregistret och personalkortet finns i menyn **Ekonomi & lön → Anställda** och beskrivs i kapitlet [Personal & lön](/hjalp/lon#anstallda). Scheman och ATF nedan är en del av personalkortet.
 
 ## Scheman
 
@@ -37,7 +37,7 @@ Ett veckoschema kopplar ett dagsschema till varje veckodag (måndag–söndag). 
 
 ### ATF och inarbetning i veckoschemat
 
-När inställningen **Tillåt ATF-uttag via schemat** är på (under **Personal & lön → Lön, PAXml & schema**, se [Lön, PAXml & schema](/hjalp/lon#lon-paxml-schema)) får veckoschemat två fält till:
+När inställningen **Tillåt ATF-uttag via schemat** är på (under **Ekonomi & lön → Lön, PAXml & schema**, se [Lön, PAXml & schema](/hjalp/lon#lon-paxml-schema)) får veckoschemat två fält till:
 
 - **Ordinarie arbetstid per vecka (tt:mm)** — till exempel 40:00. Tomt = ingen utjämning: veckan följer då bara sina dagsscheman.
 - **ATF per vecka (tt:mm)** — till exempel 1:22. Med 0:00 jämnas bara inarbetningen ut.
@@ -124,7 +124,7 @@ ATF tjänas in med ett schablonvärde per vecka för varje fullbordad arbetsveck
 
 Inställningarna:
 
-- Systemstandarden sätts under **Personal & lön → Lön, PAXml & schema** ("ATF-intjäning per vecka (tt:mm)"). På personalkortets **ATF**-flik kan den överstyras per anställd i fältet **ATF per vecka (tt:mm)**. Tomt följer systemstandarden.
+- Systemstandarden sätts under **Ekonomi & lön → Lön, PAXml & schema** ("ATF-intjäning per vecka (tt:mm)"). På personalkortets **ATF**-flik kan den överstyras per anställd i fältet **ATF per vecka (tt:mm)**. Tomt följer systemstandarden.
 - **Intjäning från** anger från vilket datum intjäningen räknas.
 - **Uttagsläge**: **Tidbank** (uttag dras från saldot) eller **Veckouttag** (den anställde tar ut sin ATF varje vecka — ingen bank byggs upp). För ATF som tas ut som kortare arbetstid i veckoschemat, se [ATF och inarbetning i veckoschemat](#atf-och-inarbetning-i-veckoschemat).
 

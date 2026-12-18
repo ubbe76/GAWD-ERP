@@ -494,7 +494,7 @@ export function MomsrapportPageClient({
 
       <FormError margin="below">{error}</FormError>
       {loading && <TableSkeleton label="Hämtar momsrapporten…" />}
-      {fiscalYears.length === 0 && <p>Skapa ett räkenskapsår under Ekonomi → Räkenskapsår först.</p>}
+      {fiscalYears.length === 0 && <p>Skapa ett räkenskapsår under Ekonomi & lön → Räkenskapsår först.</p>}
 
       {report && !loading && (
         <>
@@ -704,7 +704,7 @@ export function MomsrapportPageClient({
 
             {settledNumber && (
               <FormHint>
-                Momsomföring bokförd som verifikat {settledNumber}. Lås perioden under Ekonomi → Räkenskapsår.
+                Momsomföring bokförd som verifikat {settledNumber}. Lås perioden under Ekonomi & lön → Räkenskapsår.
               </FormHint>
             )}
 

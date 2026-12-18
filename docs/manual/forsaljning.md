@@ -9,6 +9,7 @@ Menyvalet **Försäljning** öppnar modulens sida. Där ligger alla försäljnin
 - **Order** — **Offerter**, **Kundorder**, **Utleverans**, **Leveranstidskontroll** och **Försändelser**.
 - **Fakturering** — **Fakturor**, **Samlingsfakturering**, **Räntefakturering** och **Prislistor**.
 - **Reskontra** — **Öppna poster** och **Betalningar**.
+- **Rapporter** — **Orderförteckning kundorder**, **Offertuppföljning** och **Försäljningsstatistik** (se kapitlet [Rapporter](/hjalp/rapporter)).
 - **Register** — **Kunder** och **Grunddata**.
 
 Knappen **+ Ny kundorder** öppnar formuläret **Ny kundorder** på orderlistan. Offerter registreras i **Offerter**. Nyckeltal och bevakningslistor för hela verksamheten finns på **Översikt**, startsidan.
@@ -273,7 +274,7 @@ Varje kund har en **Valuta** (förvalt SEK). Säljer du till en kund i EUR följ
 - **Öppna poster** visar beloppen i fakturans valuta med det bokförda värdet i kronor.
 - Inbetalningar i utländsk valuta kan bokföras direkt från [bankfilen](#inbetalningar-i-utlandsk-valuta).
 
-Kurserna hämtas från Sveriges Riksbank eller läggs in för hand under [Ekonomi → Valutakurser](/hjalp/ekonomi#valutakurser). Påminnelseavgiften kan bara tas ut på fakturor i SEK. E-faktura via Peppol skickas i fakturans valuta, se [E-faktura (Peppol)](#e-faktura-peppol).
+Kurserna hämtas från Sveriges Riksbank eller läggs in för hand under [Ekonomi & lön → Valutakurser](/hjalp/ekonomi#valutakurser). Påminnelseavgiften kan bara tas ut på fakturor i SEK. E-faktura via Peppol skickas i fakturans valuta, se [E-faktura (Peppol)](#e-faktura-peppol).
 
 > **Exempel:** En kund i Finland har **Valuta** EUR. Offerten OF-1001 skapas med dagens kurs och priser i euro. Fakturan som utfärdas en månad senare får fakturadatumets kurs. När kunden betalar registrerar du euron och kronorna som kom in, och skillnaden mot fakturans bokförda värde blir kursvinst eller kursförlust.
 
@@ -593,7 +594,7 @@ För att en order i EUR ska få egna priser i stället för omräknade SEK-prise
 
 ## Importera kundpriser
 
-Fliken **Kundpriser** på **Artiklar → Importera** läser in kundernas artikelpriser (kundkortets flik **Priser**, se [Kundpriser](#kundpriser)) och kundernas egna artikelnummer (flik **Kundens artikelnummer**, se [Kundens artikelnummer](#kundens-artikelnummer)).
+Fliken **Kundpriser** på **Artiklar & lager → Importera** läser in kundernas artikelpriser (kundkortets flik **Priser**, se [Kundpriser](#kundpriser)) och kundernas egna artikelnummer (flik **Kundens artikelnummer**, se [Kundens artikelnummer](#kundens-artikelnummer)).
 
 Tre exporter från det tidigare affärssystemet känns igen automatiskt:
 
@@ -903,7 +904,7 @@ Kopplade tillverkningsordrar påverkas inte av bytet. Ingen av kunderna får nå
 **Ny offert** och **Ny kundorder** har fälten **Valuta** och — för en annan valuta än SEK — **Kurs**, direkt under **Kund**.
 
 - **Valuta** är förifylld med kundens valuta och kan ändras för just den här ordern (en order i SEK åt en kund i EUR, eller tvärtom).
-- **Kurs** är kronor per 1 enhet av valutan och förifylls med dagens kurs — Riksbankens senaste dagskurs, eller en egen kurs från [Ekonomi → Valutakurser](/hjalp/ekonomi#valutakurser). Under fältet står varifrån den kommer: *Riksbanken 2026-10-23. Källa: Sveriges Riksbank.*, *egen kurs i Valutakurser 2026-10-23* eller *manuell*.
+- **Kurs** är kronor per 1 enhet av valutan och förifylls med dagens kurs — Riksbankens senaste dagskurs, eller en egen kurs från [Ekonomi & lön → Valutakurser](/hjalp/ekonomi#valutakurser). Under fältet står varifrån den kommer: *Riksbanken 2026-10-23. Källa: Sveriges Riksbank.*, *egen kurs i Valutakurser 2026-10-23* eller *manuell*.
 - Skriver du i fältet gäller din kurs. **Använd dagens kurs** (visas då) tar tillbaka den uppslagna.
 - Hittas ingen kurs visas *Ingen kurs för EUR 2026-10-24 — ange kursen själv*, och ordern går inte att skapa förrän kursen är ifylld.
 - Byter du valuta eller kurs i formuläret räknas priserna om för alla rader du inte skrivit in själv. Priser du skrivit för hand ändras inte (formuläret påminner om det). Kolumnen **Á-pris** heter då t.ex. **Á-pris (EUR/st)**.
@@ -1687,7 +1688,7 @@ En faktura har en valuta — orderns, eller den du väljer för en faktura med b
 
 **Kurs.** Kursen — kronor per 1 enhet av valutan — sätts på ett av två sätt:
 
-- **Automatiskt vid Utfärda.** Ett utkast i utländsk valuta har ingen kurs än: kortets huvud säger *Kurs: sätts vid utfärdandet*, och bekräftelsedialogen vid **Utfärda** nämner att kursen sätts till fakturadatumets (dagens) kurs. Kursen är Riksbankens senaste dagskurs (senaste bankdag före eller på fakturadatumet) eller en egen kurs från [Ekonomi → Valutakurser](/hjalp/ekonomi#valutakurser). Finns ingen kurs avvisas **Utfärda** med *Ingen kurs för EUR … — ange kursen själv*; skriv då kursen på utkastet.
+- **Automatiskt vid Utfärda.** Ett utkast i utländsk valuta har ingen kurs än: kortets huvud säger *Kurs: sätts vid utfärdandet*, och bekräftelsedialogen vid **Utfärda** nämner att kursen sätts till fakturadatumets (dagens) kurs. Kursen är Riksbankens senaste dagskurs (senaste bankdag före eller på fakturadatumet) eller en egen kurs från [Ekonomi & lön → Valutakurser](/hjalp/ekonomi#valutakurser). Finns ingen kurs avvisas **Utfärda** med *Ingen kurs för EUR … — ange kursen själv*; skriv då kursen på utkastet.
 - **Manuell kurs på utkastet.** I huvudet av ett **Utkast** finns fältet **Kurs (SEK per 1 EUR)**. Skriver du en kurs där gäller den vid **Utfärda** (kortet visar *Kurs: 11,131 (manuell)*). **Använd automatisk kurs** (visas då) och ett tomt fält ger tillbaka den automatiska. Momslagen (mervärdesskattelagen 8 kap. 21 §) kräver kursen när den beskattningsgrundande händelsen inträffar — oftast leveransen, inte alltid fakturadatumet — så skiljer sig leveransdagen från fakturadatumet skriver du in den dagens kurs.
 
 En **kreditfaktura** har alltid **den krediterade fakturans kurs** (fältet visas låst: *En kreditfaktura har alltid den krediterade fakturans kurs*) — krediteringen ska backa exakt det som bokfördes.
@@ -1808,7 +1809,7 @@ Så länge fakturan är **Utfärdad** med ett öppet belopp skiljt från 0 visar
 
 Så länge fakturan är **Utfärdad** med ett öppet belopp **större än 0** visar kortet knappen **Skicka påminnelse**. Dialogen förifyller **Mottagare** (kundens **E-post för faktura**, annars kundens vanliga **E-post**), **Ämne** och **Meddelande** (ur din [e-postmall](/hjalp/komma-igang#e-postmallar)) — alla redigerbara.
 
-Kryssrutan **Lägg till påminnelseavgift (X,XX kr)** hämtar beloppet från **Ekonomi → Konteringsregler → Kundreskontra → Påminnelseavgift**. Den är inaktiv i tre fall:
+Kryssrutan **Lägg till påminnelseavgift (X,XX kr)** hämtar beloppet från **Ekonomi & lön → Konteringsregler → Kundreskontra → Påminnelseavgift**. Den är inaktiv i tre fall:
 
 - **En gång per faktura.** Har en tidigare påminnelse redan tagit ut avgiften är kryssrutan avbockad och inaktiv med texten **Avgift redan tillagd**.
 - **Utländsk valuta.** På en faktura i utländsk valuta är kryssrutan alltid inaktiv — avgiften är ett belopp i kronor och tas bara ut på fakturor i SEK (se [Faktura i utländsk valuta](#faktura-i-utlandsk-valuta)).
@@ -1908,7 +1909,7 @@ Konteringen ser ut så här (en faktura i utländsk valuta bokförs på samma s�
   3. annars kontot på momskoden själv.
 - **Utgående moms** krediteras per rad på momskodens konto för utgående moms: **2610** (25 %), **2620** (12 %) och **2630** (6 %). En rad med en 0 %-kod ger ingen momsrad alls — och har en 0 %-rad ändå ett momsbelopp avvisas bokföringen.
 
-Momskodernas intäktskonton (kan ändras under **Ekonomi → Momskoder**):
+Momskodernas intäktskonton (kan ändras under **Ekonomi & lön → Momskoder**):
 
 | Momskod | Intäktskonto |
 |---|---|
@@ -1939,9 +1940,9 @@ Samma sak gäller en kreditfaktura på 0 kr.
 
 **Om bokföringen inte går att genomföra stoppas utfärdandet.** Fakturan förblir då **Utkast**, får inget fakturanummer och inget nummer bränns i FA-serien — nästa faktura fortsätter obruten. Det händer i dessa fall:
 
-- **Bokföringsperioden är låst** för fakturadatumet. Lås upp perioden under **Ekonomi → Räkenskapsår** (**Lås upp period**, motivering krävs) och utfärda igen.
-- **Inget räkenskapsår täcker fakturadatumet.** Lägg upp räkenskapsåret under **Ekonomi → Räkenskapsår** först — perioderna skapas automatiskt.
-- **Ett konto som konteringen behöver saknas eller är inaktivt** i kontoplanen. Lägg upp eller aktivera kontot under **Ekonomi → Kontoplan** (**Förifyll BAS-urval** lägger in hela standardurvalet på en gång).
+- **Bokföringsperioden är låst** för fakturadatumet. Lås upp perioden under **Ekonomi & lön → Räkenskapsår** (**Lås upp period**, motivering krävs) och utfärda igen.
+- **Inget räkenskapsår täcker fakturadatumet.** Lägg upp räkenskapsåret under **Ekonomi & lön → Räkenskapsår** först — perioderna skapas automatiskt.
+- **Ett konto som konteringen behöver saknas eller är inaktivt** i kontoplanen. Lägg upp eller aktivera kontot under **Ekonomi & lön → Kontoplan** (**Förifyll BAS-urval** lägger in hela standardurvalet på en gång).
 - **En rad har moms trots att momskoden är momsfri**, eller en annan sats än momskoden — rätta raden (*Fakturaraden har moms trots att momskoden är momsfri, eller en annan sats än momskoden — rätta raden.*).
 - **Köparens momsregistreringsnummer saknas eller har fel form** för en EU-försäljning eller omvänd betalningsskyldighet, se [Köparens momsnummer](#koparens-momsnummer).
 
@@ -2097,7 +2098,7 @@ Kundreskontran håller reda på vilka fakturor som fortfarande har ett öppet be
 4. För fakturor i utländsk valuta, fyll i **Belopp i SEK (insatt på kontot)** och eventuell **Bankavgift** — se [Betalning i utländsk valuta](#betalning-i-utlandsk-valuta).
 5. Klicka **Registrera betalning**.
 
-**Toleransen.** Hur mycket en betalning får missa öppet belopp med och ändå räknas som fullt betald ställs in under **Ekonomi → Konteringsregler** som **Betalningstolerans (kr)**.
+**Toleransen.** Hur mycket en betalning får missa öppet belopp med och ändå räknas som fullt betald ställs in under **Ekonomi & lön → Konteringsregler** som **Betalningstolerans (kr)**.
 
 > **Exempel:** Storkök Norr betalar 14 999,50 kr på en faktura med 15 000,00 kr öppet. Med **Betalningstolerans (kr)** 1 står **Stänger posten · avskrivning 0,50 kr**, och fakturan blir **Betald**. Betalar de bara 10 000 kr står **Delbetalning · rest 5 000,00 kr**, och resten ligger kvar som öppen post.
 
@@ -2130,7 +2131,7 @@ Under fälten visar formuläret vad betalningen leder till: **Avräknas mot ford
 - **Bankavgift** debiteras på **Bankkostnader**.
 - Kundfordran krediteras med det bokförda värdet av det som betalas (kronorna fakturan bokades till). En delbetalning tar sin andel och den sista betalningen resten, så en faktura betald i flera delar frigör exakt sin fordran.
 - Skillnaden bokförs som **Kursvinst** (kontot **3960**, när kronorna som kom in — bankavgiften medräknad — överstiger fordran) eller **Kursförlust** (**7960**, när de understiger den).
-- Standardkontona **Kursvinst**, **Kursförlust** och **Bankkostnader** ställs in under [Ekonomi → Konteringsregler](/hjalp/ekonomi#standardkonton).
+- Standardkontona **Kursvinst**, **Kursförlust** och **Bankkostnader** ställs in under [Ekonomi & lön → Konteringsregler](/hjalp/ekonomi#standardkonton).
 - Verifikatets beskrivning får betalningens valuta och belopp: **Betalning BET-… — kundens namn, EUR 1 000,00**.
 
 **Efter registreringen** visar sidan en notis med resultatet — *Betalning BET-12 registrerades — Kursvinst 31,00 kr.* Betalningskortet visar **Belopp**, **Insatt på kontot**, **Bankavgift** och kursdifferensen, med fakturans kurs och **Avräknat i SEK** per rad. Listan **Betalningar** har kolumnen **Insatt i SEK** när sidan har betalningar i utländsk valuta.
@@ -2304,7 +2305,7 @@ Så levererar du mer än beställt:
 
 ### Skanna vid plock
 
-Överst i rutinen finns skanningsfältet (**Skanna kundorder, artikel eller lagerplats…**). Skanna med handskanner eller med knappen **Kamera**, precis som på [Lager → Skanna](/hjalp/lager#skanna). På en telefon görs utleveransen i [mobildelen](/hjalp/mobilen#utleverans), med samma regler. Under fältet visas vad den senaste skanningen gjorde; en varning visas i rött (och telefonen vibrerar, där det går).
+Överst i rutinen finns skanningsfältet (**Skanna kundorder, artikel eller lagerplats…**). Skanna med handskanner eller med knappen **Kamera**, precis som på [Artiklar & lager → Skanna](/hjalp/lager#skanna). På en telefon görs utleveransen i [mobildelen](/hjalp/mobilen#utleverans), med samma regler. Under fältet visas vad den senaste skanningen gjorde; en varning visas i rött (och telefonen vibrerar, där det går).
 
 Det här kan du skanna:
 
@@ -2605,7 +2606,7 @@ En bokad försändelse, eller en skickad försändelse med eget fraktsätt och k
 
 - Raden hamnar i gruppen **Frakt** och består av fraktartikeln (**Fraktartikel** under **System → Frakt**), antal 1 och försändelsens kundpris i fakturans valuta.
 - På en faktura i SEK är det **Kundpris (kr)** rakt av. På en faktura i annan valuta räknas kronpriset om med orderns kurs (en försändelse utan order med dagens kurs). Priset går att ändra.
-- Raden är förbockad från början när försändelsen är i den valuta fakturan får — den valda ordens valuta, annars kundens. Frakt i en annan valuta kryssar du i själv, en valuta åt gången, och frakt vars valuta saknar kurs går inte att kryssa i förrän en kurs finns under **Ekonomi → Valutakurser**.
+- Raden är förbockad från början när försändelsen är i den valuta fakturan får — den valda ordens valuta, annars kundens. Frakt i en annan valuta kryssar du i själv, en valuta åt gången, och frakt vars valuta saknar kurs går inte att kryssa i förrän en kurs finns under **Ekonomi & lön → Valutakurser**.
 - Avbockas raden följer ingen frakt med. En fraktrad tas alltså bort genom att kryssrutan under **Frakt** avmarkeras.
 - Benämning och pris på fraktraden kan ändras fritt; antalet är alltid 1.
 - Är ingen fraktartikel vald under **System → Frakt** kan frakt inte faktureras.

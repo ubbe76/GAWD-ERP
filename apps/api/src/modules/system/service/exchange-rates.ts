@@ -84,7 +84,7 @@ const REFERENCE_RATE_FAILURE_BACKOFF_MS = 10 * 60 * 1000;
 export const RIKSBANK_MESSAGES = {
   unavailable: "Riksbanken svarar inte — försök igen eller ange kursen själv",
   rate_limited: "Riksbanken tar inte emot fler anrop just nu — försök igen om en minut eller ange kursen själv",
-  unauthorized: "Riksbanken godkände inte API-nyckeln — kontrollera den under Ekonomi → Valutakurser",
+  unauthorized: "Riksbanken godkände inte API-nyckeln — kontrollera den under Ekonomi & lön → Valutakurser",
   unexpected: "Riksbanken gav ett oväntat svar — försök igen eller ange kursen själv",
 } as const;
 

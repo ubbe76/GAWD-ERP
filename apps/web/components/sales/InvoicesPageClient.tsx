@@ -791,7 +791,7 @@ export function NewInvoiceForm({
                   const noRate = s.unitPrice === null;
                   const otherCurrency = !ticked && lockedCurrency !== null && s.currency !== lockedCurrency;
                   const why = noRate
-                    ? `Ingen kurs för ${s.currency} — frakten kan inte prissättas i ${s.currency} förrän en kurs finns (Ekonomi → Valutakurser)`
+                    ? `Ingen kurs för ${s.currency} — frakten kan inte prissättas i ${s.currency} förrän en kurs finns (Ekonomi & lön → Valutakurser)`
                     : otherCurrency
                       ? `En faktura har en valuta — välj bara poster i ${lockedCurrency}. Fakturera frakten på en egen faktura.`
                       : undefined;

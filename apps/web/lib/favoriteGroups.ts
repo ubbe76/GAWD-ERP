@@ -5,7 +5,7 @@
 // list module by module, so moving a group or a favourite within its group
 // is just a new flat order. Pure — the API suite tests it
 // (web-favorite-groups.test.ts).
-import { NAV_MODULES } from "./navModules";
+import { NAV_MODULES, moduleOfPath } from "./navModules";
 
 // Favourites outside every module: Översikt, Aviseringar, Hjälp, Mina
 // inställningar, an add-on's page.
@@ -16,18 +16,19 @@ export interface FavoriteGroup<T> {
   favorites: T[];
 }
 
-// The module a favourite belongs to, or null. A path under a module's own
-// address belongs to that module (/rapporter/kassation is Rapporter, even
-// though Kvalitet lists it too); otherwise the module whose hub lists the
-// page or the page it lies under — /kunder/<id> is Försäljning, /leverantorer
-// Inköp — the longest match winning, and on a tie the first module in the
-// sidebar (/grunddata is listed by Artiklar, Inköp and Försäljning). The
+// The module a favourite belongs to, or null. A path under one of a
+// module's addresses belongs to that module (/lager/vardering is Artiklar &
+// lager's, an old favourite to /kvalitet Tillverkning's); otherwise the
+// module whose hub lists the page or the page it lies under — /kunder/<id> is
+// Försäljning, /leverantorer Inköp, /rapporter/kassation Tillverkning — the
+// longest match winning, and on a tie the first module in the sidebar
+// (/grunddata is listed by Artiklar & lager, Inköp and Försäljning). The
 // query string never matters: `?ny=1` and saved filters keep their page's
 // module.
 export function favoriteModule(href: string): string | null {
   const path = href.split("?")[0]!;
   const under = (base: string) => path === base || path.startsWith(`${base}/`);
-  const own = NAV_MODULES.find((mod) => under(mod.href));
+  const own = moduleOfPath(path);
   if (own) return own.title;
   let best: { title: string; length: number } | null = null;
   for (const mod of NAV_MODULES) {

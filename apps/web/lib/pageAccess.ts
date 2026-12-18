@@ -52,12 +52,18 @@ const ENTRIES: readonly Entry[] = [
   // Referensränta follows the customer invoices' API rule (read office, write
   // forsaljning) — the Räntefakturering routine sends its user there.
   { path: "/ekonomi/referensranta", rule: ["ekonomi", "forsaljning"] },
+  // The module pages (2026-12-18, the menu down to seven icons — see
+  // lib/navModules.ts): a module is in the menu for whoever may open its
+  // page, so each merged module's page opens for every part's permission,
+  // and the modules that list reports for Rapporter too (its own module left
+  // the menu). Exact, so the pages under them keep their own rules.
+  { path: "/ekonomi", exact: true, rule: ["ekonomi", "personal"] },
   { path: "/ekonomi", rule: ["ekonomi"] },
   // Produkter i arbete is cost data per order: admin-only like Lagervärdering
   // (the API route requires the admin role).
   { path: "/rapporter/produkter-i-arbete", rule: ["admin"] },
   { path: "/rapporter", rule: ["rapporter"] },
-  { path: "/artiklar", exact: true, rule: ["artiklar", "artikeloversikt"] },
+  { path: "/artiklar", exact: true, rule: ["artiklar", "artikeloversikt", "lager", "rapporter"] },
   { path: "/artiklar/oversikt", rule: ["artikeloversikt"] },
   // Förkalkylera flera follows the card's pre-calculation routes (Artiklar or
   // Tillverkning), so a Tillverkning-only user reaches it too.
@@ -81,9 +87,11 @@ const ENTRIES: readonly Entry[] = [
   // Inköpsförslag (2026-12-12): Tillverkning lays the material orders too —
   // drafts Inköp then reviews (the old Behovsberäkning's deliberate choice).
   { path: "/inkop/inkopsforslag", rule: ["inkop", "tillverkning"] },
+  { path: "/inkop", exact: true, rule: ["inkop", "rapporter"] },
   { path: "/inkop", rule: ["inkop"] },
   { path: "/leverantorer", rule: ["inkop"] },
   { path: "/forsaljning/leveranstidskontroll", rule: ["forsaljning", "tillverkning"] },
+  { path: "/forsaljning", exact: true, rule: ["forsaljning", "rapporter"] },
   { path: "/forsaljning", rule: ["forsaljning"] },
   { path: "/kunder", rule: ["forsaljning"] },
   // ABC-analys reads the planning module (office), like Behovsberäkning.
@@ -91,7 +99,7 @@ const ENTRIES: readonly Entry[] = [
   { path: "/lager", rule: ["lager"] },
   { path: "/personal", rule: ["personal"] },
   { path: "/kvalitet", rule: ["kvalitet"] },
-  { path: "/tillverkning", exact: true, rule: ["tillverkning", "terminal", "tillverkningsorder_las"] },
+  { path: "/tillverkning", exact: true, rule: ["tillverkning", "terminal", "tillverkningsorder_las", "kvalitet", "rapporter"] },
   { path: "/tillverkning/terminal", rule: ["terminal"] },
   { path: "/tillverkning/ordrar", rule: ["tillverkningsorder_las"] },
   // Rapporteringslogg: the TO card's Rapporteringar across orders — read

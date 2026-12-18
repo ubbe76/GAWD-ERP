@@ -9,6 +9,7 @@ Menyvalet **Inköp** öppnar modulens sida, där alla inköpsfunktioner ligger g
 - **Inköp** — **Inköpsförslag**, **Inköpsorder**, **Förfrågningar**, **Ordererkännanden** och **Inleverans**.
 - **Leverantörsfakturor** — **Leverantörsfakturor**, **Fakturainkorg** och **Fakturaunderlag**.
 - **Reskontra** — **Öppna poster** och **Betalningar**.
+- **Rapporter** — **Orderförteckning inköp** och **Inköpsstatistik** (se kapitlet [Rapporter](/hjalp/rapporter)).
 - **Register** — **Leverantörer** och **Grunddata**.
 
 Knappen **+ Ny inköpsorder** leder till orderlistan där ordern registreras. Nyckeltal och bevakningslistor för hela verksamheten finns på **Översikt**, startsidan.
@@ -319,7 +320,7 @@ Leverantörsexporten saknar egna kolumner för postnummer och stad — de ligger
 
 ## Importera inköpspriser
 
-Fliken **Inköpspriser** på **Artiklar → Importera** läser in artiklarnas leverantörskatalog (fliken **Inköp** på artikelkortet, se [Artiklar](/hjalp/artiklar#inkop)) från exporten **Prislista Inköp**. Mallen laddas ned med **Ladda ned mall** i fliken; kolumnerna förklaras i [Importmallar](/hjalp/importmallar#inkopspriser). **Exportera** bredvid ger det som redan finns i registret i samma kolumner, se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
+Fliken **Inköpspriser** på **Artiklar & lager → Importera** läser in artiklarnas leverantörskatalog (fliken **Inköp** på artikelkortet, se [Artiklar](/hjalp/artiklar#inkop)) från exporten **Prislista Inköp**. Mallen laddas ned med **Ladda ned mall** i fliken; kolumnerna förklaras i [Importmallar](/hjalp/importmallar#inkopspriser). **Exportera** bredvid ger det som redan finns i registret i samma kolumner, se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
 
 Två exportfiler läses med samma flik:
 
@@ -462,7 +463,7 @@ Kortet visar förfrågans steg **Utkast**, **Skickad**, **Besvarad** och **Best�
 
 Radlistan visar **Belopp** per rad (antal × á-pris) och summerar längst ned. Så länge någon rad saknar pris heter summan **Summa besvarade** och räknar bara de prissatta raderna. När alla rader har pris heter den **Summa**.
 
-**Leverantör i annan valuta.** Är leverantörens valuta en annan än SEK får ordern som **Gör till inköpsorder** skapar dagens kurs (se [växelkursen](#inkopsorder)). Saknas kurs för dagen skapas ingen order och förfrågan står kvar — lägg in kursen under [Ekonomi → Valutakurser](/hjalp/ekonomi#valutakurser) och försök igen.
+**Leverantör i annan valuta.** Är leverantörens valuta en annan än SEK får ordern som **Gör till inköpsorder** skapar dagens kurs (se [växelkursen](#inkopsorder)). Saknas kurs för dagen skapas ingen order och förfrågan står kvar — lägg in kursen under [Ekonomi & lön → Valutakurser](/hjalp/ekonomi#valutakurser) och försök igen.
 
 En förfrågan kan bara göras till inköpsorder en gång: klickar två personer samtidigt får den andra beskedet att förfrågan redan är beställd.
 
@@ -511,7 +512,7 @@ Precis som en inköpsorderrad (se [Lego-rader](#rader-och-statusflode) nedan) ka
 
 - Den skriver radens styckpris, ställpris och förfrågans leverantör till artikelns beredningsoperation, efter bekräftelsen "Skriv styckpris, ställpris och leverantör till beredningens operation Op 20?".
 - Uppdateringen sker aldrig automatiskt — det är alltid ett medvetet klick.
-- Beredningens legopriser är i kronor. Har leverantören en annan valuta räknas priserna om med dagens kurs. Finns ingen kurs för dagen skrivs ingenting: felet *Ingen kurs för EUR … — ange kursen själv* ber dig lägga in kursen under [Ekonomi → Valutakurser](/hjalp/ekonomi#valutakurser).
+- Beredningens legopriser är i kronor. Har leverantören en annan valuta räknas priserna om med dagens kurs. Finns ingen kurs för dagen skrivs ingenting: felet *Ingen kurs för EUR … — ange kursen själv* ber dig lägga in kursen under [Ekonomi & lön → Valutakurser](/hjalp/ekonomi#valutakurser).
 
 > **Exempel:** En lackerare i Tyskland svarar 10 EUR per styck. Med dagens kurs 11,50 skriver **Uppdatera beredningens legopris** 115 kr som styckpris på beredningens operation, tillsammans med ställpriset och lackeraren som leverantör.
 
@@ -554,7 +555,7 @@ En konfigurerbar mall i läget Variantartiklar (se [Artiklar](/hjalp/artiklar#va
 
 #### Växelkurs i annan valuta
 
-Skickas ingen kurs med när ordern skapas hämtar gawd dagens kurs för leverantörens valuta — Riksbankens dagskurs eller en egen kurs från [Ekonomi → Valutakurser](/hjalp/ekonomi#valutakurser), samma källa som leverantörsfakturans **Kurs**.
+Skickas ingen kurs med när ordern skapas hämtar gawd dagens kurs för leverantörens valuta — Riksbankens dagskurs eller en egen kurs från [Ekonomi & lön → Valutakurser](/hjalp/ekonomi#valutakurser), samma källa som leverantörsfakturans **Kurs**.
 
 - En kurs du själv anger gäller alltid.
 - Finns ingen kurs att hämta skapas ingen order: felet *Ingen kurs för EUR … — ange kursen själv* ber dig fylla i **Växelkurs**. Detsamma gäller **Gör till inköpsorder** från en förfrågan och **Skapa ordrar** i Inköpsförslag.
@@ -1176,7 +1177,7 @@ Datumet vägras på samma sätt som för en justering, se [Bokför per ett tidig
 
 ### Skanna i inleveransen
 
-Överst i rutinen finns skanningsfältet (**Skanna inköpsorder, artikel eller lagerplats…**). Skanna med handskanner eller med knappen **Kamera**, precis som på [Lager → Skanna](/hjalp/lager#skanna). På en telefon görs inleveransen i [mobildelen](/hjalp/mobilen#inleverans), med samma regler. Under fältet visas vad den senaste skanningen gjorde; en varning visas i rött (och telefonen vibrerar, där det går).
+Överst i rutinen finns skanningsfältet (**Skanna inköpsorder, artikel eller lagerplats…**). Skanna med handskanner eller med knappen **Kamera**, precis som på [Artiklar & lager → Skanna](/hjalp/lager#skanna). På en telefon görs inleveransen i [mobildelen](/hjalp/mobilen#inleverans), med samma regler. Under fältet visas vad den senaste skanningen gjorde; en varning visas i rött (och telefonen vibrerar, där det går).
 
 **Inköpsordern** väljer ordern.
 
@@ -1356,7 +1357,7 @@ Fakturan registreras i **leverantörens valuta**. Står leverantören som EUR an
 
 **Kurs.** Under **Fakturadatum** visas fältet **Kurs (SEK per 1 EUR)**.
 
-- Det förifylls med kursen för fakturadatumet — Riksbankens dagskurs (senaste bankdag före eller på datumet), eller en egen kurs från [Ekonomi → Valutakurser](/hjalp/ekonomi#valutakurser).
+- Det förifylls med kursen för fakturadatumet — Riksbankens dagskurs (senaste bankdag före eller på datumet), eller en egen kurs från [Ekonomi & lön → Valutakurser](/hjalp/ekonomi#valutakurser).
 - Under fältet står varifrån kursen kommer: *Riksbanken 2026-10-23. Källa: Sveriges Riksbank.*, *egen kurs i Valutakurser 2026-10-23*, *manuell* (du har skrivit kursen själv) eller *inköpsorderns kurs*.
 - Ändrar du **Fakturadatum** hämtas kursen på nytt — men inte över en kurs du själv har skrivit i fältet. Väljer du en leverantör med annan valuta börjar fältet om för den valutan.
 - Skriver du i fältet gäller din kurs. **Använd kursen för fakturadatumet** (visas då) tar tillbaka den uppslagna.
@@ -1494,7 +1495,7 @@ Finns det kostnadsställen eller projekt (se [Kostnadsställen och projekt](/hja
 
 **Godkänn** bokför fakturan automatiskt — du behöver aldrig knappa in något verifikat för hand. Verifikatet hamnar i serien **L** (Leverantörsfakturor) och får beskrivningen **Leverantörsfaktura LF-… (leverantörens fakturanummer) — leverantörens namn**. Attesten och verifikatet sker i ett och samma steg: antingen blir båda av, eller ingetdera.
 
-**Fakturadatum styr bokföringsperioden.** Verifikatet dateras med fakturans **Fakturadatum**, inte med dagens datum — det är alltså fakturadatumets period som måste vara öppen. Är perioden låst: ändra **Fakturadatum** på utkastet (huvudet är redigerbart i **Utkast**) eller lås upp perioden under **Ekonomi → Räkenskapsår**.
+**Fakturadatum styr bokföringsperioden.** Verifikatet dateras med fakturans **Fakturadatum**, inte med dagens datum — det är alltså fakturadatumets period som måste vara öppen. Är perioden låst: ändra **Fakturadatum** på utkastet (huvudet är redigerbart i **Utkast**) eller lås upp perioden under **Ekonomi & lön → Räkenskapsår**.
 
 Konteringen utgår från **huvudets** belopp, som du matat in från pappersfakturan:
 
@@ -1519,16 +1520,16 @@ På fakturakortet visas **Verifikat L-…** med en länk till verifikatet (till 
 
 **Avbryt** på en **Godkänd** faktura bokför en **omföring** av attestens verifikat — samma konton och belopp, men debet och kredit ombytta, daterad i dag och med beskrivningen **Makulering LF-… (leverantörens fakturanummer) — leverantörens namn**. Verifikat raderas aldrig, de rättas.
 
-- Har verifikatet redan förts om för hand under **Ekonomi → Verifikat** (**Omför**) och den omföringen är **bokförd** sker ingen ny omföring — makuleringen går igenom ändå.
+- Har verifikatet redan förts om för hand under **Ekonomi & lön → Verifikat** (**Omför**) och den omföringen är **bokförd** sker ingen ny omföring — makuleringen går igenom ändå.
 - Ligger den manuella omföringen kvar som **Utkast** stoppas däremot makuleringen. Ett utkast är ingen rättelse i bokföringen (det går fortfarande att ta bort), så fakturan förblir **Godkänd** tills utkastet bokförs eller tas bort.
 - Länken **Verifikat** på fakturakortet (attestens verifikat) står kvar efter **Avbryt**, även på en makulerad faktura — medvetet, så att spåret syns.
 - Fakturor som godkändes innan automatkonteringen fanns saknar verifikat och makuleras rakt av.
 
 **Om bokföringen inte går att genomföra stoppas åtgärden.** Fakturan behåller då sin status (**Utkast** vid Godkänn, **Godkänd** vid Avbryt) och inget nummer bränns i verifikatserien — nästa verifikat fortsätter obrutet. Det händer i dessa fall:
 
-- **Bokföringsperioden är låst** — för fakturadatumet vid Godkänn, för dagens datum vid Avbryt. Lås upp perioden under **Ekonomi → Räkenskapsår** (**Lås upp period**, motivering krävs) och försök igen.
-- **Inget räkenskapsår täcker datumet.** Lägg upp räkenskapsåret under **Ekonomi → Räkenskapsår** först — perioderna skapas automatiskt.
-- **Ett konto som konteringen behöver saknas eller är inaktivt** i kontoplanen. Lägg upp eller aktivera kontot under **Ekonomi → Kontoplan** (**Förifyll BAS-urval** lägger in hela standardurvalet på en gång).
+- **Bokföringsperioden är låst** — för fakturadatumet vid Godkänn, för dagens datum vid Avbryt. Lås upp perioden under **Ekonomi & lön → Räkenskapsår** (**Lås upp period**, motivering krävs) och försök igen.
+- **Inget räkenskapsår täcker datumet.** Lägg upp räkenskapsåret under **Ekonomi & lön → Räkenskapsår** först — perioderna skapas automatiskt.
+- **Ett konto som konteringen behöver saknas eller är inaktivt** i kontoplanen. Lägg upp eller aktivera kontot under **Ekonomi & lön → Kontoplan** (**Förifyll BAS-urval** lägger in hela standardurvalet på en gång).
 - **Huvudets belopp går inte ihop.** **Nettobelopp** + **Momsbelopp** måste vara exakt **Bruttobelopp**.
 - **Fakturan har moms men momskoden tar ingen debiterad moms** — omvänd moms, momsfritt eller import. Välj en svensk momskod eller sätt **Momsbelopp** till 0.
 - **Fakturan är i utländsk valuta men saknar kurs.** Gäller bara ett äldre utkast som sparades innan kurser fanns: **Godkänn** avvisas med *Fakturan är i utländsk valuta men saknar kurs — ange kursen innan fakturan godkänns.* Fältet **Kurs** i huvudet visar kursen för fakturadatumet: bekräfta den med **Spara faktura** (eller skriv en egen kurs först) och godkänn igen.
@@ -1715,7 +1716,7 @@ Knappen **+ Registrera betalning** öppnar registreringsformuläret. Samma formu
    - **Beloppet måste ha samma tecken som öppet belopp** — en kreditfaktura (negativt öppet belopp) kräver ett negativt belopp och en vanlig faktura ett positivt. Förhandsvisningen säger även **Ange ett belopp** när fältet är tomt och **Ange ett belopp skilt från 0** vid 0. Står någon av de röda texterna är **Registrera betalning** inaktiv tills beloppet är rättat.
 
    En leverantörs kreditfaktura har ett negativt öppet belopp — beloppet på dess rad anges också negativt.
-3. Hur mycket en betalning får missa öppet belopp med och ändå räknas som fullt betald ställs in under **Ekonomi → Konteringsregler** som **Betalningstolerans (kr)** — samma inställning som styr kundreskontrans betalningar. På en faktura i utländsk valuta räknas toleransen om till fakturans valuta med fakturans kurs, och texten vid raden anger valutan (**Stänger posten · avskrivning 0,44 EUR**).
+3. Hur mycket en betalning får missa öppet belopp med och ändå räknas som fullt betald ställs in under **Ekonomi & lön → Konteringsregler** som **Betalningstolerans (kr)** — samma inställning som styr kundreskontrans betalningar. På en faktura i utländsk valuta räknas toleransen om till fakturans valuta med fakturans kurs, och texten vid raden anger valutan (**Stänger posten · avskrivning 0,44 EUR**).
 4. Fyll i **Betalkonto** (förvalt till kontot under Ekonomi → Konteringsregler → **Bank/betalkonto**, samma standardvärde som kundreskontran), **Betalningsdatum** (dagens datum förvalt) och en valfri **Notering**. **Summa** räknas fram automatiskt som summan av de ikryssade radernas belopp — för en SEK-betalning är det detta belopp som bokförs mot betalkontot.
 5. För en faktura i utländsk valuta, fyll i **Belopp i SEK (draget från kontot)** och eventuell **Bankavgift** — se [Utbetalning i utländsk valuta](#utbetalning-i-utlandsk-valuta).
 6. Klicka **Registrera betalning**.
@@ -1747,7 +1748,7 @@ Under fälten visar formuläret vad betalningen leder till: **Avräknas mot skul
 - **Bankavgift** debiteras på **Bankkostnader**.
 - Skillnaden bokförs som **Kursförlust** (mer kronor lämnade banken än skulden bokades till) eller **Kursvinst**.
 
-Standardkontona **Kursvinst**, **Kursförlust** och **Bankkostnader** ställs in under [Ekonomi → Konteringsregler](/hjalp/ekonomi#standardkonton). Verifikatets beskrivning får betalningens valuta och belopp: **Betalning UTB-… — leverantörens namn, EUR 1 000,00**.
+Standardkontona **Kursvinst**, **Kursförlust** och **Bankkostnader** ställs in under [Ekonomi & lön → Konteringsregler](/hjalp/ekonomi#standardkonton). Verifikatets beskrivning får betalningens valuta och belopp: **Betalning UTB-… — leverantörens namn, EUR 1 000,00**.
 
 Efter **Registrera betalning** visar sidan en notis med resultatet — *Betalning UTB-12 registrerades — Kursvinst 31,00 kr.* Betalningskortet visar **Belopp**, **Draget från kontot**, **Bankavgift** och kursdifferensen, med fakturans kurs och **Avräknat i SEK** per rad. På fakturakortet har tabellen **Betalningar** kolumnen **Avräknat i SEK**. Att **Makulera** en betalning bokför en omföring av hela verifikatet, kursdifferensen och bankavgiften inräknade, och fakturan öppnas igen med sitt bokförda värde.
 
@@ -1836,7 +1837,7 @@ Saknas IBAN varnar **System → Bank** (se [Bank](/hjalp/system#bank)); inrikes 
 
 **Rapportering till Skatteverket (KU81).** Banken rapporterar betalningar till utlandet över 150 000 kr till Skatteverket, och betalningen ska då bära leverantörens **Betalningskod (Skatteverket)**.
 
-- gawd räknar värdet med dagens kurs (**Ekonomi → Valutakurser**) och skriver koden i filen när värdet **överstiger** 150 000 kr.
+- gawd räknar värdet med dagens kurs (**Ekonomi & lön → Valutakurser**) och skriver koden i filen när värdet **överstiger** 150 000 kr.
 - Posten markeras i kolumnen **Typ** med *Rapporteras till Skatteverket, kod 101* och motvärdet i kronor, och exportdialogen listar de rapporterade posterna.
 - Går det inte att hitta någon kurs för valutan visas *Kursen för EUR saknades, så betalningen rapporteras för säkerhets skull* i kolumnen **Typ**, och utkastet varnar med *Kurs för EUR saknas — betalningen rapporteras till Skatteverket med betalningskod 101 för säkerhets skull (ange kursen under Ekonomi → Valutakurser)*. Koden skrivs då alltid, eftersom en onödig kod är ofarlig men en saknad kod ger en rättelse till Skatteverket.
 - Det gäller även betalningar i SEK till utländska konton.

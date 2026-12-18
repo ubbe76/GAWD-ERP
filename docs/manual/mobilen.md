@@ -38,7 +38,7 @@ Rutinerna visas efter din [behörighetsgrupp](/hjalp/system#behorighetsgrupper).
 
 Överst står dagens datum med veckonummer. Under det finns **Skanna eller sök**, rutan **I dag** och rutinerna.
 
-**Skanna eller sök** tar emot en handskanner, telefonens kamera (**Kamera**) eller en kod du skriver. gawd slår upp koden som på [Lager → Skanna](/hjalp/lager#skanna) och öppnar rätt skärm:
+**Skanna eller sök** tar emot en handskanner, telefonens kamera (**Kamera**) eller en kod du skriver. gawd slår upp koden som på [Artiklar & lager → Skanna](/hjalp/lager#skanna) och öppnar rätt skärm:
 
 - en inköpsorder, en kundorder, en tillverkningsorder, en artikel eller en lagerplats
 - ett batch- eller serienummer öppnar sin artikel
