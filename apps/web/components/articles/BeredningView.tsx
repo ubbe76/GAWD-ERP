@@ -50,9 +50,15 @@ const OPERATION_COLUMNS = [
   { key: "actions", label: "", width: "104px", align: "right" as const },
 ];
 
+// Artikel is as wide as the longest number on the rows (the whole table is
+// one grid, so every row shares it): a fixed 96px let a long number run into
+// Benämning. A plain max-content track, not minmax(108px, max-content) — that
+// one only grows into spare width and was squeezed back under the number
+// when the panel is narrow; now the table scrolls instead. The 96px floor
+// sits on .compNumber.
 const MATERIAL_COLUMNS = [
   { key: "position", label: "Pos.", width: "40px" },
-  { key: "article", label: "Artikel", width: "96px" },
+  { key: "article", label: "Artikel", width: "max-content" },
   { key: "name", label: "Benämning", width: "minmax(180px, 1fr)" },
   { key: "operation", label: "Till op.", width: "150px" },
   { key: "quantity", label: "Antal", width: "100px", align: "right" as const },
