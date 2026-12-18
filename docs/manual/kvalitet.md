@@ -1,6 +1,6 @@
 # Kvalitet
 
-Menyn **Kvalitet** samlar reklamationer och avvikelser:
+Gruppen **Kvalitet** i menyn **Tillverkning** samlar reklamationer och avvikelser:
 
 - kundens reklamation på något vi levererat
 - ett fel i det vi fått från en leverantör
@@ -8,18 +8,18 @@ Menyn **Kvalitet** samlar reklamationer och avvikelser:
 
 Varje avvikelse är ett ärende med orsak, utredning, åtgärd, kostnad och koppling till kund eller leverantör, order, artikel och tillverkningsorder.
 
-Menyn har tre delar: **Avvikelser**, uppföljningen i rapporterna **Leveransprecision** och **Kassation**, och registret **Kvalitetsorsaker** under Grunddata.
+Gruppen har **Avvikelser**, uppföljningen i rapporterna **Leveransprecision** och **Kassation**, och registret **Kvalitetsorsaker**, som också finns under Grunddata.
 
 Avvikelsen bokför ingenting och flyttar inget lager. För karantän och kassation i lagret, se [Spärrade lagerplatser](/hjalp/lager#sparrade-lagerplatser).
 
 - Kostnaderna på ärendet är underlag för uppföljning.
 - Dokumenten som ärendet leder till — kreditfaktura, ersättningsorder, inköpsorder, tillverkningsorder — skapas med de vanliga rutinerna och kopplas till ärendet.
 
-Menyn kräver rättigheten **Kvalitet** (se [Behörighet](#behorighet)).
+**Avvikelser** och **Kvalitetsorsaker** kräver rättigheten **Kvalitet** (se [Behörighet](#behorighet)). Rapporterna **Leveransprecision** och **Kassation** i samma grupp kräver **Rapporter**.
 
 ## Avvikelser
 
-**Kvalitet → Avvikelser** är listan över alla ärenden. Som förval visar den de öppna (**Registrerad** och **Utreds**).
+**Tillverkning → Avvikelser** är listan över alla ärenden. Som förval visar den de öppna (**Registrerad** och **Utreds**).
 
 - Sök på nummer, rubrik, kund, leverantör, artikel eller referens.
 - Filtrera på **Typ**, **Status** (**Öppna**, en enskild status eller **Alla statusar**), **Orsak** och **Ansvarig**.
@@ -187,7 +187,7 @@ Utskicket under **E-post**:
 
 ## Kvalitetsorsaker
 
-Orsakerna som avvikelser och kassationer väljer ur. Registret finns under **Kvalitet → Kvalitetsorsaker** och som fliken **Kvalitetsorsaker** under [Grunddata](/hjalp/grunddata#kvalitetsorsaker).
+Orsakerna som avvikelser och kassationer väljer ur. Registret finns under **Tillverkning → Kvalitetsorsaker** och som fliken **Kvalitetsorsaker** under [Grunddata](/hjalp/grunddata#kvalitetsorsaker).
 
 - Varje orsak har en **Kod** (versaler och siffror, högst 10 tecken) och en **Benämning**.
 - Kryssrutorna **Kund**, **Leverantör**, **Intern** och **Kassation** styr var orsaken kan väljas. Minst en måste vara ifylld.
@@ -216,7 +216,7 @@ Kassationerna på tillverkningsordern visar orsakens namn och kommentaren, och [
 
 ## Behörighet
 
-Menyn och sidorna under **Kvalitet** öppnas med rättigheten **Kvalitet** i behörighetsgruppen (se [Behörighetsgrupper](/hjalp/system#behorighetsgrupper)).
+**Avvikelser** och **Kvalitetsorsaker** i gruppen **Kvalitet** under **Tillverkning** öppnas med rättigheten **Kvalitet** i behörighetsgruppen (se [Behörighetsgrupper](/hjalp/system#behorighetsgrupper)).
 
 - Vid uppgraderingen fick varje grupp som redan hade **Försäljning**, **Inköp** eller **Tillverkning** även **Kvalitet**. Senare skapade grupper får den på vanligt sätt.
 - Rättigheten behövs för att skapa och ändra avvikelser och orsaker.

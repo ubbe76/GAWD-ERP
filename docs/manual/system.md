@@ -179,7 +179,7 @@ En användare utan grupp (**Ingen åtkomst**) når bara hjälpen och sidan **Ing
 Rollen **Arbetsledare** ger inte i sig åtkomst till modulerna:
 
 - För att nå **Attestering** och **Löneunderlag** måste arbetsledaren också ha en grupp med **Personal & lön**.
-- Personalregistret (**Personal & lön → Anställda**) och dess uppgifter är bara för administratörer och för arbetsledare vars grupp har **Personal & lön**.
+- Personalregistret (**Ekonomi & lön → Anställda**) och dess uppgifter är bara för administratörer och för arbetsledare vars grupp har **Personal & lön**.
 - Terminalen och TO-kortet ser bara anställningsnummer och namn.
 
 ### Förvalda favoriter
@@ -1053,13 +1053,13 @@ Gäller utstämpling i terminalen, **Slutför operation**, **Slutför order** oc
 
 - får artikelkortet fältet **Spårning** (Ingen, Batch eller Serienummer)
 - håller lagerrutinerna reda på vilken batch saldot tillhör
-- syns **Lager → Spårbarhet** i Lager-menyn.
+- syns **Spårbarhet** i menyn under **Artiklar & lager**.
 
 Inställningen kan bara stängas av när ingen artikel har batch- eller serienummer. Serienummerserier läggs upp under **System → Nummerserier** (**+ Ny serienummerserie**), och **Batcher som går ut inom (dagar)** styr aviseringen Utgångna batcher. Se [Batchnummer och spårbarhet](/hjalp/lager#batchnummer-och-sparbarhet).
 
-> **Exempel:** Ni slår på inställningen och sätter **Spårning** = Batch på tätningslisten 1031. Varje inleverans får då ett batchnummer, och när en kund reklamerar en diskbänk ser ni under **Lager → Spårbarhet** vilken leverans listen kom från och vilka andra ordrar som fick samma batch.
+> **Exempel:** Ni slår på inställningen och sätter **Spårning** = Batch på tätningslisten 1031. Varje inleverans får då ett batchnummer, och när en kund reklamerar en diskbänk ser ni under **Artiklar & lager → Spårbarhet** vilken leverans listen kom från och vilka andra ordrar som fick samma batch.
 
-**Flera lager** — av som standard. Av: gawd har ett lager som inte visas, nya lagerplatser hamnar i det, och platserna skrivs med bara sitt namn. På: lager läggs upp under **Lager → Lagerplatser**, och platserna skrivs med lagret framför. Kan bara stängas av när högst ett lager används. Se [Ett eller flera lager](/hjalp/lager#ett-eller-flera-lager).
+**Flera lager** — av som standard. Av: gawd har ett lager som inte visas, nya lagerplatser hamnar i det, och platserna skrivs med bara sitt namn. På: lager läggs upp under **Artiklar & lager → Lagerplatser**, och platserna skrivs med lagret framför. Kan bara stängas av när högst ett lager används. Se [Ett eller flera lager](/hjalp/lager#ett-eller-flera-lager).
 
 > **Exempel:** Ni hyr ett externt lager för färdiga bänkar. Med **Flera lager** på lägger ni upp lagret *Extern* bredvid *Huvudlager*, och platserna skrivs till exempel *Extern — A1*. Med bara ett lager står det *A1*.
 
@@ -1142,7 +1142,7 @@ Hjälptexten säger: "Transportdagar räknas i arbetsdagar. Gäller leverantöre
 
 ### Leveransprecision
 
-Avsnittet **Leveransprecision** på **System → Inställningar** sätter marginalerna som [Rapporter → Leveransprecision](/hjalp/rapporter#leveransprecision) räknar med. Det har en rad för **Kundordrar** och en för **Inköpsordrar**. Dagarna räknas i hela kalenderdagar mot förväntat leveransdatum:
+Avsnittet **Leveransprecision** på **System → Inställningar** sätter marginalerna som [Tillverkning → Leveransprecision](/hjalp/rapporter#leveransprecision) räknar med. Det har en rad för **Kundordrar** och en för **Inköpsordrar**. Dagarna räknas i hela kalenderdagar mot förväntat leveransdatum:
 
 - **Sen efter (dagar)** — en leverans räknas som sen först när den kommer **mer än** så många dagar efter datumet. Förval **0**, det vill säga redan dagen efter är sen.
 - **För tidig före (dagar)** — en leverans räknas som för tidig när den kommer **mer än** så många dagar före datumet. Tomt fält (förval) = av, och då räknas alla tidiga leveranser som i tid. **0** = varje leverans före datumet är för tidig.
@@ -1153,7 +1153,7 @@ Hela dagar 0–365. Fälten sparas när du lämnar dem, och ett ogiltigt värde 
 
 ### Lön, PAXml & schema
 
-Tidkoderna för löneunderlagsexporten, övertidsreglerna, ATF-intjäningen och **Tillåt ATF-uttag via schemat** ställs inte här utan under **Personal & lön → Lön, PAXml & schema** (se [Lön, PAXml & schema](/hjalp/lon#lon-paxml-schema)).
+Tidkoderna för löneunderlagsexporten, övertidsreglerna, ATF-intjäningen och **Tillåt ATF-uttag via schemat** ställs inte här utan under **Ekonomi & lön → Lön, PAXml & schema** (se [Lön, PAXml & schema](/hjalp/lon#lon-paxml-schema)).
 
 ## Teman
 
@@ -1240,8 +1240,9 @@ Varje textfärg måste ha kontrasten 4,5:1 mot de ytor den ligger på (WCAG AA),
 **Modulfärgerna.** Modulfärgerna (en per modul, i ikonlisten, på flikarna och i modulpanelen) bör på samma sätt ha minst 3:1 mot menyn, flikraden, sidans bakgrund och sin egen ruta i ikonlisten.
 
 - gawd räknar fram dem ur de inbyggda temanas färger och ändrar bara ljusheten när temats ytor kräver det.
-- Rutorna bakom ikonerna (**Modulruta, Artiklar** och så vidare) räknar gawd fram ur modulfärgen och temats ytor.
+- Rutorna bakom ikonerna (**Modulruta, Artiklar & lager** och så vidare) räknar gawd fram ur modulfärgen och temats ytor.
 - Ett tema som sparats innan modulfärgerna eller rutorna fanns får de inbyggda för sitt ljusa eller mörka läge.
+- Ett tema från före 0.8.52 har också färger för Lager, Personal & lön, Kvalitet och Rapporter, som numera ingår i andra moduler. Temat går att läsa in som vanligt, och de färgerna hoppas över.
 - Är någon för svag står "Modulfärgerna syns svagt. Temat går att spara ändå, men färgerna i menyn och på flikarna syns tydligt först vid 3:1." med en rad per modulfärg och **Justera**. Annars står det "Modulfärgerna klarar 3:1."
 - Färgerna kan ändras en och en under **Avancerat**, i gruppen **Moduler**.
 
@@ -1326,7 +1327,7 @@ Påslagen anges i procent och får ha decimaler. Alla är 0 % från början. Fö
   - Självkostnaden blir alltså den riktiga kostnaden, medan priset du sätter (och offererar via artikelns försäljningspris) bär påslaget för materialet.
   - Det läggs **bredvid** det generella påslaget, inte ovanpå: det generella påslaget räknas på självkostnaden som förut, och materialpåslaget får inget generellt påslag på sig.
 
-**Varugruppen kan ha egna prispåslag.** På **Artiklar → Varugrupper** har varje varugrupp fälten **Generellt påslag (%)** och **Materialpåslag (%)** (se [Artiklar](/hjalp/artiklar#varugrupper)).
+**Varugruppen kan ha egna prispåslag.** På **Artiklar & lager → Varugrupper** har varje varugrupp fälten **Generellt påslag (%)** och **Materialpåslag (%)** (se [Artiklar](/hjalp/artiklar#varugrupper)).
 
 - Ett påslag som varugruppen har gäller för gruppens artiklar i förkalkylen i stället för företagets. Är fältet tomt gäller **företagets** värde, och fälten avgörs var för sig.
 - Bara de två prispåslagen kan sättas per varugrupp. **MO-, LO- och Affo-påslagen är alltid företagets** (och TO-påslaget resursens).

@@ -1,8 +1,14 @@
 # Rapporter
 
-**Rapporter** i gawd|ERP:s huvudmeny samlar de analyserande rapporterna.
+Kapitlet beskriver de analyserande rapporterna. I menyn ligger varje rapport under modulen den handlar om:
 
-- Hela avsnittet kräver rättigheten **Rapporter** i användarens behörighetsgrupp. Administratörer har den alltid. För andra syns menyposten inte (se [Behörighetsgrupper](/hjalp/system#behorighetsgrupper)).
+- **Försäljning**, gruppen **Rapporter**: **Orderförteckning kundorder**, **Offertuppföljning** och **Försäljningsstatistik**.
+- **Inköp**, gruppen **Rapporter**: **Orderförteckning inköp** och **Inköpsstatistik**.
+- **Tillverkning**: **Kalkylutfall** i gruppen **Ordrar**, och **Leveransprecision** och **Kassation** i gruppen **Kvalitet**.
+- **Artiklar & lager**, gruppen **Avstämning**: **Marginal**, **Projektrapport**, **Lagervärdering** och **Produkter i arbete**.
+
+Rapporterna kräver rättigheten **Rapporter** i användarens behörighetsgrupp. **Lagervärdering** och **Produkter i arbete** visas bara för administratörer. Administratörer har rättigheten alltid. För andra syns rapporterna inte i menyn (se [Behörighetsgrupper](/hjalp/system#behorighetsgrupper)).
+
 - Alla rapporter räknas fram ur befintliga order-, faktura- och tillverkningsdata i det ögonblick de visas. Ingenting lagras separat.
 - Varje rapport har **Exportera** med valet **CSV** eller **Excel** (se [Exportera till Excel (CSV)](#exportera-till-excel-csv)).
 
@@ -12,7 +18,7 @@ Statistikrapporterna filtreras med ett månadsintervall, **Från månad** och **
 
 ## Orderförteckning
 
-**Rapporter → Orderförteckning kundorder** och **Rapporter → Orderförteckning inköp** listar ordrarna med **Ordervärde** och **Restvärde**.
+**Försäljning → Orderförteckning kundorder** och **Inköp → Orderförteckning inköp** listar ordrarna med **Ordervärde** och **Restvärde**.
 
 - Utan val visas en rad per order.
 - Med kryssrutan **Visa rader** visas varje order med sina rader: artikel, antal, **Levererat**/**Mottaget**, rest, à-pris, belopp, restbelopp och leveransdatum.
@@ -51,7 +57,7 @@ Ett urval med fler än 10 000 orderrader avvisas. Avgränsa då med datum, statu
 
 ## Offertuppföljning
 
-**Rapporter → Offertuppföljning** visar hur stor andel av offerterna som blir order.
+**Försäljning → Offertuppföljning** visar hur stor andel av offerterna som blir order.
 
 Urvalet:
 
@@ -94,7 +100,7 @@ Ett urval med fler än 10 000 offerter avvisas. Korta då ned perioden eller vä
 
 ## Leveransprecision
 
-**Rapporter → Leveransprecision** mäter hur väl lovade leveransdatum hålls, för kundordrar och inköpsordrar var för sig.
+**Tillverkning → Leveransprecision** mäter hur väl lovade leveransdatum hålls, för kundordrar och inköpsordrar var för sig.
 
 **Kundordrar:**
 
@@ -149,7 +155,7 @@ Leveranskolumnerna är **Order**, **I tid**, **Sena**, **Precision** och **Snitt
 
 ## Försäljningsstatistik
 
-**Rapporter → Försäljningsstatistik** summerar fakturerad nettoomsättning ur kundfakturorna.
+**Försäljning → Försäljningsstatistik** summerar fakturerad nettoomsättning ur kundfakturorna.
 
 - Fakturor med status **Utfärdad** eller **Betald** räknas. Utkast och makulerade räknas inte.
 - Kreditfakturor dras av.
@@ -161,7 +167,7 @@ Gruppera per **Månad** (fakturadatum), **Kund** eller **Artikel**. Grupperingen
 
 ## Inköpsstatistik
 
-**Rapporter → Inköpsstatistik** summerar leverantörsfakturorna med status **Attesterad** eller **Betald**.
+**Inköp → Inköpsstatistik** summerar leverantörsfakturorna med status **Attesterad** eller **Betald**.
 
 - Per **Månad** och **Leverantör** summeras fakturornas **nettobelopp från huvudet**. Det är fakturans facit.
 - Per **Artikel** summeras i stället radbeloppen. Rader utan artikel samlas under **(Rader utan artikel)**.
@@ -172,7 +178,7 @@ Huvudbeloppet matas in från pappersfakturan, så artikeluppdelningens summa kan
 
 ## Kassationsstatistik
 
-**Rapporter → Kassationsstatistik** summerar kassationerna från tillverkningens avrapporteringar.
+**Tillverkning → Kassation** summerar kassationerna från tillverkningens avrapporteringar.
 
 - Gruppera per **Månad**, **Artikel** (tillverkningsorderns artikel), **Resurs** eller **Orsak**.
 - Kolumnerna visar **Antal kasserade** och **Antal rapporter**.
@@ -185,7 +191,7 @@ Orsaken är den som valts ur [Kvalitetsorsaker](/hjalp/kvalitet#kvalitetsorsaker
 
 ## Kalkylutfall
 
-**Rapporter → Kalkylutfall** ställer kalkylen mot utfallet per tillverkningsorder. Du väljer mellan två vyer med **Vy**:
+**Tillverkning → Kalkylutfall** ställer kalkylen mot utfallet per tillverkningsorder. Du väljer mellan två vyer med **Vy**:
 
 - **Mot förkalkyl** (förval) — orderns efterkalkyl mot artikelns förkalkyl, per styck.
 - **Avvikelseanalys** — orderns avvikelse mot kalkylerat, uppdelad på pris, mängd och tid.
@@ -283,7 +289,7 @@ Rapporten har ingen PDF, eftersom tabellen är för bred för A4. Exportfilen in
 
 ## Marginal
 
-**Rapporter → Marginal** visar **täckningsbidraget** på fakturerad omsättning, grupperat per **Månad**, **Kund** eller **Artikel**.
+**Artiklar & lager → Marginal** visar **täckningsbidraget** på fakturerad omsättning, grupperat per **Månad**, **Kund** eller **Artikel**.
 
 Underlaget är fakturaraderna: utfärdade och betalda fakturor, utom räntefakturor. Nettoomsättningen stämmer därför med [Försäljningsstatistiken](#forsaljningsstatistik). Kreditfakturor räknas med omvänt tecken.
 
@@ -304,7 +310,7 @@ Rapporten kan exporteras (**Exportera**), och totalraden ingår i filen.
 
 ## Produkter i arbete
 
-**Rapporter → Produkter i arbete** visar värdet av de tillverkningsordrar (TO) som är öppna ett visst datum — det som bokslutet bokför som produkter i arbete (PIA). Pågående tillverkning bokförs i årsbokslutet av steget [Produkter i arbete](/hjalp/ekonomi#produkter-i-arbete-i-bokslutet). Rapporten kräver administratörsrollen.
+**Artiklar & lager → Produkter i arbete** visar värdet av de tillverkningsordrar (TO) som är öppna ett visst datum — det som bokslutet bokför som produkter i arbete (PIA). Pågående tillverkning bokförs i årsbokslutet av steget [Produkter i arbete](/hjalp/ekonomi#produkter-i-arbete-i-bokslutet). Rapporten kräver administratörsrollen.
 
 1. Välj **Datum** (förval i dag) och **Underlag**.
 2. Klicka **Visa**.
@@ -374,7 +380,7 @@ Med **Direkta kostnader** avräknas de inlevererade varorna ändå till lagerpri
 
 ## Projektrapport
 
-**Rapporter → Projektrapport** visar **intäkter**, **kostnader** och **resultat** för ett projekt ur bokföringen. Rapporten kräver rättigheten **Rapporter**.
+**Artiklar & lager → Projektrapport** visar **intäkter**, **kostnader** och **resultat** för ett projekt ur bokföringen. Rapporten kräver rättigheten **Rapporter**.
 
 Urvalet:
 
@@ -395,7 +401,7 @@ Siffrorna är de bokförda verifikatrader som bär projektet. Hur projekt sätts
 
 ## Lagervärde
 
-Lagervärdesrapporten är [Lagervärdering](/hjalp/lager#lagervardering) under Lager. Rapporter-sidan länkar dit för administratörer, som är de enda som kan öppna den.
+Lagervärdesrapporten är [Lagervärdering](/hjalp/lager#lagervardering) under **Artiklar & lager**. Den visas bara för administratörer, som är de enda som kan öppna den.
 
 ## Exportera till Excel (CSV)
 

@@ -435,9 +435,9 @@ describe("planArticleImport — Vikt per meter, Material and Form", () => {
     expect(plan.rows[2]!.errors).toEqual([
       "Materialet 'Rostfritt' är inte entydigt (2 material har den benämningen, det numret eller den beteckningen) — ange materialnumret",
     ]);
-    expect(plan.rows[3]!.errors).toEqual(["Okänt material 'Titan' — lägg till det under Artiklar → Material"]);
+    expect(plan.rows[3]!.errors).toEqual(["Okänt material 'Titan' — lägg till det under Artiklar & lager → Material"]);
     expect(plan.rows[4]!.errors).toEqual([
-      "Materialet Utgånget är inaktivt — aktivera det under Artiklar → Material eller välj ett annat",
+      "Materialet Utgånget är inaktivt — aktivera det under Artiklar & lager → Material eller välj ett annat",
     ]);
     expect(materialLookups).toBe(1);
   });

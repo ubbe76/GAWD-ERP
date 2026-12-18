@@ -13,7 +13,7 @@ Tillägget körs alltså på en egen adress, hos dig eller hos en leverantör. g
 - Installation och hantering görs under **System → Tillägg** och är bara till för administratörer.
 - Ett tillägg ändrar aldrig sig självt: nyckeln kan inte användas mot inloggning, kontoinställningar eller **Tillägg** själva.
 
-> **Exempel:** Tillägget Lagerstatistik körs på en egen server, `https://tillagg.example.net`. Det läser artiklar och lager via API:t, får en händelse när en artikel ändras, och visar en egen sida under **Lager** och en flik på artikelkortet.
+> **Exempel:** Tillägget Lagerstatistik körs på en egen server, `https://tillagg.example.net`. Det läser artiklar och lager via API:t, får en händelse när en artikel ändras, och visar en egen sida under **Artiklar & lager** och en flik på artikelkortet.
 
 ## Installera
 
@@ -234,7 +234,7 @@ function verify(secret, rawBody, header, now = Date.now() / 1000) {
 
 ## Sidor och flikar
 
-Tilläggets **sidor** syns i den modulmeny de hör till, i en egen sektion **Tillägg**, och öppnas på `/tillagg/<tillägg>/<sida>`. Tilläggets **flikar** visas sist på artikel-, kund- eller leverantörskortet. Ett pausat tillägg visas inte.
+Tilläggets **sidor** syns i den modulmeny de hör till, i en egen sektion **Tillägg**, och öppnas på `/tillagg/<tillägg>/<sida>`. En sida med `module` `lager` visas under **Artiklar & lager**, och `personal` och `rapporter` under **Ekonomi & lön**. Tilläggets **flikar** visas sist på artikel-, kund- eller leverantörskortet. Ett pausat tillägg visas inte.
 
 Innehållet ritas i en iframe hos tillägget:
 
@@ -334,7 +334,7 @@ I repot finns `examples/nav-plugin-exempel/`: en enda fil, `server.mjs`, utan be
 
 - serverar ett manifest
 - tar emot och verifierar händelser
-- visar en sida under **Lager** och en flik på artikelkortet som läser artikelns saldo med tilläggets API-nyckel.
+- visar en sida under **Artiklar & lager** och en flik på artikelkortet som läser artikelns saldo med tilläggets API-nyckel.
 
 Som förval lyssnar den på `http://127.0.0.1:4300` och räknar med att gawd öppnas på `http://localhost:3000` (ändras med `NAV_PUBLIC_URL`). Därifrån tar den emot meddelanden, och bara den adressen får rama in sidorna.
 

@@ -106,29 +106,21 @@ export const THEME_TOKENS: readonly ThemeToken[] = [
   t("wordmark-symbol-center", "color", "Logotyp", "Symbolens mitt"),
   // Module colours (2026-12-03): a theme saved before them gets the built-in
   // theme's for its scheme.
-  t("module-articles", "color", "Moduler", "Modulfärg, Artiklar"),
+  t("module-articles", "color", "Moduler", "Modulfärg, Artiklar & lager"),
   t("module-purchase", "color", "Moduler", "Modulfärg, Inköp"),
   t("module-sales", "color", "Moduler", "Modulfärg, Försäljning"),
   t("module-manufacturing", "color", "Moduler", "Modulfärg, Tillverkning"),
-  t("module-stock", "color", "Moduler", "Modulfärg, Lager"),
-  t("module-staff", "color", "Moduler", "Modulfärg, Personal & lön"),
-  t("module-quality", "color", "Moduler", "Modulfärg, Kvalitet"),
-  t("module-finance", "color", "Moduler", "Modulfärg, Ekonomi"),
-  t("module-reports", "color", "Moduler", "Modulfärg, Rapporter"),
+  t("module-finance", "color", "Moduler", "Modulfärg, Ekonomi & lön"),
   t("module-system", "color", "Moduler", "Modulfärg, System"),
   // The tile behind each module's rail icon (2026-12-15, the user's choice B:
   // "svårt att se färgerna på ikonerna"): a tint of the module colour in the
   // surface (moduleTint). A theme saved before them gets the built-in
   // theme's for its scheme, like the colours.
-  t("module-articles-tint", "color", "Moduler", "Modulruta, Artiklar"),
+  t("module-articles-tint", "color", "Moduler", "Modulruta, Artiklar & lager"),
   t("module-purchase-tint", "color", "Moduler", "Modulruta, Inköp"),
   t("module-sales-tint", "color", "Moduler", "Modulruta, Försäljning"),
   t("module-manufacturing-tint", "color", "Moduler", "Modulruta, Tillverkning"),
-  t("module-stock-tint", "color", "Moduler", "Modulruta, Lager"),
-  t("module-staff-tint", "color", "Moduler", "Modulruta, Personal & lön"),
-  t("module-quality-tint", "color", "Moduler", "Modulruta, Kvalitet"),
-  t("module-finance-tint", "color", "Moduler", "Modulruta, Ekonomi"),
-  t("module-reports-tint", "color", "Moduler", "Modulruta, Rapporter"),
+  t("module-finance-tint", "color", "Moduler", "Modulruta, Ekonomi & lön"),
   t("module-system-tint", "color", "Moduler", "Modulruta, System"),
 ];
 
@@ -210,6 +202,16 @@ export const THEME_CONTROL_CONTRAST_PAIRS: readonly (readonly [fg: string, bg: s
   ["color-border-control", "color-elevated"],
   ["color-border-control", "color-input-surface"],
 ];
+
+// Tokens gawd no longer has: a theme saved or exported while they existed
+// names them, and they are dropped without the "okänd token" warning (which
+// says the file may come from a newer version). The colours of Lager,
+// Personal & lön, Kvalitet and Rapporter left with those modules on
+// 2026-12-18 (the menu went down to seven icons).
+export const RETIRED_THEME_TOKENS: readonly string[] = ["stock", "staff", "quality", "reports"].flatMap((key) => [
+  `module-${key}`,
+  `module-${key}-tint`,
+]);
 
 // The module colours (2026-12-03): marks, not text — the rail icon on its
 // tile (`<colour>-tint`, 2026-12-15) and the menu's hover, the tab's top line
@@ -300,21 +302,13 @@ export const BUILTIN_THEME_VALUES: Readonly<Record<BuiltinThemeId, Readonly<Reco
     "module-purchase": "#7758bb",
     "module-sales": "#286ec3",
     "module-manufacturing": "#b24a0d",
-    "module-stock": "#8d671d",
-    "module-staff": "#a14791",
-    "module-quality": "#b24163",
     "module-finance": "#378222",
-    "module-reports": "#007a9a",
     "module-system": "#66707a",
     "module-articles-tint": "#d8e8e6",
     "module-purchase-tint": "#e5e0f4",
     "module-sales-tint": "#d8e5f6",
     "module-manufacturing-tint": "#f4ded5",
-    "module-stock-tint": "#eae3d7",
-    "module-staff-tint": "#f0ddeb",
-    "module-quality-tint": "#f5dde1",
     "module-finance-tint": "#dbe8d7",
-    "module-reports-tint": "#d7e6ed",
     "module-system-tint": "#e2e4e6",
   },
   dark: {
@@ -378,21 +372,13 @@ export const BUILTIN_THEME_VALUES: Readonly<Record<BuiltinThemeId, Readonly<Reco
     "module-purchase": "#c3afff",
     "module-sales": "#91c1ff",
     "module-manufacturing": "#fea47c",
-    "module-stock": "#dcb87a",
-    "module-staff": "#eea0dd",
-    "module-quality": "#ff9cb3",
     "module-finance": "#94d186",
-    "module-reports": "#58cef8",
     "module-system": "#b6bfc9",
     "module-articles-tint": "#0d3e40",
     "module-purchase-tint": "#37324f",
     "module-sales-tint": "#26374f",
     "module-manufacturing-tint": "#4a2f26",
-    "module-stock-tint": "#3e3526",
-    "module-staff-tint": "#452d44",
-    "module-quality-tint": "#4a2c37",
     "module-finance-tint": "#263d29",
-    "module-reports-tint": "#133c4d",
     "module-system-tint": "#32373e",
   },
   dracula: {
@@ -456,21 +442,13 @@ export const BUILTIN_THEME_VALUES: Readonly<Record<BuiltinThemeId, Readonly<Reco
     "module-purchase": "#c8b7ff",
     "module-sales": "#9cc7ff",
     "module-manufacturing": "#ffae89",
-    "module-stock": "#e3be80",
-    "module-staff": "#f5a6e3",
-    "module-quality": "#ffa7ba",
     "module-finance": "#99d78d",
-    "module-reports": "#60d4fe",
     "module-system": "#bdc5d0",
     "module-articles-tint": "#1e4c51",
     "module-purchase-tint": "#44405f",
     "module-sales-tint": "#36455f",
     "module-manufacturing-tint": "#573d39",
-    "module-stock-tint": "#4d4337",
-    "module-staff-tint": "#533a56",
-    "module-quality-tint": "#573b49",
     "module-finance-tint": "#344b3b",
-    "module-reports-tint": "#23495f",
     "module-system-tint": "#404450",
   },
 };
@@ -1097,7 +1075,7 @@ export function validateTheme(input: unknown): ThemeValidationResult {
   }
   if (given) {
     for (const name of Object.keys(given)) {
-      if (!TOKEN_BY_NAME.has(name)) {
+      if (!TOKEN_BY_NAME.has(name) && !RETIRED_THEME_TOKENS.includes(name)) {
         warnings.push(issue(null, `Okänd token --${name.slice(0, 64)} ignoreras (filen kan komma från en nyare version av gawd).`));
       }
     }

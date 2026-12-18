@@ -243,7 +243,7 @@ export function PayrollSettingsForm({ settings }: { settings: SystemSettings }) 
         <FormHint attached>
           Avvikelser upp till och med marginalen kräver ingen anledning. Anledningarna väljs ur registret{" "}
           <Link href="/personal/lonekoder?flik=avvikelseorsaker">
-            Personal & lön → Lönekoder → Avvikelseorsaker
+            Ekonomi & lön → Lönekoder → Avvikelseorsaker
           </Link>
           .
         </FormHint>

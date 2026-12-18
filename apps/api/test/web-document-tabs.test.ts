@@ -95,15 +95,23 @@ describe("moduleKeyOf", () => {
     expect(moduleKeyOf(functionOf(`/forsaljning/ordrar/${ID}`))).toBe("sales");
     expect(moduleKeyOf(functionOf(`/artiklar/${ID}`))).toBe("articles");
     expect(moduleKeyOf("/tillverkning")).toBe("manufacturing");
-    expect(moduleKeyOf("/personal/attestering")).toBe("staff");
+    // Personal & lön is part of Ekonomi & lön since 2026-12-18.
+    expect(moduleKeyOf("/personal/attestering")).toBe("finance");
   });
 
   it("a function outside its module's path, or under several: the first module in the menu that lists it", () => {
     expect(moduleKeyOf("/kunder")).toBe("sales");
     expect(moduleKeyOf("/leverantorer")).toBe("purchase");
     expect(moduleKeyOf("/grunddata")).toBe("articles");
-    expect(moduleKeyOf("/rapporter/kassation")).toBe("quality");
-    expect(moduleKeyOf("/lager/vardering")).toBe("stock");
+    // Kvalitet is a section of Tillverkning, Lager part of Artiklar & lager
+    // (2026-12-18); the reports are listed by the module they are about.
+    expect(moduleKeyOf("/rapporter/kassation")).toBe("manufacturing");
+    expect(moduleKeyOf("/lager/vardering")).toBe("articles");
+    expect(moduleKeyOf("/rapporter/orderforteckning-inkop")).toBe("purchase");
+    // An old module page belongs to the module that took it over.
+    expect(moduleKeyOf("/lager")).toBe("articles");
+    expect(moduleKeyOf("/kvalitet")).toBe("manufacturing");
+    expect(moduleKeyOf("/personal")).toBe("finance");
   });
 
   it("nothing for the pages outside the modules", () => {

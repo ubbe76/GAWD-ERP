@@ -130,11 +130,7 @@
   --module-purchase: #7758bb;
   --module-sales: #286ec3;
   --module-manufacturing: #b24a0d;
-  --module-stock: #8d671d;
-  --module-staff: #a14791;
-  --module-quality: #b24163;
   --module-finance: #378222;
-  --module-reports: #007a9a;
   --module-system: #66707a;
   /* The tile behind each module's rail icon (2026-12-15): moduleTint of
      the surface and the colour (theme-core.ts) — the icon clears 3:1 on
@@ -143,11 +139,7 @@
   --module-purchase-tint: #e5e0f4;
   --module-sales-tint: #d8e5f6;
   --module-manufacturing-tint: #f4ded5;
-  --module-stock-tint: #eae3d7;
-  --module-staff-tint: #f0ddeb;
-  --module-quality-tint: #f5dde1;
   --module-finance-tint: #dbe8d7;
-  --module-reports-tint: #d7e6ed;
   --module-system-tint: #e2e4e6;
 }
 
@@ -224,21 +216,13 @@
   --module-purchase: #c3afff;
   --module-sales: #91c1ff;
   --module-manufacturing: #fea47c;
-  --module-stock: #dcb87a;
-  --module-staff: #eea0dd;
-  --module-quality: #ff9cb3;
   --module-finance: #94d186;
-  --module-reports: #58cef8;
   --module-system: #b6bfc9;
   --module-articles-tint: #0d3e40;
   --module-purchase-tint: #37324f;
   --module-sales-tint: #26374f;
   --module-manufacturing-tint: #4a2f26;
-  --module-stock-tint: #3e3526;
-  --module-staff-tint: #452d44;
-  --module-quality-tint: #4a2c37;
   --module-finance-tint: #263d29;
-  --module-reports-tint: #133c4d;
   --module-system-tint: #32373e;
 }
 
@@ -321,21 +305,13 @@
   --module-purchase: #c8b7ff;
   --module-sales: #9cc7ff;
   --module-manufacturing: #ffae89;
-  --module-stock: #e3be80;
-  --module-staff: #f5a6e3;
-  --module-quality: #ffa7ba;
   --module-finance: #99d78d;
-  --module-reports: #60d4fe;
   --module-system: #bdc5d0;
   --module-articles-tint: #1e4c51;
   --module-purchase-tint: #44405f;
   --module-sales-tint: #36455f;
   --module-manufacturing-tint: #573d39;
-  --module-stock-tint: #4d4337;
-  --module-staff-tint: #533a56;
-  --module-quality-tint: #573b49;
   --module-finance-tint: #344b3b;
-  --module-reports-tint: #23495f;
   --module-system-tint: #404450;
 }
 

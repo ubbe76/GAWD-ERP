@@ -4,7 +4,7 @@
 // module structure (lib/moduleNav.ts via NAV_MODULES); a document belongs to
 // the function whose path its own path starts with (/forsaljning/ordrar/<id>
 // is Kundorder). Pure: web-nav-functions.test.ts.
-import { NAV_MODULES, type ModuleKey } from "./navModules";
+import { NAV_MODULES, moduleOfPath, type ModuleKey } from "./navModules";
 
 // The pages outside the module structure that the menu opens on their own.
 const TOP_PAGES = ["/", "/aviseringar", "/hjalp", "/meddelanden", "/mina-installningar"] as const;
@@ -50,12 +50,14 @@ export function functionOf(href: string): string {
 
 // The module a function belongs to, for its colour (2026-12-03): as the
 // menu marks it, the first module in menu order that lists it (Grunddata is
-// Artiklar's, Kassation Kvalitet's), else the module whose path it lies
-// under; null for Översikt, Hjälp, Meddelanden, a plugin's page …
+// Artiklar & lager's, Kassation Tillverkning's), else the module whose
+// addresses it lies under (/lager, /kvalitet and /personal belong to the
+// modules that took them over); null for Översikt, Hjälp, Meddelanden, a
+// plugin's page …
 export function moduleKeyOf(fn: string): ModuleKey | null {
   const path = pathOf(fn);
   const listed = NAV_MODULES.find((m) => m.href === path || m.sections.some((s) => s.items.some((i) => pathOf(i.href) === path)));
-  return (listed ?? NAV_MODULES.find((m) => startsWithSegment(path, m.href)))?.key ?? null;
+  return (listed ?? moduleOfPath(path))?.key ?? null;
 }
 
 const TOP_PAGE_TITLES: Record<string, string> = {

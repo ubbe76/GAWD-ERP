@@ -19,6 +19,7 @@ import {
   ORDER_TEXT_COLORS,
   PAPER_COLOR_KEYS,
   PAPER_PRINT_COLORS,
+  RETIRED_THEME_TOKENS,
   paperColor,
   parseThemeFile,
   resolveThemeTokens,
@@ -160,6 +161,17 @@ describe("validateTheme", () => {
     expect(result.ok).toBe(true);
     expect(result.warnings.map((w) => w.message)).toEqual([expect.stringContaining("--color-sparkle ignoreras")]);
     expect(result.tokens).not.toHaveProperty("color-sparkle");
+  });
+
+  it("drops a retired token without a warning — the module colours that left with their modules", () => {
+    // A theme exported before 2026-12-18 names the colours of Lager, Personal
+    // & lön, Kvalitet and Rapporter; "okänd token … nyare version" would be
+    // wrong about it.
+    const result = validateTheme(themeWith({ ...light, "module-stock": "#8d671d", "module-reports-tint": "#d7e6ed" }));
+    expect(result.ok).toBe(true);
+    expect(result.warnings).toEqual([]);
+    expect(result.tokens).not.toHaveProperty("module-stock");
+    expect(RETIRED_THEME_TOKENS.some((name) => THEME_TOKENS.some((token) => token.name === name))).toBe(false);
   });
 
   it("fills a missing token from its fallback with a warning: a reference, or the template of the scheme", () => {
@@ -525,8 +537,9 @@ describe("module colours", () => {
     return THEME_MODULE_CONTRAST_PAIRS.filter(([fg, bg]) => contrastRatio(resolved[fg]!, resolved[bg]!) < 3);
   };
 
-  it("are ten, one per module, and a theme saved before them gets the built-in ones for its scheme", () => {
-    expect(THEME_MODULE_TOKENS).toHaveLength(10);
+  it("are six, one per module, and a theme saved before them gets the built-in ones for its scheme", () => {
+    // Six since 2026-12-18 (the menu down to seven icons; ten before).
+    expect(THEME_MODULE_TOKENS).toHaveLength(6);
     const saved = Object.fromEntries(Object.entries(BUILTIN_THEME_VALUES.dark).filter(([name]) => !name.startsWith("module-")));
     const result = validateTheme({ name: "Prov", scheme: "dark", tokens: saved });
     expect(result.ok).toBe(true);
@@ -545,12 +558,12 @@ describe("module colours", () => {
   });
 
   it("advice names each weak module colour once, against its worst surface; the built-in themes have none", () => {
-    const weak = { ...light, "module-stock": "#c8b89a", "module-sales": "#9db4d6" };
+    const weak = { ...light, "module-finance": "#b6d0ae", "module-sales": "#9db4d6" };
     const failures = themeModuleContrastFailures(weak);
     // The worst background of a weak colour is its own tile (2026-12-15).
     expect(failures.map((f) => [f.fg, f.bg])).toEqual([
       ["module-sales", "module-sales-tint"],
-      ["module-stock", "module-stock-tint"],
+      ["module-finance", "module-finance-tint"],
     ]);
     expect(failures.every((f) => f.required === 3 && f.ratio < 3)).toBe(true);
     for (const theme of BUILTIN_THEMES) expect(themeModuleContrastFailures(BUILTIN_THEME_VALUES[theme.id])).toEqual([]);
@@ -588,9 +601,9 @@ describe("module colours", () => {
   });
 
   it("Justera lifts a weak module colour to 3:1, not to 4.5", () => {
-    const weak = { ...light, "module-stock": "#c8b89a" };
-    const fixed = fixContrast(weak, "module-stock")!;
-    const resolved = resolveThemeTokens({ ...weak, "module-stock": fixed });
+    const weak = { ...light, "module-finance": "#b6d0ae" };
+    const fixed = fixContrast(weak, "module-finance")!;
+    const resolved = resolveThemeTokens({ ...weak, "module-finance": fixed });
     const ratios = ["color-surface", "color-bg", "color-divider"].map((bg) => contrastRatio(fixed, resolved[bg]!));
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(3);
     expect(Math.min(...ratios)).toBeLessThan(3.3);

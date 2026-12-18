@@ -149,7 +149,7 @@ function draftWarnings(row: BatchItemRow, profile: BankProfile | null, decision:
   }
   if (decision && decision.amountSek === null) {
     warnings.push(
-      `Kurs för ${row.item.currency} saknas — betalningen rapporteras till Skatteverket med betalningskod ${decision.code} för säkerhets skull (ange kursen under Ekonomi → Valutakurser)`
+      `Kurs för ${row.item.currency} saknas — betalningen rapporteras till Skatteverket med betalningskod ${decision.code} för säkerhets skull (ange kursen under Ekonomi & lön → Valutakurser)`
     );
   }
   return warnings;

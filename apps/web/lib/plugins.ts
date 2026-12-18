@@ -154,15 +154,19 @@ export const PLUGIN_DELIVERY_STATUS_LABELS: Record<PluginDeliveryStatus, string>
   delivered: "Levererad",
   failed: "Misslyckad",
 };
+// Where a plugin page is shown — the menu's module (lib/navModules.ts,
+// pluginModules; web-nav-panel.test.ts holds them alike): since 2026-12-18
+// a "lager" page is under Artiklar & lager, a "personal" or "rapporter" page
+// under Ekonomi & lön.
 export const PLUGIN_MODULE_LABELS: Record<PluginPageModule, string> = {
-  artiklar: "Artiklar",
+  artiklar: "Artiklar & lager",
   inkop: "Inköp",
   forsaljning: "Försäljning",
   tillverkning: "Tillverkning",
-  lager: "Lager",
-  personal: "Personal & lön",
-  ekonomi: "Ekonomi",
-  rapporter: "Rapporter",
+  lager: "Artiklar & lager",
+  personal: "Ekonomi & lön",
+  ekonomi: "Ekonomi & lön",
+  rapporter: "Ekonomi & lön",
 };
 export const PLUGIN_TAB_TARGET_LABELS: Record<PluginTabTarget, string> = {
   article: "Artikelkortet",
@@ -171,16 +175,7 @@ export const PLUGIN_TAB_TARGET_LABELS: Record<PluginTabTarget, string> = {
 };
 
 // A module's name as the menu shows it.
-export const PLUGIN_MODULE_NAV: Record<PluginPageModule, string> = {
-  artiklar: "Artiklar",
-  inkop: "Inköp",
-  forsaljning: "Försäljning",
-  tillverkning: "Tillverkning",
-  lager: "Lager",
-  personal: "Personal & lön",
-  ekonomi: "Ekonomi",
-  rapporter: "Rapporter",
-};
+export const PLUGIN_MODULE_NAV: Record<PluginPageModule, string> = PLUGIN_MODULE_LABELS;
 
 export function pluginPageHref(pluginKey: string, pageKey: string): string {
   return `/tillagg/${encodeURIComponent(pluginKey)}/${encodeURIComponent(pageKey)}`;

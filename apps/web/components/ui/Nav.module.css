@@ -67,8 +67,7 @@
    tint of it (--module-tint; the icon clears 3:1 on it), and the page's
    module's tile filled with the colour under an icon in the surface colour
    (4.5:1) — theme-tokens.test.ts holds both. The entry itself stays
-   unfilled: the filled tile is the mark. Översikt, Favoriter, Aviseringar
-   and Hjälp have no module and no tile. */
+   unfilled: the filled tile is the mark. Start has no module and no tile. */
 .railTile {
   display: grid;
   place-items: center;
@@ -250,6 +249,14 @@
 }
 .section .list {
   padding-left: 8px;
+}
+/* Start's Favoriter heading carries Ändra at its right end. */
+.sectionHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 4px;
 }
 
 .list {

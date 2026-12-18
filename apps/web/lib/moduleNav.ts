@@ -14,8 +14,14 @@
 // `roles` mirrors the guard the page itself enforces server-side, exactly as
 // the page's own role guard — a link the role can't open was never
 // anything but a dead end. Omitted means "same audience as an unguarded page".
-// Modules that are admin-only end to end (Ekonomi, Rapporter, System) carry no
-// per-item roles; their whole page is gated instead.
+// Pages gated end to end by the page-access table (Ekonomi's own, Rapporter,
+// System) carry no per-item roles.
+//
+// Six modules since 2026-12-18 (the user's wish: fewer icons in the menu) —
+// Lager is part of Artiklar & lager, Kvalitet of Tillverkning, Personal & lön
+// of Ekonomi & lön, and the reports are spread over the modules they are
+// about. The pages kept their addresses; lib/navModules.ts says which old
+// module pages each module took over.
 
 import { canOpen } from "./pageAccess";
 import type { Permission } from "./permissions";
@@ -54,6 +60,8 @@ export function sectionsForUser(
     .filter((section) => section.items.length > 0);
 }
 
+// Artiklar & lager (2026-12-18, the user's choice: the menu down to seven
+// icons): Lager's sections between Artiklar's own and Grunddata.
 export const ARTIKLAR_SECTIONS: ModuleNavSection[] = [
   {
     title: "Artiklar",
@@ -91,6 +99,89 @@ export const ARTIKLAR_SECTIONS: ModuleNavSection[] = [
         href: "/artiklar/import",
         title: "Importera artiklar",
         description: "Läs in artiklar, strukturer, operationer och priser från CSV- eller Excel-filer.",
+        roles: ["admin"],
+      },
+    ],
+  },
+  {
+    title: "Saldon & rörelser",
+    items: [
+      {
+        href: "/lager/saldon",
+        title: "Saldon",
+        description: "Saldo per artikel och lagerplats, härlett ur transaktionsloggen.",
+      },
+      {
+        href: "/lager/abc-analys",
+        title: "ABC-analys",
+        description: "Artiklarna klassade A, B och C på förbrukningsvärde — underlag för beställningspunkt och säkerhetslager.",
+      },
+      {
+        href: "/lager/transaktioner",
+        title: "Transaktioner",
+        description: "Hela lagerloggen — varje in- och utflöde med typ, antal, plats och referens.",
+      },
+      {
+        href: "/lager/sparbarhet",
+        title: "Spårbarhet",
+        description: "Sök en batch och följ den bakåt till inleverans och tillverkning och framåt till tillverkningsordrar, utleveranser och kunder.",
+      },
+      {
+        href: "/lager/skanna",
+        title: "Skanna",
+        description: "Skanna en artikel, en lagerplats eller en order och se vad det är — med kamera eller handskanner.",
+      },
+    ],
+  },
+  {
+    title: "Lagerstruktur",
+    items: [
+      {
+        href: "/lager/platser",
+        title: "Lagerplatser",
+        description: "Lager och lagerplatser med sök, spärrade platser och saldo per plats.",
+      },
+      {
+        href: "/lager/flytta",
+        title: "Lagerflytt",
+        description: "Flytta saldo mellan lagerplatser — bokförs som två transaktioner med gemensam referens.",
+      },
+    ],
+  },
+  {
+    title: "Avstämning",
+    items: [
+      {
+        href: "/lager/inventering",
+        title: "Inventering",
+        description: "Inventeringssessioner per lagerplats med blind räknelista och valfri spärr under räkning.",
+        roles: ["admin"],
+      },
+      {
+        href: "/lager/justering",
+        title: "Justering",
+        description: "Enstaka lagerjustering av en artikel med orsak och lagerplats.",
+      },
+      {
+        href: "/rapporter/marginal",
+        title: "Marginal",
+        description: "Täckningsbidrag på fakturerad omsättning per månad, kund eller artikel.",
+      },
+      {
+        href: "/rapporter/projektrapport",
+        title: "Projektrapport",
+        description: "Intäkter, kostnader och resultat per projekt ur bokföringen, med månadsfördelning, konton och länkade kundordrar.",
+      },
+      {
+        href: "/lager/vardering",
+        title: "Lagervärdering",
+        description: "Lagervärde per valfritt datum — standardpris, senaste inköp, vägt snitt eller FIFO.",
+        roles: ["admin"],
+      },
+      {
+        href: "/rapporter/produkter-i-arbete",
+        title: "Produkter i arbete",
+        description: "Upparbetat minus avräknat per öppen tillverkningsorder, per valfritt datum.",
         roles: ["admin"],
       },
     ],
@@ -206,6 +297,21 @@ export const INKOP_SECTIONS: ModuleNavSection[] = [
     ],
   },
   {
+    title: "Rapporter",
+    items: [
+      {
+        href: "/rapporter/orderforteckning-inkop",
+        title: "Orderförteckning inköp",
+        description: "Inköpsordrar med ordervärde och restvärde, per order eller med rader — urval på datum, leverantör, status och artikel.",
+      },
+      {
+        href: "/rapporter/inkopsstatistik",
+        title: "Inköpsstatistik",
+        description: "Leverantörsfakturorna summerade per månad, leverantör eller artikel.",
+      },
+    ],
+  },
+  {
     title: "Register",
     items: [
       {
@@ -307,6 +413,26 @@ export const FORSALJNING_SECTIONS: ModuleNavSection[] = [
     ],
   },
   {
+    title: "Rapporter",
+    items: [
+      {
+        href: "/rapporter/orderforteckning-kundorder",
+        title: "Orderförteckning kundorder",
+        description: "Kundordrar med ordervärde och restvärde, per order eller med rader — urval på datum, kund, status och artikel.",
+      },
+      {
+        href: "/rapporter/offertuppfoljning",
+        title: "Offertuppföljning",
+        description: "Hur stor andel av offerterna som blir order — hit rate per kund, månad och förlustorsak.",
+      },
+      {
+        href: "/rapporter/forsaljningsstatistik",
+        title: "Försäljningsstatistik",
+        description: "Fakturerad nettoomsättning ur kundfakturorna, per månad, kund eller artikel.",
+      },
+    ],
+  },
+  {
     title: "Register",
     items: [
       {
@@ -323,6 +449,9 @@ export const FORSALJNING_SECTIONS: ModuleNavSection[] = [
   },
 ];
 
+// Tillverkning carries Kvalitet as a section since 2026-12-18 (most
+// deviations arise in the workshop), and Kalkylutfall beside Efterkalkylera
+// flera.
 export const TILLVERKNING_SECTIONS: ModuleNavSection[] = [
   {
     title: "Ordrar",
@@ -336,6 +465,11 @@ export const TILLVERKNING_SECTIONS: ModuleNavSection[] = [
         href: "/tillverkning/efterkalkylera",
         title: "Efterkalkylera flera",
         description: "Efterkalkylera ett urval tillverkningsordrar i ett svep, jämför mot kalkylerat och spara de markerade.",
+      },
+      {
+        href: "/rapporter/kalkylutfall",
+        title: "Kalkylutfall",
+        description: "Förkalkyl mot efterkalkyl per tillverkningsorder — styck-TVK och avvikelse.",
       },
     ],
   },
@@ -400,6 +534,32 @@ export const TILLVERKNING_SECTIONS: ModuleNavSection[] = [
     ],
   },
   {
+    title: "Kvalitet",
+    items: [
+      {
+        href: "/kvalitet/avvikelser",
+        title: "Avvikelser",
+        description:
+          "Kundreklamationer, leverantörsavvikelser och interna avvikelser — orsak, utredning, åtgärd, kostnad och kopplade dokument.",
+      },
+      {
+        href: "/rapporter/leveransprecision",
+        title: "Leveransprecision",
+        description: "Leveransprecision per månad eller per kund och leverantör, med avvikelser och andel felfria leveranser.",
+      },
+      {
+        href: "/rapporter/kassation",
+        title: "Kassation",
+        description: "Kasserade antal per månad, artikel, resurs och orsak.",
+      },
+      {
+        href: "/kvalitet/orsaker",
+        title: "Kvalitetsorsaker",
+        description: "Orsakerna som avvikelser och kassationer väljer ur — för kund, leverantör, intern och kassation.",
+      },
+    ],
+  },
+  {
     title: "Resurser",
     items: [
       {
@@ -421,185 +581,8 @@ export const TILLVERKNING_SECTIONS: ModuleNavSection[] = [
   },
 ];
 
-export const PERSONAL_SECTIONS: ModuleNavSection[] = [
-  {
-    title: "Personal",
-    items: [
-      {
-        href: "/personal/anstallda",
-        title: "Anställda",
-        description: "Anställda med kontakt- och anställningsuppgifter, scheman, frånvaro och ATF.",
-        roles: ["admin", "supervisor"],
-      },
-    ],
-  },
-  {
-    title: "Löneperiod",
-    items: [
-      {
-        href: "/personal/stamplingar",
-        title: "Stämplingar",
-        description: "Rätta en anställds närvaro, frånvaro och arbetsstämplingar dag för dag — ändra, lägg till och ta bort.",
-        roles: ["admin", "supervisor"],
-      },
-      {
-        href: "/personal/attestering",
-        title: "Attestering",
-        description: "Gå igenom och attestera personalens närvaro, frånvaro och tid per löneperiod.",
-        roles: ["admin", "supervisor"],
-      },
-      {
-        href: "/personal/loneunderlag",
-        title: "Löneunderlag",
-        description: "Periodens löneunderlag per anställd med lönekoder och PAXml-export.",
-        roles: ["admin", "supervisor"],
-      },
-    ],
-  },
-  {
-    title: "Inställningar",
-    items: [
-      {
-        href: "/personal/lonekoder",
-        title: "Lönekoder",
-        description: "Frånvarokoder, OB-tillägg och avvikelseorsaker för löneunderlaget och stämpelterminalen.",
-        roles: ["admin"],
-      },
-      {
-        href: "/personal/lon-paxml",
-        title: "Lön, PAXml & schema",
-        description: "Tidkoder för PAXml-exporten, övertidsregler, ATF och anledning vid sen ankomst.",
-        roles: ["admin"],
-      },
-    ],
-  },
-];
-
-export const KVALITET_SECTIONS: ModuleNavSection[] = [
-  {
-    title: "Avvikelser",
-    items: [
-      {
-        href: "/kvalitet/avvikelser",
-        title: "Avvikelser",
-        description:
-          "Kundreklamationer, leverantörsavvikelser och interna avvikelser — orsak, utredning, åtgärd, kostnad och kopplade dokument.",
-      },
-    ],
-  },
-  {
-    title: "Uppföljning",
-    items: [
-      {
-        href: "/rapporter/leveransprecision",
-        title: "Leveransprecision",
-        description: "Leveransprecision per månad eller per kund och leverantör, med avvikelser och andel felfria leveranser.",
-      },
-      {
-        href: "/rapporter/kassation",
-        title: "Kassation",
-        description: "Kasserade antal per månad, artikel, resurs och orsak.",
-      },
-    ],
-  },
-  {
-    title: "Grunddata",
-    items: [
-      {
-        href: "/kvalitet/orsaker",
-        title: "Kvalitetsorsaker",
-        description: "Orsakerna som avvikelser och kassationer väljer ur — för kund, leverantör, intern och kassation.",
-      },
-    ],
-  },
-];
-
-export const LAGER_SECTIONS: ModuleNavSection[] = [
-  {
-    title: "Saldon & rörelser",
-    items: [
-      {
-        href: "/lager/saldon",
-        title: "Saldon",
-        description: "Saldo per artikel och lagerplats, härlett ur transaktionsloggen.",
-      },
-      {
-        href: "/lager/abc-analys",
-        title: "ABC-analys",
-        description: "Artiklarna klassade A, B och C på förbrukningsvärde — underlag för beställningspunkt och säkerhetslager.",
-      },
-      {
-        href: "/lager/transaktioner",
-        title: "Transaktioner",
-        description: "Hela lagerloggen — varje in- och utflöde med typ, antal, plats och referens.",
-      },
-      {
-        href: "/lager/sparbarhet",
-        title: "Spårbarhet",
-        description: "Sök en batch och följ den bakåt till inleverans och tillverkning och framåt till tillverkningsordrar, utleveranser och kunder.",
-      },
-      {
-        href: "/lager/skanna",
-        title: "Skanna",
-        description: "Skanna en artikel, en lagerplats eller en order och se vad det är — med kamera eller handskanner.",
-      },
-    ],
-  },
-  {
-    title: "Lagerstruktur",
-    items: [
-      {
-        href: "/lager/platser",
-        title: "Lagerplatser",
-        description: "Lager och lagerplatser med sök, spärrade platser och saldo per plats.",
-      },
-      {
-        href: "/lager/flytta",
-        title: "Lagerflytt",
-        description: "Flytta saldo mellan lagerplatser — bokförs som två transaktioner med gemensam referens.",
-      },
-    ],
-  },
-  {
-    title: "Avstämning",
-    items: [
-      {
-        href: "/lager/inventering",
-        title: "Inventering",
-        description: "Inventeringssessioner per lagerplats med blind räknelista och valfri spärr under räkning.",
-        roles: ["admin"],
-      },
-      {
-        href: "/lager/justering",
-        title: "Justering",
-        description: "Enstaka lagerjustering av en artikel med orsak och lagerplats.",
-      },
-      {
-        href: "/rapporter/marginal",
-        title: "Marginal",
-        description: "Täckningsbidrag på fakturerad omsättning per månad, kund eller artikel.",
-      },
-      {
-        href: "/rapporter/projektrapport",
-        title: "Projektrapport",
-        description: "Intäkter, kostnader och resultat per projekt ur bokföringen, med månadsfördelning, konton och länkade kundordrar.",
-      },
-      {
-        href: "/lager/vardering",
-        title: "Lagervärdering",
-        description: "Lagervärde per valfritt datum — standardpris, senaste inköp, vägt snitt eller FIFO.",
-        roles: ["admin"],
-      },
-      {
-        href: "/rapporter/produkter-i-arbete",
-        title: "Produkter i arbete",
-        description: "Upparbetat minus avräknat per öppen tillverkningsorder, per valfritt datum.",
-        roles: ["admin"],
-      },
-    ],
-  },
-];
-
+// Ekonomi & lön (2026-12-18): Personal & lön's sections between Ekonomi's
+// reports and its Grunddata.
 export const EKONOMI_SECTIONS: ModuleNavSection[] = [
   {
     title: "Bokföring",
@@ -682,6 +665,57 @@ export const EKONOMI_SECTIONS: ModuleNavSection[] = [
     ],
   },
   {
+    title: "Personal",
+    items: [
+      {
+        href: "/personal/anstallda",
+        title: "Anställda",
+        description: "Anställda med kontakt- och anställningsuppgifter, scheman, frånvaro och ATF.",
+        roles: ["admin", "supervisor"],
+      },
+    ],
+  },
+  {
+    title: "Löneperiod",
+    items: [
+      {
+        href: "/personal/stamplingar",
+        title: "Stämplingar",
+        description: "Rätta en anställds närvaro, frånvaro och arbetsstämplingar dag för dag — ändra, lägg till och ta bort.",
+        roles: ["admin", "supervisor"],
+      },
+      {
+        href: "/personal/attestering",
+        title: "Attestering",
+        description: "Gå igenom och attestera personalens närvaro, frånvaro och tid per löneperiod.",
+        roles: ["admin", "supervisor"],
+      },
+      {
+        href: "/personal/loneunderlag",
+        title: "Löneunderlag",
+        description: "Periodens löneunderlag per anställd med lönekoder och PAXml-export.",
+        roles: ["admin", "supervisor"],
+      },
+    ],
+  },
+  {
+    title: "Löneinställningar",
+    items: [
+      {
+        href: "/personal/lonekoder",
+        title: "Lönekoder",
+        description: "Frånvarokoder, OB-tillägg och avvikelseorsaker för löneunderlaget och stämpelterminalen.",
+        roles: ["admin"],
+      },
+      {
+        href: "/personal/lon-paxml",
+        title: "Lön, PAXml & schema",
+        description: "Tidkoder för PAXml-exporten, övertidsregler, ATF och anledning vid sen ankomst.",
+        roles: ["admin"],
+      },
+    ],
+  },
+  {
     title: "Grunddata",
     items: [
       {
@@ -748,6 +782,10 @@ export const EKONOMI_SECTIONS: ModuleNavSection[] = [
   },
 ];
 
+// The reports, all on one page — /rapporter, which the menu no longer has
+// (2026-12-18): each report is listed under the module it is about
+// (Försäljning, Inköp, Tillverkning, Artiklar & lager). The page stays for
+// old bookmarks and favourites.
 export const RAPPORTER_SECTIONS: ModuleNavSection[] = [
   {
     title: "Rapporter",

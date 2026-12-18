@@ -553,7 +553,7 @@ export async function planStockBalanceImport(
       if (day === null || batch?.kind !== "named") continue;
       const has = existingDates?.[field] ?? null;
       if (has !== null && has !== day) {
-        warnings.push(`Batch ${batch.batchNumber} har redan ${label.toLowerCase()} ${has} — det står kvar (ändra det under Lager → Spårbarhet)`);
+        warnings.push(`Batch ${batch.batchNumber} har redan ${label.toLowerCase()} ${has} — det står kvar (ändra det under Artiklar & lager → Spårbarhet)`);
       } else if (has === null && existingDates !== undefined) fillsDates = true;
     }
     const dateFields = { ...(rowDates.batchDate !== null ? { batchDate: rowDates.batchDate } : {}), ...(rowDates.expiresOn !== null ? { expiresOn: rowDates.expiresOn } : {}) };

@@ -7,12 +7,13 @@ import { EKONOMI_SECTIONS, sectionsForUser } from "../../lib/moduleNav";
 import { getCurrentUser } from "../../lib/api";
 import shellStyles from "../../components/AppShell.module.css";
 import { canOpen } from "../../lib/pageAccess";
+import { NAV_MODULES } from "../../lib/navModules";
 
 // Module menu (TODO2 #14). Ekonomi had no page of its own before — the
-// sidebar pointed straight at /ekonomi/verifikat. Admin-gated as a whole,
-// the same shape as /system and /rapporter: the economy module is admin-only
-// end to end (every /accounts, /fiscal-years and /verifications route
-// requires the admin role), so no per-item roles are needed in the grid.
+// sidebar pointed straight at /ekonomi/verifikat. Ekonomi & lön since
+// 2026-12-18: Personal & lön's rows too, so the page opens for either
+// permission (pageAccess.ts) and sectionsForUser shows each user their part
+// (Personal & lön's rows carry their role guards).
 export default async function EconomyPage() {
   const cookieHeader = (await headers()).get("cookie") ?? undefined;
   const user = await getCurrentUser(cookieHeader);
@@ -25,14 +26,18 @@ export default async function EconomyPage() {
     );
   }
 
-  const sections = await withPluginPages(sectionsForUser(EKONOMI_SECTIONS, user), "ekonomi", cookieHeader);
+  const sections = await withPluginPages(
+    sectionsForUser(EKONOMI_SECTIONS, user),
+    NAV_MODULES.find((m) => m.href === "/ekonomi")!.pluginModules,
+    cookieHeader
+  );
 
   return (
     <AppShell>
       <div className={shellStyles.topbar}>
         <div>
-          <div className={shellStyles.title}>Ekonomi</div>
-          <div className={shellStyles.meta}>Bokföring, rapporter och grunddata</div>
+          <div className={shellStyles.title}>Ekonomi &amp; lön</div>
+          <div className={shellStyles.meta}>Bokföring, rapporter, attestering och löneunderlag</div>
         </div>
         <HelpLink chapter="ekonomi" label="Hjälp om ekonomimodulen" />
       </div>

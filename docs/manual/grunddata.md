@@ -91,7 +91,7 @@ Från början finns fem: Pris, Leveranstid, Valde annan leverantör, Projektet l
 
 ## Kvalitetsorsaker
 
-Orsakerna som [avvikelser](/hjalp/kvalitet) och kassationer väljer ur, t.ex. `TRANSPORT · Transportskada` och `MATERIAL · Materialfel`. Registret finns som fliken **Kvalitetsorsaker** här och under **Kvalitet → Kvalitetsorsaker**.
+Orsakerna som [avvikelser](/hjalp/kvalitet) och kassationer väljer ur, t.ex. `TRANSPORT · Transportskada` och `MATERIAL · Materialfel`. Registret finns som fliken **Kvalitetsorsaker** här och under **Tillverkning → Kvalitetsorsaker**.
 
 Kolumnerna och kryssrutorna styr var orsaken kan väljas. Minst en måste vara ikryssad:
 

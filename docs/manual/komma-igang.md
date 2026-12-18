@@ -51,19 +51,28 @@ Menyn till vänster, toppremsan överst och statusraden längst ned ser likadana
 
 **Menyn** till vänster har två delar:
 
-- **Ikonlisten** längst ut har en ikon per modul: Översikt, Favoriter, Artiklar, Inköp, Försäljning, Tillverkning, Lager, Personal & lön, Kvalitet, Ekonomi, Rapporter, Aviseringar, System (endast administratörer) och Hjälp. Håller du muspekaren över en ikon visas modulens namn.
-- **Modulpanelen** bredvid ikonlisten visar funktionerna i modulen du klickar på, grupperade som på modulens egen sida. Under Försäljning finns till exempel **Order**, **Fakturering**, **Reskontra** och **Register**. Du öppnar en funktion genom att klicka på den.
+- **Ikonlisten** längst ut har sju ikoner: **Start**, **Artiklar & lager**, **Inköp**, **Försäljning**, **Tillverkning**, **Ekonomi & lön** och **System** (endast administratörer). Håller du muspekaren över en ikon visas modulens namn.
+- **Modulpanelen** bredvid ikonlisten visar funktionerna i modulen du klickar på, grupperade som på modulens egen sida. Under Försäljning finns till exempel **Order**, **Fakturering**, **Reskontra**, **Rapporter** och **Register**. Du öppnar en funktion genom att klicka på den.
+
+**Start** har **Översikt** och, under rubriken **Favoriter**, dina [favoriter](#favoriter).
+
+Så hittar du det som tidigare hade en egen ikon:
+
+- Lagret finns under **Artiklar & lager**.
+- Kvalitet är en grupp under **Tillverkning**.
+- Personal och lön finns under **Ekonomi & lön**.
+- Rapporterna ligger under modulen de handlar om, se [Rapporter](/hjalp/rapporter).
+- **Aviseringar** är klockan och **Hjälp** frågetecknet i [toppremsan](#toppremsan).
 
 Du ser bara de moduler din behörighetsgrupp ger dig (se [Behörighetsgrupper](/hjalp/system#behorighetsgrupper)).
 
 - Panelen byter modul utan att du lämnar sidan du står på.
 - Funktionen du står i är markerad i panelen, och modulen den hör till är markerad i ikonlisten.
-- **Översikt**, **Aviseringar** och **Hjälp** öppnas direkt.
-- Det du använder ofta kan du lägga som genvägar under [Favoriter](#favoriter), stjärnan i ikonlisten.
+- Det du använder ofta kan du lägga som genvägar under [Favoriter](#favoriter) i panelen för **Start**.
 
-**Varje modul har en egen färg:** Försäljning är blå, Lager brun, Tillverkning rostfärgad och så vidare. I ikonlisten står modulens ikon i sin färg på en ruta i en ton av färgen, ljus i de ljusa temana och mörk i de mörka. Modulen du står i har rutan fylld med färgen. Översikt, Favoriter, Aviseringar och Hjälp hör inte till någon modul och har ingen ruta. Panelen har en markering i samma färg före modulens namn och vid funktionen du står i.
+**Varje modul har en egen färg:** Försäljning är blå, Tillverkning rostfärgad och så vidare. I ikonlisten står modulens ikon i sin färg på en ruta i en ton av färgen, ljus i de ljusa temana och mörk i de mörka. Modulen du står i har rutan fylld med färgen. **Start** hör inte till någon modul och har ingen ruta. Panelen har en markering i samma färg före modulens namn och vid funktionen du står i.
 
-> **Exempel:** Du står i KO-5008 och vill se saldot på diskhon. Klicka på Lager i ikonlisten. Panelen visar nu Lagers funktioner, men kundordern står kvar på skärmen. Klicka på **Saldon** i panelen så öppnas saldolistan.
+> **Exempel:** Du står i KO-5008 och vill se saldot på diskhon. Klicka på **Artiklar & lager** i ikonlisten. Panelen visar nu modulens funktioner, men kundordern står kvar på skärmen. Klicka på **Saldon** i panelen så öppnas saldolistan.
 
 **Modulens egen sida:** **Översikt** överst i modulpanelen öppnar modulens sida. Där ligger alla dess funktioner i ett rutnät, med en kort förklaring under varje. Rutnätet har samma grupper som panelen. Under **Tillverkning** ligger till exempel **Tillverkningsförslag**, **Beläggning** och **Scheman** i gruppen **Planering**. Funktioner som du inte har behörighet till visas varken i panelen eller i rutnätet.
 
@@ -74,7 +83,7 @@ Du ser bara de moduler din behörighetsgrupp ger dig (se [Behörighetsgrupper](/
 - **Av**: bara ikonerna. Namnet visas när du håller muspekaren över ikonen.
 - **Liten**, **Normal** eller **Stor**: storleken på texten under varje ikon.
 
-Ikonlisten blir lite bredare med namnen, och på en låg skärm kan den behöva rullas för att visa de sista modulerna. Valet sparas på ditt konto och gäller också menyn på mobilen.
+Ikonlisten blir lite bredare med namnen. Valet sparas på ditt konto och gäller också menyn på mobilen.
 
 På **mobilen** och i fönster smalare än en surfplatta ligger menyn bakom knappen med tre streck uppe till vänster.
 
@@ -85,11 +94,13 @@ På **mobilen** och i fönster smalare än en surfplatta ligger menyn bakom knap
 - Längst till vänster finns gawds logga, som öppnar **Översikten**.
 - Bredvid loggan finns **←** (Tillbaka) och **→** (Framåt), se [Tillbaka till listan](#tillbaka-till-listan).
 - Mitt i remsan finns **Sök eller gå till** (se nedan).
-- Till höger finns **Favorit**, som lägger till sidan du står på (se [Favoriter](#favoriter)), en klocka för [Aviseringar](/hjalp/aviseringar), ett kuvert för [Meddelanden](#meddelanden) och din användarmeny.
+- Till höger finns **Favorit**, som lägger till sidan du står på (se [Favoriter](#favoriter)), en klocka för [Aviseringar](/hjalp/aviseringar), ett kuvert för [Meddelanden](#meddelanden), ett frågetecken för **Hjälp** och din användarmeny.
 
 Klockan visar hur många saker det finns att bevaka: en röd siffra när något är rött, annars en gul. Siffran hämtas när sidan har laddats och sedan var femte minut, och ett klick öppnar sidan Aviseringar. Klockan visas bara för den som får öppna Aviseringar.
 
 Kuvertet bredvid klockan visar antalet olästa meddelanden.
+
+Frågetecknet **Hjälp** bredvid kuvertet öppnar manualen. **F1** och hjälpknappen på en sida öppnar hjälpen för just den sidan.
 
 ### Sök eller gå till
 
@@ -128,7 +139,7 @@ På kundorder, offert, inköpsorder, förfrågan, tillverkningsorder och kundfak
 
 När du har öppnat ett kort från en lista, till exempel en artikel i **Artikelregister** eller en kund i **Kunder**, finns det tre sätt att komma tillbaka. Du behöver inte använda webbläsarens bakåtknapp.
 
-- **Sökvägen** överst på kortet, till exempel **Artiklar › Artikelregister**. Klicka på **Artikelregister** för att komma till listan, eller på **Artiklar** för modulens sida. På kundorder, offert, inköpsorder, förfrågan, tillverkningsorder och faktura står sökvägen till vänster i verktygsraden, följd av dokumentets nummer.
+- **Sökvägen** överst på kortet, till exempel **Artiklar & lager › Artikelregister**. Klicka på **Artikelregister** för att komma till listan, eller på **Artiklar & lager** för modulens sida. På kundorder, offert, inköpsorder, förfrågan, tillverkningsorder och faktura står sökvägen till vänster i verktygsraden, följd av dokumentets nummer.
 - **Fliken:** klicka på fliken du står i, till exempel **Artikelregister**, så går den tillbaka till listan. Håller du muspekaren över fliken står det i verktygstipset. Se [Flikar](#flikar).
 - **←** (Tillbaka) i toppremsan går till sidan du var på innan, och **→** (Framåt) dit igen. Håller du muspekaren över knappen ser du vilken sida den går till.
 
@@ -232,7 +243,7 @@ Mitt i raden står det som gäller sidan du har framför dig:
 
 På en bred skärm öppnas varje funktion i en egen **flik** i raden ovanför sidan, ungefär som i ett program: **Översikt**, **Kundorder**, **Artikelregister** och så vidare. Statusraden längst ned visar hur många flikar som är öppna.
 
-Varje flik har en linje i sin moduls färg överst och ikonen i samma färg, så du ser vilken modul fliken hör till. **Grunddata**, som finns under flera moduler, har Artiklars färg. **Översikt**, **Hjälp** och tilläggens egna sidor har ingen färg.
+Varje flik har en linje i sin moduls färg överst och ikonen i samma färg, så du ser vilken modul fliken hör till. **Grunddata**, som finns under flera moduler, har samma färg som **Artiklar & lager**. **Översikt**, **Hjälp** och tilläggens egna sidor har ingen färg.
 
 ### Öppna flikar
 
@@ -308,7 +319,7 @@ Installationen kräver att gawd nås över **https**. En installation som öppna
 
 **Favoriter** är dina egna genvägar, till exempel **Kundorder**, **Inköpsorder** eller en lista med ett visst urval. Favoriterna sparas på användaren, så de följer med mellan datorer och till mobilen, och ingen annan ser dem.
 
-Klicka på stjärnan i ikonlisten så visas de i modulpanelen. Så länge du inte har några står det en kort förklaring under rubriken.
+Klicka på **Start** i ikonlisten så visas de i panelen under rubriken **Favoriter**, efter **Översikt** (när favoriterna visas i menyn, se [Var favoriterna visas](#var-favoriterna-visas)). Så länge du inte har några står det en kort förklaring under rubriken.
 
 ### Lägg till en favorit
 
@@ -352,7 +363,7 @@ Administratören kan ge en behörighetsgrupp förvalda favoriter (se [Behörighe
 
 Välj under **Favoriter** i användarmenyn (knappen med dina initialer uppe till höger):
 
-- **Menyn**: stjärnan i ikonlisten.
+- **Menyn**: under **Start** i ikonlisten.
 - **Översikten**: kortet **Favoriter** på Översikten.
 - **Båda**.
 
@@ -808,7 +819,7 @@ Du kan också söka på en leverantörs eller kunds artikelnummer. Träffen visa
 
 Fält där du rapporterar eller anger en tid fylls i som timmar och minuter, **tt:mm**: `1:30` är en och en halv timme och `40:00` fyrtio timmar. Fälten har **(tt:mm)** i namnet.
 
-Det gäller tidrapporter, frånvaro, paus, ATF, tiden på tillverkningsorderns **Rapportera**, resursens kapacitet per dag och inställningarna under Personal & lön.
+Det gäller tidrapporter, frånvaro, paus, ATF, tiden på tillverkningsorderns **Rapportera**, resursens kapacitet per dag och löneinställningarna under Ekonomi & lön.
 
 Så kan du skriva:
 

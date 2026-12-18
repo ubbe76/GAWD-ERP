@@ -129,7 +129,7 @@ export function MaterialFormSection({
     if (!materialId) {
       return hasKgPerMeter && profile.shape !== "sheet_part" ? "Välj material för att få den verkliga vikten." : "Välj material för att få vikten.";
     }
-    if (material && byKind.every((entry) => entry.density === null)) return "Materialet har ingen densitet — fyll i den under Artiklar → Material.";
+    if (material && byKind.every((entry) => entry.density === null)) return "Materialet har ingen densitet — fyll i den under Artiklar & lager → Material.";
     return null;
   }
 
@@ -231,13 +231,13 @@ export function MaterialFormSection({
         <FormHint>
           Plåtdetalj: arean är den utbredda plåtens yta utan hål, i mm² — <strong>Läs in DXF</strong> räknar ut den ur
           DXF-filen. Vikten per styck är arean × tjockleken × densiteten. Densiteterna står under{" "}
-          <GatedLink href="/artiklar/material">Artiklar → Material</GatedLink>.
+          <GatedLink href="/artiklar/material">Artiklar & lager → Material</GatedLink>.
         </FormHint>
       ) : (
         <FormHint>
           Vikt per meter: tomt räknas den teoretiska vikten ur formen med materialets handelsdensitet — talet i fältet. Skriver
           du leverantörens kg/m gäller den i stället, även på inköpsraden. Balk/standardprofil (HEA, IPE, UPE, L-profil …) har
-          bara den. Densiteterna står under <GatedLink href="/artiklar/material">Artiklar → Material</GatedLink>.
+          bara den. Densiteterna står under <GatedLink href="/artiklar/material">Artiklar & lager → Material</GatedLink>.
         </FormHint>
       )}
       {draft.shape === "rect_tube" && (

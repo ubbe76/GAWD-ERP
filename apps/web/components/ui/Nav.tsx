@@ -37,21 +37,18 @@ import styles from "./Nav.module.css";
 // user by lib/navPanel.ts), with the module page itself first as Översikt.
 // A click on a module's icon shows its panel without leaving the page; a
 // click on the icon of the module already shown folds the panel away (the
-// user's choice, saved as navPanelCollapsed). Översikt, Aviseringar and
-// Hjälp are pages of their own. The user's Favoriter are a panel of their
-// own (the star) when they show in the menu. On a narrow screen rail and
+// user's choice, saved as navPanelCollapsed). Seven entries since 2026-12-18
+// (the user's wish, fourteen before): Start — Översikt and, when they show in
+// the menu, the user's Favoriter — then the six modules (lib/navModules.ts).
+// Aviseringar is the bell and Hjälp the question mark in the toolbar
+// (AppToolbar). On a narrow screen rail and
 // panel are the drawer behind the hamburger. Namn under ikonerna (the
 // user's setting navLabels, 2026-11-25) shows each entry's name under its
 // icon in one of three sizes; off, the name is the tooltip.
 
-type RailPage = "Översikt" | "Aviseringar" | "Hjälp";
-
-const PAGE_LINKS: Record<RailPage, string> = {
-  Översikt: "/",
-  Aviseringar: "/aviseringar",
-  Hjälp: "/hjalp",
-};
-
+// The icons of the module pages and the top pages — the rail's, and a tab's
+// or a favourite's (favoriteIcon). The old module pages and the pages that
+// left the rail keep theirs for the tabs and favourites that still name them.
 const MODULE_ICONS: Record<string, ReactNode> = {
   "/": <HomeIcon />,
   "/aviseringar": <BellIcon />,
@@ -68,26 +65,9 @@ const MODULE_ICONS: Record<string, ReactNode> = {
   "/system": <MonitorIcon />,
 };
 
-// The rail's order: Översikt and the favourites first, then the modules,
-// Aviseringar before System, Hjälp last.
-const RAIL_ORDER = [
-  "/",
-  "favoriter",
-  "/artiklar",
-  "/inkop",
-  "/forsaljning",
-  "/tillverkning",
-  "/lager",
-  "/personal",
-  "/kvalitet",
-  "/ekonomi",
-  "/rapporter",
-  "/aviseringar",
-  "/system",
-  "/hjalp",
-] as const;
-
-const FAVORITES = "favoriter";
+// Start's key in the rail and as the panel shown (the modules' keys are their
+// addresses).
+const START = "start";
 
 // A favourite's icon (and a tab's): the module's own for a module page, else
 // the hub row's (or the row it lies under — a card under its register), else
@@ -121,6 +101,9 @@ export function Nav({ role, permissions, modules }: NavProps) {
 
   const user = { role, permissions };
   const showFavorites = favorites !== null && inSidebar;
+  const canOpenHome = canOpen(user, "/");
+  // Start has something to show: Översikt, or the favourites.
+  const showStart = canOpenHome || showFavorites;
   // A favourite the user may no longer open is hidden, not removed: it comes
   // back if the permission does.
   const visibleFavorites = favorites?.filter((f) => canOpen(user, f.href)) ?? [];
@@ -133,13 +116,15 @@ export function Nav({ role, permissions, modules }: NavProps) {
     .filter((m) => m.href === currentFn || m.sections.some((s) => s.items.some((i) => pathOf(i.href) === currentFn)))
     .map((m) => m.href);
   const pageModule = pageModules.includes(shownRef.current ?? "") ? shownRef.current : (pageModules[0] ?? null);
+  // The rail entry the page belongs to: Start on Översikt.
+  const pageEntry = currentFn === "/" ? START : pageModule;
 
-  // The panel shows the page's module, or the one the user picked in the
-  // rail since the page changed, or the one shown before (Översikt,
-  // Aviseringar …), else the favourites or the first module.
+  // The panel shows the page's module (Start on Översikt), or the one the
+  // user picked in the rail since the page changed, or the one shown before
+  // (Aviseringar, Hjälp …), else Start or the first module.
   const [chosen, setChosen] = useState<string | null>(null);
   useEffect(() => setChosen(null), [pathname]);
-  const shown = chosen ?? pageModule ?? shownRef.current ?? (showFavorites ? FAVORITES : (moduleHrefs[0] ?? null));
+  const shown = chosen ?? pageEntry ?? shownRef.current ?? (showStart ? START : (moduleHrefs[0] ?? null));
   shownRef.current = shown;
 
   function pick(key: string) {
@@ -157,68 +142,48 @@ export function Nav({ role, permissions, modules }: NavProps) {
   }
 
   const shownModule = modules.find((m) => m.href === shown) ?? null;
-  const panelOpen = (open || !collapsed) && (shown === FAVORITES ? showFavorites : shownModule !== null);
+  const panelOpen = (open || !collapsed) && (shown === START ? showStart : shownModule !== null);
 
   function isCurrent(href: string): boolean {
     if (href.includes("?")) return currentHref === href;
     return pathOf(href) === currentFn;
   }
 
-  function railEntry(key: (typeof RAIL_ORDER)[number]): ReactNode {
-    if (key === FAVORITES) {
-      if (!showFavorites) return null;
-      return (
-        <li key={key}>
-          <button
-            type="button"
-            className={styles.railItem}
-            data-shown={shown === FAVORITES || undefined}
-            aria-pressed={shown === FAVORITES && panelOpen}
-            title="Favoriter"
-            onClick={() => pick(FAVORITES)}
-          >
-            <Star size={20} strokeWidth={1.7} aria-hidden="true" />
-            <span className={styles.railLabel}>Favoriter</span>
-          </button>
-        </li>
-      );
-    }
-    const page = (Object.keys(PAGE_LINKS) as RailPage[]).find((p) => PAGE_LINKS[p] === key);
-    if (page) {
-      if (!canOpen(user, key)) return null;
-      return (
-        <li key={key}>
-          <Link
-            href={key}
-            className={styles.railItem}
-            data-active={currentFn === key || undefined}
-            data-nav-menu=""
-            data-nav-title={page}
-            title={page}
-            onClick={() => setOpen(false)}
-          >
-            {MODULE_ICONS[key]}
-            <span className={styles.railLabel}>{page}</span>
-          </Link>
-        </li>
-      );
-    }
-    const mod = modules.find((m) => m.href === key);
-    if (!mod) return null;
+  function startEntry(): ReactNode {
+    if (!showStart) return null;
     return (
-      <li key={key}>
+      <li key={START}>
+        <button
+          type="button"
+          className={styles.railItem}
+          data-active={pageEntry === START || undefined}
+          data-shown={shown === START || undefined}
+          aria-pressed={shown === START && panelOpen}
+          title="Start"
+          onClick={() => pick(START)}
+        >
+          {MODULE_ICONS["/"]}
+          <span className={styles.railLabel}>Start</span>
+        </button>
+      </li>
+    );
+  }
+
+  function moduleEntry(mod: NavPanelModule): ReactNode {
+    return (
+      <li key={mod.href}>
         <button
           type="button"
           className={styles.railItem}
           data-module={mod.color}
-          data-active={pageModule === key || undefined}
-          data-shown={shown === key || undefined}
-          aria-pressed={shown === key && panelOpen}
+          data-active={pageModule === mod.href || undefined}
+          data-shown={shown === mod.href || undefined}
+          aria-pressed={shown === mod.href && panelOpen}
           title={mod.title}
-          onClick={() => pick(key)}
+          onClick={() => pick(mod.href)}
         >
           {/* The tile in the module's tint (Nav.module.css, the user's choice B 2026-12-15). */}
-          <span className={styles.railTile}>{MODULE_ICONS[key]}</span>
+          <span className={styles.railTile}>{MODULE_ICONS[mod.href]}</span>
           <span className={styles.railLabel}>{mod.title}</span>
         </button>
       </li>
@@ -254,44 +219,71 @@ export function Nav({ role, permissions, modules }: NavProps) {
         data-app-sidebar=""
         aria-label="Huvudmeny"
       >
-        <ul className={styles.rail}>{RAIL_ORDER.map(railEntry)}</ul>
+        <ul className={styles.rail}>
+          {startEntry()}
+          {modules.map(moduleEntry)}
+        </ul>
 
-        {panelOpen && shown === FAVORITES && (
+        {panelOpen && shown === START && (
           <div className={styles.panel}>
             <div className={styles.panelHeader}>
-              <span className={styles.panelTitle}>Favoriter</span>
-              {favorites!.length > 0 && (
-                <button type="button" className={styles.groupAction} onClick={() => setEditingFavorites(true)}>
-                  Ändra
-                </button>
-              )}
+              <span className={styles.panelTitle}>Start</span>
               <CollapseButton onClick={() => setNavPanelCollapsed(true)} />
             </div>
-            {visibleFavorites.length === 0 ? (
-              favorites!.length === 0 && (
-                <p className={styles.hint}>
-                  Lägg till genvägar med stjärnan vid en funktion eller med <strong>Favorit</strong> uppe till höger.
-                </p>
-              )
-            ) : (
+            {canOpenHome && (
               <ul className={styles.list}>
-                {visibleFavorites.map((favorite) => (
-                  <li key={favorite.href}>
-                    <Link
-                      href={favorite.href}
-                      className={styles.item}
-                      aria-current={favorite.href === currentHref ? "page" : undefined}
-                      data-nav-title={favorite.title}
-                      // Always: a long name is cut with an ellipsis.
-                      title={favorite.title}
-                      onClick={() => setOpen(false)}
-                    >
-                      <span className={styles.itemIcon}>{favoriteIcon(favorite.href)}</span>
-                      <span className={styles.label}>{favorite.title}</span>
-                    </Link>
-                  </li>
-                ))}
+                <li>
+                  <Link
+                    href="/"
+                    className={styles.item}
+                    aria-current={currentFn === "/" ? "page" : undefined}
+                    // A menu choice: shows Översikt's tab as it is.
+                    data-nav-menu=""
+                    data-nav-title="Översikt"
+                    onClick={() => setOpen(false)}
+                  >
+                    <span className={styles.label}>Översikt</span>
+                  </Link>
+                </li>
               </ul>
+            )}
+            {showFavorites && (
+              <div className={styles.section} role="group" aria-label="Favoriter">
+                <div className={styles.sectionHeading}>
+                  <span className={styles.sectionTitle}>Favoriter</span>
+                  {favorites!.length > 0 && (
+                    <button type="button" className={styles.groupAction} onClick={() => setEditingFavorites(true)}>
+                      Ändra
+                    </button>
+                  )}
+                </div>
+                {visibleFavorites.length === 0 ? (
+                  favorites!.length === 0 && (
+                    <p className={styles.hint}>
+                      Lägg till genvägar med stjärnan vid en funktion eller med <strong>Favorit</strong> uppe till höger.
+                    </p>
+                  )
+                ) : (
+                  <ul className={styles.list}>
+                    {visibleFavorites.map((favorite) => (
+                      <li key={favorite.href}>
+                        <Link
+                          href={favorite.href}
+                          className={styles.item}
+                          aria-current={favorite.href === currentHref ? "page" : undefined}
+                          data-nav-title={favorite.title}
+                          // Always: a long name is cut with an ellipsis.
+                          title={favorite.title}
+                          onClick={() => setOpen(false)}
+                        >
+                          <span className={styles.itemIcon}>{favoriteIcon(favorite.href)}</span>
+                          <span className={styles.label}>{favorite.title}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             )}
           </div>
         )}

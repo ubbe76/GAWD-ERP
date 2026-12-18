@@ -679,11 +679,11 @@ export async function planArticleImport(
       const hits = findMaterials(materialMap, materialCell);
       const hit = hits[0];
       if (hit === undefined) {
-        errors.push(`Okänt material '${materialCell}' — lägg till det under Artiklar → Material`);
+        errors.push(`Okänt material '${materialCell}' — lägg till det under Artiklar & lager → Material`);
       } else if (hits.length > 1) {
         errors.push(`Materialet '${materialCell}' är inte entydigt (${hits.length} material har den benämningen, det numret eller den beteckningen) — ange materialnumret`);
       } else if (!hit.active && hit.id !== (existing?.materialId ?? null)) {
-        errors.push(`Materialet ${hit.name} är inaktivt — aktivera det under Artiklar → Material eller välj ett annat`);
+        errors.push(`Materialet ${hit.name} är inaktivt — aktivera det under Artiklar & lager → Material eller välj ett annat`);
       } else {
         materialId = hit.id;
         values["material"] = hit.name;

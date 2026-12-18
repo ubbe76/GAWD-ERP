@@ -123,7 +123,7 @@ describe("omgången: betalningstyp och rapportering till Skatteverket", () => {
       ["LF-5", "CAD", 100, "international", { code: "130", amountSek: null, rateMissing: true }],
     ]);
     expect(batch.items[4]!.warnings).toContain(
-      "Kurs för CAD saknas — betalningen rapporteras till Skatteverket med betalningskod 130 för säkerhets skull (ange kursen under Ekonomi → Valutakurser)"
+      "Kurs för CAD saknas — betalningen rapporteras till Skatteverket med betalningskod 130 för säkerhets skull (ange kursen under Ekonomi & lön → Valutakurser)"
     );
     expect(batch.items[0]!.warnings).toEqual(['Mottagarens namn skickas som "Muller and Sohne GmbH"']);
     expect(batch.problems).toEqual([]);

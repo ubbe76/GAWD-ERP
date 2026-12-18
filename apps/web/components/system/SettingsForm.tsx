@@ -832,7 +832,7 @@ export function SettingsForm({
         <div className={styles.texts}>
           <div className={styles.label}>Flera lager</div>
           <div className={styles.description}>
-            På: lagerplatserna hör till lager som du lägger upp under Lager → Lagerplatser, och lagret visas framför
+            På: lagerplatserna hör till lager som du lägger upp under Artiklar & lager → Lagerplatser, och lagret visas framför
             platsens namn. Av: gawd har ett lager som inte visas, och nya lagerplatser hamnar i det. Kan bara stängas av
             när högst ett lager används.
           </div>
@@ -1185,7 +1185,7 @@ export function SettingsForm({
         <div className={styles.texts}>
           <div className={styles.label}>Leveransprecision</div>
           <div className={styles.description}>
-            Marginalerna i Rapporter → Leveransprecision, i hela dagar mot förväntat leveransdatum. En leverans är sen
+            Marginalerna i Tillverkning → Leveransprecision, i hela dagar mot förväntat leveransdatum. En leverans är sen
             först när den kommer mer än <strong>Sen efter</strong> dagar efter datumet (0 = redan dagen efter), och för
             tidig när den kommer mer än <strong>För tidig före</strong> dagar före (tomt = av, tidiga leveranser räknas
             som i tid). För tidiga leveranser sänker precisionen precis som sena.

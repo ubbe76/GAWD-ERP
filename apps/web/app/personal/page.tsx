@@ -1,33 +1,10 @@
-import { headers } from "next/headers";
-import { AppShell } from "../../components/AppShell";
-import { HelpLink } from "../../components/ui/HelpLink";
-import { withPluginPages } from "../../lib/pluginHub";
-import { HubSections } from "../../components/ui/HubSections";
-import { PERSONAL_SECTIONS, sectionsForUser } from "../../lib/moduleNav";
-import { getCurrentUser } from "../../lib/api";
-import shellStyles from "../../components/AppShell.module.css";
+import { redirect } from "next/navigation";
 
-// Module menu for Personal & lön. Filtered both by role (Anställda, Attestering
-// and Löneunderlag need arbetsledare, Lönekoder and Lön, PAXml & schema admin) and by
-// permission group (pageAccess.ts) in sectionsForUser.
-export default async function PersonalPage() {
-  const cookieHeader = (await headers()).get("cookie") ?? undefined;
-  const user = await getCurrentUser(cookieHeader);
-  // AppShell redirects an unauthenticated visitor to /login before this
-  // renders; "user" as the fallback role is simply the least-privileged one.
-  const sections = await withPluginPages(sectionsForUser(PERSONAL_SECTIONS, user ?? { role: "user", permissions: [] }), "personal", cookieHeader);
-
-  return (
-    <AppShell>
-      <div className={shellStyles.topbar}>
-        <div>
-          <div className={shellStyles.title}>Personal &amp; lön</div>
-          <div className={shellStyles.meta}>Anställda, attestering och löneunderlag</div>
-        </div>
-        <HelpLink chapter="lon" anchor="anstallda" label="Hjälp om Personal & lön" />
-      </div>
-
-      <HubSections sections={sections} />
-    </AppShell>
-  );
+// Personal & lön's module page until 2026-12-18, when the menu went down to
+// seven icons and Personal & lön became part of Ekonomi & lön. Old bookmarks,
+// favourites and saved tabs land on that module's page instead; the pages
+// under /personal kept their addresses. /ekonomi's page rule lets this module's
+// users in (pageAccess.ts).
+export default function PersonalPage() {
+  redirect("/ekonomi");
 }

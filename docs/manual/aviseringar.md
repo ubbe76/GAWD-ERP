@@ -2,7 +2,7 @@
 
 Aviseringar samlar det som behöver åtgärdas just nu: försenade ordrar, negativa saldon, förfallna fakturor och utskick som misslyckats.
 
-- Sidan finns under menyvalet **Aviseringar** direkt under **Översikt**.
+- Sidan öppnas med klockan i toppremsan (se [Toppremsan](/hjalp/komma-igang#toppremsan)).
 - En sammanfattning med antalet per typ visas på Översikten i kortet **Att bevaka**.
 
 ## Aviseringarna försvinner av sig själva
@@ -109,7 +109,7 @@ Administratörer ser allt. Sidan kräver minst en meny. Även ett konto med **En
 
 ## Sidan Aviseringar
 
-Sidan är grupperad per område, i samma ordning som menyn: **Inköp**, **Försäljning**, **Tillverkning**, **Lager**, **Kvalitet**, **Ekonomi** och **System**.
+Sidan är grupperad per område: **Inköp**, **Försäljning**, **Tillverkning**, **Lager**, **Kvalitet**, **Ekonomi** och **System**.
 
 - Varje område har en rubrik med det sammanlagda antalet och en röd prick om någon av dess typer har en röd rad, annars en gul.
 - Under rubriken står en ruta per typ som har något att visa, med rubrik, antal och raderna.

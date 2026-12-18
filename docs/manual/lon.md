@@ -1,15 +1,15 @@
 # Personal & lön
 
-Menyn **Personal & lön** samlar personalregistret och lönen. Menyn kräver rättigheten **Personal & lön** i behörighetsgruppen (se [Behörighetsgrupper](/hjalp/system#behorighetsgrupper)).
+Personalregistret och lönen finns i menyn **Ekonomi & lön**, i grupperna **Personal**, **Löneperiod** och **Löneinställningar**. De kräver rättigheten **Personal & lön** i behörighetsgruppen (se [Behörighetsgrupper](/hjalp/system#behorighetsgrupper)).
 
-Menyvalet öppnar en sida med tre grupper. Utöver rättigheten kräver varje val en viss roll:
+Utöver rättigheten kräver varje val en viss roll:
 
 | Grupp | Menyval | Roll |
 |---|---|---|
 | **Personal** | **Anställda** | administratör eller arbetsledare |
 | **Löneperiod** | **Stämplingar**, **Attestering** och **Löneunderlag** | administratör eller arbetsledare |
-| **Inställningar** | **Lönekoder** | administratör |
-| **Inställningar** | **Lön, PAXml & schema**, se [Lön, PAXml & schema](#lon-paxml-schema) | administratör (menyvalet visas bara för dem) |
+| **Löneinställningar** | **Lönekoder** | administratör |
+| **Löneinställningar** | **Lön, PAXml & schema**, se [Lön, PAXml & schema](#lon-paxml-schema) | administratör (menyvalet visas bara för dem) |
 
 Lönen i gawd|ERP följer flödet frånvaro → attestering → låsning → export:
 
@@ -24,7 +24,7 @@ Kapitlet beskriver personalregistret (**Anställda**), grundregistren som löneu
 
 ## Anställda
 
-**Personal & lön → Anställda** listar de anställda. Klicka på ett namn för att öppna **personalkortet**.
+**Ekonomi & lön → Anställda** listar de anställda. Klicka på ett namn för att öppna **personalkortet**.
 
 Sidan kräver rollen administratör, eller rollen arbetsledare tillsammans med en behörighetsgrupp som har **Personal & lön**. Menyvalet syns inte för andra (se [Behörighetsgrupper](/hjalp/system#behorighetsgrupper)). Skälet är att personalkortet bland annat visar frånvaro, som räknas som hälsodata.
 
@@ -96,7 +96,7 @@ En anonymiserad anställd:
 
 ## Lönekoder
 
-**Personal & lön → Lönekoder** har tre flikar: **Frånvarokoder**, **OB-tillägg** och **Avvikelseorsaker**.
+**Ekonomi & lön → Lönekoder** har tre flikar: **Frånvarokoder**, **OB-tillägg** och **Avvikelseorsaker**.
 
 ### Frånvarokoder
 
@@ -154,7 +154,7 @@ Avvikelseorsakerna är registret över anledningar som stämpelterminalen kan er
 
 ## Lön, PAXml & schema
 
-**Personal & lön → Lön, PAXml & schema** (bara för administratörer) ställer in:
+**Ekonomi & lön → Lön, PAXml & schema** (bara för administratörer) ställer in:
 
 - tidkoderna som skrivs ut i löneunderlagsexporten (PAXml)
 - den dagliga övertidströskeln
@@ -194,7 +194,7 @@ Se [ATF och inarbetning i veckoschemat](/hjalp/personal-tid#atf-och-inarbetning-
 
 ### Terminalens frågor
 
-**Kräv anledning vid sen ankomst och tidig hemgång** — av som förval. På: stämpelterminalen kräver en anledning ur registret **Personal & lön → Lönekoder → Avvikelseorsaker** när närvaron stämplas in senare än schemats start, eller ut tidigare än schemats slut, med mer än marginalen.
+**Kräv anledning vid sen ankomst och tidig hemgång** — av som förval. På: stämpelterminalen kräver en anledning ur registret **Ekonomi & lön → Lönekoder → Avvikelseorsaker** när närvaron stämplas in senare än schemats start, eller ut tidigare än schemats slut, med mer än marginalen.
 
 **Marginal (tt:mm)** — förval 0:05, högst 2:00. Avvikelser upp till och med marginalen kräver ingen anledning.
 
@@ -233,7 +233,7 @@ Behörighet och låsta perioder:
 
 ## Stämplingar
 
-**Personal & lön → Stämplingar** visar en anställds dag — närvaro, frånvaro och arbete — och är platsen för att rätta stämplingar: ändra, lägga till och ta bort. Sidan är öppen för arbetsledare och administratörer, liksom attesteringen.
+**Ekonomi & lön → Stämplingar** visar en anställds dag — närvaro, frånvaro och arbete — och är platsen för att rätta stämplingar: ändra, lägga till och ta bort. Sidan är öppen för arbetsledare och administratörer, liksom attesteringen.
 
 Välj dag så här:
 
@@ -317,7 +317,7 @@ Tidrapporternas löneperiodregel gäller som vid utstämpling: ett arbete på en
 
 ## Attestering
 
-**Personal & lön → Attestering** är arbetsledarens månadsvy. Här gör du fyra saker:
+**Ekonomi & lön → Attestering** är arbetsledarens månadsvy. Här gör du fyra saker:
 
 1. Granska varje anställds underlag.
 2. Korrigera det som blivit fel.
@@ -431,7 +431,7 @@ Arbetsledare ser status och låstidpunkt men har inte knapparna **Lås period** 
 
 Övertid beräknas per dag genom att jämföra arbetad tid mot schemalagd tid:
 
-- **Dag med schema:** den överskjutande tiden räknas bara som övertid när den överstiger inställningen **Övertidströskel per dag (tt:mm)** under **Personal & lön → Lön, PAXml & schema**. Annars ingår den i den vanliga arbetade tiden.
+- **Dag med schema:** den överskjutande tiden räknas bara som övertid när den överstiger inställningen **Övertidströskel per dag (tt:mm)** under **Ekonomi & lön → Lön, PAXml & schema**. Annars ingår den i den vanliga arbetade tiden.
 - **Dag utan schema** (t.ex. arbete en helt ledig dag): all arbetad tid räknas som **övertid helg**, oavsett tröskeln.
 
 > **Exempel:** Tröskeln är 0:30 och Johans schema 8:00 per dag. På tisdagen arbetar han 8:20. De 20 minuterna ligger inom tröskeln och räknas som vanlig arbetad tid. På onsdagen arbetar han 9:00. Det är mer än tröskeln, så hela timmen blir övertid, inte bara de 30 minuterna över tröskeln. På lördagen, som är ledig i hans schema, arbetar han 4:00, och allt blir övertid helg.
@@ -466,7 +466,7 @@ Något kompsaldo förs inte i systemet — det ägs av lönesystemet. Uttag av k
 
 ## Löneunderlag
 
-**Personal & lön → Löneunderlag** visar samma underlag som Attestering, men som en läsbar rapport med nedladdningsbara filer i stället för en granskningsvy. Sidan är öppen för arbetsledare och administratörer.
+**Ekonomi & lön → Löneunderlag** visar samma underlag som Attestering, men som en läsbar rapport med nedladdningsbara filer i stället för en granskningsvy. Sidan är öppen för arbetsledare och administratörer.
 
 Sidan öppnas på föregående månad och byts precis som Attestering med **◀ Föregående** och **Nästa ▶**. Rubriken visar period och status.
 
@@ -514,7 +514,7 @@ Vilka PAXml-tidkoder som används styrs av tre register, som läses vid olika ti
 
 | Tidkoder | Ställs in under | Läses |
 |---|---|---|
-| De sex fasta: arbetad tid, övertid, övertid helg, ATF och de två komptidskoderna (övertid – komptid, övertid helg – komptid) | **Personal & lön → Lön, PAXml & schema** | först vid själva exporten |
+| De sex fasta: arbetad tid, övertid, övertid helg, ATF och de två komptidskoderna (övertid – komptid, övertid helg – komptid) | **Ekonomi & lön → Lön, PAXml & schema** | först vid själva exporten |
 | En egen PAXml-kod per frånvarokod | registret **Lönekoder → Frånvarokoder** (se [Lönekoder](#lonekoder) ovan) | frystes i periodens underlag när den låstes |
 | En egen PAXml-kod per OB-tillägg | registret **Lönekoder → OB-tillägg** | frystes i periodens underlag när den låstes |
 

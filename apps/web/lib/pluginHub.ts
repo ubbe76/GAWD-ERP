@@ -8,9 +8,12 @@ import { pluginPageHref, type PluginPageModule, type PluginUi } from "./plugins"
 // see). A failing lookup never breaks the hub: the section is just missing.
 export async function withPluginPages(
   sections: HubSection[],
-  module: PluginPageModule,
+  module: PluginPageModule | readonly PluginPageModule[],
   cookieHeader: string | undefined
 ): Promise<HubSection[]> {
+  // A module that took over others shows their plugins' pages too
+  // (NavModule.pluginModules — Artiklar & lager shows "lager"'s).
+  const modules: readonly PluginPageModule[] = typeof module === "string" ? [module] : module;
   let ui: PluginUi;
   try {
     ui = await apiGet<PluginUi>("/api/v1/plugin-ui", cookieHeader);
@@ -18,7 +21,7 @@ export async function withPluginPages(
     return sections;
   }
   const items = ui.pages
-    .filter((page) => page.module === module)
+    .filter((page) => modules.includes(page.module))
     .map((page) => ({
       href: pluginPageHref(page.pluginKey, page.key),
       title: page.title,

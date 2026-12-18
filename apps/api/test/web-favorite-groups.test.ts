@@ -18,17 +18,22 @@ describe("Favoriter på Översikten, grupperade per modul", () => {
     expect(favoriteModule("/forsaljning/ordrar?status=confirmed&page=2")).toBe("Försäljning");
     expect(favoriteModule("/inkop/ordrar?ny=1")).toBe("Inköp");
     expect(favoriteModule("/tillverkning/ordrar/0b7e4a52-6f1c-4d39-9a43-2f8e1c5d7a10")).toBe("Tillverkning");
-    expect(favoriteModule("/kvalitet/avvikelser/ny")).toBe("Kvalitet");
+    // Kvalitet's, Lager's and Personal & lön's addresses belong to the modules
+    // that took them over (2026-12-18), their old module pages too.
+    expect(favoriteModule("/kvalitet/avvikelser/ny")).toBe("Tillverkning");
+    expect(favoriteModule("/lager")).toBe("Artiklar & lager");
+    expect(favoriteModule("/personal/attestering")).toBe("Ekonomi & lön");
     // The module's own page.
-    expect(favoriteModule("/lager")).toBe("Lager");
+    expect(favoriteModule("/artiklar")).toBe("Artiklar & lager");
     // Registers outside the module's address: the hub that lists them, and a
     // card under its register.
     expect(favoriteModule("/kunder")).toBe("Försäljning");
     expect(favoriteModule("/kunder/0b7e4a52-6f1c-4d39-9a43-2f8e1c5d7a10")).toBe("Försäljning");
     expect(favoriteModule("/leverantorer")).toBe("Inköp");
-    // Listed by two hubs: the module whose address it lies under wins.
-    expect(favoriteModule("/rapporter/kassation")).toBe("Rapporter");
-    expect(favoriteModule("/lager/vardering")).toBe("Lager");
+    // A report: the module that lists it.
+    expect(favoriteModule("/rapporter/kassation")).toBe("Tillverkning");
+    expect(favoriteModule("/rapporter/orderforteckning-kundorder")).toBe("Försäljning");
+    expect(favoriteModule("/lager/vardering")).toBe("Artiklar & lager");
     // A prefix of a word is not a parent: /lagerX is not under /lager.
     expect(favoriteModule("/lagerplatser-x")).toBeNull();
     // Outside every module.
@@ -57,7 +62,7 @@ describe("Favoriter på Översikten, grupperade per modul", () => {
 
   it("orders the groups by their first favourite and keeps the user's order inside each", () => {
     const groups = groupFavorites(favorites);
-    expect(groups.map((g) => g.title)).toEqual([OTHER_FAVORITES, "Försäljning", "Artiklar"]);
+    expect(groups.map((g) => g.title)).toEqual([OTHER_FAVORITES, "Försäljning", "Artiklar & lager"]);
     expect(titles(groups[0]!.favorites)).toEqual(["Aviseringar", "Hjälp"]);
     expect(titles(groups[1]!.favorites)).toEqual(["Kundorder", "Kunder", "Fakturor"]);
     expect(groups.flatMap((g) => g.favorites)).toHaveLength(favorites.length);

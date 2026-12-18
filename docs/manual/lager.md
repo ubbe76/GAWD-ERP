@@ -1,6 +1,6 @@
 # Lager
 
-Lagermodulen i gawd|ERP visar saldon och den fullständiga transaktionsloggen, hanterar lagerplatser, lagerflytt, inventering och justeringar.
+Lagerfunktionerna i gawd|ERP visar saldon och den fullständiga transaktionsloggen, hanterar lagerplatser, lagerflytt, inventering och justeringar. De finns i menyn **Artiklar & lager**.
 
 ## Så fungerar saldot
 
@@ -12,7 +12,7 @@ Aktuellt saldo är alltid summan av transaktionerna. Därför kan varje saldo f�
 
 ## Saldon
 
-**Lager → Saldon** (`/lager/saldon`) listar saldot per artikel och lagerplats. Menyvalet **Lager** öppnar modulens sida med alla lagerfunktioner i ett rutnät, och saldolistan är den första av dem.
+**Artiklar & lager → Saldon** (`/lager/saldon`) listar saldot per artikel och lagerplats. Lagerfunktionerna står i grupperna **Saldon & rörelser**, **Lagerstruktur** och **Avstämning** i menyn **Artiklar & lager**, och saldolistan är den första av dem.
 
 - Sökningen tar artikelnummer, benämning och leverantörernas och kundernas artikelnummer.
 - Ett saldo uppstår första gången en transaktion bokförs på artikeln och platsen.
@@ -31,7 +31,7 @@ Saldon och transaktioner förs alltid i artikelns **grundenhet**. Även när en 
 
 ## Skanna
 
-**Lager → Skanna** visar vad en kod är. Skanna en artikel, en lagerplats eller en order och se den direkt:
+**Artiklar & lager → Skanna** visar vad en kod är. Skanna en artikel, en lagerplats eller en order och se den direkt:
 
 - en artikel med **saldo per lagerplats** och länk till artikelkortet
 - en lagerplats med sitt innehåll
@@ -75,7 +75,7 @@ Skannar du ett batch- eller serienummer visar sidan:
 
 En skanning skapar aldrig något. Har koden en GTIN söks numret bara på just den artikeln.
 
-> **Exempel:** Leverantörens kartong med tätningslist har en GS1-128-kod med GTIN, batch L-778 och utgångsdatum. Skannar du den på **Lager → Skanna** visar raden **GS1-kod** fälten, och träffen *Batch* visar var batch L-778 av just den artikeln finns i lager.
+> **Exempel:** Leverantörens kartong med tätningslist har en GS1-128-kod med GTIN, batch L-778 och utgångsdatum. Skannar du den på **Artiklar & lager → Skanna** visar raden **GS1-kod** fälten, och träffen *Batch* visar var batch L-778 av just den artikeln finns i lager.
 
 Så används GS1-koderna i rutinerna: [Inleverans](/hjalp/inkop#skanna-i-inleveransen), [Utleverans](/hjalp/forsaljning#skanna-vid-plock) och [Inventering](#skanna-vid-inventering).
 
@@ -115,7 +115,7 @@ Det som tas emot från en inköpsorder kan också få en etikett med antal, ink�
 
 ## Transaktioner
 
-**Lager → Transaktioner** (`/lager/transaktioner`) är hela loggen, nyast först. Från artikelkortets Lager-flik öppnar länken **Visa lagerlogg** loggen med artikeln förvald.
+**Artiklar & lager → Transaktioner** (`/lager/transaktioner`) är hela loggen, nyast först. Från artikelkortets Lager-flik öppnar länken **Visa lagerlogg** loggen med artikeln förvald.
 
 Kolumnerna är **Datum**, **Artikel**, **Lagerplats**, **Batch** (bara när någon rad har en batch, se [Batchnummer och spårbarhet](#batchnummer-och-sparbarhet)), **Typ**, **Mängd** (+/−), **Saldo**, **Källa**, **Vem**, **À-pris**, **Värde** och **Anteckning**.
 
@@ -183,7 +183,7 @@ Transaktionstyperna:
 
 ## Lagerplatser
 
-**Lager → Lagerplatser** hanterar lagerplatserna (t.ex. A1).
+**Artiklar & lager → Lagerplatser** hanterar lagerplatserna (t.ex. A1).
 
 - Skapa nya med **Ny lagerplats**.
 - Redigera befintliga med **Ändra**: namn, aktiv/inaktiv och om platsen är en **Fast lagerplats**.
@@ -353,7 +353,7 @@ Så här går det för artiklar som pekade på en tillfällig plats som inaktive
 
 ## Lagerflytt
 
-**Lager → Lagerflytt** flyttar saldon mellan lagerplatser.
+**Artiklar & lager → Lagerflytt** flyttar saldon mellan lagerplatser.
 
 1. Välj **Från lagerplats**. Alla artiklar med saldo där listas med hela saldot förifyllt i **Flytta**-kolumnen.
 2. Välj **Till lagerplats**.
@@ -371,7 +371,7 @@ Hela flytten bokförs i ett svep: antingen går alla rader igenom eller ingen. V
 
 ## Inventering
 
-**Lager → Inventering** (endast administratörer) är rutinen för att räkna av en hel lagerplats:
+**Artiklar & lager → Inventering** (endast administratörer) är rutinen för att räkna av en hel lagerplats:
 
 1. Skapa ett underlag som fryser det bokförda saldot.
 2. Skriv ut en räknelista.
@@ -431,7 +431,7 @@ Skapades underlaget i dag finns inget val. En registrerad inventering som bokfö
 
 ### Skanna vid inventering
 
-Både listan **Lager → Inventering** och inventeringskortet har ett skanningsfält — handskanner eller knappen **Kamera**, som på [Skanna](#skanna).
+Både listan **Artiklar & lager → Inventering** och inventeringskortet har ett skanningsfält — handskanner eller knappen **Kamera**, som på [Skanna](#skanna).
 
 **Lagerplatsens etikett** (LP-koden):
 
@@ -454,11 +454,11 @@ En artikel som **inte finns på underlaget** läggs till, som med **Lägg till a
 
 Enter i **Räknat** sparar raden även när du skriver utan att skanna. **Spara räknade antal** finns kvar för flera inskrivna rader på en gång.
 
-> **Exempel:** Anna står vid A1 med mobilen. Hon skannar platsens etikett på listan **Lager → Inventering**, och platsens pågående inventering öppnas. Hon skannar diskhon, skriver 11 och trycker **Enter**. Raden sparas, och markören står i skanningsfältet igen för nästa artikel.
+> **Exempel:** Anna står vid A1 med mobilen. Hon skannar platsens etikett på listan **Artiklar & lager → Inventering**, och platsens pågående inventering öppnas. Hon skannar diskhon, skriver 11 och trycker **Enter**. Raden sparas, och markören står i skanningsfältet igen för nästa artikel.
 
 ## Justering
 
-**Lager → Justering** registrerar en enstaka saldojustering:
+**Artiklar & lager → Justering** registrerar en enstaka saldojustering:
 
 1. Välj artikel (artikelväljaren) och lagerplats.
 2. Ange **justeringen som +/− antal**, inte det räknade totalsaldot.
@@ -498,7 +498,7 @@ Registrera då rörelsen per i dag i stället. Är bokslutets **Lagerförändrin
 
 ## Importera lagersaldon
 
-Vid start med gawd|ERP läses de ingående saldona in från fil i stället för en justering per artikel: **Artiklar → Importera**, fliken **Lagersaldon** (endast administratörer).
+Vid start med gawd|ERP läses de ingående saldona in från fil i stället för en justering per artikel: **Artiklar & lager → Importera**, fliken **Lagersaldon** (endast administratörer).
 
 - Guiden är densamma som för artiklarna — **Fil**, **Kolumner**, **Förhandsgranska** och **Resultat** — och tar CSV eller Excel.
 - Mallen laddas ned med **Ladda ned mall**. Kolumnerna förklaras i [Importmallar](/hjalp/importmallar#lagersaldon).
@@ -552,7 +552,7 @@ Med batchnummer vet du vilken omgång av en artikel som kom in, användes och le
 
 **Slå på funktionen.** Under **System → Inställningar** finns **Använd batch- och serienummer** (av som förval).
 
-- På: artikelkortet får fältet **Spårning** (**Ingen**, **Batch** eller **Serienummer**), lagerrutinerna håller reda på vilken batch saldot tillhör och **Spårbarhet** syns i Lager-menyn.
+- På: artikelkortet får fältet **Spårning** (**Ingen**, **Batch** eller **Serienummer**), lagerrutinerna håller reda på vilken batch saldot tillhör och **Spårbarhet** syns i menyn under **Artiklar & lager**.
 - Av: allt fungerar som förut.
 
 Inställningen kan bara stängas av när ingen artikel är batchstyrd.
@@ -632,7 +632,7 @@ Valen är **Automatiskt**, **Okänd** och batcherna som har saldo (med antal).
 
 ### Spårbarhet (sidan)
 
-**Lager → Spårbarhet** (`/lager/sparbarhet`) följer en batch åt båda hållen. Raden syns i Lager-menyn bara när **Använd batch- och serienummer** är på.
+**Artiklar & lager → Spårbarhet** (`/lager/sparbarhet`) följer en batch åt båda hållen. Raden syns i menyn bara när **Använd batch- och serienummer** är på.
 
 Utan vald batch visar sidan en lista över batcherna, nyast först. Kolumnerna är **Batch**, **Artikel**, **Ursprung** (*Inleverans*, *Tillverkning*, *Manuell* eller *Import*), **Skapad** och **Saldo**.
 
@@ -732,7 +732,7 @@ Tillverkade batcher får inleveransdagen plus artikelns **Hållbarhet (dagar)** 
 
 > **Exempel:** Tätningslisten har batch L-778 som går ut 31 jan, L-781 som går ut 30 jun och L-790 utan datum. **Automatiskt** tar först eventuell Okänd, sedan L-778, sedan L-781 och sist L-790. När L-778 har gått ut hoppar förbrukning och utleverans över den, men en negativ justering kan kassera den.
 
-**Ändra.** Batchens sida under **Lager → Spårbarhet** visar **Utgångsdatum** och en knapp **Ändra** (för dig med lagerbehörighet). Dialogen har **Utgångsdatum**, **Batchdatum** och **Batchnummer**. Tomt batchdatum betyder dagen batchen skapades, och tomt utgångsdatum tar bort datumet.
+**Ändra.** Batchens sida under **Artiklar & lager → Spårbarhet** visar **Utgångsdatum** och en knapp **Ändra** (för dig med lagerbehörighet). Dialogen har **Utgångsdatum**, **Batchdatum** och **Batchnummer**. Tomt batchdatum betyder dagen batchen skapades, och tomt utgångsdatum tar bort datumet.
 
 **Avisering.** [Aviseringen](/hjalp/aviseringar) **Utgångna batcher** visar utgångna och snart utgående batcher på ospärrade platser. Tidsgränsen sätts med **Batcher som går ut inom (dagar)** under System → Inställningar (förval 30).
 
@@ -789,7 +789,7 @@ Prognosbehovet fördelas per **arbetsdag** över månaden (för innevarande mån
 
 ## ABC-analys
 
-**Lager → ABC-analys** (`/lager/abc-analys`, kräver en menybehörighet — samma som [Tillverkningsförslag](/hjalp/tillverkning#tillverkningsforslag)) sorterar artiklarna efter **förbrukningsvärde** och delar in dem i klasserna **A**, **B** och **C**. Sidan hjälper dig välja vilka artiklar som är värda en **Beställningspunkt** och ett **Säkerhetslager** — oftast klass A och B — och vilka som kan beställas mot behov.
+**Artiklar & lager → ABC-analys** (`/lager/abc-analys`, kräver en menybehörighet — samma som [Tillverkningsförslag](/hjalp/tillverkning#tillverkningsforslag)) sorterar artiklarna efter **förbrukningsvärde** och delar in dem i klasserna **A**, **B** och **C**. Sidan hjälper dig välja vilka artiklar som är värda en **Beställningspunkt** och ett **Säkerhetslager** — oftast klass A och B — och vilka som kan beställas mot behov.
 
 **Förbrukningsvärde** = förbrukat antal under perioden × artikelns aktuella **standardkostnad**.
 
@@ -820,7 +820,7 @@ Gränserna sparas som ett par, och A måste vara lägre än B. Artiklar utan fö
 
 ## Lagervärdering
 
-**Lager → Lagervärdering** (endast administratörer) visar lagrets värde — saldo gånger ett värderingspris — per valfritt datum, uppdelat per varugrupp med en summarad längst ner. Saldot på [spärrade lagerplatser](#sparrade-lagerplatser) värderas som vanligt.
+**Artiklar & lager → Lagervärdering** (endast administratörer) visar lagrets värde — saldo gånger ett värderingspris — per valfritt datum, uppdelat per varugrupp med en summarad längst ner. Saldot på [spärrade lagerplatser](#sparrade-lagerplatser) värderas som vanligt.
 
 - Ange **Per datum**, välj **Metod** och eventuellt en **Varugrupp** eller **Artikelkod** (annars visas alla).
 - Med **Gruppera** väljer du om rapporten delas upp per **Varugrupp** (förvalt, artiklar utan varugrupp hamnar under **Utan varugrupp**) eller per **Artikelkod** (artiklar utan kod under **Utan artikelkod**). Valet följer med i PDF:en.

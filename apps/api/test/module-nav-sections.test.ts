@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 // moduleNav.ts imports only ./pageAccess and ./permissions (both pure), so
 // vitest can load it directly — same as page-access.test.ts.
 import {
-  LAGER_SECTIONS,
+  ARTIKLAR_SECTIONS,
   RAPPORTER_SECTIONS,
   TILLVERKNING_SECTIONS,
   sectionsForUser,
@@ -50,10 +50,10 @@ describe("sectionsForUser", () => {
     expect(sectionsForUser(SAMPLE, { role: "user", permissions: [] })).toEqual([]);
   });
 
-  it("keeps the admin-only Lagervärdering off both hubs for everyone else", () => {
+  it("keeps the admin-only Lagervärdering off Artiklar & lager and the reports page for everyone else", () => {
     const all = ["artiklar", "inkop", "forsaljning", "tillverkning", "lager", "ekonomi", "rapporter"] as Permission[];
     const user = { role: "user", permissions: all };
-    expect(hrefs(sectionsForUser(LAGER_SECTIONS, user))).not.toContain("/lager/vardering");
+    expect(hrefs(sectionsForUser(ARTIKLAR_SECTIONS, user))).not.toContain("/lager/vardering");
     expect(hrefs(sectionsForUser(RAPPORTER_SECTIONS, user))).not.toContain("/lager/vardering");
     expect(hrefs(sectionsForUser(RAPPORTER_SECTIONS, { role: "admin", permissions: [] }))).toContain("/lager/vardering");
   });

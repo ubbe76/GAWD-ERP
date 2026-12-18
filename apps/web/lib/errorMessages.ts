@@ -142,7 +142,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "attendance-reason-invalid": "Anledningen finns inte eller är inaktiv — välj en annan.",
   "atf-transaction-mismatch": "ATF-uttaget hör inte till den här medarbetaren i dag.",
   "schedule-balancing-off":
-    "Ordinarie arbetstid och ATF på veckoschemat kräver att Tillåt ATF-uttag via schemat är på under Personal & lön → Lön, PAXml & schema.",
+    "Ordinarie arbetstid och ATF på veckoschemat kräver att Tillåt ATF-uttag via schemat är på under Ekonomi & lön → Lön, PAXml & schema.",
   "attendance-session-changed":
     "Närvaron ändrades under tiden (till exempel stämplades den ut i terminalen). Öppna den igen och gör om ändringen.",
   "attendance-start-in-future": "Starttiden kan inte ligga i framtiden.",
@@ -244,7 +244,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "riksbank-unavailable": (err) => {
     const reason = (err.body as { reason?: string } | undefined)?.reason;
     if (reason === "rate_limited") return "Riksbanken tar inte emot fler anrop just nu — försök igen om en minut eller ange kursen själv.";
-    if (reason === "unauthorized") return "Riksbanken godkände inte API-nyckeln — kontrollera den under Ekonomi → Valutakurser.";
+    if (reason === "unauthorized") return "Riksbanken godkände inte API-nyckeln — kontrollera den under Ekonomi & lön → Valutakurser.";
     if (reason === "unexpected") return "Riksbanken gav ett oväntat svar — försök igen eller ange kursen själv.";
     return "Riksbanken svarar inte — försök igen eller ange kursen själv.";
   },
@@ -303,7 +303,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   },
   // Dröjsmålsränta och förseningsersättning
   "late-interest-disabled":
-    "Dröjsmålsränta är avstängd — slå på Debitera dröjsmålsränta under Ekonomi → Konteringsregler.",
+    "Dröjsmålsränta är avstängd — slå på Debitera dröjsmålsränta under Ekonomi & lön → Konteringsregler.",
   "late-interest-already-charged": (err) => {
     const ids = (err.body as { invoiceIds?: unknown } | undefined)?.invoiceIds;
     const n = Array.isArray(ids) ? ids.length : 0;
@@ -416,7 +416,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "serial-on-other-location": serverMessage("Serienumret står på en annan lagerplats — flytta det hit först."),
   "serial-number-taken": serverMessage("Serienumret är redan använt på artikeln — välj ett annat."),
   "serial-balance-violated": "Ett serienummer kan bara finnas i ett exemplar i lager — rörelsen bokades inte.",
-  "batch-expiry-mismatch": serverMessage("Batchen har redan ett annat utgångsdatum — ange samma datum eller rätta batchens datum under Lager → Spårbarhet."),
+  "batch-expiry-mismatch": serverMessage("Batchen har redan ett annat utgångsdatum — ange samma datum eller rätta batchens datum under Artiklar & lager → Spårbarhet."),
   "duplicate-batch-number": serverMessage("Batchnumret finns redan på artikeln."),
   "forecast-month-outside-horizon": "Månaden ligger utanför prognoshorisonten — bara månader i horisonten kan få ett eget antal.",
   "default-location-blocked": "Lagerplatsen är spärrad och kan inte väljas som artikelns lagerplats — välj en annan.",
@@ -1189,7 +1189,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "invalid-request-body": "Ogiltig förfrågan.",
   "internal-server-error": "Ett oväntat fel inträffade.",
   "work-in-progress-account-conflict":
-    "Kontot för produkter i arbete eller dess förändringskonto krockar med lagrets konton eller med varandra — välj olika konton under Ekonomi → Konteringsregler.",
+    "Kontot för produkter i arbete eller dess förändringskonto krockar med lagrets konton eller med varandra — välj olika konton under Ekonomi & lön → Konteringsregler.",
   "bookkeeping-record-locked": "Bokförd räkenskapsinformation kan inte ändras eller raderas — rätta med en omföring.",
   "number-out-of-range": "Ett tal är för stort för sitt fält — kontrollera antal, priser och tider.",
 

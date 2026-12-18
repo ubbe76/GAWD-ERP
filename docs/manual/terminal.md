@@ -129,7 +129,7 @@ Har du glömt **Gå hem** frågar terminalen nästa gång du knappar in ditt num
 
 ## Anledning och övertid
 
-Är inställningarna **Kräv anledning vid sen ankomst och tidig hemgång** och **Fråga om övertidsersättning i terminalen** påslagna kan terminalen ställa en eller två frågor innan stämplingen sparas. Administratören ställer in dem under **Personal & lön → Lön, PAXml & schema**.
+Är inställningarna **Kräv anledning vid sen ankomst och tidig hemgång** och **Fråga om övertidsersättning i terminalen** påslagna kan terminalen ställa en eller två frågor innan stämplingen sparas. Administratören ställer in dem under **Ekonomi & lön → Lön, PAXml & schema**.
 
 Vyn visar bara det servern ber om. Terminalen räknar inget själv.
 
