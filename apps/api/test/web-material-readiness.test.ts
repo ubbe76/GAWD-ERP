@@ -145,6 +145,14 @@ describe("the TO card", () => {
     expect(card).toContain("rowTone={(row) => readiness.get(row.id)?.tone ?? null}");
   });
 
+  it("keeps Operationer narrow enough for the list beside it: status as the row's label, Kasserat under Antal OK", () => {
+    expect(card).toContain('rowTone={(row) => (row.status === "done" ? "ok" : null)}');
+    expect(card).toContain('<ToneBadge tone={row.status === "done" ? "ok" : null}>{row.status === "done" ? "Klar" : "Väntar"}</ToneBadge>');
+    expect(card).toContain("{formatQuantity(row.quantityScrapped)} kasserat");
+    expect(card).not.toMatch(/key: "status", label: "Status"/);
+    expect(card).not.toMatch(/key: "quantityScrapped"/);
+  });
+
   it("the page wraps the card and Avvikelser in one SectionNavProvider", () => {
     const page = web("app/tillverkning/ordrar/[id]/page.tsx");
     expect(page).toMatch(/<SectionNavProvider>[\s\S]*<ManufacturingOrderDetail[\s\S]*<DeviationsSection[^>]*framed[\s\S]*<\/SectionNavProvider>/);
