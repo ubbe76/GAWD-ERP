@@ -5,7 +5,7 @@ import { Table, shareTrack } from "../ui/Table";
 import { GatedLink } from "../ui/GatedLink";
 import { Button } from "../ui/Button";
 import { FormError } from "../ui/Form";
-import { SectionHeading } from "../ui/SectionHeading";
+import { CardSection } from "../ui/CardSection";
 import { apiFetch } from "../../lib/api";
 import { confirmDialog } from "../../lib/confirm";
 import type { MOReport } from "../../lib/types";
@@ -85,8 +85,7 @@ export function ReportsSection({
   }
 
   return (
-    <>
-      <SectionHeading spaced>Rapporteringar</SectionHeading>
+    <CardSection id="rapporteringar" title="Rapporteringar">
       <FormError margin="below">{error}</FormError>
       <Table<MOReport>
         columns={[
@@ -199,6 +198,6 @@ export function ReportsSection({
           }
         }}
       />
-    </>
+    </CardSection>
   );
 }

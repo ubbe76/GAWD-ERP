@@ -5,6 +5,7 @@ import { Table } from "../ui/Table";
 import { StatusPill } from "../ui/StatusPill";
 import { GatedLink } from "../ui/GatedLink";
 import { SectionHeading } from "../ui/SectionHeading";
+import { CardSection } from "../ui/CardSection";
 import buttonStyles from "../ui/Button.module.css";
 import { useCan } from "../PermissionsProvider";
 import {
@@ -21,29 +22,27 @@ export function DeviationsSectionView({
   newHref,
   buttonLabel,
   allHref,
+  framed = false,
 }: {
   rows: DeviationListRow[];
   total: number;
   newHref: string;
   buttonLabel: string;
   allHref: string;
+  // On a card with framed groups (the TO card): a CardSection of its own,
+  // listed in the shortcut row. Elsewhere a heading in the card as before.
+  framed?: boolean;
 }) {
   const canWrite = useCan()(["kvalitet"]);
   if (rows.length === 0 && !canWrite) return null;
 
-  return (
-    <div className={styles.section}>
-      <SectionHeading
-        actions={
-          canWrite ? (
-            <Link href={newHref} className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.small}`}>
-              {buttonLabel}
-            </Link>
-          ) : undefined
-        }
-      >
-        Avvikelser
-      </SectionHeading>
+  const action = canWrite ? (
+    <Link href={newHref} className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.small}`}>
+      {buttonLabel}
+    </Link>
+  ) : undefined;
+  const body = (
+    <>
       {rows.length === 0 ? (
         <p>Inga avvikelser.</p>
       ) : (
@@ -84,6 +83,19 @@ export function DeviationsSectionView({
           </GatedLink>
         </p>
       )}
+    </>
+  );
+  if (framed) {
+    return (
+      <CardSection id="avvikelser" title="Avvikelser" actions={action}>
+        {body}
+      </CardSection>
+    );
+  }
+  return (
+    <div className={styles.section}>
+      <SectionHeading actions={action}>Avvikelser</SectionHeading>
+      {body}
     </div>
   );
 }

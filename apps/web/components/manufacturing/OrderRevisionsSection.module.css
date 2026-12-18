@@ -1,7 +1,4 @@
-/* Ritningar på TO-kortet — a block of its own above Material. */
-.section {
-  margin-bottom: var(--space-6);
-}
+/* Ritningar på TO-kortet — a CardSection of its own above Material. */
 
 .articleRevision,
 .looseFiles {

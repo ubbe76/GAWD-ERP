@@ -8,6 +8,7 @@ import { AuditDetail } from "./AuditDetail";
 import { useCan } from "../PermissionsProvider";
 import { formatStockholmDateTime } from "../../lib/date";
 import { apiErrorMessage } from "../../lib/errorMessages";
+import { CardSection } from "../ui/CardSection";
 
 // Shared "Historik"-section for the document cards (kundorder, inköpsorder,
 // tillverkningsorder, faktura, leverantörsfaktura) — G1's read side. Mounted
@@ -23,6 +24,7 @@ export function AuditTrailSection({
   entityId,
   alsoEntityId,
   title = "Historik",
+  framed = false,
 }: {
   entityType: string;
   entityId: string;
@@ -30,6 +32,8 @@ export function AuditTrailSection({
   // after the quote became a kundorder).
   alsoEntityId?: string;
   title?: string;
+  // On a card with framed groups (the TO card): a CardSection of its own.
+  framed?: boolean;
 }) {
   // The audit-log API is admin-only (like System → Händelselogg), so the
   // section is too — everyone else would only see a refusal.
@@ -62,9 +66,8 @@ export function AuditTrailSection({
 
   if (!isAdmin || loading) return null;
 
-  return (
-    <div style={{ marginTop: 28 }}>
-      <strong>{title}</strong>
+  const body = (
+    <>
       {error && <p style={{ color: "var(--status-stopped-text)" }}>{error}</p>}
       {!error && entries.length === 0 && <p>Inga händelser.</p>}
       {!error && entries.length > 0 && (
@@ -94,6 +97,19 @@ export function AuditTrailSection({
           />
         </div>
       )}
+    </>
+  );
+  if (framed) {
+    return (
+      <CardSection id="historik" title={title}>
+        {body}
+      </CardSection>
+    );
+  }
+  return (
+    <div style={{ marginTop: 28 }}>
+      <strong>{title}</strong>
+      {body}
     </div>
   );
 }

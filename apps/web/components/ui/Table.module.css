@@ -197,6 +197,24 @@
   box-shadow: inset -2px 0 0 var(--accent), inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent);
 }
 
+/* rowTone: the row's state as an edge on its first cell (status colours as
+   lines — the pure --status-* tokens, as CardSection's top edge). */
+.row[data-tone="ok"] {
+  --row-tone: var(--status-running);
+}
+.row[data-tone="wait"] {
+  --row-tone: var(--status-done);
+}
+.row[data-tone="late"] {
+  --row-tone: var(--status-delayed);
+}
+.row[data-tone="bad"] {
+  --row-tone: var(--status-stopped);
+}
+.row[data-tone] > .cell:first-child {
+  box-shadow: inset 4px 0 0 var(--row-tone);
+}
+
 /* The row ↑/↓ moved to in a list (KeyboardShortcuts); clear of the sticky
    toolbar when it is scrolled into view. */
 .row > .cell {
@@ -523,6 +541,13 @@
   .row[data-highlighted] > .cell:first-child,
   .row[data-highlighted] > .cell:last-child {
     background: transparent;
+    box-shadow: none;
+  }
+  /* Stacked, the state edge goes on the row's block too. */
+  .row[data-tone] {
+    box-shadow: inset 4px 0 0 var(--row-tone);
+  }
+  .row[data-tone] > .cell:first-child {
     box-shadow: none;
   }
 }

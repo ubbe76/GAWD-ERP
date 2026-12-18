@@ -1,7 +1,7 @@
 "use client";
 
 import { GatedLink } from "../ui/GatedLink";
-import { SectionHeading } from "../ui/SectionHeading";
+import { CardSection } from "../ui/CardSection";
 import { HelpLink } from "../ui/HelpLink";
 import { Table } from "../ui/Table";
 import { toUnitQuantity } from "../../lib/units";
@@ -85,13 +85,11 @@ export function GoesToSection({ coverage, unit }: { coverage: ManufacturingOrder
   if (!coverage || (coverage.goesTo.length === 0 && !(coverage.surplus > 0))) return null;
   const rows: GoesToRow[] = coverage.goesTo.map((g, i) => ({ ...g, id: String(i) }));
   return (
-    <>
-      <SectionHeading
-        spaced
-        actions={<HelpLink chapter="tillverkning" anchor="tacks-av-och-gar-till" label="Hjälp om Täcks av och Går till" />}
-      >
-        Går till
-      </SectionHeading>
+    <CardSection
+      id="gar-till"
+      title="Går till"
+      actions={<HelpLink chapter="tillverkning" anchor="tacks-av-och-gar-till" label="Hjälp om Täcks av och Går till" />}
+    >
       {rows.length > 0 && (
         <Table<GoesToRow>
           columns={[
@@ -136,6 +134,6 @@ export function GoesToSection({ coverage, unit }: { coverage: ManufacturingOrder
           Till lager {formatQuantity(coverage.surplus)} {unit}
         </p>
       )}
-    </>
+    </CardSection>
   );
 }

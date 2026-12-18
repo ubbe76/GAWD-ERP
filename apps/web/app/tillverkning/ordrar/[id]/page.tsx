@@ -21,6 +21,7 @@ import type {
 import shellStyles from "../../../../components/AppShell.module.css";
 import { DeviationsSection } from "../../../../components/quality/DeviationsSection";
 import { HelpLink } from "../../../../components/ui/HelpLink";
+import { SectionNavProvider } from "../../../../components/ui/SectionNav";
 
 export default async function ManufacturingOrderDetailPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -73,27 +74,31 @@ export default async function ManufacturingOrderDetailPage(props: { params: Prom
           <HelpLink chapter="tillverkning" anchor="tillverkningsorder" label="Hjälp om tillverkningsorder" />
         </div>
 
-        <ManufacturingOrderDetail
-          order={order}
-          materials={materials}
-          operations={operations}
-          locations={locations}
-          timeReports={timeReports}
-          employees={employees}
-          costCalculations={costCalculations}
-          scrap={scrap}
-          reports={reports}
-          legoPurchases={legoPurchases}
-          canUndoReports={canUndoReports}
-          timeKindSplit={timeSettings.timeKindSplit === true}
-          suggestRest={suggestsRest(timeSettings, "report")}
-        />
+        {/* The card's groups and Avvikelser register with the shortcut row. */}
+        <SectionNavProvider>
+          <ManufacturingOrderDetail
+            order={order}
+            materials={materials}
+            operations={operations}
+            locations={locations}
+            timeReports={timeReports}
+            employees={employees}
+            costCalculations={costCalculations}
+            scrap={scrap}
+            reports={reports}
+            legoPurchases={legoPurchases}
+            canUndoReports={canUndoReports}
+            timeKindSplit={timeSettings.timeKindSplit === true}
+            suggestRest={suggestsRest(timeSettings, "report")}
+          />
 
-        <DeviationsSection
-          filter={{ manufacturingOrderId: order.id }}
-          newDeviation={{ type: "internal", manufacturingOrderId: order.id, articleId: order.articleId }}
-          buttonLabel="Ny avvikelse"
-        />
+          <DeviationsSection
+            filter={{ manufacturingOrderId: order.id }}
+            newDeviation={{ type: "internal", manufacturingOrderId: order.id, articleId: order.articleId }}
+            buttonLabel="Ny avvikelse"
+            framed
+          />
+        </SectionNavProvider>
       </SplitView>
     </AppShell>
   );
