@@ -648,19 +648,22 @@ export function ManufacturingOrderDetail({
       >
         {operations.length > 0 ? (
           <Table<MOOperation>
+            // Narrow enough to fit beside the list (Lista och kort on a 1440 px
+            // screen), like Material: the status is the row's label under the
+            // operation (and a green edge when done), Kasserat stands under
+            // Antal OK.
             columns={[
-              { key: "sequenceNo", label: "Sekvensnr", width: "64px", align: "right" },
-              { key: "workCenterName", label: "Operation", width: "minmax(100px, 1fr)" },
+              { key: "sequenceNo", label: "Nr", width: "36px", align: "right" },
+              { key: "workCenterName", label: "Operation", width: "minmax(110px, 1fr)" },
               { key: "plannedWeek", label: "Planerad", width: "80px" },
               { key: "setupTime", label: "Ställtid (min)", width: "62px", align: "right" },
               { key: "runTimePerUnit", label: "Tid/enhet", width: "62px", align: "right" },
-              { key: "status", label: "Status", width: "76px" },
-              { key: "quantityCompleted", label: "Antal OK", width: "50px", align: "right" },
-              { key: "quantityScrapped", label: "Kasserat", width: "60px", align: "right" },
+              { key: "quantityCompleted", label: "Antal OK", width: "64px", align: "right" },
               { key: "actualTime", label: "Faktisk tid (h)", width: "54px", align: "right" },
-              { key: "id", label: "", width: canEditLines ? "110px" : "80px", align: "right" },
+              { key: "id", label: "", width: canEditLines ? "104px" : "80px", align: "right" },
             ]}
             rows={operations}
+            rowTone={(row) => (row.status === "done" ? "ok" : null)}
             renderCell={(row, key) => {
               switch (key) {
                 case "sequenceNo":
@@ -729,22 +732,25 @@ export function ManufacturingOrderDetail({
                   return (
                     <div>
                       {row.workCenterCode} · {row.description ?? row.workCenterName}
-                      {(row.resources?.length ?? 0) > 0 && row.workCenterType !== "subcontract" && (
-                        // Alternativa resurser: which resource the order uses and
-                        // whether it is an alternative; Vald för hand = switched by hand.
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 2 }}>
-                          {row.resources!.find((r) => r.workCenterId === row.workCenterId)?.rank !== 0 && (
-                            <span title={`Ordinarie: ${row.resources!.find((r) => r.rank === 0)?.code ?? ""}`}>
-                              <StatusPill status="running" label="Alternativ" compact />
-                            </span>
-                          )}
-                          {row.resourceLocked && (
-                            <span title="Resursen är vald för hand — Planeringen föreslår inget byte">
-                              <StatusPill status="draft" label="Vald för hand" compact />
-                            </span>
-                          )}
-                        </div>
-                      )}
+                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+                        <ToneBadge tone={row.status === "done" ? "ok" : null}>{row.status === "done" ? "Klar" : "Väntar"}</ToneBadge>
+                        {(row.resources?.length ?? 0) > 0 && row.workCenterType !== "subcontract" && (
+                          // Alternativa resurser: which resource the order uses and
+                          // whether it is an alternative; Vald för hand = switched by hand.
+                          <>
+                            {row.resources!.find((r) => r.workCenterId === row.workCenterId)?.rank !== 0 && (
+                              <span title={`Ordinarie: ${row.resources!.find((r) => r.rank === 0)?.code ?? ""}`} style={{ marginTop: 4 }}>
+                                <StatusPill status="running" label="Alternativ" compact />
+                              </span>
+                            )}
+                            {row.resourceLocked && (
+                              <span title="Resursen är vald för hand — Planeringen föreslår inget byte" style={{ marginTop: 4 }}>
+                                <StatusPill status="draft" label="Vald för hand" compact />
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
                       {canEditLines && row.suggestion && (
                         // Förslag på alternativ resurs (derived at read; Planera
                         // never switches). Byt till X = PATCH workCenterId.
@@ -847,18 +853,19 @@ export function ManufacturingOrderDetail({
                   }
                   return formatRunMinutes(runTimePerUnit);
                 }
-                case "status":
-                  return row.status === "done" ? (
-                    <StatusPill status="done" label="Klar" compact />
-                  ) : (
-                    <StatusPill status="draft" label="Väntar" compact />
-                  );
                 case "quantityCompleted":
-                  return row.quantityCompleted !== null ? formatQuantity(row.quantityCompleted) : "–";
-                case "quantityScrapped":
-                  return Number(row.quantityScrapped) > 0 ? formatQuantity(row.quantityScrapped) : "–";
+                  // ONE block, Kasserat under like Material's förbrukat.
+                  return (
+                    <div>
+                      {row.quantityCompleted !== null ? formatQuantity(row.quantityCompleted) : "–"}
+                      {Number(row.quantityScrapped) > 0 && (
+                        <div style={{ fontSize: 12, color: "var(--color-text-secondary)" }}>{formatQuantity(row.quantityScrapped)} kasserat</div>
+                      )}
+                    </div>
+                  );
                 case "actualTime":
-                  return row.actualTime !== null ? Number(row.actualTime) : "–";
+                  // Hours with two decimals; Swedish decimal comma like the other numbers.
+                  return row.actualTime !== null ? formatQuantity(row.actualTime) : "–";
                 default:
                   return null;
               }

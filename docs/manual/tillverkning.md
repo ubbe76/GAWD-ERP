@@ -299,7 +299,7 @@ Samma sammanfattning står i gruppens rubrik.
 
 En tjänst får ingen etikett. Etiketterna räknas fram ur samma koppling som **Täcks av** och märkena **Material saknas**, **Material sent** och **Halvfabrikat sent** (se [Täcks av och Går till](#tacks-av-och-gar-till)), och de ändrar ingenting. En sen tillverkningsorder för ett halvfabrikat ger alltså **Sent** på raden och **Halvfabrikat sent** på kortet.
 
-Tabellen **Material** har kolumnerna **Artikel**, **Operation**, **Planerat** och **Täcks av**. **Planerat** visar antalet i radens enhet och, när något är uttaget, det förbrukade under (*6 förbrukat*). **Ändra** står på raden och **Ta bort** i radens **⋯**-meny.
+Tabellen **Material** har kolumnerna **Artikel**, **Operation**, **Planerat** och **Täcks av**. **Planerat** visar antalet i radens enhet och, när något är uttaget, det förbrukade under (*6 förbrukat*). **Ändra** står på raden och **Ta bort** i radens **⋯**-meny. På samma sätt har en operation etiketten **Klar** eller **Väntar** under sig, och en klar operation får en grön kant.
 
 > **Exempel:** TO-1042 har fyra materialrader. Gruppraden visar **Material** *1 av 4 kommer sent* med gul prick. Du klickar på **Material** och ser att raden med diskhoarna har etiketten **Sent** och en gul kant, och att **Täcks av** visar *IO-1024 · 2026-12-18* med *2 dagar för sent*. De andra tre raderna har **I lager** eller **Kommer 14 dec**.
 
@@ -521,8 +521,9 @@ En tid du själv skrivit in skrivs inte över när du byter **Typ**.
 
 Klicka **Slutför** på operationen när den är klar — se [Avrapportera operation](#avrapportera-operation).
 
-**Operationsraderna** i tabellen:
+**Operationsraderna** i tabellen har kolumnerna **Nr** (sekvensnumret), **Operation**, **Planerad**, **Ställtid (min)**, **Tid/enhet**, **Antal OK** och **Faktisk tid (h)**. De:
 
+- har en etikett under operationen: **Klar** (grön, och raden får en grön kant till vänster) eller **Väntar**.
 - har **Ändra** (på en väntande operation) och en **⋯**-meny med **Pallkort**, **Ta bort** och — på en väntande lego-operation — **Skapa inköpsorder** och **Skapa förfrågan** (se [Legoinköp på TO-kortet](#legoinkop-pa-to-kortet)). I läsläge och på en klar eller stängd order finns bara knappen **Pallkort**.
 - visar operationens **Packinstruktion** i dämpad text under raden, när den har en (se [Artiklar](/hjalp/artiklar#packinstruktion-pa-operationen)).
 - visar i kolumnen **Tid/enhet** Stycktid i den enhet operationen bereddes i (min/st, sek/st eller st/h) — se [Tidsenhet på operationen](/hjalp/artiklar#tidsenhet-pa-operationen).
@@ -718,7 +719,7 @@ Fältet **Lagerplats för materialuttag** högst upp i kortet styr varifrån det
 
 **Löpande rapportering och kassationer.** Antalen kan också rapporteras löpande vid varje utstämpling i [stämpelterminalen](/hjalp/terminal). Allt ackumuleras på operationen.
 
-- Operationstabellen visar **Antal OK** och **Kasserat**.
+- Operationstabellen visar **Antal OK** och, när något kasserats, det kasserade under (*1 kasserat*).
 - Varje kassation loggas med tid, antal, orsak och anställd i sektionen **Kassationer** på detaljsidan. Orsaken visas med namn ur kvalitetsorsakerna, följd av kommentaren. Äldre kassationer visar sin fritext.
 - Med rättigheten **Kvalitet** finns **Skapa avvikelse** på raden. Den öppnar en ny [intern avvikelse](/hjalp/kvalitet#ny-avvikelse) med tillverkningsorder, operation, artikel och antal ifyllda.
 - Tillverkningsordern har också sektionen **Avvikelser** med ärendena som gäller den och knappen **Ny avvikelse**.
