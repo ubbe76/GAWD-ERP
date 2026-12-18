@@ -729,11 +729,11 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   operationen; **Streckkod (EAN)** på artikeln, **etiketter** för artiklar
   och lagerplatser (A4-ark eller etikettskrivare, Code 128 eller QR) och
   **prishistorik** för standardkostnad, försäljningspris och
-  leverantörskatalog; **prisjustering i bulk** (Artiklar → Prisjustering:
+  leverantörskatalog; **prisjustering i bulk** (Artiklar & lager → Prisjustering:
   leverantörspriser med staffel, standard- och försäljningspriser, prislistor
   och kundpriser med procent eller belopp, urval på leverantör, varugrupp
   och artikeltyp, valbar avrundning, direkt eller från ett datum, med logg
-  över varje pris och Ångra); **material** (Artiklar → Material) med fysisk
+  över varje pris och Ångra); **material** (Artiklar & lager → Material) med fysisk
   densitet och stålhandelns **handelsdensitet**, hämtade ur **gawds
   materiallista** (omkring 160 material som är vanliga i svenska
   verkstäder: stål, rostfritt, gjutjärn, aluminium, koppar och mässing,
@@ -905,7 +905,7 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   veckouttag per anställd), **radering eller anonymisering** av en
   anställd (GDPR),
   **produktionsgrupper** som kopplar personal och resurser samt, under
-  **Personal & lön**, **löneunderlaget**: frånvarohantering
+  **Ekonomi & lön**, **löneunderlaget**: frånvarohantering
   (frånvarokoder mappade mot lönearter, registrering per anställd/dag),
   **Stämplingar** där en anställds närvaro, frånvaro och arbete en dag
   rättas på ett ställe (arbetet ända ner till antalet på
@@ -929,7 +929,7 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   serier vid inleverans eller utleverans, batch och nummer på följesedel,
   pallkort och faktura, och sidan Spårbarhet bakåt till leverantören och
   framåt till kunden), **skanning** med
-  handskanner eller mobilens kamera (Lager → Skanna, även GS1-koder med
+  handskanner eller mobilens kamera (Artiklar & lager → Skanna, även GS1-koder med
   batch, serienummer och utgångsdatum, och räkning av
   artiklarna i inleverans, plock/utleverans och inventering), **import av
   lagersaldon**, **ABC-analys** på förbrukningsvärde samt
@@ -989,7 +989,8 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   hela gawd öppnas per användare och enhet); ett **översiktsfönster** som följer
   klicken i förslagen och Dagplan, och översikter för inköps-, kund-
   och tillverkningsorder; en ram som i
-  ett program med **ikonlist och modulpanel**, **flikar per funktion** och
+  ett program med **ikonlist och modulpanel** (sju ikoner: Start och sex
+  moduler), **flikar per funktion** och
   **lista och kort** (en smal lista bredvid dokumentet för tio register),
   dokumentkort där huvudet ändras direkt och nya rader skrivs in sist i
   radlistan, och en sammanfattning av artikeln bredvid artikelregistret;
