@@ -3,7 +3,7 @@
    pushing the page wider than the window. */
 .layout {
   display: grid;
-  grid-template-columns: minmax(260px, 28%) minmax(0, 1fr);
+  grid-template-columns: minmax(230px, 24%) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
@@ -17,10 +17,10 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-kpi-card);
-  padding: 12px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .opName {
@@ -123,8 +123,9 @@
   gap: 8px;
 }
 
-/* Tree geometry: the text starts at the button's 6px padding and its first
-   line is 20px high, so a child's elbow meets it 16px down. */
+/* Tree geometry: the text starts at the button's 4px top padding and its
+   first line is 18px high, so a child's elbow meets it 13px down. The tree is
+   kept small (användarens önskan 2026-12-19): 12.5px text in a narrow column. */
 .treeNode {
   display: flex;
   align-items: flex-start;
@@ -134,12 +135,12 @@
   background: none;
   border: none;
   border-radius: var(--radius-control-sm);
-  padding: 6px;
+  padding: 4px 6px;
   cursor: pointer;
   color: var(--color-text-primary);
   font-family: var(--font-body);
-  font-size: 13.5px;
-  line-height: 20px;
+  font-size: 12.5px;
+  line-height: 18px;
 }
 .treeNode:hover {
   background: var(--color-track);
@@ -185,10 +186,10 @@
   border-radius: var(--radius-pill);
   background: var(--status-done-bg);
   color: var(--status-done-text);
-  font-size: 11px;
+  font-size: 10.5px;
   font-style: normal;
   font-weight: 600;
-  line-height: 18px;
+  line-height: 16px;
   vertical-align: 1px;
 }
 
@@ -214,7 +215,7 @@
    part of the vertical line (the last one only down to its own elbow) and an
    elbow over to its text. */
 .treeChildren {
-  margin-left: 12px;
+  margin-left: 8px;
 }
 .treeChildren > .treeItem {
   position: relative;
@@ -230,13 +231,13 @@
 }
 .treeChildren > .treeItem:last-child::before {
   bottom: auto;
-  height: 16px;
+  height: 13px;
 }
 .treeChildren > .treeItem::after {
   content: "";
   position: absolute;
   left: 0;
-  top: 16px;
+  top: 13px;
   width: 13px;
   border-top: 1px solid var(--color-border);
 }
@@ -245,13 +246,13 @@
 .treeLegend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 10px 0 0;
-  padding: 10px 6px 0;
+  gap: 4px 14px;
+  margin: 8px 0 0;
+  padding: 8px 6px 0;
   border-top: 1px solid var(--color-border);
   list-style: none;
   font-family: var(--font-body);
-  font-size: 12.5px;
+  font-size: 11.5px;
   color: var(--color-text-primary);
 }
 
