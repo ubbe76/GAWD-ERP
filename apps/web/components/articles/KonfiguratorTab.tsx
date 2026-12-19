@@ -25,6 +25,7 @@ import { OperationSection } from "../configurator/OperationSection";
 import { TestConfigurationPanel } from "../configurator/TestConfigurationPanel";
 import { VariantSection } from "../configurator/VariantSection";
 import { VariantOfPanel } from "../configurator/VariantOfPanel";
+import { defaultCalculationQuantity } from "../../lib/calculationQuantity";
 import styles from "./KonfiguratorTab.module.css";
 
 type ModeDialog = null | "create" | "change" | "delete";
@@ -98,8 +99,7 @@ export function KonfiguratorTab({ article, onChanged }: { article: Article; onCh
   }, [reload, onChanged]);
 
   // Kalkylantal in the variant dialogs starts at the article's Orderkvantitet.
-  const orderQuantity = article.orderQuantity === null ? null : Number(article.orderQuantity);
-  const calcQuantity = orderQuantity !== null && orderQuantity > 0 ? orderQuantity : 1;
+  const calcQuantity = defaultCalculationQuantity(article.orderQuantity);
 
   const help = <HelpLink chapter="artiklar" anchor="konfigurator" label="Hjälp om konfiguratorn" />;
 

@@ -1083,7 +1083,7 @@ Fliken räknar vad artikeln kostar: förkalkyler som du gör här och efterkalky
 
 #### Förkalkylera
 
-Ange **Antal att förkalkylera** och klicka **Förkalkylera**. Materialkostnaden beräknas från strukturen och lönekostnaden från rutten och resursernas timkostnad.
+Ange **Antal att förkalkylera** och klicka **Förkalkylera**. Fältet är förifyllt med artikelns **Orderkvantitet** (fliken Lager, se [Planering och styrning](#planering-och-styrning)), annars 1 — skriv ett annat antal om du vill räkna på det. Materialkostnaden beräknas från strukturen och lönekostnaden från rutten och resursernas timkostnad.
 
 Resultatet visas i panelen bredvid formuläret **utan att sparas**: hela kedjan från direkt material till försäljningspris, plus eventuella varningar. Kedjan har två kolumner:
 
@@ -1092,7 +1092,7 @@ Resultatet visas i panelen bredvid formuläret **utan att sparas**: hela kedjan 
 
 Ställtidens kostnad fördelas därmed på det kalkylerade antalet och ingår i styckpriset: ett större antal ger ett lägre pris per styck. Ändrar du antalet töms panelen, eftersom siffrorna hörde till det gamla antalet.
 
-> **Exempel:** Kantpressen tar 45 minuter att ställa om för diskbänken 3004, och resursen kostar 600 kr i timmen. Ställkostnaden är 450 kr. Förkalkylerar du 10 bänkar bär varje bänk 45 kr av den, med 50 bänkar bara 9 kr.
+> **Exempel:** Kantpressen tar 45 minuter att ställa om för diskbänken 3004, och resursen kostar 600 kr i timmen. Ställkostnaden är 450 kr. Förkalkylerar du 10 bänkar bär varje bänk 45 kr av den, med 50 bänkar bara 9 kr. Har bänken **Orderkvantitet** 10 står **Antal att förkalkylera** redan på 10 när du öppnar fliken.
 
 **Räkna om underliggande nivåer** är en kryssruta under antalet. Utan den värderas ett tillverkat halvfabrikat i strukturen till sin **Standardkostnad** — ett fält som matas in för hand, och som alltså bara är så färskt som senaste inmatningen. Med kryssrutan i kostas varje tillverkat halvfabrikat i stället ur **sin egen struktur och rutt**, nivå för nivå hela vägen ned.
 
@@ -1191,6 +1191,18 @@ Knapparna:
 - **Sätt försäljningspris** skriver kalkylens **försäljningspris per styck** till artikelns **Försäljningspris**, alltså grundpriset längst ned i [priskedjan](/hjalp/forsaljning).
 
 Båda bekräftas först, eftersom de skriver över ett fält du kan ha satt för hand. Trycker du en gång till utan att kalkylen ändrats läggs ingen ny historikrad till.
+
+Ovanför knapparna står en jämförelse per st för **Standardkostnad** och **Försäljningspris**:
+
+| Kolumn | Visar |
+|---|---|
+| **Nu på artikeln** | priset som står på artikeln just nu — *Inte satt* om fältet är tomt |
+| **Kalkylen** | det knappen skulle skriva |
+| **Skillnad** | kalkylen minus det nuvarande, i kronor och under det i procent — *Samma* när de är lika |
+
+Efter **Sätt standardpris** eller **Sätt försäljningspris** visar **Nu på artikeln** det nya priset.
+
+> **Exempel:** Bänken 3004 har **Standardkostnad** 36,20 kr och **Försäljningspris** 69,00 kr. En ny förkalkyl ger TVK 38,49 kr/st och försäljningspris 71,32 kr/st. Jämförelsen visar **Skillnad** +2,29 kr (+6,3 %) på standardkostnaden och +2,32 kr (+3,4 %) på försäljningspriset, så du ser vad knapparna ändrar innan du trycker.
 
 > **Exempel:** Stativet 2008 ingår som halvfabrikat i diskbänken 3004. Du sparar först en förkalkyl på stativet och trycker **Sätt standardpris**, och sedan en förkalkyl på bänken och trycker **Sätt standardpris** där. Bänkens kalkyl läser då stativets nya standardkostnad, utan att **Räkna om underliggande nivåer** behövs.
 

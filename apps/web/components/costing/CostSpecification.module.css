@@ -31,3 +31,105 @@
   font-weight: 600;
   color: var(--color-text-primary);
 }
+
+/* Nu på artikeln | Kalkylen | Skillnad above Sätt standardpris / Sätt
+   försäljningspris (2026-12-19). Same header type as the cost chain's
+   Totalt / Per st; the wrapper scrolls rather than widening a narrow modal. */
+.compareWrap {
+  margin-top: 14px;
+  overflow-x: auto;
+  container-type: inline-size;
+}
+.compare {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-text-primary);
+}
+.compare th,
+.compare td {
+  padding: 4px 0 4px 18px;
+  text-align: right;
+  vertical-align: top;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.compare th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.compare thead th {
+  padding-bottom: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+}
+.compare tbody th {
+  font-weight: 400;
+}
+.compare tbody tr + tr th,
+.compare tbody tr + tr td {
+  border-top: 1px solid var(--color-border);
+}
+.compareMuted {
+  color: var(--color-text-muted);
+}
+.comparePercent {
+  display: block;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+/* A phone-wide modal: four columns do not fit, so each price gets its own
+   two-storey row — the name across, then the three figures with the column's
+   name over each (data-label). The header row is kept for screen readers. */
+@container (max-width: 440px) {
+  .compare,
+  .compare tbody {
+    display: block;
+  }
+  .compare thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .compare tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 10px;
+    padding: 6px 0;
+  }
+  .compare tbody tr + tr {
+    border-top: 1px solid var(--color-border);
+  }
+  .compare tbody tr + tr th,
+  .compare tbody tr + tr td {
+    border-top: none;
+  }
+  .compare tbody th {
+    grid-column: 1 / -1;
+    padding: 0 0 4px;
+    font-weight: 600;
+  }
+  .compare tbody td {
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .compare tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-muted);
+  }
+}

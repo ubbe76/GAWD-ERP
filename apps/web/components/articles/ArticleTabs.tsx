@@ -145,7 +145,12 @@ export function ArticleTabs({
         </div>
       )}
       {activeTab === "Kalkyl" && (
-        <KalkylTab articleId={article.id} calculations={calculations} salesPrice={article.salesPrice} />
+        <KalkylTab
+          articleId={article.id}
+          calculations={calculations}
+          salesPrice={article.salesPrice}
+          orderQuantity={article.orderQuantity}
+        />
       )}
       {activeTab === "Revisioner" && <RevisionerTab articleId={article.id} />}
       {activeTab === "Filer" && <FilerTab articleId={article.id} />}

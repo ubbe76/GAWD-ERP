@@ -10,7 +10,8 @@ import { MARKUP_LEVEL_WORDS, type MarkupLevel } from "../../lib/markupLevels";
 import { Button } from "../ui/Button";
 import { FormActions, FormError, FormHint, FormSaved } from "../ui/Form";
 import { apiFetch } from "../../lib/api";
-import { formatMoney, formatUnitPrice } from "../../lib/format";
+import { formatMoney, formatPercent, formatSignedMoney, formatUnitPrice } from "../../lib/format";
+import { comparePrice, type PriceComparison } from "../../lib/priceComparison";
 import { formatRate } from "../../lib/currency";
 import { formatQuantity } from "../../lib/format";
 import { OLD_CALCULATION_NOTICE, PRELIMINARY_NOTICE, hasRateDeviation, isZeroAmount } from "../../lib/costVariance";
@@ -114,6 +115,11 @@ export function CostSpecification({ calculationId, onApplied }: { calculationId:
       );
       setApplied(target === "standard" ? "Standardpriset är uppdaterat." : "Försäljningspriset är uppdaterat.");
       onApplied?.();
+      // The comparison's "Nu på artikeln" column follows the new price. A
+      // failed re-read keeps the figures on screen; the price was written.
+      apiFetch<CostCalculationDetail>(`/api/v1/cost-calculations/${calculationId}`)
+        .then(setDetail)
+        .catch(() => {});
     } catch (err) {
       setApplyError(apiErrorMessage(err, `Kunde inte uppdatera ${label}`));
     } finally {
@@ -284,6 +290,10 @@ export function CostSpecification({ calculationId, onApplied }: { calculationId:
             saved calculation, so nothing numeric is ever posted. */}
         {figures && (
           <>
+            <PriceComparisonTable
+              standard={comparePrice(detail.articlePrices?.standardCost, figures.manufacturing)}
+              sales={comparePrice(detail.articlePrices?.salesPrice, figures.sales)}
+            />
             <FormActions>
               <Button type="button" disabled={applying !== null} onClick={() => apply("standard")}>
                 {applying === "standard" ? "Sparar…" : "Sätt standardpris"}
@@ -293,12 +303,11 @@ export function CostSpecification({ calculationId, onApplied }: { calculationId:
               </Button>
             </FormActions>
             <FormHint>
-              <strong>Sätt standardpris</strong> skriver kalkylens tillverkningskostnad{" "}
-              {unitMoney(figures.manufacturing)}/st (utan TO-påslag) till artikelns{" "}
-              <strong>Standardkostnad</strong> och loggar ändringen i standardprishistoriken. Fältet styr även
-              lagervärdet och värdet på tillverkningsinleveranser. <strong>Sätt försäljningspris</strong> skriver{" "}
-              {unitMoney(figures.sales)}/st till artikelns <strong>Försäljningspris</strong> — grundpriset
-              längst ned i priskedjan.
+              <strong>Sätt standardpris</strong> skriver kalkylens tillverkningskostnad per st (utan TO-påslag) till
+              artikelns <strong>Standardkostnad</strong> och loggar ändringen i standardprishistoriken. Fältet styr
+              även lagervärdet och värdet på tillverkningsinleveranser. <strong>Sätt försäljningspris</strong> skriver
+              kalkylens försäljningspris per st till artikelns <strong>Försäljningspris</strong> — grundpriset längst
+              ned i priskedjan.
             </FormHint>
             <FormError>{applyError}</FormError>
             {applied && <FormSaved>{applied}</FormSaved>}
@@ -514,6 +523,64 @@ function divisorSource(detail: CostCalculationDetail): PerUnitDivisorSource {
 // the server writes with. Null when the calculation cannot carry a per-unit
 // figure (unusable quantity, preliminary efterkalkyl, nothing received),
 // which is also when the server would refuse.
+// Nu på artikeln | Kalkylen | Skillnad for the two prices the buttons write
+// (användarens önskan 2026-12-19). Neutral colours: a higher price is neither
+// good nor bad here.
+function PriceComparisonTable({ standard, sales }: { standard: PriceComparison; sales: PriceComparison }) {
+  return (
+    <div className={styles.compareWrap}>
+      <table className={styles.compare}>
+        <thead>
+          <tr>
+            <th scope="col">Per st</th>
+            <th scope="col">Nu på artikeln</th>
+            <th scope="col">Kalkylen</th>
+            <th scope="col">Skillnad</th>
+          </tr>
+        </thead>
+        <tbody>
+          <PriceComparisonRow label="Standardkostnad" comparison={standard} />
+          <PriceComparisonRow label="Försäljningspris" comparison={sales} />
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// data-label: the column's name over each figure when a narrow modal stacks
+// the row (CostSpecification.module.css). A percent that rounds to 0,0 % is
+// left out — the difference in kronor already says how small it is.
+function PriceComparisonRow({ label, comparison }: { label: string; comparison: PriceComparison }) {
+  const { current, calculated, difference } = comparison;
+  const percent = comparison.percent !== null && Math.abs(comparison.percent) >= 0.05 ? comparison.percent : null;
+  return (
+    <tr>
+      <th scope="row">{label}</th>
+      <td data-label="Nu på artikeln">
+        {current === null ? <span className={styles.compareMuted}>Inte satt</span> : unitMoney(current)}
+      </td>
+      <td data-label="Kalkylen">{unitMoney(calculated)}</td>
+      <td data-label="Skillnad">
+        {difference === null ? (
+          <span className={styles.compareMuted}>—</span>
+        ) : difference === 0 ? (
+          "Samma"
+        ) : (
+          <>
+            {formatSignedMoney(difference)} kr
+            {percent !== null && (
+              <span className={styles.comparePercent}>
+                {percent > 0 ? "+" : ""}
+                {formatPercent(percent)}
+              </span>
+            )}
+          </>
+        )}
+      </td>
+    </tr>
+  );
+}
+
 function perUnitFigures(detail: CostCalculationDetail) {
   const { divisor } = perUnitDivisor(divisorSource(detail));
   if (divisor === null) return null;

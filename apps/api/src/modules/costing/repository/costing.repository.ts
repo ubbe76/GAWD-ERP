@@ -725,6 +725,17 @@ export function createCostingRepository(db: Db | Tx) {
       return row ?? null;
     },
 
+    // The article's prices as they stand now — what Sätt standardpris and
+    // Sätt försäljningspris would overwrite, shown next to the calculation's
+    // figures so the two can be compared. Null when not set.
+    async findArticlePrices(articleId: string) {
+      const [row] = await db
+        .select({ standardCost: articles.standardCost, salesPrice: articles.salesPrice })
+        .from(articles)
+        .where(eq(articles.id, articleId));
+      return row ?? { standardCost: null, salesPrice: null };
+    },
+
     // One statement is enough: cost_calculation_material_rows and
     // cost_calculation_operation_rows both cascade on cost_calculation_id.
     async deleteCostCalculation(id: string) {

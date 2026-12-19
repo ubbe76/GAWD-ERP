@@ -714,6 +714,10 @@ export type CostCalculationDetail = CostCalculation & {
   // Avvikelseanalys (#14); null on a förkalkyl and on an efterkalkyl saved
   // before the analysis existed.
   analysis: CostVarianceAnalysis | null;
+  // The article's Standardkostnad and Försäljningspris now (2026-12-19) —
+  // compared in the specification with what Sätt standardpris / Sätt
+  // försäljningspris would write. Null = not set on the article.
+  articlePrices: { standardCost: string | null; salesPrice: string | null };
 };
 
 type CostVarianceMaterialKind = CostCalculationMaterialRow["kind"];
