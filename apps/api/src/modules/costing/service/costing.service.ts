@@ -919,12 +919,24 @@ export function createCostingService(
   // Header plus its specification rows, the shape the detail view needs, and
   // the avvikelseanalys derived from the stored rows (null on a förkalkyl and
   // on an efterkalkyl saved before it). Calculations saved before the row
-  // tables existed simply have no rows.
+  // tables existed simply have no rows. `articlePrices` = the article's
+  // Standardkostnad and Försäljningspris now (2026-12-19), for the
+  // specification's comparison with what the calculation would write.
   async function getCostCalculation(id: string) {
     const calculation = await repo.findCostCalculationById(id);
     if (!calculation) return null;
-    const [materialRows, operationRows] = await Promise.all([repo.listMaterialRows(id), repo.listOperationRows(id)]);
-    return { ...calculation, materialRows, operationRows, analysis: savedVarianceAnalysis(calculation, materialRows, operationRows) };
+    const [materialRows, operationRows, articlePrices] = await Promise.all([
+      repo.listMaterialRows(id),
+      repo.listOperationRows(id),
+      repo.findArticlePrices(calculation.articleId),
+    ]);
+    return {
+      ...calculation,
+      materialRows,
+      operationRows,
+      articlePrices,
+      analysis: savedVarianceAnalysis(calculation, materialRows, operationRows),
+    };
   }
 
   // Förkalkyl for a derived structure (configurator): the SAME multi-level

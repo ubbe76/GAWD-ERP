@@ -620,6 +620,22 @@ describe("costing service — post-calculation", () => {
 });
 
 describe("costing service — specification rows", () => {
+  it("carries the article's Standardkostnad and Försäljningspris as they stand now (2026-12-19)", async () => {
+    const { parent } = await makeParentWithBom(10, 2);
+    const { calculation } = await costingService.preCalculate(parent.id, 5, true);
+
+    // Neither set: nothing to compare with.
+    expect((await costingService.getCostCalculation(calculation.id))!.articlePrices).toEqual({ standardCost: null, salesPrice: null });
+
+    // Read when the specification opens, not stamped when the calculation was
+    // saved — the comparison is with the article today.
+    await db.update(articles).set({ standardCost: "36.2000", salesPrice: "69.0000" }).where(eq(articles.id, parent.id));
+    expect((await costingService.getCostCalculation(calculation.id))!.articlePrices).toEqual({
+      standardCost: "36.2000",
+      salesPrice: "69.0000",
+    });
+  });
+
   it("writes one material row per component and one operation row per routing step", async () => {
     const { parent, component } = await makeParentWithBom(10, 2);
     const workCenter = await mfgService.createWorkCenter(parsed(createWorkCenterSchema, { code: "100", name: "Svets", hourlyRate: 60, overheadPercent: 10, active: true }));

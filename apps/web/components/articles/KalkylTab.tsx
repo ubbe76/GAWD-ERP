@@ -16,6 +16,7 @@ import { computeLineMargin } from "../../lib/margin";
 import styles from "./KalkylTab.module.css";
 import { formatStockholmDate } from "../../lib/date";
 import { apiErrorMessage } from "../../lib/errorMessages";
+import { defaultCalculationQuantity } from "../../lib/calculationQuantity";
 
 // The markups Pröva påslag sends; absent key = the ones that apply.
 type TryMarkups = { generalMarkupPercent?: number; materialMarkupPercent?: number };
@@ -40,15 +41,18 @@ export function KalkylTab({
   articleId,
   calculations,
   salesPrice,
+  orderQuantity,
 }: {
   articleId: string;
   calculations: CostCalculation[];
   // The article's own base price (bottom of the price chain), for the margin
   // card. Null = no base price set.
   salesPrice: string | null;
+  // The article's Orderkvantitet: Antal att förkalkylera starts there (else 1).
+  orderQuantity: string | null;
 }) {
   const router = useRouter();
-  const [quantity, setQuantity] = useState("1");
+  const [quantity, setQuantity] = useState(() => String(defaultCalculationQuantity(orderQuantity)));
   const [multiLevel, setMultiLevel] = useState(false);
   // Pröva påslag (#16): the two price markups to try instead of the ones that
   // apply to the article (its varugrupp's, else the company's). Prefilled with
