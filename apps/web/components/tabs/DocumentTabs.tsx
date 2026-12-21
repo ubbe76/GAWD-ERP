@@ -56,6 +56,9 @@ interface TabsValue {
   // Dra en flik: the tab moved to toIndex.
   move: (id: string, toIndex: number) => void;
   close: (id: string) => void;
+  // Stäng alla flikar (2026-12-21): every tab closes and Översikt opens —
+  // one question first when a tab has unsaved changes.
+  closeAll: () => void;
   // A page in its function's tab; false when the tabs are off (the caller
   // navigates as usual).
   open: (href: string, title: string, options?: OpenOptions) => boolean;
@@ -86,6 +89,7 @@ const TabsContext = createContext<TabsValue>({
   activateDigit: () => {},
   move: () => {},
   close: () => {},
+  closeAll: () => {},
   open: () => false,
   setEnabled: () => {},
   registerShell: () => () => {},
@@ -325,6 +329,25 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
     },
     [hasDrafts, openPage, forget]
   );
+
+  const closeAll = useCallback(async () => {
+    const unsaved = tabsRef.current.filter((t) => hasDrafts(t.id)).length;
+    if (unsaved > 0) {
+      const message =
+        unsaved === 1
+          ? "En flik har osparade ändringar. Stäng alla flikar ändå?"
+          : `${unsaved} flikar har osparade ändringar. Stäng alla flikar ändå?`;
+      if (!(await confirmDialog(message, { confirmLabel: "Stäng alla", danger: true }))) return;
+    }
+    for (const tab of tabsRef.current) forget(tab.id);
+    tabsRef.current = [];
+    activeRef.current = null;
+    setTabs([]);
+    setActiveId(null);
+    setRestoredIds([]);
+    // The frame is never empty: Översikt, as after the last tab closed.
+    openPage("/", "Översikt");
+  }, [hasDrafts, openPage, forget]);
 
   const registerShell = useCallback(() => {
     setShells((n) => n + 1);
@@ -625,6 +648,7 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
       activateDigit,
       move,
       close,
+      closeAll,
       open,
       setEnabled,
       registerShell,
@@ -644,6 +668,7 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
       activateDigit,
       move,
       close,
+      closeAll,
       open,
       registerShell,
       restoredCount,

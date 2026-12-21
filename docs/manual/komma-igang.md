@@ -269,6 +269,7 @@ Varje flik har en linje i sin moduls färg överst och ikonen i samma färg, så
 - Med **←** och **→** flyttar du mellan flikarna när flikraden har fokus.
 - **Dra** en flik till en ny plats i raden. Ett streck visar var den hamnar.
 - **Stäng** en flik med **✕** eller med mittenknappen på musen. Har fliken osparade ändringar frågar gawd först. Stänger du den sista fliken öppnas Översikten.
+- **Stäng alla** längst till höger i flikraden stänger alla flikar på en gång och öppnar Översikten. Har någon flik osparade ändringar frågar gawd först. Knappen syns när mer än en flik är öppen.
 - Högst **8** flikar kan vara öppna. Öppnar du fler stängs den flik du använde för längst sedan, men aldrig en med osparade ändringar.
 
 > **Exempel:** Du har flikarna Översikt, Kundorder och Inköpsorder öppna i den ordningen. Tryck **3** för att gå till inköpsordern och **2** för att gå tillbaka till kundordern. Det du hade börjat skriva på kundordern står kvar.
@@ -281,12 +282,12 @@ Varje flik har en linje i sin moduls färg överst och ikonen i samma färg, så
 
 **Flikarna sparas på ditt konto.** Öppnar du gawd igen, nästa dag eller på en annan dator, öppnas flikarna du hade bredvid sidan du kommer till. Till höger i flikraden står *Flikarna från förra gången är öppna igen*:
 
-- **Stäng alla** stänger dem, så att du kan börja om.
+- **Stäng dem** stänger bara de flikarna, så att du kan börja om. Sidan du kom till står kvar.
 - **✕** döljer bara raden.
 
 Har du gawd öppet i två fönster samtidigt gäller det fönster där du senast ändrade flikarna.
 
-> **Exempel:** Anna har Kundorder, Inköpsförslag och Saldon öppna när hon går hem. Nästa morgon loggar hon in på den bärbara datorn, och de tre flikarna öppnas igen bredvid sidan hon kommer till. Vill hon börja dagen utan dem klickar hon på **Stäng alla**.
+> **Exempel:** Anna har Kundorder, Inköpsförslag och Saldon öppna när hon går hem. Nästa morgon loggar hon in på den bärbara datorn, och de tre flikarna öppnas igen bredvid sidan hon kommer till. Vill hon börja dagen utan dem klickar hon på **Stäng dem**. Vill hon senare på dagen stänga allt hon har öppnat klickar hon på **Stäng alla** längst till höger i flikraden.
 
 ### Utan flikar
 

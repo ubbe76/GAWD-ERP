@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
-import { X } from "lucide-react";
+import { CopyX, X } from "lucide-react";
 import { useDocumentTabs } from "./DocumentTabs";
 import { favoriteIcon } from "../ui/Nav";
 import { moduleKeyOf } from "../../lib/navFunctions";
@@ -15,8 +15,20 @@ import styles from "./TabStrip.module.css";
 // its right half). Mounting it also tells the provider that an app frame is
 // on screen.
 export function TabStrip() {
-  const { available, tabs, activeId, activate, move, close, registerShell, restoredCount, closeRestored, dismissRestored, returnToList } =
-    useDocumentTabs();
+  const {
+    available,
+    tabs,
+    activeId,
+    activate,
+    move,
+    close,
+    closeAll,
+    registerShell,
+    restoredCount,
+    closeRestored,
+    dismissRestored,
+    returnToList,
+  } = useDocumentTabs();
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
 
@@ -132,12 +144,20 @@ export function TabStrip() {
         <div className={styles.restored} role="status">
           <span>{restoredCount === 1 ? "Fliken från förra gången är öppen igen." : "Flikarna från förra gången är öppna igen."}</span>
           <button type="button" className={styles.restoredAction} onClick={closeRestored}>
-            Stäng {restoredCount === 1 ? "den" : "alla"}
+            Stäng {restoredCount === 1 ? "den" : "dem"}
           </button>
           <button type="button" className={styles.restoredDismiss} onClick={dismissRestored} aria-label="Dölj raden" title="Dölj raden">
             <X size={13} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
+      )}
+      {/* Stäng alla flikar (2026-12-21): always at the strip's right end
+          once there is more than one tab. */}
+      {tabs.length > 1 && (
+        <button type="button" className={styles.closeAll} onClick={closeAll} title="Stäng alla flikar och öppna Översikten">
+          <CopyX size={14} strokeWidth={2} aria-hidden="true" />
+          Stäng alla
+        </button>
       )}
     </div>
   );
