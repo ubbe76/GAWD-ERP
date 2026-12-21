@@ -14,6 +14,8 @@ import {
 import { pegLateness, pegOverview, pegReadyDate, type PegAllocation, type Pegging, type PegSupplyKind } from "../src/modules/planning/service/pegging.js";
 import { deliveryFromShipDate, type DeliverySettings } from "../src/modules/system/service/delivery-days.js";
 
+const NO_OFF_DAYS: ReadonlySet<string> = new Set<string>();
+
 // Pure tests — no database. Leveransläge (spec 2026-11-26, etapp 3): the
 // row and order rules of delivery-outlook.ts, and the lateness rule lifted
 // out of pegOverview (pegLateness) — ONE rule for the TO card's Går till and
@@ -71,7 +73,7 @@ const SETTINGS: DeliverySettings = { weekdays: [], mode: "dispatch", transitDays
 const deliver = (ship: string) => deliveryFromShipDate(ship, SETTINGS, NO_HOLIDAYS);
 
 const row = (allocations: OutlookAllocation[], uncovered = 0, partial: Partial<OutlookRowFacts> = {}) =>
-  outlookRow({ today: TODAY, row: facts(partial), allocations, uncovered, deliver });
+  outlookRow({ offDays: NO_OFF_DAYS, today: TODAY, row: facts(partial), allocations, uncovered, deliver });
 
 describe("outlookRow — status", () => {
   it("tries uncovered, late, undated, on_time in that order", () => {
@@ -89,14 +91,43 @@ describe("outlookRow — status", () => {
     expect(row([], 10).status).toBe("uncovered");
   });
 
-  it("stock is never late — not even against a ship date that has passed", () => {
+  it("the stock allocation is never late — but a row whose ship date has passed is (2026-12-21)", () => {
     const stock = alloc("stock", 10, null, "2030-02-20");
+    // The allocation keeps the pegging's answer (Går till, S16).
     expect(stock).toMatchObject({ readyDate: TODAY, late: false, undated: false, daysLate: 0 });
+    // Wednesday 20 Feb → Monday 4 Mar: 21, 22, 25, 26, 27, 28 Feb, 1, 4 Mar = 8 working days.
     const r = row([stock], 0, { promisedShipDate: "2030-02-20", promisedDate: "2030-02-21" });
-    expect(r.status).toBe("on_time");
-    // The row itself is overdue — the lists' Sen, not the supply's delay.
-    expect(r.overdue).toBe(true);
-    expect(r.atRisk).toBe(false);
+    expect(r).toMatchObject({ status: "late", shipDatePassed: true, daysLate: 8, overdue: true, atRisk: true, readyDate: TODAY });
+    // Ready today: the goods can leave today at the earliest.
+    expect(r.estimatedShipDate).toBe(TODAY);
+    expect(r.estimatedDeliveryDate).toBe(deliver(TODAY));
+    expect(r.allocations[0]!.late).toBe(false);
+  });
+
+  it("a ship date today has not passed, and a row without a date is never late", () => {
+    const stock = alloc("stock", 10, null, TODAY);
+    expect(row([stock], 0, { promisedShipDate: TODAY })).toMatchObject({ status: "on_time", shipDatePassed: false, daysLate: 0 });
+    expect(row([alloc("stock", 10, null, null)], 0, { promisedShipDate: null, promisedDate: null })).toMatchObject({
+      status: "on_time",
+      shipDatePassed: false,
+    });
+  });
+
+  it("a passed ship date: Saknar täckning still wins, an undated supply becomes Sen, the largest daysLate counts", () => {
+    const passed = { promisedShipDate: "2030-02-27", promisedDate: "2030-02-28" }; // Wednesday: 28, 1, 4 = 3
+    expect(row([alloc("stock", 4, null, passed.promisedShipDate)], 6, passed).status).toBe("uncovered");
+    const undated = row([alloc("purchase_order", 10, null, passed.promisedShipDate)], 0, passed);
+    expect(undated).toMatchObject({ status: "late", daysLate: 3, readyDate: null, estimatedDeliveryDate: null });
+    // A TO ready next Monday: its own daysLate from the ship date is larger.
+    const to = row([alloc("manufacturing_order", 10, "2030-03-11", passed.promisedShipDate)], 0, passed);
+    expect(to).toMatchObject({ status: "late", daysLate: 8, readyDate: "2030-03-11" });
+  });
+
+  it("the order is Sen when one row's ship date has passed", () => {
+    const passed = row([alloc("stock", 29, null, "2030-02-27")], 0, { salesOrderRowId: "r1", promisedShipDate: "2030-02-27", promisedDate: "2030-02-28" });
+    const fine = row([alloc("stock", 1, null, SHIP)], 0, { salesOrderRowId: "r2" });
+    const order = orderOutlook([fine, passed], "2030-02-28");
+    expect(order).toMatchObject({ status: "late", daysLate: 3, atRisk: true, estimatedDeliveryDate: PROMISED });
   });
 
   it("ready ON the ship date is on time, the day after is late (S16)", () => {
@@ -155,7 +186,7 @@ describe("outlookRow — dates", () => {
 
   it("late with the customer's fixed delivery days: the next dispatch day plus transit", () => {
     const tuesdays: DeliverySettings = { weekdays: [2], mode: "dispatch", transitDays: 2 };
-    const r = outlookRow({
+    const r = outlookRow({ offDays: NO_OFF_DAYS,
       today: TODAY,
       row: facts(),
       allocations: [alloc("manufacturing_order", 10, "2030-03-14", SHIP)],
@@ -167,7 +198,7 @@ describe("outlookRow — dates", () => {
   });
 
   it("without delivery settings `deliver` is the identity", () => {
-    const r = outlookRow({
+    const r = outlookRow({ offDays: NO_OFF_DAYS,
       today: TODAY,
       row: facts({ promisedDate: SHIP }),
       allocations: [alloc("manufacturing_order", 10, "2030-03-15", SHIP)],
@@ -342,14 +373,14 @@ describe("configuredRowCoverage (S19)", () => {
       ["stock", 3, TODAY, false],
       ["manufacturing_order", 5, "2030-03-15", true],
     ]);
-    const r = outlookRow({ today: TODAY, row: facts({ restQuantity: 8, configured: true }), ...c, deliver });
+    const r = outlookRow({ offDays: NO_OFF_DAYS, today: TODAY, row: facts({ restQuantity: 8, configured: true }), ...c, deliver });
     expect(r).toMatchObject({ status: "late", daysLate: 2, readyDate: "2030-03-15" });
   });
 
   it("a finished TO that has not left yet: all in stock, on time", () => {
     const c = coverage(4, 0, [linked("m1", "done", 4, 4, "2030-02-20")]);
     expect(c).toEqual({ allocations: [alloc("stock", 4, null, SHIP)], uncovered: 0 });
-    expect(outlookRow({ today: TODAY, row: facts({ restQuantity: 4, configured: true }), ...c, deliver }).status).toBe("on_time");
+    expect(outlookRow({ offDays: NO_OFF_DAYS, today: TODAY, row: facts({ restQuantity: 4, configured: true }), ...c, deliver }).status).toBe("on_time");
   });
 
   it("the uncovered rest is uncoveredConfiguredQuantity — the template's stock is never counted", () => {

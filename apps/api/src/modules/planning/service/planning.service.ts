@@ -3149,6 +3149,7 @@ export function createPlanningService(
         uncovered: d.uncovered,
         // The Leveranstidskontroll's last step, for the order's customer.
         deliver: (shipDate) => deliveryFromShipDate(shipDate, settings, delivery.offDays),
+        offDays: delivery.offDays,
       });
       rowsByOrder.set(line.order.salesOrderId, [...(rowsByOrder.get(line.order.salesOrderId) ?? []), row]);
     }

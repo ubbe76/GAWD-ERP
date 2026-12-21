@@ -14,6 +14,7 @@ import {
   headLine,
   outlookLabel,
   outlookTone,
+  shipDatePassedText,
   uncoveredText,
 } from "../../lib/deliveryOutlook";
 import { structureHref } from "../../lib/structureTree";
@@ -112,6 +113,9 @@ function AllocationList({ outlookRow, row, today }: { outlookRow: OutlookRow; ro
           </li>
         );
       })}
+      {outlookRow.shipDatePassed && outlookRow.promisedShipDate && (
+        <li className={styles.late}>{shipDatePassedText(outlookRow.promisedShipDate, today)}</li>
+      )}
       {outlookRow.uncovered > 0 && <li className={styles.late}>{uncoveredText(inRowUnit(outlookRow.uncovered))}</li>}
       <li className={styles.note}>{OUTLOOK_DERIVED_NOTE}</li>
     </ul>

@@ -10,6 +10,7 @@ import {
   outlookDate,
   outlookLabel,
   outlookTone,
+  shipDatePassedText,
   uncoveredText,
 } from "../../web/lib/deliveryOutlook.js";
 import type { OrderOutlook, OutlookAllocation } from "../../web/lib/types.js";
@@ -117,6 +118,9 @@ describe("allocationText", () => {
       "5 st · klar 3 dec · material saknas · material sent"
     );
     expect(uncoveredText("4 st")).toBe("Saknas 4 st");
+    // The row Sen because its ship date passed (stock covers it).
+    expect(shipDatePassedText("2030-02-27", "2030-03-04")).toBe("Skulle ha skickats 27 feb");
+    expect(shipDatePassedText("2029-12-28", "2030-01-02")).toBe("Skulle ha skickats 28 dec 2029");
   });
 
   it("links an IO and a TO to their cards, never the stock", () => {

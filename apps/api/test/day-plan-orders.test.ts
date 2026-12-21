@@ -83,6 +83,7 @@ describe("the day's span (pure)", () => {
     materialLate: false,
     materialMissing: false,
     overdue: false,
+    shipDatePassed: false,
     atRisk: true,
   });
 
@@ -305,7 +306,10 @@ describe("Utleveranser", () => {
         promisedDate: "2030-03-01",
         shipDate: "2030-03-01",
         overdue: true,
-        status: "on_time",
+        // On the shelf, but the ship date (last Friday) has passed: Sen.
+        status: "late",
+        daysLate: 1,
+        atRisk: true,
         uncovered: 0,
       }),
       expect.objectContaining({

@@ -21,6 +21,8 @@ import {
   type StructureOrderNode,
 } from "../src/modules/planning/service/structure-tree.js";
 
+const NO_OFF_DAYS: ReadonlySet<string> = new Set<string>();
+
 // Pure tests — no database. Strukturvyn (etapp 4): the tree is built from
 // peggings loaded elsewhere, so the fixtures peg real overviews
 // (buildArticleOverview → pegOverview) and map them with structureDemands,
@@ -745,7 +747,7 @@ describe("buildStructureTree — a kundorder at the top", () => {
     const { orders, demandsByOrder } = chain();
     const rows = [
       // Row 1: stock and the TO of P (late for the row).
-      outlookRow({
+      outlookRow({ offDays: NO_OFF_DAYS,
         today: TODAY,
         row: rowFacts("r1", "P"),
         allocations: [
@@ -756,9 +758,9 @@ describe("buildStructureTree — a kundorder at the top", () => {
         deliver,
       }),
       // Row 2: nothing covers it.
-      outlookRow({ today: TODAY, row: rowFacts("r2", "Q", { restQuantity: 3 }), allocations: [], uncovered: 3, deliver }),
+      outlookRow({ offDays: NO_OFF_DAYS, today: TODAY, row: rowFacts("r2", "Q", { restQuantity: 3 }), allocations: [], uncovered: 3, deliver }),
       // Row 3: a purchased article on an inköpsorder, partly.
-      outlookRow({
+      outlookRow({ offDays: NO_OFF_DAYS,
         today: TODAY,
         row: rowFacts("r3", "10", { restQuantity: 5, promisedShipDate: null, promisedDate: null }),
         allocations: [allocation({ kind: "purchase_order", documentId: "po-9", documentNumber: "IO-9", quantity: 2, readyDate: null })],
@@ -766,7 +768,7 @@ describe("buildStructureTree — a kundorder at the top", () => {
         deliver,
       }),
       // Row 4: the same TO of P again — drawn once.
-      outlookRow({
+      outlookRow({ offDays: NO_OFF_DAYS,
         today: TODAY,
         row: rowFacts("r4", "P", { promisedShipDate: "2030-03-20", promisedDate: "2030-03-21" }),
         allocations: [allocation({ kind: "manufacturing_order", documentId: "mo-p", documentNumber: "TO-1", quantity: 4, readyDate: "2030-03-15" })],
@@ -860,7 +862,7 @@ describe("buildStructureTree — a kundorder at the top", () => {
             ]
       );
     }
-    const row = outlookRow({
+    const row = outlookRow({ offDays: NO_OFF_DAYS,
       today: TODAY,
       row: rowFacts("r1", "A0"),
       allocations: [allocation({ kind: "manufacturing_order", documentId: "mo-0", documentNumber: "TO-0", readyDate: "2030-03-10" })],
