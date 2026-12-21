@@ -118,8 +118,9 @@ async function list(query: string) {
 }
 const ids = (rows: { id: string }[]) => rows.map((r) => r.id).sort();
 
-// Three at risk (one of them also Sen, one in production), one late but
-// covered, one on time, a quote and a delivered order.
+// Four at risk (two of them also Sen, one in production) — the one promised
+// three days ago is at risk although the shelf covers it: its ship date has
+// passed (2026-12-21) —, one on time, a quote and a delivered order.
 async function world() {
   const short = await order({ stock: 3 });
   const shortLate = await order({ status: "in_production", promised: PAST });
@@ -128,7 +129,7 @@ async function world() {
   const onTime = await order({ stock: 5 });
   const quote = await order({ status: "quote" });
   const delivered = await order({ status: "delivered", delivered: 5 });
-  return { short, shortLate, shortUndated, lateCovered, onTime, quote, delivered, atRisk: [short, shortLate, shortUndated] };
+  return { short, shortLate, shortUndated, lateCovered, onTime, quote, delivered, atRisk: [short, shortLate, shortUndated, lateCovered] };
 }
 
 describe("GET /sales-orders?status=delivery_risk", () => {
@@ -136,13 +137,13 @@ describe("GET /sales-orders?status=delivery_risk", () => {
     const w = await world();
     const listed = await list("?status=delivery_risk");
     expect(ids(listed.rows)).toEqual(ids(w.atRisk));
-    expect(listed.total).toBe(3);
+    expect(listed.total).toBe(4);
 
     // The alert group the list is opened from.
     const alerts = await app.inject({ url: "/api/v1/alerts?kinds=sales_order_delivery_risk", headers: { cookie } });
     expect(alerts.statusCode, alerts.body).toBe(200);
     const group = (alerts.json() as AlertsResponse).groups.find((g) => g.kind === "sales_order_delivery_risk")!;
-    expect(group).toMatchObject({ count: 3, error: false, listHref: "/forsaljning/ordrar?status=delivery_risk" });
+    expect(group).toMatchObject({ count: 4, error: false, listHref: "/forsaljning/ordrar?status=delivery_risk" });
     expect(group.items.map((i) => i.key).sort()).toEqual(ids(listed.rows));
 
     // The planning service's own list, and the adapter app.ts binds.
@@ -151,7 +152,7 @@ describe("GET /sales-orders?status=delivery_risk", () => {
     expect([...(await reader.deliveryRiskOutlooks()).keys()].sort()).toEqual(ids(listed.rows));
     expect((await reader.deliveryRiskOrders()).map((o) => o.orderId).sort()).toEqual(ids(listed.rows));
 
-    // And what each card says: atRisk for those three, for no other order.
+    // And what each card says: atRisk for those four, for no other order.
     for (const o of [w.short, w.shortLate, w.shortUndated, w.lateCovered, w.onTime, w.quote, w.delivered]) {
       const res = await app.inject({ url: `/api/v1/sales-orders/${o.id}/delivery-outlook`, headers: { cookie } });
       expect((res.json() as SalesOrderDeliveryOutlook).atRisk).toBe(w.atRisk.includes(o));
@@ -161,11 +162,11 @@ describe("GET /sales-orders?status=delivery_risk", () => {
   it("total follows the filter and the paging stays in SQL", async () => {
     const w = await world();
     const first = await list("?status=delivery_risk&limit=2");
-    expect(first.total).toBe(3);
+    expect(first.total).toBe(4);
     expect(first.rows).toHaveLength(2);
     const second = await list("?status=delivery_risk&limit=2&offset=2");
-    expect(second.total).toBe(3);
-    expect(second.rows).toHaveLength(1);
+    expect(second.total).toBe(4);
+    expect(second.rows).toHaveLength(2);
     expect(ids([...first.rows, ...second.rows])).toEqual(ids(w.atRisk));
     // The list's own order: newest order number first.
     expect([...first.rows, ...second.rows].map((r) => r.orderNumber)).toEqual(
@@ -180,12 +181,12 @@ describe("GET /sales-orders?status=delivery_risk", () => {
     const w = await world();
     expect(ids((await list("?status=late")).rows)).toEqual(ids([w.shortLate, w.lateCovered]));
     const both = await list("?status=delivery_risk,late");
-    expect(ids(both.rows)).toEqual([w.shortLate.id]);
-    expect(both.total).toBe(1);
+    expect(ids(both.rows)).toEqual(ids([w.shortLate, w.lateCovered]));
+    expect(both.total).toBe(2);
     expect(ids((await list("?status=delivery_risk,in_production")).rows)).toEqual([w.shortLate.id]);
-    expect(ids((await list("?status=delivery_risk,confirmed")).rows)).toEqual(ids([w.short, w.shortUndated]));
+    expect(ids((await list("?status=delivery_risk,confirmed")).rows)).toEqual(ids([w.short, w.shortUndated, w.lateCovered]));
     expect((await list("?status=delivery_risk,delivered")).total).toBe(0);
-    expect((await list("?status=delivery_risk,late,confirmed")).total).toBe(0);
+    expect(ids((await list("?status=delivery_risk,late,confirmed")).rows)).toEqual([w.lateCovered.id]);
   });
 
   it("nothing at risk answers an empty list, not every order", async () => {
@@ -214,15 +215,17 @@ describe("deliveryOutlook on the list's rows", () => {
     expect(outlook(w.short)).toEqual({ status: "uncovered", daysLate: 0, atRisk: true, riskCause: null });
     expect(outlook(w.shortLate)).toEqual({ status: "uncovered", daysLate: 0, atRisk: true, riskCause: null });
     expect(outlook(w.shortUndated)).toEqual({ status: "uncovered", daysLate: 0, atRisk: true, riskCause: null });
-    // Promised three days ago but on the shelf: the lists' Sen, not at risk.
-    expect(outlook(w.lateCovered)).toEqual({ status: "on_time", daysLate: 0, atRisk: false, riskCause: null });
+    // Promised three days ago and on the shelf: the ship date has passed, so
+    // it is Sen — counted from the ship date to today — and at risk.
+    expect(outlook(w.lateCovered)).toMatchObject({ status: "late", atRisk: true, riskCause: null });
+    expect(outlook(w.lateCovered)!.daysLate).toBeGreaterThan(0);
     expect(outlook(w.onTime)).toEqual({ status: "on_time", daysLate: 0, atRisk: false, riskCause: null });
     expect(outlook(w.quote)).toBeNull();
     expect(outlook(w.delivered)).toBeNull();
     // The filtered list carries the same mark as the plain one.
     const filtered = await list("?status=delivery_risk&withOutlook=true");
-    expect(filtered.rows).toHaveLength(3);
-    for (const row of filtered.rows) expect(row.deliveryOutlook).toEqual({ status: "uncovered", daysLate: 0, atRisk: true, riskCause: null });
+    expect(filtered.rows).toHaveLength(4);
+    for (const row of filtered.rows) expect(row.deliveryOutlook).toEqual(outlook(row));
     // The offert list: nothing.
     expect((await list("?kind=quote&withOutlook=true")).rows.map((r) => r.deliveryOutlook)).toEqual([null]);
   });
@@ -234,7 +237,7 @@ describe("deliveryOutlook on the list's rows", () => {
     }
     const filtered = await list("?status=delivery_risk");
     expect(ids(filtered.rows)).toEqual(ids(w.atRisk));
-    expect(filtered.rows.map((r) => r.deliveryOutlook)).toEqual([null, null, null]);
+    expect(filtered.rows.map((r) => r.deliveryOutlook)).toEqual([null, null, null, null]);
     expect((await app.inject({ url: "/api/v1/sales-orders?withOutlook=ja", headers: { cookie } })).statusCode).toBe(400);
   });
 
@@ -254,7 +257,7 @@ describe("deliveryOutlook on the list's rows", () => {
     expect(cell(w.delivered)).toBe("");
     expect(res.body).not.toContain("777");
     const filtered = await app.inject({ url: "/api/v1/sales-orders/csv?kind=order&status=delivery_risk&withOutlook=true", headers: { cookie } });
-    expect(filtered.body.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l !== "")).toHaveLength(4);
+    expect(filtered.body.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l !== "")).toHaveLength(5);
   });
 });
 

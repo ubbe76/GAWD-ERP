@@ -240,6 +240,7 @@ describe("a kundorder row covered by a TO", () => {
         materialLate: false,
         materialMissing: false,
         overdue: false,
+        shipDatePassed: false,
         atRisk: true,
       },
     ]);

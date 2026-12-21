@@ -7,6 +7,11 @@
 //                  when it is ready NO LATER THAN the row's ship date; stock
 //                  is never late (S16). This file never compares a ready
 //                  date with a demand date.
+//                  One rule of the outlook's own on top (2026-12-21): a row
+//                  whose ship date has passed with rest left is Sen even
+//                  when stock covers it — the goods should already have
+//                  left (shipDatePassed). The allocations keep the
+//                  pegging's answer.
 //   - Otäckt       the pegging's `uncovered`; for a configured row
 //                  (beställningsvara, S19) uncoveredConfiguredQuantity —
 //                  the template's stock and TOs are other configurations'.
@@ -16,6 +21,7 @@
 import { round4 } from "@navet/shared";
 import { configuredCoverageSums, isOpenLinkedOrder, uncoveredConfiguredQuantity } from "./configured-coverage.js";
 import { pegLateness, pegReadyDate, type PegSupplyKind } from "./pegging.js";
+import { workingDaysBetween } from "../../system/service/delivery-days.js";
 
 export type OutlookStatus = "on_time" | "late" | "undated" | "uncovered";
 
@@ -70,6 +76,9 @@ export interface OutlookRow extends OutlookRowFacts {
   materialLate: boolean;
   materialMissing: boolean;
   overdue: boolean; // promised before today — the lists' Sen (salesRowLate)
+  // The row's ship date is before today and rest is left: Sen whatever
+  // covers it (stock too), counted from the ship date to today.
+  shipDatePassed: boolean;
   atRisk: boolean;
 }
 
@@ -137,10 +146,21 @@ export function outlookRow(input: {
   allocations: OutlookAllocation[];
   uncovered: number;
   deliver: (shipDate: string) => string;
+  offDays: ReadonlySet<string>;
 }): OutlookRow {
   const { today, row, allocations, uncovered } = input;
+  // Stock is never late in the pegging (S16) — but a row that should have
+  // left before today is late however it is covered (Lager med passerat
+  // datum, 2026-12-21: "Leverans i tid" for 29 st promised ten days ago).
+  const shipDatePassed = row.restQuantity > 0 && row.promisedShipDate !== null && row.promisedShipDate < today;
   const status: OutlookStatus =
-    uncovered > 0 ? "uncovered" : allocations.some((a) => a.late) ? "late" : allocations.some((a) => a.undated) ? "undated" : "on_time";
+    uncovered > 0
+      ? "uncovered"
+      : allocations.some((a) => a.late) || shipDatePassed
+        ? "late"
+        : allocations.some((a) => a.undated)
+          ? "undated"
+          : "on_time";
 
   let readyDate: string | null = null;
   if (uncovered <= 0 && allocations.length > 0 && allocations.every((a) => a.readyDate !== null)) {
@@ -167,11 +187,17 @@ export function outlookRow(input: {
     estimatedShipDate,
     estimatedDeliveryDate,
     status,
-    daysLate: allocations.reduce((max, a) => Math.max(max, a.daysLate), 0),
+    daysLate: Math.max(
+      allocations.reduce((max, a) => Math.max(max, a.daysLate), 0),
+      // Saknar täckning says no number of days; the passed ship date counts
+      // only where it makes the row Sen.
+      shipDatePassed && status === "late" ? workingDaysBetween(row.promisedShipDate!, today, input.offDays) : 0,
+    ),
     componentLate,
     materialLate,
     materialMissing,
     overdue: row.promisedDate !== null && row.promisedDate < today,
+    shipDatePassed,
     atRisk: isAtRisk({ status, componentLate, materialLate, materialMissing }),
   };
 }

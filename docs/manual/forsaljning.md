@@ -1307,8 +1307,8 @@ På kundorderkortet visas **Leveransläge** för en order i status **Bekräftad*
 
 **Under statusraden** står orderns läge på en rad:
 
-- *Leverans i tid (lovat 4 dec)* — alla rader med rest är täckta i tid.
-- *Beräknad leverans 8 dec (lovat 4 dec) · 3 arbetsdagar sen* — minst en rad blir klar för sent. Datumet är dagen kunden får godset om det skickas den dag den sista raden är klar, räknat med kundens leveransdagar och transportdagar. Kan något datum inte räknas fram för en annan rad står det *Leveransen är 3 arbetsdagar sen*.
+- *Leverans i tid (lovat 4 dec)* — alla rader med rest är täckta i tid, och ingen rads avsändningsdag har passerat.
+- *Beräknad leverans 8 dec (lovat 4 dec) · 3 arbetsdagar sen* — minst en rad blir klar för sent, eller borde redan ha skickats. Datumet är dagen kunden får godset om det skickas den dag den sista raden är klar, räknat med kundens leveransdagar och transportdagar. Kan något datum inte räknas fram för en annan rad står det *Leveransen är 3 arbetsdagar sen*.
 - *Saknar täckning på 1 rad* — det finns varken lager, inköpsorder eller tillverkningsorder för hela restantalet.
 - *Kan inte beräknas — tillgång utan datum* — raden täcks av en inköps- eller tillverkningsorder som saknar datum.
 
@@ -1326,20 +1326,23 @@ Länken **Visa strukturen** på samma rad öppnar [Struktur](/hjalp/tillverkning
 
 | Märke | Betyder |
 |---|---|
-| **I tid** | Hela restantalet är täckt och klart senast den dag raden måste skickas. En rad utan leveransdatum som är täckt är alltid i tid. |
-| **Sen N dagar** | Något av det som täcker raden blir klart efter avsändningsdagen. Antalet är arbetsdagar. |
+| **I tid** | Hela restantalet är täckt och klart senast den dag raden måste skickas, och den dagen har inte passerat. En rad utan leveransdatum som är täckt är alltid i tid. |
+| **Sen N dagar** | Något av det som täcker raden blir klart efter avsändningsdagen, eller avsändningsdagen har redan passerat — även när lagret täcker raden. Antalet är arbetsdagar. |
 | **Saknar täckning** | Lager, inköpsordrar och tillverkningsordrar räcker inte till hela restantalet. |
 | **Tillgång utan datum** | Raden täcks av en inköps- eller tillverkningsorder utan datum. |
 
-Klicka på märket för att se vad som täcker raden, en rad per källa: *Lager 6 st*, *TO-1050 · 3 st · klar 3 dec · 2 dagar för sent*, *IO-88 · 6 st · 2 dec (utkast)* och *Saknas 4 st*. Ordernumren är länkar till inköps- respektive tillverkningsordern.
+Klicka på märket för att se vad som täcker raden, en rad per källa: *Lager 6 st*, *TO-1050 · 3 st · klar 3 dec · 2 dagar för sent*, *IO-88 · 6 st · 2 dec (utkast)* och *Saknas 4 st*. Har avsändningsdagen passerat står också *Skulle ha skickats 27 nov*. Ordernumren är länkar till inköps- respektive tillverkningsordern.
 
 > **Exempel:** Raden med 10 diskbänkar på KO-5012 ska lämna er tisdag 1 dec. 6 st finns i lager, och 4 st kommer från TO-1050, som är planerad klar torsdag 3 dec. Raden får märket **Sen 2 dagar**, och klickar du på märket står lagret och TO-1050 med *2 dagar för sent*. Flyttar du TO-1050 så att den blir klar 1 dec blir raden **I tid**.
+
+> **Exempel:** KO-5014 har 30 bänkskivor lovade torsdag 3 dec med en transportdag, så de skulle ha lämnat er onsdag 2 dec. En är levererad och 29 står färdiga på hyllan. Måndag 7 dec visar raden **Sen 3 dagar**, och märkets lista säger *Lager 29 st* och *Skulle ha skickats 2 dec*. Under statusraden står *Beräknad leverans 8 dec (lovat 3 dec) · 3 arbetsdagar sen*, och ordern är med i filtret **Leverans i fara** tills de 29 är levererade.
 
 Så räknas det:
 
 - **Avsändningsdagen** är radens leveransdatum (radens eget, annars orderns) flyttat bakåt med kundens transportdagar och leveransdagar — samma dag som artikelöversikten och inköps- och tillverkningsförslagen planerar mot.
 - **Klart** är i dag för lager, ankomstdatumet för en inköpsorder och den planerade klar-dagen för en tillverkningsorder (färdigdatumet om den inte är planerad). Ett datum som har passerat räknas som i dag.
-- En tillgång är **i tid** när den är klar senast på avsändningsdagen. Lagret är aldrig sent.
+- En tillgång är **i tid** när den är klar senast på avsändningsdagen. Lagret är aldrig sent i sig — det finns redan.
+- **En avsändningsdag som har passerat gör raden sen**, hur den än täcks. Står varorna på hyllan men har inte skickats är raden **Sen** från avsändningsdagen till i dag, och beräknad leverans räknas som om varorna skickas i dag.
 - Lager, inköpsordrar och tillverkningsordrar fördelas på behoven i datumordning — det tidigaste behovet får först. Spärrade lagerplatser räknas inte.
 - En **konfigurerad rad** (beställningsvara) täcks bara av sina egna tillverkningsordrar, de som är skapade från raden.
 - Tjänsteartiklar, fraktraden och ställkostnadsrader har inget leveransläge, och inte heller en rad som är helt levererad.
@@ -1357,7 +1360,7 @@ En order är **i fara** när:
 
 - **Filtret Leverans i fara** finns i kundorderlistans statusfilter, bredvid **Sen**. Det visar bara ordrarna i fara, och kan kombineras med **Sen** och med statusarna: då visas ordrarna som uppfyller alla val. Antalet i sidhuvudet och exporten till CSV följer filtret.
 - **Märket i kolumnen Status** står bredvid orderns status när ordern behöver ses över: **Sen N dagar**, **Saknar täckning**, **Material saknas**, **Halvfabrikat sent**, **Material sent** eller **Tillgång utan datum**. När ordern inte själv är sen men i fara av flera skäl visas det allvarligaste, i den ordningen. En order i tid har inget märke, och inte heller offerter, levererade eller avbrutna ordrar. I den smala listan bredvid kortet står märket som text efter leveransdatumet. CSV-exporten har kolumnen **Leveransläge** med samma ord (*I tid* för en order utan märke).
-- **Sen** och **Leverans i fara** är olika frågor. **Sen** betyder att ett lovat leveransdatum redan har passerat. **Leverans i fara** ser framåt: en order med leverans om tre veckor är i fara om tillverkningsordern blir klar för sent, och en order vars datum passerade i går men som ligger färdig på hyllan är sen men inte i fara.
+- **Sen** och **Leverans i fara** är olika frågor. **Sen** betyder att ett lovat leveransdatum redan har passerat. **Leverans i fara** ser framåt: en order med leverans om tre veckor är i fara om tillverkningsordern blir klar för sent, och en order vars datum passerade i går är både sen och i fara, även om varorna ligger färdiga på hyllan — de borde redan ha skickats.
 
 Samma ordrar visas i aviseringen **Kundordrar med leverans i fara** under [Aviseringar](/hjalp/aviseringar) och på Översiktens kort **Leverans i fara**, som du lägger till med **Anpassa** (se [Anpassa Översikten](/hjalp/komma-igang#anpassa-oversikten)). Märket och filtret räknas fram när listan visas, precis som på kortet.
 

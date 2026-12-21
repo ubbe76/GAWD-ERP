@@ -113,6 +113,12 @@ export function allocationText(a: OutlookAllocation, quantity: string, today: st
   };
 }
 
+// The row's own line when its ship date has passed (2026-12-21): the reason
+// it is Sen even when the shelf covers it.
+export function shipDatePassedText(shipDate: string, today: string): string {
+  return `Skulle ha skickats ${outlookDate(shipDate, today)}`;
+}
+
 export function uncoveredText(quantity: string): string {
   return `Saknas ${quantity}`;
 }

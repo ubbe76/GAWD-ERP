@@ -7676,6 +7676,8 @@ export interface OutlookRow {
   materialLate: boolean;
   materialMissing: boolean;
   overdue: boolean;
+  // The ship date has passed with rest left: Sen however it is covered.
+  shipDatePassed: boolean;
   atRisk: boolean;
 }
 // Why an order that is neither Sen nor Saknar täckning is at risk, worst

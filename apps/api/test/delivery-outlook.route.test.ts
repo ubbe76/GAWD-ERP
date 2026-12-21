@@ -133,6 +133,7 @@ describe("GET /sales-orders/:id/delivery-outlook", () => {
           materialLate: false,
           materialMissing: false,
           overdue: false,
+          shipDatePassed: false,
           atRisk: true,
         },
       ],
