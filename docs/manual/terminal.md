@@ -223,14 +223,23 @@ På en telefon eller surfplatta visas **Körplan** och **Dagplan** bara när kon
 
 ### Vad raden visar
 
-Varje rad visar:
+Varje operation står på en egen rad. På en bred skärm, till exempel en dator eller en surfplatta på bredden, står uppgifterna i kolumner under rubrikerna **TO**, **Artikel**, **Operation**, **Resurs**, **Kvar**, **Status** och **Färdigdatum**. På en stor datorskärm kommer också **Planerad** och **Material** med. En text som inte ryms kortas av med *…*.
 
-- TO-nummer, artikel, operationens sekvensnummer och **Beskrivning**. Saknas beskrivningen visas resursens namn, och resursen står kvar på raden (se [Artiklar](/hjalp/artiklar#beskrivning-pa-operationen)).
-- **Planerat** (tillverkningsorderns antal), **Klart** (antal OK som redan rapporterats på operationen), **Kasserat** när något kasserats, och **Kvar**: planerat minus klart. Kasserade enheter minskar alltså inte Kvar, eftersom de måste göras om.
+På en smalare skärm, till exempel en surfplatta på höjden eller en telefon, står samma uppgifter under varandra i ett kort för varje operation.
+
+Raden visar:
+
+- **TO** och **Artikel**: tillverkningsorderns nummer och artikelns nummer och benämning.
+- **Operation**: sekvensnumret och **Beskrivning**. Saknas beskrivningen visas resursens namn (se [Artiklar](/hjalp/artiklar#beskrivning-pa-operationen)).
+- **Resurs**: resursens nummer och namn.
+- **Kvar**, till exempel *12 av 30 st*: hur många som återstår av tillverkningsorderns antal. Kvar är orderns antal minus antal OK som redan rapporterats på operationen. Har något kasserats står det efter, till exempel *· 1 kass.* Kasserade enheter minskar alltså inte Kvar, eftersom de måste göras om.
+- **Status**: märket som visar om operationen är redo (se nedan), eller *Du är instämplad* när du redan är instämplad på den.
 - **Färdigdatum**, rött när det har passerat.
-- **Planerad** med operationens planerade dagar, till exempel *Planerad 12 nov* eller *12–14 nov*. Inget visas för en operation som inte är planerad.
-- de material som operationen drar
-- en **Packinstruktion** med en 📦-symbol, om operationen har en (se [Artiklar](/hjalp/artiklar#packinstruktion-pa-operationen)).
+- **Planerad** med operationens planerade dagar, till exempel *12 nov* eller *12–14 nov*. Tomt för en operation som inte är planerad.
+- **Material**: de material som operationen drar.
+- En 📦-symbol efter artikeln när operationen har en **Packinstruktion** (se [Artiklar](/hjalp/artiklar#packinstruktion-pa-operationen)). Instruktionen står i sin helhet på kortet i smal vy och när du stämplar ut.
+
+> **Exempel:** Lisa står vid svetsen och ser raden *TO-1045 · 510 Diskbänk 1200 · Op 30 Svetsning · 200 Svets · 12 av 20 st · 4 av 12 redo · 2026-11-20*. Svetsen har gjort 8 av 20, kantpressen har lämnat 4 som väntar på henne, och ordern ska vara klar den 20 november.
 
 Märket på raden visar om materialet från föregående steg finns att arbeta med:
 
