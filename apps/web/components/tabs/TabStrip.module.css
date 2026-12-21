@@ -185,3 +185,35 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* Stäng alla flikar (2026-12-21): a quiet button at the strip's right end. */
+.closeAll {
+  margin-left: auto;
+  align-self: center;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-control-sm);
+  background: none;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.closeAll:hover {
+  background: var(--color-divider);
+  color: var(--color-text-primary);
+}
+.closeAll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* Beside the line about the saved tabs, which already took the free room. */
+.restored + .closeAll {
+  margin-left: 8px;
+}
