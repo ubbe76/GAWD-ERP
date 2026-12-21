@@ -2034,24 +2034,6 @@ function OperationPapers({ orderId, operationId }: { orderId: string; operationI
   );
 }
 
-function OperationProgressLine({ progress }: { progress: OperationProgress }) {
-  return (
-    <span className={styles.choiceSecondary}>
-      Planerat <span className="num">{formatQuantity(progress.planned)}</span> · Klart{" "}
-      <span className="num">{formatQuantity(progress.ok)}</span>
-      {progress.scrapped > 0 && (
-        <>
-          {" "}
-          · Kasserat <span className="num">{formatQuantity(progress.scrapped)}</span>
-        </>
-      )}{" "}
-      · <strong>
-        Kvar <span className="num">{formatQuantity(progress.remaining)}</span> st
-      </strong>
-    </span>
-  );
-}
-
 // Stamp-out: totals reported on the operation BEFORE this stint, so the
 // operator sees how many are left before typing Antal OK.
 function OperationProgressTiles({ progress }: { progress: OperationProgress }) {
@@ -2538,7 +2520,7 @@ function OperationListView({
     not_ready: "stopped",
   };
   return (
-    <section className={styles.listStep} aria-label="Välj operationer">
+    <section className={`${styles.listStep} ${styles.listStepWide}`} aria-label="Välj operationer">
       <div className={styles.prompt}>Välj operationer</div>
 
       <div className={styles.filterBar}>
@@ -2620,14 +2602,32 @@ function OperationListView({
       ) : rows.length === 0 ? (
         <p className={styles.hint}>Inga operationer matchar.</p>
       ) : (
-        <div className={styles.choiceList}>
+        // One row per operation (användaren 2026-12-21: "Att varje arbete är på en
+        // rad"): columns under a header on a wide terminal, the stacked card
+        // on a narrow one — the CSS container query decides, the markup is one.
+        <div className={styles.opList}>
+          <div className={styles.opHeader} aria-hidden="true">
+            <span />
+            <span>TO</span>
+            <span>Artikel</span>
+            <span>Operation</span>
+            <span>Resurs</span>
+            <span>Kvar</span>
+            <span>Status</span>
+            <span>Färdigdatum</span>
+            <span className={styles.opWideOnly}>Planerad</span>
+            <span className={styles.opWideOnly}>Material</span>
+          </div>
           {loading && <p className={styles.hint}>Hämtar operationer…</p>}
           {rows.map((op) => {
             const stamped = stampedOperationIds.has(op.operationId);
             const checked = selected.has(op.operationId);
             const overdue = op.dueDate !== null && op.dueDate.slice(0, 10) < today;
+            const progress = operationProgress(op.orderQuantity, op.quantityCompleted, op.quantityScrapped);
+            const planned = plannedDateLabel(op.plannedStartDate, op.plannedEndDate);
+            const materials = op.materials.map((m) => `${m.articleNumber} · ${m.articleName}`).join(", ");
             return (
-              <label key={op.operationId} className={styles.choiceCheckRow} data-checked={checked} data-disabled={stamped}>
+              <label key={op.operationId} className={styles.opRow} data-checked={checked} data-disabled={stamped}>
                 <input
                   type="checkbox"
                   className={styles.choiceCheckbox}
@@ -2635,37 +2635,66 @@ function OperationListView({
                   disabled={busy || stamped}
                   onChange={() => onToggle(op.operationId)}
                 />
-                <span className={styles.choiceCheckText}>
-                  <span className={styles.choicePrimary}>
-                    <span className="num">{op.orderNumber}</span> · <span className="num">{op.articleNumber}</span>{" "}
-                    {op.articleName}
+                <span className={styles.opCells}>
+                  <span className={styles.opLine}>
+                    <span className={`${styles.opOrder} num`}>{op.orderNumber}</span>
+                    <span className={styles.opArticle} title={`${op.articleNumber} ${op.articleName}`}>
+                      <span className="num">{op.articleNumber}</span> {op.articleName}
+                      {op.packingInstructions && (
+                        <span className={styles.opPackingMark} title={op.packingInstructions}>
+                          {" "}
+                          📦<span className={styles.visuallyHidden}> Packinstruktion: {op.packingInstructions}</span>
+                        </span>
+                      )}
+                    </span>
                   </span>
-                  <span className={styles.choiceSecondary}>
-                    Op <span className="num">{op.sequenceNo}</span> · {op.description ?? op.workCenterName} ·{" "}
-                    <span className="num">{op.workCenterCode}</span> · {op.workCenterName}
+                  <span className={styles.opLine}>
+                    <span className={styles.opOperation}>
+                      Op <span className="num">{op.sequenceNo}</span> {op.description ?? op.workCenterName}
+                    </span>
+                    <span className={styles.opResource} title={`${op.workCenterCode} ${op.workCenterName}`}>
+                      <span className="num">{op.workCenterCode}</span> {op.workCenterName}
+                    </span>
                   </span>
-                  <OperationProgressLine progress={operationProgress(op.orderQuantity, op.quantityCompleted, op.quantityScrapped)} />
-                  <span className={styles.rowMeta}>
-                    <StatusPill status={readinessStatus[op.readiness]} label={readinessLabel(op)} compact />
+                  <span className={styles.opQuantity}>
+                    <span className={styles.opNarrowLabel}>Kvar </span>
+                    <strong className="num">{formatQuantity(progress.remaining)}</strong> av{" "}
+                    <span className="num">{formatQuantity(progress.planned)}</span> st
+                    {progress.scrapped > 0 && (
+                      <>
+                        {" "}
+                        · <span className="num">{formatQuantity(progress.scrapped)}</span> kass.
+                      </>
+                    )}
+                  </span>
+                  <span className={styles.opLine}>
+                    <span className={styles.opStatus}>
+                      {stamped ? (
+                        <span className={styles.opStamped}>Du är instämplad</span>
+                      ) : (
+                        <StatusPill status={readinessStatus[op.readiness]} label={readinessLabel(op)} compact />
+                      )}
+                    </span>
                     {op.dueDate && (
-                      <span className={styles.dueDate} data-overdue={overdue}>
-                        Färdigdatum <span className="num">{formatStockholmDate(op.dueDate)}</span>
+                      <span className={`${styles.opDue} ${styles.dueDate}`} data-overdue={overdue}>
+                        <span className={styles.opNarrowLabel}>Färdigdatum </span>
+                        <span className="num">{formatStockholmDate(op.dueDate)}</span>
                         {overdue && <span className={styles.visuallyHidden}> Försenad</span>}
                       </span>
                     )}
-                    {plannedDateLabel(op.plannedStartDate, op.plannedEndDate) && (
-                      <span className={styles.dueDate}>
-                        Planerad <span className="num">{plannedDateLabel(op.plannedStartDate, op.plannedEndDate)}</span>
+                    {planned && (
+                      <span className={styles.opPlanned}>
+                        <span className={styles.opNarrowLabel}>Planerad </span>
+                        <span className="num">{planned}</span>
                       </span>
                     )}
-                    {stamped && <span className={styles.choiceSecondary}>Du är instämplad</span>}
                   </span>
-                  {op.materials.length > 0 && (
-                    <span className={styles.choiceSecondary}>
-                      {op.materials.map((m) => `${m.articleNumber} · ${m.articleName}`).join(", ")}
+                  {materials && (
+                    <span className={styles.opMaterials} title={materials}>
+                      {materials}
                     </span>
                   )}
-                  {op.packingInstructions && <span className={styles.choiceSecondary}>📦 {op.packingInstructions}</span>}
+                  {op.packingInstructions && <span className={styles.opPacking}>📦 {op.packingInstructions}</span>}
                 </span>
               </label>
             );
