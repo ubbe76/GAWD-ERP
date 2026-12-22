@@ -326,6 +326,11 @@ export class ImportRegisterConflictError extends Error {
   }
 }
 
+// Who runs the import — for the entities that log what they change.
+export interface ImportContext {
+  userId?: string | null;
+}
+
 export interface ImportServiceOptions {
   // Runs fn against a repository bound to a transaction that is ALWAYS
   // rolled back — the multi-file preview executes every file for real so
@@ -455,7 +460,9 @@ export function createImportService(repo: ImportRepository, options: ImportServi
   function executePlan(
     r: ImportRepository,
     entity: ImportEntity,
-    plan: Awaited<ReturnType<typeof buildPlan>>
+    plan: Awaited<ReturnType<typeof buildPlan>>,
+    // Read by the entities that write to the audit trail.
+    _context: ImportContext = {}
   ): Promise<{
     created: number;
     updated: number;
@@ -624,7 +631,7 @@ export function createImportService(repo: ImportRepository, options: ImportServi
     // Re-plans from scratch — the preview round-trip is never trusted — and
     // executes atomically: ANY row error aborts with the preview payload,
     // warnings never block.
-    async commit(entity: ImportEntity, input: ImportCommitInput) {
+    async commit(entity: ImportEntity, input: ImportCommitInput, context: ImportContext = {}) {
       const plan = await buildPlan(repo, entity, input);
       if (plan.hasErrors) {
         throw new ImportValidationError({
@@ -634,7 +641,7 @@ export function createImportService(repo: ImportRepository, options: ImportServi
         });
       }
       try {
-        const result = await executePlan(repo, entity, plan);
+        const result = await executePlan(repo, entity, plan, context);
         // The skipped rows are the plan's, not the repository's — nothing was
         // written for them, so the repository never sees them. The WHOLE list
         // rides along uncapped: saving or printing it is the point of the

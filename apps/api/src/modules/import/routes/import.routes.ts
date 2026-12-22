@@ -145,7 +145,7 @@ export async function importRoutes(app: FastifyInstance, opts: { service: Import
       if (!entity) return reply;
       const input = importCommitSchema.parse(req.body);
       try {
-        return await service.commit(entity, input);
+        return await service.commit(entity, input, { userId: req.user?.id ?? null });
       } catch (err) {
         if (err instanceof ImportValidationError) {
           // The preview-shaped payload rides along so the client can show
