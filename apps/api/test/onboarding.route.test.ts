@@ -65,7 +65,7 @@ describe("Kom igång — rutterna", () => {
     expect(await view()).toMatchObject({ done: 0, total: 9, complete: false });
   });
 
-  // Exempeldata comes from `nav exempeldata` on the server — the service.
+  // Exempeldata comes from `gawd exempeldata` on the server — the service.
   const createDemoData = () => createDemoDataService(db).create(null);
 
   it("ticks the register steps after exempeldata, but not the terms", async () => {

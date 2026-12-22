@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# Nav|ERP — the `nav` command for an installation made by
+# Nav|ERP — the `gawd` command for an installation made by
 # scripts/installera.sh (a Linux server), scripts/installera-mac.sh (a Mac)
 # or scripts/installera-synology.sh (a Synology NAS), linked as
-# /usr/local/bin/nav. Everyday tasks without Docker
+# /usr/local/bin/gawd. Everyday tasks without Docker
 # knowledge: status, update, backup, logs, start/stop.
 #
-#   sudo nav status | uppdatera [version] | säkerhetskopia | loggar [tjänst]
-#   sudo nav starta | stoppa | omstart | kod | adress | version | hjälp
-#   sudo nav exempeldata | börja-om
+# The command was `nav` until 0.8.53. That link stays as an alias, and so
+# does this file's name: existing links and DSM's scheduled task point at it.
+# An installation from before gets its `gawd` link below.
+#
+#   sudo gawd status | uppdatera [version] | säkerhetskopia | loggar [tjänst]
+#   sudo gawd starta | stoppa | omstart | kod | adress | version | hjälp
+#   sudo gawd exempeldata | börja-om
 #
 # (On a Mac without sudo: Nav belongs to the logged-in user there.)
 #
@@ -23,10 +27,11 @@
 # installation is a release archive (a Mac without Xcode's tools has no git,
 # DSM none at all), updated by unpacking the new version next to it. Environment (tests): NAV_IMAGE_TAG
 # overrides the image version, NAV_ARCHIVE_URL the archive ({ref} = the
-# version) and NAV_RELEASES_API the latest-release lookup.
+# version), NAV_RELEASES_API the latest-release lookup and NAV_LINK_DIRS the
+# directories with the command's links.
 set -euo pipefail
 
-# The script's own path through the `nav` link.
+# The script's own path through the `gawd` or `nav` link.
 resolve() {
   local path=$1 dir
   while [ -L "$path" ]; do
@@ -41,6 +46,36 @@ NAV_DIR=$(cd "$(dirname "$SCRIPT")/.." && pwd -P)
 # The owner of the installation (ls rather than stat, which differs).
 NAV_USER=$(ls -ld "$NAV_DIR" | awk '{ print $3 }')
 
+# The command's links. /usr/sbin: the Proxmox container, whose console has no
+# /usr/local/bin on its PATH.
+LINK_DIRS=${NAV_LINK_DIRS:-/usr/local/bin /usr/sbin}
+links_here() { [ -L "$1" ] && [ -e "$1" ] && [ "$(resolve "$1")" = "$SCRIPT" ]; }
+
+# Adds `gawd` next to a `nav` link of this installation, where the user may
+# write (root, or the Mac's owner). Something else called gawd is left alone.
+add_gawd_links() {
+  local dir
+  for dir in $LINK_DIRS; do
+    if links_here "$dir/nav" && [ ! -e "$dir/gawd" ] && [ ! -L "$dir/gawd" ] && [ -w "$dir" ]; then
+      ln -s "$SCRIPT" "$dir/gawd" 2> /dev/null || true
+    fi
+  done
+}
+
+# The name to show: `gawd` once its link exists, until then `nav`.
+command_name() {
+  local dir
+  for dir in $LINK_DIRS; do
+    if links_here "$dir/gawd"; then
+      echo gawd
+      return 0
+    fi
+  done
+  echo nav
+}
+add_gawd_links
+NAME=$(command_name)
+
 IS_MAC=0
 IS_SYNOLOGY=0
 [ "$(uname -s)" = Darwin ] && IS_MAC=1
@@ -49,19 +84,19 @@ if [ "$IS_MAC" = 1 ]; then
   # Docker Desktop's command line, also when its link in /usr/local/bin is
   # missing.
   PATH="$PATH:/usr/local/bin:$HOME/.docker/bin:/Applications/Docker.app/Contents/Resources/bin"
-  NAV_CMD="nav"
+  NAV_CMD="$NAME"
   WHERE="den här datorn"
 elif [ "$IS_SYNOLOGY" = 1 ]; then
   # Container Manager's docker, also when /usr/local/bin is missing from
   # sudo's PATH, and DSM's synopkg. Nav belongs to root there.
   PATH="$PATH:/usr/local/bin:/var/packages/ContainerManager/target/usr/bin:/usr/syno/bin:/usr/syno/sbin"
-  NAV_CMD="sudo nav"
+  NAV_CMD="sudo $NAME"
   WHERE="den här NAS:en"
 else
   # Without sudo (a minimal Debian used as root, the Proxmox container) the
   # command is typed as root, plainly.
-  NAV_CMD="sudo nav"
-  command -v sudo > /dev/null 2>&1 || NAV_CMD="nav"
+  NAV_CMD="sudo $NAME"
+  command -v sudo > /dev/null 2>&1 || NAV_CMD="$NAME"
   WHERE="den här servern"
 fi
 
@@ -75,7 +110,7 @@ if [ "$(id -un)" != "$NAV_USER" ]; then
   if [ "$IS_MAC" = 1 ]; then
     echo "gawd är installerat för kontot $NAV_USER — kör kommandot när du är inloggad som $NAV_USER." >&2
   else
-    echo "Kör kommandot med sudo (sudo nav $*) eller som $NAV_USER." >&2
+    echo "Kör kommandot med sudo (sudo $NAME $*) eller som $NAV_USER." >&2
   fi
   exit 1
 fi
@@ -227,6 +262,7 @@ cmd_status() {
   else
     warn "Ingen säkerhetskopia än — ta en med: $NAV_CMD säkerhetskopia"
   fi
+  gawd_link_hint
 }
 
 wait_healthy_once() { [ "$(health_of web)" = healthy ]; }
@@ -235,9 +271,9 @@ wait_healthy_once() { [ "$(health_of web)" = healthy ]; }
 update_checkout() {
   local target=$1
   git fetch --quiet --depth 1 origin "refs/tags/$target:refs/tags/$target" || die "Hittar inte version $target."
-  # A version before the installer has no nav command to come back with.
+  # A version before the installer has no command to come back with.
   git cat-file -e "$target:scripts/nav.sh" 2> /dev/null ||
-    die "Version ${target#v} är äldre än installationsskriptet — nav kan inte gå tillbaka dit."
+    die "Version ${target#v} är äldre än installationsskriptet — $NAME kan inte gå tillbaka dit."
   git checkout --quiet "$target"
 }
 
@@ -247,7 +283,7 @@ update_checkout() {
 # Docker Compose's project (and its database volume) stays the same.
 update_archive() {
   local target=$1 url new=$NAV_DIR.ny old=$NAV_DIR.forra
-  # The platform's installer: a version without it has no nav for it.
+  # The platform's installer: a version without it has no command for it.
   local installer=installera-mac.sh platform=Mac
   if [ "$IS_SYNOLOGY" = 1 ]; then
     installer=installera-synology.sh
@@ -265,7 +301,7 @@ update_archive() {
   fi
   if [ ! -f "$new/scripts/$installer" ]; then
     rm -rf "$new"
-    die "Version ${target#v} är äldre än $platform-installationen — nav kan inte gå dit."
+    die "Version ${target#v} är äldre än $platform-installationen — $NAME kan inte gå dit."
   fi
   (umask 077 && cp .env "$new/.env")
   rm -rf "$old"
@@ -417,7 +453,7 @@ cmd_adress() {
       ;;
   esac
   case "$origin" in
-    *[[:space:]]* | http:// | https:// | http://:* | https://:*) die "Ogiltig adress: $new (t.ex. 192.168.1.50 eller nav.lokal)" ;;
+    *[[:space:]]* | http:// | https:// | http://:* | https://:*) die "Ogiltig adress: $new (t.ex. 192.168.1.50 eller gawd.lokal)" ;;
   esac
   if [ "$origin" = "$(env_value WEB_ORIGIN)" ]; then
     ok "gawd öppnas redan på $origin"
@@ -443,9 +479,22 @@ cmd_kod() {
   fi
 }
 
+# A Mac where /usr/local/bin is root's: the owner adds the link with sudo.
+gawd_link_hint() {
+  local dir
+  [ "$NAME" = nav ] || return 0
+  for dir in $LINK_DIRS; do
+    if links_here "$dir/nav" && [ ! -e "$dir/gawd" ] && [ ! -L "$dir/gawd" ]; then
+      printf '\nKommandot heter numera gawd. Lägg till det (nav fungerar också i fortsättningen):\n'
+      printf '  sudo ln -s "%s" %s/gawd\n' "$SCRIPT" "$dir"
+      return 0
+    fi
+  done
+}
+
 cmd_hjalp() {
   cat << EOF
-${BOLD}nav${RESET} — sköt gawd|ERP på $WHERE
+${BOLD}$NAME${RESET} — sköt gawd|ERP på $WHERE
 
   $NAV_CMD status              läget: version, adress, tjänsterna, senaste säkerhetskopia
   $NAV_CMD uppdatera           uppdatera till senaste versionen (säkerhetskopierar först)
@@ -465,6 +514,7 @@ ${BOLD}nav${RESET} — sköt gawd|ERP på $WHERE
 Programmet ligger i $NAV_DIR och ägs av kontot $NAV_USER.
 Manualen: Hjälp i gawd. Fler versioner: https://gawd.se/versioner/
 EOF
+  gawd_link_hint
 }
 
 case "${1:-hjälp}" in

@@ -692,7 +692,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "plugin-user-managed": "Tilläggets användare hanteras under System → Tillägg.",
   "cross-site-request": "Anropet kom från en annan webbplats och vägrades. Öppna gawd direkt och försök igen.",
   "permission-group-owned-by-plugin": "Behörighetsgruppen hör till ett tillägg och ändras under System → Tillägg.",
-  // Only `nav exempeldata` on the server meets it since 2026-12-10; kept
+  // Only `gawd exempeldata` on the server meets it since 2026-12-10; kept
   // because every API error class has an entry (error-dictionary.test.ts).
   "demo-data-not-available": "Exempeldata kan bara skapas på en tom installation.",
   // auth

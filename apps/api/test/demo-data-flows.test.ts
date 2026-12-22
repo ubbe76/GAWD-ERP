@@ -41,7 +41,7 @@ beforeAll(async () => {
   });
   const login = await app.inject({ method: "POST", url: "/api/v1/auth/login", payload: { email: "admin@example.com", password: PASSWORD } });
   cookie = login.cookies.map((c) => `${c.name}=${c.value}`).join("; ");
-  // `nav exempeldata` on the server: the service itself.
+  // `gawd exempeldata` on the server: the service itself.
   await createDemoDataService(db).create(null);
   for (const a of await db.select({ id: articles.id, n: articles.articleNumber }).from(articles)) ids.set(a.n, a.id);
 });

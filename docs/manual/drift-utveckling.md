@@ -5,7 +5,7 @@ Det här kapitlet riktar sig till den som driftar eller utvecklar gawd|ERP — i
 Är du ny på Linux och Docker är det här bra att veta innan du börjar:
 
 - Kommandona i kapitlet skrivs, eller klistras in, i ett terminalfönster på servern (ett *skal*). På en Mac heter programmet **Terminal**.
-- gawd körs i **Docker**, som håller databasen, API:t och webben i var sin *container*. Du behöver inte kunna Docker: installationsskripten och kommandot `nav` sköter det.
+- gawd körs i **Docker**, som håller databasen, API:t och webben i var sin *container*. Du behöver inte kunna Docker: installationsskripten och kommandot `gawd` sköter det.
 - `sudo` framför ett kommando kör det som administratör och frågar efter ditt lösenord. När `sudo` frågar slänger det raderna som klistrats in efter den första. Därför står en sådan rad ensam i ett eget kodblock här, och resten i nästa block.
 
 ## Projektstruktur
@@ -44,7 +44,7 @@ Skriptet frågar bara efter adressen som användarna ska öppna gawd på. Förva
 4. Hämtar den senaste versionen av gawd till `/home/naverp/Nav-ERP`.
 5. Skriver inställningsfilen `.env` med nya slumpade lösenord och nycklar — inget behöver redigeras.
 6. Hämtar det färdigbyggda programmet (omkring 1 GB) och startar gawd. Den första starten skapar databasen och tar några minuter.
-7. Lägger upp en säkerhetskopia av databasen varje natt kl. 02.30 och installerar kommandot `nav`.
+7. Lägger upp en säkerhetskopia av databasen varje natt kl. 02.30 och installerar kommandot `gawd`.
 
 När skriptet är klart visar det:
 
@@ -63,7 +63,7 @@ gawd installeras för det lokala nätverket, över vanlig HTTP.
 - Fjärråtkomst ordnas hellre med ett privat nät, se guiderna på [gawd.se/guider](https://gawd.se/guider/).
 - Bokföringslagen kräver dessutom en säkerhetskopia på en annan plats än servern, se [Krypterad extern backup](#krypterad-extern-backup-bokforingslagen).
 
-Skriptet går att köra igen: finns gawd redan installerat ändras ingenting, och skriptet hänvisar till `sudo nav uppdatera`. Allt som händer skrivs i `/var/log/nav-installera.log`. Andra system och en installation för hand beskrivs i README:n under *Driftsätta på en annan server*.
+Skriptet går att köra igen: finns gawd redan installerat ändras ingenting, och skriptet hänvisar till `sudo gawd uppdatera`. Allt som händer skrivs i `/var/log/nav-installera.log`. Andra system och en installation för hand beskrivs i README:n under *Driftsätta på en annan server*.
 
 Databasen och API:t lyssnar bara på serverns egen adress, normalt på port 5432 och 4000. Är någon av dem upptagen, till exempel av en annan PostgreSQL, väljer skriptet nästa lediga och skriver den i `.env` (`POSTGRES_PORT`, `API_PORT`).
 
@@ -86,7 +86,7 @@ Skriptet gör sedan samma sak som på en server: kontrollerar Macen och portarna
 - **Start vid inloggning:** Docker Desktop, och med det gawd, startar när du loggar in på Macen.
 - **Säkerhetskopia:** databasen säkerhetskopieras varje natt kl. 02.30 till `~/backups/nav-erp`. Sov Macen då görs kopian när den vaknar.
 - **Vaken på ström:** skriptet frågar om Macen ska hållas vaken när den är ansluten till ström (skärmen släcks ändå) och starta igen efter ett strömavbrott. En Mac som sover svarar inte.
-- **Kommandot `nav`** körs utan `sudo` på en Mac: `nav status`, `nav uppdatera` och de andra i tabellen nedan.
+- **Kommandot `gawd`** körs utan `sudo` på en Mac: `gawd status`, `gawd uppdatera` och de andra i tabellen nedan.
 
 Till sist visar skriptet adressen, engångskoden och krypteringsnyckeln, som på en server. På Macar, iPhone och iPad fungerar också Macens namn, till exempel `http://macmini.local:3000`.
 
@@ -114,7 +114,7 @@ Skriptet frågar om LXC:n ska ha en fast adress, till exempel `192.168.1.50/24`.
 - nätverkskort på bryggan `vmbr0`,
 - startar när Proxmox-servern startar och har serverns tidszon.
 
-Sedan uppdaterar skriptet Debian i LXC:n och kör installationsskriptet för servrar där, precis som under [Installera på en server](#installera-pa-en-server): Docker, servicekontot, `.env`, programmet, säkerhetskopian och kommandot `nav`. Till sist visar det adressen, engångskoden och krypteringsnyckeln.
+Sedan uppdaterar skriptet Debian i LXC:n och kör installationsskriptet för servrar där, precis som under [Installera på en server](#installera-pa-en-server): Docker, servicekontot, `.env`, programmet, säkerhetskopian och kommandot `gawd`. Till sist visar det adressen, engångskoden och krypteringsnyckeln.
 
 Förvalen ändras med `--id`, `--namn`, `--lagring`, `--disk` (GB), `--minne` (MB), `--karnor`, `--brygga`, `--vlan`, `--ip`, `--gateway`, `--version` och `--port`, och `--ja` kör utan frågor. Valen skrivs efter `bash -s --`, till exempel `… | bash -s -- --ip 192.168.1.50/24`.
 
@@ -122,8 +122,8 @@ Förvalen ändras med `--id`, `--namn`, `--lagring`, `--disk` (GB), `--minne` (M
 
 Bra att veta:
 
-- **Kommandot `nav`** körs i LXC:n, utan `sudo`. Öppna LXC:ns **Console** i Proxmox (den öppnar ett skal som root i LXC:n), eller skriv `pct enter <id>` i serverns skal och sedan `nav status`. Direkt från serverns skal går också `pct exec <id> -- nav status`, till exempel `pct exec 120 -- nav status` när LXC:n har id 120.
-- **Adressen:** får LXC:n sin adress från routern, reservera den i routern så att den inte byts — gawd behöver samma adress hela tiden. Byts den ändå ändrar du den med `nav adress <ny adress>` i LXC:n.
+- **Kommandot `gawd`** körs i LXC:n, utan `sudo`. Öppna LXC:ns **Console** i Proxmox (den öppnar ett skal som root i LXC:n), eller skriv `pct enter <id>` i serverns skal och sedan `gawd status`. Direkt från serverns skal går också `pct exec <id> -- gawd status`, till exempel `pct exec 120 -- gawd status` när LXC:n har id 120.
+- **Adressen:** får LXC:n sin adress från routern, reservera den i routern så att den inte byts — gawd behöver samma adress hela tiden. Byts den ändå ändrar du den med `gawd adress <ny adress>` i LXC:n.
 - **Säkerhetskopior:** säkerhetskopian varje natt hamnar inne i LXC:n. Säkerhetskopiera också hela LXC:n med Proxmox (**Datacenter → Backup**, läget *Snapshot* går medan gawd körs) till en annan disk eller en Proxmox Backup Server. Programmet följer med, så en sådan kopia blir 2–3 GB även med en liten databas.
 - **Lagringen:** på en tunt allokerad lagring (`local-lvm`, ZFS) tar LXC:ns disk bara det som skrivs. Har lagringen mindre ledigt än diskens storlek varnar skriptet och frågar; under 6 GB avbryter det.
 - LXC:ns anteckningar (**Notes**) i Proxmox har adressen och de vanligaste kommandona.
@@ -153,7 +153,7 @@ curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/instal
 1. Kontrollerar DSM-versionen, processorn, minnet, Container Manager och portarna (3000, annars föreslås en annan). Är Container Manager stoppat startar skriptet det.
 2. Hämtar den senaste versionen till `docker/nav-erp` på volymen (`/volume1/docker/nav-erp`; en annan mapp med `--katalog`).
 3. Skriver `.env` med nya slumpade lösenord och nycklar, hämtar det färdigbyggda programmet och startar gawd.
-4. Tar en första säkerhetskopia till `docker/nav-erp-backups` och installerar kommandot `nav`.
+4. Tar en första säkerhetskopia till `docker/nav-erp-backups` och installerar kommandot `gawd`.
 
 Till sist visar skriptet adressen, engångskoden och krypteringsnyckeln, som på en server.
 
@@ -168,46 +168,53 @@ Till sist visar skriptet adressen, engångskoden och krypteringsnyckeln, som på
 
 Bra att veta:
 
-- **Kommandot `nav`** körs med `sudo` över SSH: `sudo nav status`, `sudo nav uppdatera` och de andra i tabellen nedan. Behöver du inte SSH mellan gångerna kan du stänga av det igen.
-- **Omstart:** gawd startar av sig självt när NAS:en startar. gawds containrar syns i Container Manager (`nav-erp-api-1` och de andra). Sköt dem med `nav`, inte där.
+- **Kommandot `gawd`** körs med `sudo` över SSH: `sudo gawd status`, `sudo gawd uppdatera` och de andra i tabellen nedan. Behöver du inte SSH mellan gångerna kan du stänga av det igen.
+- **Omstart:** gawd startar av sig självt när NAS:en startar. gawds containrar syns i Container Manager (`nav-erp-api-1` och de andra). Sköt dem med `gawd`, inte där.
 - **Extern säkerhetskopia:** bokföringslagen kräver en kopia på en annan plats än NAS:en. Lägg till mappen `docker/nav-erp-backups` i en **Hyper Backup**-uppgift till en extern disk eller en molntjänst.
-- **Adressen:** ge NAS:en en fast adress (**Control Panel → Network**) eller en reservation i routern. Byts den ändå ändrar du den med `sudo nav adress <ny adress>`.
+- **Adressen:** ge NAS:en en fast adress (**Control Panel → Network**) eller en reservation i routern. Byts den ändå ändrar du den med `sudo gawd adress <ny adress>`.
 - **Brandväggen:** är DSM:s brandvägg påslagen, tillåt porten gawd fick (3000), annars når de andra datorerna inte gawd.
 - **Portar:** databasen och API:t lyssnar bara på NAS:ens egen adress. Använder DSM eller ett paket redan port 5432 får databasen nästa lediga.
 - Allt som händer under installationen skrivs i `/var/log/nav-installera.log`.
 
-## Kommandot nav
+## Kommandot gawd
 
-En installation som gjorts med skriptet sköts med kommandot `nav`. Du behöver inte kunna Docker för de vanliga uppgifterna.
+En installation som gjorts med skriptet sköts med kommandot `gawd`. Du behöver inte kunna Docker för de vanliga uppgifterna.
 
 - På en server och en Synology körs det med `sudo`, som i tabellen.
-- På en Mac och i Proxmox LXC körs det utan `sudo`: `nav status`, `nav uppdatera` och så vidare.
+- På en Mac och i Proxmox LXC körs det utan `sudo`: `gawd status`, `gawd uppdatera` och så vidare.
 
 | Kommando | Gör |
 |---|---|
-| `sudo nav status` | Version, adress, tjänsternas läge och senaste säkerhetskopian |
-| `sudo nav uppdatera` | Uppdaterar till senaste versionen — säkerhetskopierar databasen först |
-| `sudo nav uppdatera 0.8.42` | Uppdaterar till, eller går tillbaka till, en viss version. Databasens ändringar backas inte: har en nyare version ändrat databasen, återställ i stället säkerhetskopian från före uppdateringen (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)) |
-| `sudo nav version` | Visar vilken version som körs |
-| `sudo nav säkerhetskopia` | Tar en säkerhetskopia av databasen nu |
-| `sudo nav loggar` | Visar loggarna (`sudo nav loggar api` bara API:ts); Ctrl+C avslutar |
-| `sudo nav starta`, `stoppa`, `omstart` | Startar, stoppar eller startar om gawd — datan finns kvar |
-| `sudo nav kod` | Engångskoden för den första användaren |
-| `sudo nav adress` | Adressen gawd öppnas på — `sudo nav adress 192.168.1.60` (eller ett namn) byter den och startar om gawd |
-| `sudo nav exempeldata` | Skapar ett påhittat företag att prova med — bara på en tom installation, se [Exempeldata](/hjalp/system#exempeldata) |
-| `sudo nav börja-om` | Tömmer databasen och startar gawd som en ny installation — säkerhetskopierar först och kräver att du skriver RADERA |
-| `sudo nav hjälp` | Alla kommandon |
+| `sudo gawd status` | Version, adress, tjänsternas läge och senaste säkerhetskopian |
+| `sudo gawd uppdatera` | Uppdaterar till senaste versionen — säkerhetskopierar databasen först |
+| `sudo gawd uppdatera 0.8.42` | Uppdaterar till, eller går tillbaka till, en viss version. Databasens ändringar backas inte: har en nyare version ändrat databasen, återställ i stället säkerhetskopian från före uppdateringen (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)) |
+| `sudo gawd version` | Visar vilken version som körs |
+| `sudo gawd säkerhetskopia` | Tar en säkerhetskopia av databasen nu |
+| `sudo gawd loggar` | Visar loggarna (`sudo gawd loggar api` bara API:ts); Ctrl+C avslutar |
+| `sudo gawd starta`, `stoppa`, `omstart` | Startar, stoppar eller startar om gawd — datan finns kvar |
+| `sudo gawd kod` | Engångskoden för den första användaren |
+| `sudo gawd adress` | Adressen gawd öppnas på — `sudo gawd adress 192.168.1.60` (eller ett namn) byter den och startar om gawd |
+| `sudo gawd exempeldata` | Skapar ett påhittat företag att prova med — bara på en tom installation, se [Exempeldata](/hjalp/system#exempeldata) |
+| `sudo gawd börja-om` | Tömmer databasen och startar gawd som en ny installation — säkerhetskopierar först och kräver att du skriver RADERA |
+| `sudo gawd hjälp` | Alla kommandon |
+
+**Kommandot hette `nav` före version 0.8.53.** Det gamla namnet fungerar fortfarande och gör samma sak. Är gawd installerat med en äldre version får du det nya namnet så här:
+
+1. Uppdatera med `sudo nav uppdatera` (på en Mac och i Proxmox LXC `nav uppdatera`).
+2. Kör `sudo nav status` en gång. Då läggs `gawd` till.
+
+Får kommandot inte lägga till namnet på en Mac visar `nav status` raden du ska köra, med `sudo` framför.
 
 Vid en uppdatering körs databasens ändringar automatiskt när gawd startar. Gick något fel finns det här kvar:
 
 - Säkerhetskopian från före uppdateringen, i `/home/naverp/backups/nav-erp` (på en Mac `~/backups/nav-erp`, på en Synology `docker/nav-erp-backups`).
 - På en Mac och en Synology dessutom den förra versionens filer, i en mapp med `.forra` efter namnet (`~/Nav-ERP.forra`, `docker/nav-erp.forra`). De ligger kvar till nästa uppdatering.
 
-> **Exempel:** En ny version av gawd har släppts. Anna loggar in på servern och kör `sudo nav uppdatera`. Kommandot tar först en säkerhetskopia, hämtar den nya versionen och väntar tills gawd svarar igen. Efteråt visar `sudo nav status` den nya versionen och att tjänsterna är igång.
+> **Exempel:** En ny version av gawd har släppts. Anna loggar in på servern och kör `sudo gawd uppdatera`. Kommandot tar först en säkerhetskopia, hämtar den nya versionen och väntar tills gawd svarar igen. Efteråt visar `sudo gawd status` den nya versionen och att tjänsterna är igång.
 
-> **Exempel:** Routern har gett servern en ny adress, 192.168.1.60, och ingen når gawd på den gamla. Anna kör `sudo nav adress 192.168.1.60` på servern. gawd startar om och öppnas nu på `http://192.168.1.60:3000`. Reservera sedan adressen i routern, så att den inte byts igen.
+> **Exempel:** Routern har gett servern en ny adress, 192.168.1.60, och ingen når gawd på den gamla. Anna kör `sudo gawd adress 192.168.1.60` på servern. gawd startar om och öppnas nu på `http://192.168.1.60:3000`. Reservera sedan adressen i routern, så att den inte byts igen.
 
-> **Exempel:** Ni har provat gawd med `sudo nav exempeldata` och vill nu börja använda det på riktigt. Kör `sudo nav börja-om` och skriv RADERA när kommandot frågar. Databasen töms efter en säkerhetskopia, och den första användaren skapas på nytt på `/register` med engångskoden från `sudo nav kod`.
+> **Exempel:** Ni har provat gawd med `sudo gawd exempeldata` och vill nu börja använda det på riktigt. Kör `sudo gawd börja-om` och skriv RADERA när kommandot frågar. Databasen töms efter en säkerhetskopia, och den första användaren skapas på nytt på `/register` med engångskoden från `sudo gawd kod`.
 
 ## Avinstallera gawd
 
@@ -215,7 +222,7 @@ Så tar du bort en installation som gjorts med installationsskripten.
 
 **Databasen raderas** och går bara att få tillbaka från en säkerhetskopia, så gör först det som står under [Spara först](#spara-forst).
 
-Vill du bara börja om med en tom databas behöver du inte avinstallera: `sudo nav börja-om` (se [Kommandot nav](#kommandot-nav)).
+Vill du bara börja om med en tom databas behöver du inte avinstallera: `sudo gawd börja-om` (se [Kommandot gawd](#kommandot-gawd)).
 
 ### Spara först
 
@@ -248,12 +255,12 @@ Kör sedan resten. (Klistras allt in på en gång slänger `sudo` raderna efter 
 
 ```bash
 sudo crontab -u naverp -r
-sudo rm -f /usr/local/bin/nav /var/log/nav-installera.log
+sudo rm -f /usr/local/bin/gawd /usr/local/bin/nav /var/log/nav-installera.log
 sudo userdel --remove naverp
 ```
 
 1. `crontab -u naverp -r` tar bort den nattliga säkerhetskopian (och den externa, om den är uppsatt). `userdel` gör det inte.
-2. `rm` tar bort kommandot `nav` och installationens logg.
+2. `rm` tar bort kommandot `gawd`, dess gamla namn `nav` och installationens logg.
 3. `userdel --remove` tar bort kontot `naverp` med hemkatalogen: programmets filer, `.env` och säkerhetskopiorna i `backups/nav-erp`. Att kontot saknar *mail spool* gör inget.
 
 Docker finns kvar. Installerade skriptet Docker och ingenting annat på servern använder det, tar du bort det med de två kommandona, ett i taget. (`apt` frågar om du vill fortsätta.)
@@ -278,12 +285,12 @@ launchctl bootout gui/$(id -u)/se.naverp.backup
 launchctl bootout gui/$(id -u)/se.naverp.start
 rm -f ~/Library/LaunchAgents/se.naverp.backup.plist ~/Library/LaunchAgents/se.naverp.start.plist
 rm -rf ~/Nav-ERP ~/Nav-ERP.forra ~/Library/Logs/nav-installera.log
-rm -f /usr/local/bin/nav
+rm -f /usr/local/bin/gawd /usr/local/bin/nav
 ```
 
 - De två `launchctl`-raderna stoppar den nattliga säkerhetskopian och starten av Docker Desktop vid inloggningen.
-- `rm` tar bort dem, programmets filer och kommandot `nav`.
-- Säger den sista raden att behörighet saknas: `sudo rm -f /usr/local/bin/nav`.
+- `rm` tar bort dem, programmets filer och kommandot `gawd`.
+- Säger den sista raden att behörighet saknas: `sudo rm -f /usr/local/bin/gawd /usr/local/bin/nav`.
 - Installerades gawd i en annan mapp (`--katalog`) byter du `~/Nav-ERP` mot den.
 
 Efteråt:
@@ -327,10 +334,10 @@ Kör sedan resten. (Klistras allt in på en gång slänger `sudo` raderna efter 
 
 ```bash
 sudo rm -rf /volume1/docker/nav-erp /volume1/docker/nav-erp.forra
-sudo rm -f /usr/local/bin/nav /var/log/nav-installera.log
+sudo rm -f /usr/local/bin/gawd /usr/local/bin/nav /var/log/nav-installera.log
 ```
 
-De tar bort programmets filer, `.env`, kommandot `nav` och installationens logg. Ligger gawd på en annan volym eller i en annan mapp (`--katalog`) byter du `/volume1/docker/nav-erp` mot den. Skriptet visade sökvägen.
+De tar bort programmets filer, `.env`, kommandot `gawd` och installationens logg. Ligger gawd på en annan volym eller i en annan mapp (`--katalog`) byter du `/volume1/docker/nav-erp` mot den. Skriptet visade sökvägen.
 
 - **Säkerhetskopiorna** i `docker/nav-erp-backups` (bara root kommer åt dem) tar du bort när du har sparat det du behöver: `sudo rm -rf /volume1/docker/nav-erp-backups`. Ta också bort mappen ur Hyper Backup-uppgiften.
 - Container Manager och den delade mappen `docker` finns kvar.
@@ -389,13 +396,13 @@ Har du installerat för hand lägger du raden i crontab för servicekontot som k
 30 2 * * * /home/naverp/Nav-ERP/scripts/backup-db.sh >> "$HOME/backups/nav-erp/backup.log" 2>&1
 ```
 
-Kör aldrig gawd|ERP:s skript som root, och lägg bara servicekontot i gruppen `docker` — medlemskap i den gruppen är i praktiken root-behörighet på servern. Undantaget är en Synology, där gawd hör till root och både `nav` och den schemalagda säkerhetskopian körs som root (se [Installera på Synology NAS](#installera-pa-synology-nas)).
+Kör aldrig gawd|ERP:s skript som root, och lägg bara servicekontot i gruppen `docker` — medlemskap i den gruppen är i praktiken root-behörighet på servern. Undantaget är en Synology, där gawd hör till root och både `gawd` och den schemalagda säkerhetskopian körs som root (se [Installera på Synology NAS](#installera-pa-synology-nas)).
 
 - Dumparna hamnar i `~/backups/nav-erp/` (i hemkatalogen för användaren som kör skriptet) som `erp-ÅÅÅÅ-MM-DD_TTMM.sql.gz` och sparas i **30 dagar** (äldre rensas automatiskt).
 - Varje körning loggas i `backup.log` med tid, filnamn och storlek. Kontrollera den ibland: en misslyckad dump skriver `FEL:` och lämnar ingen halvfärdig fil efter sig.
 - Katalog, retention och databasnamn kan styras med miljövariablerna `ERP_BACKUP_DIR`, `ERP_BACKUP_RETENTION_DAYS` och `ERP_DB_NAME`.
 
-> **Exempel:** På måndagsmorgonen kontrollerar Anna att säkerhetskopiorna går. `sudo nav status` visar när den senaste togs, och i `/home/naverp/backups/nav-erp/backup.log` står en rad per natt med tid, filnamn och storlek. Står det `FEL:` på någon rad tar hon reda på varför samma dag.
+> **Exempel:** På måndagsmorgonen kontrollerar Anna att säkerhetskopiorna går. `sudo gawd status` visar när den senaste togs, och i `/home/naverp/backups/nav-erp/backup.log` står en rad per natt med tid, filnamn och storlek. Står det `FEL:` på någon rad tar hon reda på varför samma dag.
 
 ### Ladda ner en kopia på begäran
 

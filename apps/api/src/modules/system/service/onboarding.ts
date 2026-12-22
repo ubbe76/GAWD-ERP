@@ -71,7 +71,7 @@ const filled = (value: string | null) => (value ?? "").trim() !== "";
 
 // Shown on an unfinished register step while every register is empty — the
 // quick way to try the system without one's own registers. Exempeldata is
-// created on the server (`nav exempeldata`, since 2026-12-10), so the link
+// created on the server (`gawd exempeldata`, since 2026-12-10), so the link
 // is the manual's section on how.
 export const DEMO_HELP_HREF = "/hjalp/system#exempeldata";
 const DEMO_LINK: OnboardingLink = { href: DEMO_HELP_HREF, label: "Prova med exempeldata" };

@@ -8,7 +8,7 @@ import { createDemoDataService } from "../src/modules/demo/service/demo-data.ser
 import { DEMO_DATA_NOT_AVAILABLE_EXIT, listInProse, runDemoDataCli } from "../src/modules/demo/service/demo-data-cli.js";
 import { findDemoBlockers } from "../src/modules/demo/repository/demo-data.repository.js";
 
-// Exempeldata through `nav exempeldata` (src/cli/exempeldata.ts →
+// Exempeldata through `gawd exempeldata` (src/cli/exempeldata.ts →
 // runDemoDataCli; the user 2026-12-10 moved it out of the web app): the
 // empty-register guard, the one-transaction write, the exit codes and the
 // Swedish lines the terminal shows — and no web route left.
@@ -26,7 +26,7 @@ async function cleanLocations() {
   await db.delete(warehouses).where(inArray(warehouses.name, TEST_WAREHOUSES));
 }
 
-// One run of `nav exempeldata`: the exit code and what it printed.
+// One run of `gawd exempeldata`: the exit code and what it printed.
 async function run() {
   const lines: string[] = [];
   const code = await runDemoDataCli(createDemoDataService(db), (line) => lines.push(line));
@@ -43,7 +43,7 @@ afterAll(async () => {
   await cleanLocations();
 });
 
-describe("exempeldata — nav exempeldata", () => {
+describe("exempeldata — gawd exempeldata", () => {
   it("is available on empty registers and creates the whole company in one go", async () => {
     expect(await findDemoBlockers(db)).toEqual([]);
     const [before] = await db.select().from(numberSeries).where(eq(numberSeries.key, "customer"));

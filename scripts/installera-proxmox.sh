@@ -17,7 +17,7 @@
 #      Docker needs in an LXC container) that starts with the host and has
 #      its time zone, starts it and waits for its network,
 #   4. updates Debian in it and runs installera.sh there with --ja: Docker,
-#      the account naverp, Nav, the nightly backup and the `nav` command —
+#      the account naverp, Nav, the nightly backup and the `gawd` command —
 #      its summary (address, one-time code, SECRETS_KEY) is shown as it is,
 #   5. gives the web interface's Console a root shell in the container
 #      (cmode shell — the way in, the container has no password; whoever
@@ -239,6 +239,7 @@ ok "Id $CTID"
 existing=$(pct list 2> /dev/null | awk -v name="$NAME" 'NR > 1 && $NF == name { print $1; exit }' || true)
 if [ -n "$existing" ]; then
   warn "Det finns redan en LXC som heter $NAME (id $existing) — kanske en tidigare installation."
+  # nav: every version has it, gawd only from 0.8.53.
   note "Den rörs inte. Uppdatera gawd i den med: pct exec $existing -- nav uppdatera"
   confirm "Skapa en till ändå?" nej || die "Det finns redan en LXC $NAME."
 fi
@@ -398,7 +399,9 @@ fi
 
 # pct exec, pct enter and the Console (cmode shell: lxc-attach --clear-env)
 # all run with PATH /sbin:/bin:/usr/sbin:/usr/bin — not /usr/local/bin, where
-# installera.sh puts nav (nav.sh follows the links to its checkout).
+# installera.sh puts gawd and its old name nav (nav.sh follows the links to
+# its checkout).
+in_ct ln -sf /usr/local/bin/gawd /usr/sbin/gawd
 in_ct ln -sf /usr/local/bin/nav /usr/sbin/nav
 
 WEB_ORIGIN=$(in_ct sed -n 's/^WEB_ORIGIN=//p' /home/naverp/Nav-ERP/.env 2> /dev/null | head -1 || true)
@@ -407,12 +410,12 @@ pct set "$CTID" --description "# gawd|ERP
 
 Öppna gawd: [$WEB_ORIGIN]($WEB_ORIGIN)
 
-Kommandot **nav** i LXC:ns konsol (Console ovan), eller i Proxmox-serverns skal med \`pct enter $CTID\`:
+Kommandot **gawd** i LXC:ns konsol (Console ovan), eller i Proxmox-serverns skal med \`pct enter $CTID\`:
 
-- \`nav status\` — läget
-- \`nav uppdatera\` — ny version (säkerhetskopierar först)
-- \`nav säkerhetskopia\` — säkerhetskopiera databasen nu
-- \`nav hjälp\` — alla kommandon
+- \`gawd status\` — läget
+- \`gawd uppdatera\` — ny version (säkerhetskopierar först)
+- \`gawd säkerhetskopia\` — säkerhetskopiera databasen nu
+- \`gawd hjälp\` — alla kommandon
 
 [gawd.se](https://gawd.se) · [Kom igång](https://gawd.se/kom-igang/)" > /dev/null 2>&1 || true
 
@@ -420,15 +423,15 @@ dhcp_note=""
 [ -n "$IP_CIDR" ] || dhcp_note="
   Adressen:      $CT_IP kommer från routern (DHCP). Reservera den i routern
                  så att den inte byts — gawd behöver samma adress. Byts den
-                 ändå: nav adress <ny adress> i LXC:n."
+                 ändå: gawd adress <ny adress> i LXC:n."
 
 cat << EOF
 
 ${BOLD}gawd körs i LXC $CTID ($NAME) på den här Proxmox-servern.${RESET}
 
-  Kommandot nav: i LXC:ns konsol (Console i Proxmox), eller härifrån:
-                   pct enter $CTID          och sedan  nav status
-                   pct exec $CTID -- nav status
+  Kommandot gawd: i LXC:ns konsol (Console i Proxmox), eller härifrån:
+                   pct enter $CTID          och sedan  gawd status
+                   pct exec $CTID -- gawd status
   LXC:n startar när Proxmox-servern startar.$dhcp_note
   Säkerhetskopian varje natt hamnar i LXC:n. Säkerhetskopiera också
   hela LXC:n med Proxmox (Datacenter → Backup) till en annan disk eller
