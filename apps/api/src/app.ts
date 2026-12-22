@@ -34,7 +34,10 @@ import { createWorkInProgressService } from "./modules/costing/service/work-in-p
 import { costingRoutes } from "./modules/costing/routes/costing.routes.js";
 import { createPreCalculationBatchService } from "./modules/costing/service/pre-calculation-batch.service.js";
 import { createPostCalculationBatchService } from "./modules/costing/service/post-calculation-batch.service.js";
-import { createImportRepository, runImportDryRun } from "./modules/import/repository/import.repository.js";
+import { createImportRepository } from "./modules/import/repository/import.repository.js";
+import { createImportRunners } from "./modules/import/repository/import-run.js";
+import { createImportLogService } from "./modules/import/service/import-log.service.js";
+import { importLogRoutes } from "./modules/import/routes/import-log.routes.js";
 import { createImportService } from "./modules/import/service/import.service.js";
 import { importRoutes } from "./modules/import/routes/import.routes.js";
 import { importExportRoutes } from "./modules/import/routes/import-export.routes.js";
@@ -395,9 +398,12 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
   });
   // CSV import (Monitor G5): articles now; customers/suppliers reuse the
   // same module later. Admin-only routes.
-  const importService = createImportService(createImportRepository(database), {
-    dryRun: (fn) => runImportDryRun(database, fn),
-  });
+  // Each file runs as one transaction with its changes and its log row
+  // (import-run.ts); the batch preview's is always rolled back.
+  const importService = createImportService(createImportRepository(database), createImportRunners(database));
+  // Importloggen; purgeOldChanges is started from server.ts, never here.
+  const importLogService = createImportLogService(database);
+  app.decorate("importLog", importLogService);
   // The registers as import files (#35) — the article selection is the
   // article register's own (selectArticleIds).
   const importExportService = createImportExportService(createImportExportRepository(database), articleService, {
@@ -1245,6 +1251,7 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
         await registerModule(protectedRoutes, priceAdjustmentRoutes, { service: priceAdjustmentService }, { read: office, write: PRICE_ADJUSTMENT_WRITE });
         await registerModule(protectedRoutes, importRoutes, { service: importService }, adminOnly);
         await registerModule(protectedRoutes, importExportRoutes, { service: importExportService }, adminOnly);
+        await registerModule(protectedRoutes, importLogRoutes, { service: importLogService }, adminOnly);
         await registerModule(
           protectedRoutes,
           stockRoutes,

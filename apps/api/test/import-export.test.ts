@@ -52,7 +52,8 @@ import { buildApp } from "../src/app.js";
 import { createAuthRepository } from "../src/modules/auth/repository/auth.repository.js";
 import { createAuthService } from "../src/modules/auth/service/auth.service.js";
 import { createAuditRepository } from "../src/modules/system/repository/audit.repository.js";
-import { createImportRepository, runImportDryRun } from "../src/modules/import/repository/import.repository.js";
+import { createImportRepository } from "../src/modules/import/repository/import.repository.js";
+import { createImportRunners } from "../src/modules/import/repository/import-run.js";
 import { createImportService } from "../src/modules/import/service/import.service.js";
 import { createImportExportRepository } from "../src/modules/import/repository/import-export.repository.js";
 import { createImportExportService, isArticleBoundExport } from "../src/modules/import/service/import-export.service.js";
@@ -89,7 +90,8 @@ import { testArticleService } from "./helpers/services.js";
 const ENTITIES = importEntitySchema.options;
 
 const authService = createAuthService(createAuthRepository(db), "unused", createAuditRepository(db));
-const imports = createImportService(createImportRepository(db), { dryRun: (fn) => runImportDryRun(db, fn) });
+// As app.ts wires it: each file in one transaction with its changes and its log row.
+const imports = createImportService(createImportRepository(db), createImportRunners(db));
 const exportRepo = createImportExportRepository(db);
 const exports = createImportExportService(exportRepo, testArticleService);
 
@@ -97,7 +99,7 @@ const TRUNCATE = sql`TRUNCATE article_alternative_locations, price_list_rows, ar
   customer_prices, customer_contacts, customer_delivery_addresses, customers, article_supplier_price_breaks, article_suppliers,
   bom_components, routing_operations, work_centers, production_groups, article_units, article_drawing_revisions,
   article_drawings, article_revisions, user_copied_articles, articles, article_groups, supplier_contacts,
-  supplier_delivery_addresses, suppliers, material_supplier_densities, materials, audit_log, user_settings, users CASCADE`;
+  supplier_delivery_addresses, suppliers, material_supplier_densities, materials, audit_log, import_log, user_settings, users CASCADE`;
 
 // The shared registers keep their seeded rows — only this file's go.
 async function cleanRegisters() {
@@ -620,6 +622,9 @@ describe("import exports — the round trip", () => {
         const result = await imports.commit(entity, input);
         expect(result.created).toBe(0);
         expect(await snapshot()).toEqual(before);
+        // Gammalt → nytt says the same: every exported row is there and none differs.
+        expect(result.changes, `${entity}: changes`).toEqual([]);
+        expect(result.changeSummary).toEqual({ created: 0, changed: 0, removed: 0, unchanged: SEEDED_ROWS[entity] });
 
         // And the export after the import is the same file.
         const again = await exports.exportFile(entity, query({ format }));
@@ -853,7 +858,12 @@ describe("import exports — the round trip", () => {
     for (const file of result.files) {
       if (file.status !== "previewed") continue;
       expect(file.summary).toMatchObject({ create: 0, error: 0 });
+      expect(file.changes).toEqual([]);
+      expect(file.changeSummary).toMatchObject({ created: 0, changed: 0, removed: 0 });
     }
+    expect(result.files.map((file) => (file.status === "previewed" ? file.changeSummary?.unchanged : null))).toEqual(
+      IMPORT_ENTITY_ORDER.map((entity) => SEEDED_ROWS[entity])
+    );
   });
 });
 
@@ -1102,6 +1112,56 @@ describe("GET /imports/:entity/export", () => {
     const copied = await app.inject({ method: "GET", url: "/api/v1/imports/articles/export?format=csv&copied=true", headers: { cookie } });
     expect(copied.statusCode).toBe(200);
     expect(copied.rawPayload.toString("utf8").trim().split("\r\n").length).toBe(1);
+  });
+
+  it("GET /imports/export: one entity is its own file, several a zip with a file per entity", async () => {
+    await seed();
+    const { cookie } = await session("admin");
+    const get = (url: string) => app.inject({ method: "GET", url: `/api/v1/imports/export${url}`, headers: { cookie } });
+    const day = "\\d{4}-\\d{2}-\\d{2}";
+    const names = (payload: Buffer) => [...readStoredZipEntries(payload).keys()].map((name) => name.replace(/\d{4}-\d{2}-\d{2}/, "D"));
+
+    // One entity: exactly what /imports/:entity/export answers.
+    const one = await get("?entities=customers&format=csv");
+    const same = await app.inject({ method: "GET", url: "/api/v1/imports/customers/export?format=csv", headers: { cookie } });
+    expect(one.statusCode).toBe(200);
+    expect(one.headers["content-disposition"]).toMatch(new RegExp(`export-kunder-${day}\\.csv`));
+    expect(one.rawPayload.equals(same.rawPayload)).toBe(true);
+
+    // Several: one zip, the entities in the order asked for, a repeated one
+    // once; six articles at three rows per file come as two parts.
+    const many = await get("?entities=customers,articles,legoWorkCenters,customers&format=csv");
+    expect(many.statusCode).toBe(200);
+    expect(many.headers["content-type"]).toBe("application/zip");
+    expect(many.headers["content-disposition"]).toMatch(new RegExp(`export-${day}\\.zip`));
+    expect(names(many.rawPayload)).toEqual([
+      "export-kunder-D.csv",
+      "export-artiklar-D-del-1.csv",
+      "export-artiklar-D-del-2.csv",
+      "export-legoresurser-D.csv",
+    ]);
+    // Each entry is the entity's own export file.
+    const entries = readStoredZipEntries(many.rawPayload);
+    const customersEntry = [...entries.entries()].find(([name]) => name.startsWith("export-kunder"))![1];
+    expect(customersEntry.equals(same.rawPayload)).toBe(true);
+
+    // The selection follows the article-bound entities only; Excel is the default.
+    const selected = await get("?entities=articles,suppliers&articleNumberFrom=EX-300&type=service");
+    expect(names(selected.rawPayload)).toEqual(["export-artiklar-D.xlsx", "export-leverantorer-D.xlsx"]);
+    const selectedEntries = [...readStoredZipEntries(selected.rawPayload).values()];
+    expect((await parseImportFile(selectedEntries[0]!)).rows.map((row) => row[0])).toEqual(["EX-300"]);
+    expect((await parseImportFile(selectedEntries[1]!)).rows.length).toBe(SEEDED_ROWS.suppliers);
+
+    // Bad input is a 400, and the route is the import's own: admin only.
+    expect((await get("")).statusCode).toBe(400);
+    expect((await get("?entities=")).statusCode).toBe(400);
+    expect((await get("?entities=articles,orders")).statusCode).toBe(400);
+    expect((await get("?entities=articles&search=x")).statusCode).toBe(400);
+    expect((await app.inject({ method: "GET", url: "/api/v1/imports/export?entities=articles" })).statusCode).toBe(401);
+    const office = await session("user");
+    expect(
+      (await app.inject({ method: "GET", url: "/api/v1/imports/export?entities=articles", headers: { cookie: office.cookie } })).statusCode
+    ).toBe(403);
   });
 
   it("answers 404 for an unknown entity and 400 for an unknown parameter or format", async () => {

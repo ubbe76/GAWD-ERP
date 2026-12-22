@@ -3,7 +3,16 @@
 // entity-specific planners (articles.ts; customers.ts/suppliers.ts in later
 // blocks) build on these; createImportService (the routes' dependency) sits
 // at the bottom of this file.
-import type { ImportBatchPreviewInput, ImportCommitInput, ImportEntity } from "@navet/shared";
+import type {
+  ImportBatchPreviewInput,
+  ImportChange,
+  ImportChangeSummary,
+  ImportCommitInput,
+  ImportEntity,
+} from "@navet/shared";
+import type { ImportRunner } from "../repository/import-run.js";
+import { stripImportErrorColumn } from "./error-file.js";
+import { executeWithChanges, importLogOptions } from "./import-run.js";
 import { isUniqueViolation } from "../../system/service/db-errors.js";
 import type { ImportRepository } from "../repository/import.repository.js";
 import { parseImportFile } from "./parse-file.js";
@@ -338,7 +347,20 @@ export interface ImportServiceOptions {
   // Runs fn against a repository bound to a transaction that is ALWAYS
   // rolled back — the multi-file preview executes every file for real so
   // the next one sees its result, and nothing is kept. Wired in app.ts.
-  dryRun?: <T>(fn: (repo: ImportRepository) => Promise<T>) => Promise<T>;
+  // With the run's tools (import-run.ts) each previewed file also carries
+  // `changes`/`changeSummary`.
+  dryRun?: ImportRunner;
+  // commit's transaction: the plan, the writes, the changes and the log row
+  // in one (import-run.ts). Without it commit runs as before — each execute*
+  // in its own transaction, no changes and no log row (unit tests).
+  transaction?: ImportRunner;
+}
+
+// Gammalt → nytt for one file (import-changes.ts) — present when the service
+// runs with the run's tools.
+export interface ImportFileChanges {
+  changes: ImportChange[];
+  changeSummary: ImportChangeSummary;
 }
 
 // One file's outcome in the batch preview, in request order. `blocked` =
@@ -346,7 +368,7 @@ export interface ImportServiceOptions {
 // executed, so every later file would show follow-on errors ("Kunden …
 // finns inte") instead of its own.
 export type ImportBatchPreviewFile =
-  | { status: "previewed"; rows: ImportRowResult[]; summary: ImportSummary; willCreate: Record<string, string[]> }
+  | ({ status: "previewed"; rows: ImportRowResult[]; summary: ImportSummary; willCreate: Record<string, string[]> } & Partial<ImportFileChanges>)
   | { status: "failed"; error: string; rows?: ImportRowResult[]; summary?: ImportSummary; willCreate?: Record<string, string[]> }
   | { status: "blocked" };
 
@@ -554,7 +576,9 @@ export function createImportService(repo: ImportRepository, options: ImportServi
   // header names get a numeric suffix so the mapping (keyed by header) can
   // address every column unambiguously. Shared by parse() and detect().
   async function parseWithUniqueHeaders(file: Buffer) {
-    const parsed = await parseImportFile(file);
+    // A file that comes back from Ladda ned filen med felen: its first
+    // column is ours and never part of the file (error-file.ts).
+    const parsed = stripImportErrorColumn(await parseImportFile(file));
     return {
       headers: uniqueHeaders(parsed.headers),
       rows: parsed.rows,
@@ -612,7 +636,7 @@ export function createImportService(repo: ImportRepository, options: ImportServi
     async previewBatch(files: ImportBatchPreviewInput["files"]): Promise<{ files: ImportBatchPreviewFile[] }> {
       const dryRun = options.dryRun;
       if (!dryRun) throw new Error("previewBatch needs the dryRun option");
-      const results = await dryRun(async (txRepo) => {
+      const results = await dryRun(async (txRepo, tools) => {
         const out: ImportBatchPreviewFile[] = [];
         let blocked = false;
         for (const { entity, ...input } of files) {
@@ -630,8 +654,8 @@ export function createImportService(repo: ImportRepository, options: ImportServi
               blocked = true;
               continue;
             }
-            await executePlan(txRepo, entity, plan);
-            out.push({ status: "previewed", ...preview });
+            const { changes } = await executeWithChanges(tools, entity, input, () => executePlan(txRepo, entity, plan));
+            out.push({ status: "previewed", ...preview, ...changes });
           } catch (err) {
             // Only the errors commit() turns into a 4xx — anything else is a
             // bug and fails the request. The execute ran in its own savepoint
@@ -657,21 +681,50 @@ export function createImportService(repo: ImportRepository, options: ImportServi
     // executes atomically: ANY row error aborts with the preview payload,
     // warnings never block.
     async commit(entity: ImportEntity, input: ImportCommitInput, context: ImportContext = {}) {
-      const plan = await buildPlan(repo, entity, input);
-      if (plan.hasErrors) {
-        throw new ImportValidationError({
-          rows: plan.rows,
-          summary: plan.summary,
-          willCreate: plan.willCreate,
-        });
-      }
+      // ONE transaction for the plan, the writes and the log row (the
+      // repository's own execute* transactions are savepoints in it): a row
+      // error, a conflict or a failed write leaves nothing behind, the log
+      // row included. The plan only reads, so it takes no lock earlier than
+      // it did outside the transaction.
+      const run: ImportRunner = options.transaction ?? ((fn) => fn(repo));
       try {
-        const result = await executePlan(repo, entity, plan, context);
-        // The skipped rows are the plan's, not the repository's — nothing was
-        // written for them, so the repository never sees them. The WHOLE list
-        // rides along uncapped: saving or printing it is the point of the
-        // option, and `rows` is already capped at 10 000.
-        return { ...result, skipped: plan.summary.skip, skippedRows: collectSkipped(plan.rows) };
+        return await run(async (r, tools) => {
+          const plan = await buildPlan(r, entity, input);
+          if (plan.hasErrors) {
+            throw new ImportValidationError({
+              rows: plan.rows,
+              summary: plan.summary,
+              willCreate: plan.willCreate,
+            });
+          }
+          const { result, changes } = await executeWithChanges(tools, entity, input, () =>
+            executePlan(r, entity, plan, context)
+          );
+          const logId =
+            tools && changes
+              ? await tools.writeLog({
+                  entity,
+                  userId: context.userId ?? null,
+                  fileName: input.fileName || null,
+                  rowCount: input.rows.length,
+                  skipped: plan.summary.skip,
+                  changeSummary: changes.changeSummary,
+                  changes: changes.changes,
+                  options: importLogOptions(input),
+                })
+              : undefined;
+          // The skipped rows are the plan's, not the repository's — nothing was
+          // written for them, so the repository never sees them. The WHOLE list
+          // rides along uncapped: saving or printing it is the point of the
+          // option, and `rows` is already capped at 10 000.
+          return {
+            ...result,
+            skipped: plan.summary.skip,
+            skippedRows: collectSkipped(plan.rows),
+            ...changes,
+            ...(logId !== undefined ? { logId } : {}),
+          };
+        });
       } catch (err) {
         if (isUniqueViolation(err)) throw new ImportConflictError();
         throw err;

@@ -1807,6 +1807,13 @@
       "when": 1797508202308,
       "tag": "0257_price_adjustment_own_value",
       "breakpoints": true
+    },
+    {
+      "idx": 258,
+      "version": "7",
+      "when": 1797980559622,
+      "tag": "0258_import_log",
+      "breakpoints": true
     }
   ]
 }

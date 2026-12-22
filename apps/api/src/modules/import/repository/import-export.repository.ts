@@ -298,7 +298,10 @@ export function createImportExportRepository(db: Db | Tx) {
             componentType: component.type,
             componentIsPhantom: component.isPhantom,
             componentStandardCost: component.standardCost,
-            createdAt: bomComponents.createdAt,
+            // In microseconds: the import stamps a file's rows one
+            // microsecond apart (bomRowCreatedAt), and a JS Date would round
+            // them to the same millisecond — the order became the uuid's.
+            createdMicros: sql<string>`(extract(epoch from ${bomComponents.createdAt}) * 1000000)::bigint`,
             id: bomComponents.id,
           })
           .from(bomComponents)
@@ -315,7 +318,7 @@ export function createImportExportRepository(db: Db | Tx) {
       );
       rows.sort(
         (a, b) =>
-          byText(a.parentNumber, b.parentNumber) || a.createdAt.getTime() - b.createdAt.getTime() || byText(a.id, b.id)
+          byText(a.parentNumber, b.parentNumber) || Number(a.createdMicros) - Number(b.createdMicros) || byText(a.id, b.id)
       );
       return rows.map((row) => {
         const inRowUnit = row.rowUnitCode !== null && row.currentFactor !== null;
