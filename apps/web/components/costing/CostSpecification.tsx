@@ -167,16 +167,16 @@ export function CostSpecification({ calculationId, onApplied }: { calculationId:
               <SectionHeading>Material och lego</SectionHeading>
               <Table<CostCalculationMaterialRow>
                 columns={[
-                  { key: "articleNumber", label: "Artikelnummer", width: "140px" },
-                  { key: "articleName", label: "Benämning", width: "1fr" },
-                  { key: "quantity", label: "Antal", width: "90px", align: "right" },
-                  { key: "unitCode", label: "Enhet", width: "70px" },
-                  { key: "unitCost", label: "À-pris", width: "110px", align: "right" },
-                  { key: "priceSource", label: "Priskälla", width: "150px" },
-                  { key: "amount", label: "Belopp", width: "120px", align: "right" },
-                  ...(hasRowOverhead ? [{ key: "overheadAmount", label: "TO-belopp", width: "120px", align: "right" as const }] : []),
+                  { key: "articleNumber", label: "Artikelnummer", width: "104px" },
+                  { key: "articleName", label: "Benämning", width: "minmax(130px, 1fr)" },
+                  { key: "quantity", label: "Antal", width: "70px", align: "right" },
+                  { key: "unitCode", label: "Enhet", width: "48px" },
+                  { key: "unitCost", label: "À-pris", width: "96px", align: "right" },
+                  { key: "priceSource", label: "Priskälla", width: "140px" },
+                  { key: "amount", label: "Belopp", width: "100px", align: "right" },
+                  ...(hasRowOverhead ? [{ key: "overheadAmount", label: "TO-belopp", width: "92px", align: "right" as const }] : []),
                   ...(hasRowMaterialMarkup
-                    ? [{ key: "materialMarkupAmount", label: "Materialpåslag", width: "130px", align: "right" as const }]
+                    ? [{ key: "materialMarkupAmount", label: "Materialpåslag", width: "98px", align: "right" as const }]
                     : []),
                 ]}
                 rows={detail.materialRows}
@@ -219,15 +219,15 @@ export function CostSpecification({ calculationId, onApplied }: { calculationId:
               <SectionHeading>Operationer</SectionHeading>
               <Table<CostCalculationOperationRow>
                 columns={[
-                  { key: "sequenceNo", label: "Op", width: "70px", align: "right" },
-                  { key: "workCenterName", label: "Resurs", width: "1fr" },
-                  { key: "hours", label: "Timmar", width: "100px", align: "right" },
-                  { key: "setupHours", label: "Ställtid (h)", width: "100px", align: "right" },
-                  { key: "hourlyRate", label: "Timkostnad", width: "120px", align: "right" },
-                  { key: "laborAmount", label: "Lön", width: "110px", align: "right" },
-                  { key: "setupPerUnit", label: "varav ställ/st", width: "130px", align: "right" },
-                  { key: "overheadPercent", label: "TO", width: "80px", align: "right" },
-                  { key: "overheadAmount", label: "TO-belopp", width: "120px", align: "right" },
+                  { key: "sequenceNo", label: "Op", width: "32px", align: "right" },
+                  { key: "workCenterName", label: "Resurs", width: "minmax(130px, 1fr)" },
+                  { key: "hours", label: "Timmar", width: "60px", align: "right" },
+                  { key: "setupHours", label: "Ställtid (h)", width: "72px", align: "right" },
+                  { key: "hourlyRate", label: "Timkostnad", width: "80px", align: "right" },
+                  { key: "laborAmount", label: "Lön", width: "96px", align: "right" },
+                  { key: "setupPerUnit", label: "varav ställ/st", width: "84px", align: "right" },
+                  { key: "overheadPercent", label: "TO", width: "52px", align: "right" },
+                  { key: "overheadAmount", label: "TO-belopp", width: "96px", align: "right" },
                 ]}
                 rows={detail.operationRows}
                 renderCell={(row, key) => {
@@ -271,7 +271,7 @@ export function CostSpecification({ calculationId, onApplied }: { calculationId:
         <p className={styles.section}>Inga rader sparade för den här kalkylen.</p>
       )}
 
-      <section className={styles.section}>
+      <section className={`${styles.section} ${styles.sums}`}>
         <SectionHeading>Summering</SectionHeading>
         {/* Per st = the totals ÷ what they bought: the quantity on a förkalkyl,
             the received quantity on a final efterkalkyl. No column at all on
@@ -365,16 +365,16 @@ function VarianceSection({ analysis }: { analysis: CostVarianceAnalysis | null }
           <h4 className={styles.subheading}>Material och lego</h4>
           <Table<CostVarianceMaterialRow & { id: string }>
             columns={[
-              { key: "article", label: "Artikel", width: "minmax(160px, 1fr)" },
-              // The deviations come first: the modal is narrow, and the wide
-              // table scrolls sideways inside itself.
-              { key: "price", label: "Pris", width: "110px", align: "right" },
-              { key: "quantityPart", label: "Mängd", width: "110px", align: "right" },
-              ...(hasScrap ? [{ key: "scrap", label: "varav kassation", width: "120px", align: "right" as const }] : []),
-              { key: "baseQuantity", label: "Kalkylerat antal", width: "110px", align: "right" },
-              { key: "baseUnitCost", label: "Kalkylerat à-pris", width: "120px", align: "right" },
-              { key: "quantity", label: "Antal", width: "90px", align: "right" },
-              { key: "unitCost", label: "À-pris", width: "100px", align: "right" },
+              { key: "article", label: "Artikel", width: "minmax(150px, 1fr)" },
+              // The deviations come first: on a narrow screen the table
+              // scrolls sideways inside itself.
+              { key: "price", label: "Pris", width: "92px", align: "right" },
+              { key: "quantityPart", label: "Mängd", width: "92px", align: "right" },
+              ...(hasScrap ? [{ key: "scrap", label: "varav kassation", width: "92px", align: "right" as const }] : []),
+              { key: "baseQuantity", label: "Kalkylerat antal", width: "76px", align: "right" },
+              { key: "baseUnitCost", label: "Kalkylerat à-pris", width: "92px", align: "right" },
+              { key: "quantity", label: "Antal", width: "70px", align: "right" },
+              { key: "unitCost", label: "À-pris", width: "92px", align: "right" },
             ]}
             rows={analysis.materialRows.map((r) => ({ ...r, id: r.id ?? r.componentArticleId }))}
             renderCell={(row, key) => {
@@ -414,20 +414,20 @@ function VarianceSection({ analysis }: { analysis: CostVarianceAnalysis | null }
           <h4 className={styles.subheading}>Operationer</h4>
           <Table<CostVarianceOperationRow & { id: string }>
             columns={[
-              { key: "operation", label: "Operation", width: "minmax(160px, 1fr)" },
-              ...(hasRate ? [{ key: "ratePart", label: "Timpris", width: "100px", align: "right" as const }] : []),
+              { key: "operation", label: "Operation", width: "minmax(150px, 1fr)" },
+              ...(hasRate ? [{ key: "ratePart", label: "Timpris", width: "88px", align: "right" as const }] : []),
               ...(hasSplitTime
                 ? [
-                    { key: "setupPart", label: "Ställ", width: "100px", align: "right" as const },
-                    { key: "runPart", label: "Stycke", width: "100px", align: "right" as const },
+                    { key: "setupPart", label: "Ställ", width: "88px", align: "right" as const },
+                    { key: "runPart", label: "Stycke", width: "88px", align: "right" as const },
                   ]
                 : []),
-              { key: "unclassifiedPart", label: "Ej uppdelad", width: "110px", align: "right" },
-              { key: "baseSetup", label: "Planerad ställ (h)", width: "110px", align: "right" },
-              { key: "setup", label: "Verklig ställ (h)", width: "110px", align: "right" },
-              { key: "baseRun", label: "Planerad stycke (h)", width: "120px", align: "right" },
-              { key: "run", label: "Verklig stycke (h)", width: "110px", align: "right" },
-              { key: "unclassified", label: "Ej uppdelad (h)", width: "110px", align: "right" },
+              { key: "unclassifiedPart", label: "Ej uppdelad", width: "88px", align: "right" },
+              { key: "baseSetup", label: "Planerad ställ (h)", width: "68px", align: "right" },
+              { key: "setup", label: "Verklig ställ (h)", width: "68px", align: "right" },
+              { key: "baseRun", label: "Planerad stycke (h)", width: "68px", align: "right" },
+              { key: "run", label: "Verklig stycke (h)", width: "68px", align: "right" },
+              { key: "unclassified", label: "Ej uppdelad (h)", width: "72px", align: "right" },
             ]}
             rows={timeRows.map((r) => ({ ...r, id: r.id ?? `op-${r.sequenceNo}-${r.workCenterId}` }))}
             renderCell={(row, key) => {
