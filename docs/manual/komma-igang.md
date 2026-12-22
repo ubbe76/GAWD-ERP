@@ -25,7 +25,7 @@ Spärren skyddar mot lösenordsgissning. Vill en administratör släppa den tidi
 
 > **Exempel:** gawd står bakom Caddy med `TRUST_PROXY=1`. En dator i lagret har ett gammalt lösenord sparat och försöker logga in på flera konton efter varandra. Efter 30 fel avvisas alla inloggningar från den datorn i 15 minuter, medan kollegornas datorer loggar in som vanligt.
 
-> **Exempel:** Anna har Caps Lock påslaget och försöker tio gånger innan hon märker det. Nu avvisas även rätt lösenord i 15 minuter. Hon kan vänta ut spärren, eller be administratören starta om API:t, till exempel med `sudo nav omstart` på en server som är installerad med skriptet (se [Kommandot nav](/hjalp/drift-utveckling#kommandot-nav)).
+> **Exempel:** Anna har Caps Lock påslaget och försöker tio gånger innan hon märker det. Nu avvisas även rätt lösenord i 15 minuter. Hon kan vänta ut spärren, eller be administratören starta om API:t, till exempel med `sudo gawd omstart` på en server som är installerad med skriptet (se [Kommandot gawd](/hjalp/drift-utveckling#kommandot-gawd)).
 
 ### Första gången
 
@@ -38,10 +38,10 @@ gawd har inga förinstallerade konton. Det första kontot skapar du själv, och 
 Engångskoden gör att bara den som kommer åt servern kan skapa administratörskontot.
 
 - Koden byts vid varje omstart, om den inte är fast satt som `SETUP_CODE` i `.env`.
-- Är gawd installerat med installationsskriptet är koden fast. Skriptet visar den när det är klart, och `sudo nav kod` visar den igen (se [Installera på en server](/hjalp/drift-utveckling#installera-pa-en-server)).
+- Är gawd installerat med installationsskriptet är koden fast. Skriptet visar den när det är klart, och `sudo gawd kod` visar den igen (se [Installera på en server](/hjalp/drift-utveckling#installera-pa-en-server)).
 - Så fort ett konto finns stängs registreringssidan. Fler användare skapas därefter av en administratör under **System → Användare**.
 
-> **Exempel:** gawd är nyinstallerat med skriptet på servern 192.168.1.50, men ingen skrev upp engångskoden. Anna kör `sudo nav kod` på servern och får koden igen. Hon öppnar `http://192.168.1.50:3000/register`, fyller i koden och sina uppgifter och blir administratör. Sedan lägger hon upp kollegorna under **System → Användare**.
+> **Exempel:** gawd är nyinstallerat med skriptet på servern 192.168.1.50, men ingen skrev upp engångskoden. Anna kör `sudo gawd kod` på servern och får koden igen. Hon öppnar `http://192.168.1.50:3000/register`, fyller i koden och sina uppgifter och blir administratör. Sedan lägger hon upp kollegorna under **System → Användare**.
 
 ## Navigering
 

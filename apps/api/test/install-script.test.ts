@@ -1,8 +1,23 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
 
-// Installationsskriptet (scripts/installera.sh), kommandot nav
+// Installationsskriptet (scripts/installera.sh), kommandot gawd
 // (scripts/nav.sh) och de färdigbyggda images (.github/workflows/images.yml),
 // the user 2026-12-09: someone new to Linux and Docker should be able to
 // install Nav with one command. The scripts were run end to end on a clean
@@ -179,7 +194,7 @@ describe("installationsskriptet", () => {
     }
   );
 
-  it("nav answers every command its help names", () => {
+  it("gawd answers every command its help names", () => {
     const help = body(nav, "cmd_hjalp");
     const commands = [...help.matchAll(/\$NAV_CMD ([a-zäö-]+)/g)].map((m) => m[1]!);
     expect(new Set(commands)).toEqual(
@@ -190,7 +205,7 @@ describe("installationsskriptet", () => {
   });
 });
 
-describe("exempeldata och börja om (nav)", () => {
+describe("exempeldata och börja om (gawd)", () => {
   // The user 2026-12-10: exempeldata out of the web app, into a command.
   const build = read("apps/api/build.mjs");
   const dockerfile = read("apps/api/Dockerfile");
@@ -301,7 +316,8 @@ describe("installationen på Proxmox VE", () => {
     expect(create).toContain("--onboot 1 --timezone host");
     // The web interface's Console opens a root shell in the container.
     expect(create).toContain("--cmode shell");
-    expect(proxmoxInstaller.indexOf('confirm "Skapa LXC:n och installera Nav?" ja || die')).toBeLessThan(
+    expect(proxmoxInstaller).toContain('confirm "Skapa LXC:n och installera gawd?" ja || die');
+    expect(proxmoxInstaller.indexOf('confirm "Skapa LXC:n och installera gawd?" ja || die')).toBeLessThan(
       proxmoxInstaller.indexOf('pct create "$CTID"')
     );
   });
@@ -315,6 +331,7 @@ describe("installationen på Proxmox VE", () => {
     // A clean environment: the host's locale is usually missing in the container.
     expect(body(proxmoxInstaller, "in_ct")).toContain("env -i PATH=");
     // pct exec, pct enter and the Console have no /usr/local/bin on their PATH.
+    expect(proxmoxInstaller).toContain("in_ct ln -sf /usr/local/bin/gawd /usr/sbin/gawd");
     expect(proxmoxInstaller).toContain("in_ct ln -sf /usr/local/bin/nav /usr/sbin/nav");
   });
 
@@ -324,11 +341,11 @@ describe("installationen på Proxmox VE", () => {
     expect(proxmoxInstaller).toMatch(/if \[ "\$free_gb" -lt "\$DISK_GB" \]; then\n\s+warn /);
   });
 
-  it("shows nav without sudo where there is none — the container has no sudo", () => {
-    expect(installer).toMatch(/NAV_CMD="sudo nav"\nAS_NAV_LOGIN="sudo -iu \$NAV_USER"\nif ! command -v sudo > \/dev\/null 2>&1; then\n\s+NAV_CMD="nav"/);
-    expect(nav).toMatch(/NAV_CMD="sudo nav"\n\s+command -v sudo > \/dev\/null 2>&1 \|\| NAV_CMD="nav"/);
-    const literal = installer.split("\n").filter((line) => /sudo (nav|-iu)/.test(line) && !line.trim().startsWith("#"));
-    expect(literal).toEqual(['NAV_CMD="sudo nav"', 'AS_NAV_LOGIN="sudo -iu $NAV_USER"']);
+  it("shows gawd without sudo where there is none — the container has no sudo", () => {
+    expect(installer).toMatch(/NAV_CMD="sudo gawd"\nAS_NAV_LOGIN="sudo -iu \$NAV_USER"\nif ! command -v sudo > \/dev\/null 2>&1; then\n\s+NAV_CMD="gawd"/);
+    expect(nav).toMatch(/NAV_CMD="sudo \$NAME"\n\s+command -v sudo > \/dev\/null 2>&1 \|\| NAV_CMD="\$NAME"/);
+    const literal = installer.split("\n").filter((line) => /sudo (gawd|nav|-iu)/.test(line) && !line.trim().startsWith("#"));
+    expect(literal).toEqual(['NAV_CMD="sudo gawd"', 'AS_NAV_LOGIN="sudo -iu $NAV_USER"']);
   });
 });
 
@@ -385,7 +402,7 @@ describe("installationen på Synology", () => {
   });
 });
 
-describe("nav adress", () => {
+describe("gawd adress", () => {
   it("shows the address, or writes a new one and recreates the services that read it", () => {
     expect(nav).toContain('adress) shift; cmd_adress "${1:-}" ;;');
     const address = body(nav, "cmd_adress");
@@ -395,5 +412,78 @@ describe("nav adress", () => {
     expect(written).toBeGreaterThan(0);
     expect(recreated).toBeGreaterThan(written);
     expect(address.indexOf("wait_healthy")).toBeGreaterThan(recreated);
+  });
+});
+
+describe("kommandot gawd, förut nav", () => {
+  // The user 2026-12-22: the command is gawd (from 0.8.53); nav stays as an
+  // alias. nav.sh runs here against its own link directory (NAV_LINK_DIRS).
+  const dirs: string[] = [];
+  afterAll(() => {
+    for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
+  });
+  const installation = () => {
+    const dir = mkdtempSync(join(tmpdir(), "gawd-kommando-"));
+    dirs.push(dir);
+    const bin = join(dir, "bin");
+    mkdirSync(join(dir, "Nav-ERP", "scripts"), { recursive: true });
+    mkdirSync(bin);
+    const script = join(dir, "Nav-ERP", "scripts", "nav.sh");
+    copyFileSync(new URL("scripts/nav.sh", root), script);
+    chmodSync(script, 0o755);
+    writeFileSync(join(dir, "Nav-ERP", ".env"), "NAV_VERSION=0.8.53\n");
+    symlinkSync(script, join(bin, "nav"));
+    return { bin, script };
+  };
+  const help = (bin: string, name: string) => {
+    const run = spawnSync(join(bin, name), ["hjälp"], { encoding: "utf8", env: { ...process.env, NAV_LINK_DIRS: bin } });
+    expect(run.status, run.stderr).toBe(0);
+    return run.stdout;
+  };
+
+  it("adds gawd to an installation that has only nav, and both names work", () => {
+    const { bin, script } = installation();
+    const first = help(bin, "nav");
+    expect(readlinkSync(join(bin, "gawd"))).toBe(realpathSync(script));
+    expect(first).toMatch(/^gawd — sköt gawd\|ERP/);
+    expect(first).toMatch(/^ {2}(sudo )?gawd status /m);
+    expect(first).not.toMatch(/\bnav (status|uppdatera)/);
+    expect(help(bin, "gawd")).toBe(first);
+    expect(help(bin, "nav")).toBe(first);
+  });
+
+  it("leaves another program called gawd alone, and then shows nav", () => {
+    const { bin } = installation();
+    writeFileSync(join(bin, "gawd"), "something else");
+    const shown = help(bin, "nav");
+    expect(readFileSync(join(bin, "gawd"), "utf8")).toBe("something else");
+    expect(shown).toMatch(/^nav — sköt gawd\|ERP/);
+    expect(shown).not.toContain("Kommandot heter numera gawd");
+  });
+
+  // root may write anywhere.
+  it.skipIf(process.getuid?.() === 0)("shows the line to run where the user may not add the link (a Mac)", () => {
+    const { bin, script } = installation();
+    chmodSync(bin, 0o555);
+    try {
+      const shown = help(bin, "nav");
+      expect(shown).toMatch(/^nav — sköt gawd\|ERP/);
+      expect(shown).toContain(`sudo ln -s "${realpathSync(script)}" ${bin}/gawd`);
+    } finally {
+      chmodSync(bin, 0o755);
+    }
+  });
+
+  it("links both names in every installer", () => {
+    for (const script of [installer, macInstaller, synologyInstaller]) {
+      expect(script).toContain('ln -sf "$NAV_DIR/scripts/nav.sh" /usr/local/bin/gawd');
+      expect(script).toContain('ln -sf "$NAV_DIR/scripts/nav.sh" /usr/local/bin/nav');
+    }
+  });
+
+  it("shows nav for an installation from before gawd, which the installers may meet", () => {
+    expect(installer).toContain("[ -L /usr/local/bin/gawd ] || NAV_CMD=${NAV_CMD/gawd/nav}");
+    expect(macInstaller).toContain("[ ! -L /usr/local/bin/gawd ] || NAV=gawd");
+    expect(synologyInstaller).toContain('[ ! -L /usr/local/bin/gawd ] || NAV="sudo gawd"');
   });
 });

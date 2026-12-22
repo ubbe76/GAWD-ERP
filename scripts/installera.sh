@@ -25,7 +25,7 @@
 #      starts the stack — or builds them on the server when the version has
 #      none (api, then web: one at a time needs half the memory),
 #   7. waits until Nav answers, sets up the nightly backup (cron, as
-#      naverp) and the `nav` command (scripts/nav.sh),
+#      naverp) and the `gawd` command (scripts/nav.sh),
 #   8. shows the address, the one-time code and SECRETS_KEY to keep.
 #
 # Nav is set up for the local network. Nothing is opened towards the
@@ -33,7 +33,7 @@
 # explicit yes. Remote access: the guides on gawd.se (Tailscale …).
 #
 # Safe to run again: an existing installation (its .env) is never touched —
-# the script points to `nav uppdatera` instead.
+# the script points to `gawd uppdatera` instead.
 #
 # Options (all optional):
 #   --version <tagg|gren>  a given version (v0.8.42) or branch, not the latest
@@ -56,13 +56,13 @@ LOG=/var/log/nav-installera.log
 MIN_MEMORY_MB=1500     # running Nav: ~350 MB idle, ~800 MB under load
 BUILD_MEMORY_MB=3800   # building on the server, one image at a time
 MIN_DISK_GB=10
-# What users type afterwards: `sudo nav …`, or `nav …` where there is no
+# What users type afterwards: `sudo gawd …`, or `gawd …` where there is no
 # sudo — a minimal Debian used as root, the Proxmox container
 # (installera-proxmox.sh).
-NAV_CMD="sudo nav"
+NAV_CMD="sudo gawd"
 AS_NAV_LOGIN="sudo -iu $NAV_USER"
 if ! command -v sudo > /dev/null 2>&1; then
-  NAV_CMD="nav"
+  NAV_CMD="gawd"
   AS_NAV_LOGIN="su - $NAV_USER -c"
 fi
 
@@ -256,7 +256,9 @@ fi
 
 if [ -f "$NAV_DIR/.env" ]; then
   installed=$(sed -n 's/^NAV_VERSION=//p' "$NAV_DIR/.env" | head -1)
-  printf '\nNav är redan installerat i %s%s.\n' "$NAV_DIR" "${installed:+ (version $installed)}"
+  # Before 0.8.53 the command was nav; its next run adds gawd.
+  [ -L /usr/local/bin/gawd ] || NAV_CMD=${NAV_CMD/gawd/nav}
+  printf '\ngawd är redan installerat i %s%s.\n' "$NAV_DIR" "${installed:+ (version $installed)}"
   printf 'Inget har ändrats. Uppdatera med:  %s uppdatera\n' "$NAV_CMD"
   printf 'Se läget med:                       %s status\n' "$NAV_CMD"
   exit 0
@@ -520,13 +522,13 @@ done
 if [ "$healthy" != 1 ]; then
   as_nav docker compose ps >> "$LOG" 2>&1 || true
   as_nav docker compose logs --tail 50 api web >> "$LOG" 2>&1 || true
-  die "gawd svarade inte inom sex minuter. Se loggarna med: $NAV_CMD loggar"
+  die "gawd svarade inte inom sex minuter. Se loggarna med: ${NAV_CMD%gawd}$NAV_DIR/scripts/nav.sh loggar"
 fi
 ok "gawd svarar"
 
-# --- 7. Backup and the nav command ------------------------------------------
+# --- 7. Backup and the gawd command -----------------------------------------
 
-step "Säkerhetskopia och kommandot nav"
+step "Säkerhetskopia och kommandot gawd"
 as_user mkdir -p "$NAV_HOME/backups/nav-erp"
 CRON_LINE="30 2 * * * $NAV_DIR/scripts/backup-db.sh >> $NAV_HOME/backups/nav-erp/backup.log 2>&1"
 existing_cron=$(crontab -u "$NAV_USER" -l 2> /dev/null || true)
@@ -534,8 +536,10 @@ if ! grep -qF "scripts/backup-db.sh" <<< "$existing_cron"; then
   printf '%s\n%s\n' "$existing_cron" "$CRON_LINE" | sed '/^$/d' | crontab -u "$NAV_USER" -
 fi
 ok "Databasen säkerhetskopieras varje natt kl. 02.30 till $NAV_HOME/backups/nav-erp (30 dagar sparas)"
+ln -sf "$NAV_DIR/scripts/nav.sh" /usr/local/bin/gawd
+# nav: the name before 0.8.53, still in habits and older instructions.
 ln -sf "$NAV_DIR/scripts/nav.sh" /usr/local/bin/nav
-ok "Kommandot nav finns ($NAV_CMD hjälp)"
+ok "Kommandot gawd finns ($NAV_CMD hjälp)"
 
 # --- 8. Done ----------------------------------------------------------------
 

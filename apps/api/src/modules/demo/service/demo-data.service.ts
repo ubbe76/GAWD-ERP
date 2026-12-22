@@ -10,7 +10,7 @@ export class DemoDataNotAvailableError extends Error {
   }
 }
 
-// Exempeldata (`nav exempeldata`, demo-data-cli.ts — no longer a web page
+// Exempeldata (`gawd exempeldata`, demo-data-cli.ts — no longer a web page
 // or route since 2026-12-10): creates the made-up company of demo-data.ts on
 // an installation whose article, customer, supplier and work-center
 // registers are all empty. One transaction; the advisory lock queues a

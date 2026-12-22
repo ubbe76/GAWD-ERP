@@ -25,7 +25,7 @@
 #   6. adds two launchd jobs for the account: Docker Desktop at login (Nav's
 #      containers restart with it) and the nightly backup at 02.30 (launchd
 #      runs a missed job when the Mac wakes; cron does not),
-#   7. offers to keep the Mac awake on power (pmset) and links the `nav`
+#   7. offers to keep the Mac awake on power (pmset) and links the `gawd`
 #      command (scripts/nav.sh — on a Mac without sudo),
 #   8. shows the address, the one-time code and SECRETS_KEY to keep.
 #
@@ -224,9 +224,12 @@ fi
 
 if [ -f "$NAV_DIR/.env" ]; then
   installed=$(sed -n 's/^NAV_VERSION=//p' "$NAV_DIR/.env" | head -1)
-  printf '\nNav är redan installerat i %s%s.\n' "$NAV_DIR" "${installed:+ (version $installed)}"
-  printf 'Inget har ändrats. Uppdatera med:  nav uppdatera\n'
-  printf 'Se läget med:                       nav status\n'
+  # Before 0.8.53 the command was nav.
+  NAV=nav
+  [ ! -L /usr/local/bin/gawd ] || NAV=gawd
+  printf '\ngawd är redan installerat i %s%s.\n' "$NAV_DIR" "${installed:+ (version $installed)}"
+  printf 'Inget har ändrats. Uppdatera med:  %s uppdatera\n' "$NAV"
+  printf 'Se läget med:                       %s status\n' "$NAV"
   exit 0
 fi
 if [ -e "$NAV_DIR" ] && [ -n "$(ls -A "$NAV_DIR" 2> /dev/null)" ] && [ ! -f "$NAV_DIR/scripts/installera-mac.sh" ]; then
@@ -577,21 +580,25 @@ fi
 NAV_LINK=""
 if [ -w /usr/local/bin ] || { [ ! -e /usr/local/bin ] && [ -w /usr/local ]; }; then
   mkdir -p /usr/local/bin
-  ln -sf "$NAV_DIR/scripts/nav.sh" /usr/local/bin/nav && NAV_LINK=/usr/local/bin/nav
+  ln -sf "$NAV_DIR/scripts/nav.sh" /usr/local/bin/gawd && NAV_LINK=/usr/local/bin/gawd
+  # nav: the name before 0.8.53.
+  ln -sf "$NAV_DIR/scripts/nav.sh" /usr/local/bin/nav || true
 elif sudo_ready; then
   # The user's own log, outside sudo.
   # shellcheck disable=SC2024
   if sudo -n mkdir -p /usr/local/bin >> "$LOG" 2>&1 &&
-    sudo -n ln -sf "$NAV_DIR/scripts/nav.sh" /usr/local/bin/nav >> "$LOG" 2>&1; then
-    NAV_LINK=/usr/local/bin/nav
+    sudo -n ln -sf "$NAV_DIR/scripts/nav.sh" /usr/local/bin/gawd >> "$LOG" 2>&1; then
+    NAV_LINK=/usr/local/bin/gawd
+    # shellcheck disable=SC2024
+    sudo -n ln -sf "$NAV_DIR/scripts/nav.sh" /usr/local/bin/nav >> "$LOG" 2>&1 || true
   fi
 fi
 if [ -n "$NAV_LINK" ]; then
-  NAV="nav"
-  ok "Kommandot nav finns (nav hjälp)"
+  NAV="gawd"
+  ok "Kommandot gawd finns (gawd hjälp)"
 else
   NAV="$NAV_DIR/scripts/nav.sh"
-  warn "Kommandot nav kunde inte läggas i /usr/local/bin — använd $NAV"
+  warn "Kommandot gawd kunde inte läggas i /usr/local/bin — använd $NAV"
 fi
 
 # --- 8. Done ----------------------------------------------------------------

@@ -18,7 +18,7 @@
 > i ett företags dagliga drift. Datamodell, API och arbetsflöden kan ändras
 > mellan versionerna. Vad som ändras står i
 > [release notes](https://github.com/ubbe76/GAWD-ERP/releases), och
-> `nav uppdatera` säkerhetskopierar databasen först. Prova med exempeldata
+> `gawd uppdatera` säkerhetskopierar databasen först. Prova med exempeldata
 > eller era egna artiklar, och kör parallellt med ert nuvarande system innan ni
 > litar på det för bokföring, lön och fakturering.
 
@@ -36,7 +36,7 @@ Prova utan att installera: [demon med ett besökskonto som bara kan läsa](https
 **Installera på en egen server** (Ubuntu eller Debian, x86 eller ARM) med ett
 kommando. Skriptet installerar Docker, hämtar det färdigbyggda programmet,
 skriver inställningarna, lägger upp en säkerhetskopia varje natt och
-kommandot `nav` för uppdateringar:
+kommandot `gawd` för uppdateringar:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera.sh | sudo bash
@@ -239,11 +239,11 @@ skriptad installation), sätt `SETUP_CODE` i `.env`. `/register` stänger sig
 själv så fort en användare finns, och fler användare skapas därefter av en
 inloggad admin via `POST /api/v1/auth/users`.
 
-Vill du prova systemet utan egna register skapar `sudo nav exempeldata` (en
+Vill du prova systemet utan egna register skapar `sudo gawd exempeldata` (en
 installation gjord med skriptet) eller `docker compose exec api node
 apps/api/dist/exempeldata.js` ett påhittat företag med artiklar, struktur och
 operationer, kunder, leverantörer och lagersaldon. Det går bara på en tom
-installation; `sudo nav börja-om` tömmer databasen när du vill börja på riktigt.
+installation; `sudo gawd börja-om` tömmer databasen när du vill börja på riktigt.
 
 Föredrar du curl framför webbgränssnittet fungerar samma engångsanrop
 direkt mot API:et:
@@ -293,7 +293,7 @@ faktiskt behöver är Docker själv.
 
 På Ubuntu eller Debian (x86 eller 64-bitars ARM) gör ett skript hela
 installationen nedan — Docker, servicekontot, `.env` med slumpade hemligheter,
-de färdigbyggda images, säkerhetskopian i cron och kommandot `nav`:
+de färdigbyggda images, säkerhetskopian i cron och kommandot `gawd`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera.sh | sudo bash
@@ -302,7 +302,7 @@ curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/instal
 Skriptet frågar bara efter adressen användarna öppnar gawd på och visar till
 sist adressen, engångskoden och `SECRETS_KEY` att spara. Det installerar för
 det lokala nätverket (`COOKIE_SECURE=false`, vanlig HTTP) och varnar för en
-server med publik adress. Uppdateringar görs sedan med `sudo nav uppdatera`.
+server med publik adress. Uppdateringar görs sedan med `sudo gawd uppdatera`.
 Se [scripts/installera.sh](scripts/installera.sh) och manualens kapitel
 [Drift & utveckling](docs/manual/drift-utveckling.md#installera-på-en-server).
 
@@ -311,7 +311,7 @@ Se [scripts/installera.sh](scripts/installera.sh) och manualens kapitel
 Desktop: installerar det om det saknas (villkoren godkänns med ett ja), hämtar
 versionen som arkiv till `~/Nav-ERP` (ingen git behövs), skriver `.env`,
 startar gawd och lägger upp två launchd-jobb — Docker Desktop vid inloggningen
-och säkerhetskopian kl. 02.30 — och kommandot `nav` (utan sudo). Kör det i
+och säkerhetskopian kl. 02.30 — och kommandot `gawd` (utan sudo). Kör det i
 Terminal som kontot gawd ska höra till:
 
 ```bash
@@ -332,7 +332,7 @@ och kör `installera.sh` i den. Kör det som root i Proxmox-serverns skal:
 curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/installera-proxmox.sh | bash
 ```
 
-`nav` körs sedan i LXC:n, utan sudo (LXC:ns Console i Proxmox, eller
+`gawd` körs sedan i LXC:n, utan sudo (LXC:ns Console i Proxmox, eller
 `pct enter <id>`). Se manualens
 [Installera på Proxmox VE](docs/manual/drift-utveckling.md#installera-på-proxmox-ve).
 
@@ -341,7 +341,7 @@ Manager, minst 2 GB minne) gör
 [scripts/installera-synology.sh](scripts/installera-synology.sh) samma sak som
 Mac-skriptet med Container Managers Docker: hämtar versionen som arkiv till den
 delade mappen `docker/nav-erp`, skriver `.env` (med `NAV_BACKUP_DIR` på
-volymen, `docker/nav-erp-backups`), startar gawd och lägger kommandot `nav`.
+volymen, `docker/nav-erp-backups`), startar gawd och lägger kommandot `gawd`.
 Kör det över SSH som administratör:
 
 ```bash
@@ -559,7 +559,7 @@ Att känna till:
 Är gawd installerat med installationsskriptet:
 
 ```bash
-sudo nav uppdatera
+sudo gawd uppdatera
 ```
 
 Det tar en säkerhetskopia, byter till den senaste versionstaggen, hämtar dess

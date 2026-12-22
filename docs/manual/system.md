@@ -733,10 +733,10 @@ Manuellt satta nummer stäms inte av mot respektive serie. Sätter du t.ex. 1050
 Exempeldata är ett påhittat företag att prova systemet med: en tillverkare av rostfri storköksinredning. Den skapas på servern, inte i webbläsaren, med kommandot
 
 ```bash
-sudo nav exempeldata
+sudo gawd exempeldata
 ```
 
-(på en Mac `nav exempeldata`, utan sudo). Är gawd installerat för hand kör du samma sak i katalogen med `docker-compose.yml`:
+(på en Mac `gawd exempeldata`, utan sudo). Är gawd installerat för hand kör du samma sak i katalogen med `docker-compose.yml`:
 
 ```bash
 docker compose exec api node apps/api/dist/exempeldata.js
@@ -764,12 +764,12 @@ Exempeldata kan bara skapas på en tom installation:
 
 **Börja på riktigt.** Exempeldatan kan inte tas bort post för post. När du har provat färdigt:
 
-1. Kör `sudo nav börja-om`. Det tömmer hela databasen och startar gawd som en ny installation. Kommandot tar en säkerhetskopia först och kräver att du skriver RADERA.
-2. Skapa den första användaren igen med engångskoden (`sudo nav kod`).
+1. Kör `sudo gawd börja-om`. Det tömmer hela databasen och startar gawd som en ny installation. Kommandot tar en säkerhetskopia först och kräver att du skriver RADERA.
+2. Skapa den första användaren igen med engångskoden (`sudo gawd kod`).
 
-Se [Kommandot nav](/hjalp/drift-utveckling#kommandot-nav).
+Se [Kommandot gawd](/hjalp/drift-utveckling#kommandot-gawd).
 
-> **Exempel:** Anna kör `sudo nav exempeldata` på den nya servern, lägger en kundorder på ett av arbetsborden och följer den genom Tillverkningsförslag och Inköpsförslag. När hon har provat färdigt kör hon `sudo nav börja-om`, skriver RADERA och lägger sedan upp det riktiga företaget från början.
+> **Exempel:** Anna kör `sudo gawd exempeldata` på den nya servern, lägger en kundorder på ett av arbetsborden och följer den genom Tillverkningsförslag och Inköpsförslag. När hon har provat färdigt kör hon `sudo gawd börja-om`, skriver RADERA och lägger sedan upp det riktiga företaget från början.
 
 ## Integrationer
 

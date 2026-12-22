@@ -258,9 +258,12 @@ BACKUP_DIR=$NAV_DIR-backups
 
 if [ -f "$NAV_DIR/.env" ]; then
   installed=$(sed -n 's/^NAV_VERSION=//p' "$NAV_DIR/.env" | head -1)
-  printf '\nNav är redan installerat i %s%s.\n' "$NAV_DIR" "${installed:+ (version $installed)}"
-  printf 'Inget har ändrats. Uppdatera med:  sudo nav uppdatera\n'
-  printf 'Se läget med:                       sudo nav status\n'
+  # Before 0.8.53 the command was nav; its next run adds gawd.
+  NAV="sudo nav"
+  [ ! -L /usr/local/bin/gawd ] || NAV="sudo gawd"
+  printf '\ngawd är redan installerat i %s%s.\n' "$NAV_DIR" "${installed:+ (version $installed)}"
+  printf 'Inget har ändrats. Uppdatera med:  %s uppdatera\n' "$NAV"
+  printf 'Se läget med:                       %s status\n' "$NAV"
   exit 0
 fi
 if [ -e "$NAV_DIR" ] && [ -n "$(ls -A "$NAV_DIR" 2> /dev/null)" ] && [ ! -f "$NAV_DIR/scripts/installera-synology.sh" ]; then
@@ -508,7 +511,7 @@ ok "gawd svarar"
 
 # --- 5. The first backup and the nav command --------------------------------
 
-step "Säkerhetskopia och kommandot nav"
+step "Säkerhetskopia och kommandot gawd"
 # The dumps hold all of the company's data: root's only, whatever the
 # shared folder's permissions. backup-db.sh reads NAV_BACKUP_DIR from .env,
 # as the nightly task will.
@@ -517,12 +520,14 @@ chmod 700 "$BACKUP_DIR"
 run "Ta den första säkerhetskopian" "$NAV_DIR/scripts/backup-db.sh"
 ok "Säkerhetskopian fungerar — den hamnar i $BACKUP_DIR (30 dagar sparas)"
 
-if mkdir -p /usr/local/bin && ln -sf "$NAV_DIR/scripts/nav.sh" /usr/local/bin/nav; then
-  NAV="sudo nav"
-  ok "Kommandot nav finns (sudo nav hjälp)"
+if mkdir -p /usr/local/bin && ln -sf "$NAV_DIR/scripts/nav.sh" /usr/local/bin/gawd; then
+  # nav: the name before 0.8.53.
+  ln -sf "$NAV_DIR/scripts/nav.sh" /usr/local/bin/nav || true
+  NAV="sudo gawd"
+  ok "Kommandot gawd finns (sudo gawd hjälp)"
 else
   NAV="sudo $NAV_DIR/scripts/nav.sh"
-  warn "Kommandot nav kunde inte läggas i /usr/local/bin — använd $NAV"
+  warn "Kommandot gawd kunde inte läggas i /usr/local/bin — använd $NAV"
 fi
 
 # --- 6. Done ----------------------------------------------------------------
@@ -561,7 +566,7 @@ ${GREEN}${BOLD}gawd är installerat — version ${NAV_REF#v}${RESET}
 
   Bra att veta:
   - gawd startar av sig självt när NAS:en startar. I Container Manager syns
-    gawds containrar (${PROJECT}-…). Sköt dem med kommandot nav, inte där.
+    gawds containrar (${PROJECT}-…). Sköt dem med kommandot gawd, inte där.
   - Bokföringslagen kräver en säkerhetskopia på en annan plats än NAS:en.
     Lägg till $BACKUP_DIR i en Hyper Backup-uppgift
     till en extern disk eller en molntjänst.
@@ -569,7 +574,7 @@ ${GREEN}${BOLD}gawd är installerat — version ${NAV_REF#v}${RESET}
     i routern. Ändras adressen: $NAV adress <ny adress>
   - Har du slagit på DSM:s brandvägg: tillåt port $PORT, annars når de andra
     datorerna inte gawd.
-  - Kommandot nav körs över SSH. Behöver du inte SSH däremellan kan du stänga
+  - Kommandot gawd körs över SSH. Behöver du inte SSH däremellan kan du stänga
     av det i Control Panel → Terminal & SNMP.
   - Nå gawd hemifrån eller på resa utan att öppna NAS:en mot internet:
     se guiderna på https://gawd.se/guider/

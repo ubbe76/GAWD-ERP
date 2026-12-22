@@ -1,7 +1,7 @@
 name: Images
 
 # Färdigbyggda images för installationsskriptet (scripts/installera.sh) och
-# `nav uppdatera`: vid varje versionstagg (v0.8.42 …) byggs api och web för
+# `gawd uppdatera`: vid varje versionstagg (v0.8.42 …) byggs api och web för
 # x86 (amd64) och ARM (arm64) och läggs på ghcr.io som
 #   ghcr.io/<ägare>/nav-erp-api:<version>  och  …:latest
 #   ghcr.io/<ägare>/nav-erp-web:<version>  och  …:latest

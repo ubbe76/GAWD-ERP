@@ -1,7 +1,7 @@
 import { LocationUnderStockCountError } from "../../stock/service/stock.errors.js";
 import { DemoDataNotAvailableError, type DemoDataService } from "./demo-data.service.js";
 
-// `nav exempeldata` (scripts/nav.sh; the user 2026-12-10: "ta bort
+// `gawd exempeldata` (scripts/nav.sh; the user 2026-12-10: "ta bort
 // exempeldata i själva webappen och skapa ett skript separat för att utföra
 // det"): the made-up company is created from the server's terminal, never
 // from the web. The same service, empty-register guard and transaction as
