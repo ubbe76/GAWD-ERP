@@ -4,7 +4,7 @@
 // the article register itself (ArticleSelectionReader — ArticleService's
 // selectArticleIds, the register's own where).
 import {
-  IMPORT_ENTITY_ORDER,
+  ARTICLE_BOUND_EXPORT_ENTITIES,
   IMPORT_EXPORT_MAX_ROWS,
   type ImportEntity,
   type ImportExportArticleSelection,
@@ -22,6 +22,9 @@ import {
   deliveryAddressExportBlocks,
   legoWorkCenterExportBlocks,
   productionGroupExportBlocks,
+  stockLocationExportBlocks,
+  articleLocationExportBlocks,
+  priceListPriceExportBlocks,
   renderImportExport,
   routingExportBlocks,
   stockBalanceExportBlocks,
@@ -46,7 +49,7 @@ export interface ImportExportServiceOptions {
 // The entities whose rows belong to articles and follow the article
 // selection: the article page's seven tabs.
 export function isArticleBoundExport(entity: ImportEntity): boolean {
-  return IMPORT_ENTITY_ORDER.includes(entity);
+  return ARTICLE_BOUND_EXPORT_ENTITIES.includes(entity);
 }
 
 export function createImportExportService(
@@ -104,6 +107,12 @@ export function createImportExportService(
         return legoWorkCenterExportBlocks(await repo.legoWorkCenters(activeOnly));
       case "productionGroups":
         return productionGroupExportBlocks(await repo.productionGroups(activeOnly));
+      case "stockLocations":
+        return stockLocationExportBlocks(await repo.stockLocations(activeOnly));
+      case "articleLocations":
+        return articleLocationExportBlocks(await repo.articleLocations(articleIds));
+      case "priceListPrices":
+        return priceListPriceExportBlocks(await repo.priceListPrices(articleIds));
     }
   }
 

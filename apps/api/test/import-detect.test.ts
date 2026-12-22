@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { CUSTOMER_IMPORT_ENTITY_ORDER, IMPORT_ENTITY_ORDER, SUPPLIER_IMPORT_ENTITY_ORDER, importEntitySchema } from "@navet/shared";
+import {
+  ARTICLE_BOUND_EXPORT_ENTITIES,
+  CUSTOMER_IMPORT_ENTITY_ORDER,
+  IMPORT_COMMIT_ORDER,
+  IMPORT_ENTITY_ORDER,
+  SUPPLIER_IMPORT_ENTITY_ORDER,
+  importEntitySchema,
+  type ImportEntity,
+} from "@navet/shared";
 import { detectImportEntity, importFileRank } from "../src/modules/import/service/detect.js";
 import { IMPORT_FIELD_HELP } from "../src/modules/import/service/field-help.js";
 
@@ -57,7 +65,22 @@ describe("detectImportEntity", () => {
 
   it("only orders entities the schema knows, articles first and prices last", () => {
     for (const entity of IMPORT_ENTITY_ORDER) expect(importEntitySchema.options).toContain(entity);
-    expect(IMPORT_ENTITY_ORDER[0]).toBe("articles");
+    // The places before the articles (their Huvudplats names them), the balances last.
+    expect(IMPORT_ENTITY_ORDER.slice(0, 2)).toEqual(["stockLocations", "articles"]);
+    expect(IMPORT_ENTITY_ORDER.at(-1)).toBe("stockBalances");
+    // The commit order knows every type once, each after the ones it needs.
+    expect([...IMPORT_COMMIT_ORDER].sort()).toEqual([...importEntitySchema.options].sort());
+    const before = (a: ImportEntity, b: ImportEntity) => expect(IMPORT_COMMIT_ORDER.indexOf(a), `${a} before ${b}`).toBeLessThan(IMPORT_COMMIT_ORDER.indexOf(b));
+    before("suppliers", "supplierPrices");
+    before("workCenters", "routing");
+    before("stockLocations", "articles");
+    before("articles", "articleLocations");
+    before("supplierPrices", "priceListPrices");
+    before("priceListPrices", "customers");
+    before("customers", "customerPrices");
+    before("customerPrices", "stockBalances");
+    for (const entity of ARTICLE_BOUND_EXPORT_ENTITIES) expect(IMPORT_ENTITY_ORDER).toContain(entity);
+    expect(ARTICLE_BOUND_EXPORT_ENTITIES).not.toContain("stockLocations");
     expect(IMPORT_ENTITY_ORDER.indexOf("routing")).toBeLessThan(IMPORT_ENTITY_ORDER.indexOf("bom"));
     expect(IMPORT_ENTITY_ORDER.indexOf("articles")).toBeLessThan(IMPORT_ENTITY_ORDER.indexOf("supplierPrices"));
   });

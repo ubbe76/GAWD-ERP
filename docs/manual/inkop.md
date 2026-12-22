@@ -82,6 +82,8 @@ Fliken **Villkor & frakt** har sektionen **Betalning**. Där väljer du **Betaln
 
 gawd kontrollerar siffrorna (kontrollsiffran på bankgiro och plusgiro, IBAN-kontrollen) och sparar dem utan mellanslag och bindestreck. Fel visas under respektive fält när du klickar **Spara betalningsuppgifter**.
 
+Varje ändring av en leverantörs betaluppgifter — även när leverantören läggs upp med dem — får en rad **Betaluppgifter ändrade** i [händelseloggen](/hjalp/system#handelselogg), med värdena före och efter och vem som ändrade.
+
 - **Bankkonto** (svenskt konto) tar **Clearingnummer** och **Kontonummer**.
   - Clearingnummer i 8-serien (Swedbank) ska vara 5 siffror, till exempel 8327-9. Övriga banker har 4 siffror (*Clearingnumret ska vara 4 siffror (bara 8-serien, Swedbank, har 5)*).
   - Ett konto i 8-serien skickas alltid som 15 siffror. Clearingnummer och kontonummer får därför tillsammans vara högst 15 siffror — annars stoppas det redan här i stället för vid exporten.
@@ -290,6 +292,8 @@ Regler att känna till:
 - **Betalningsvillkor, Leveransvillkor och Leveranssätt skapas automatiskt** i respektive register om värdet i filen inte redan finns där (namn- eller kodmatchning, skiftlägesokänsligt) — förhandsgranskningen visar vilka som kommer att skapas. Ett betalningsvillkor av typen "30 dagar netto" får koden **30**, vilket styr förfallodatumberäkningen (se [Leverantörsreskontra](#leverantorsreskontra)); övriga skapade poster får koden av namnet versaliserat.
 
 > **Exempel:** Filen har leverantörsnummer 1001–1250 och betalningsvillkoret "30 dagar netto", som inte finns i registret. Förhandsgranskningen visar att villkoret kommer att skapas, och det får koden **30**, som styr förfallodatumet. Efter importen får nästa **+ Ny leverantör** ett nummer över 1250.
+
+Kolumnen **Aktiv** (Ja/Nej) gör en leverantör aktiv eller inaktiv. Tom cell lämnar leverantören som den är, och en ny leverantör utan värde blir aktiv. En inaktiv leverantör går inte att välja på nya förfrågningar och inköpsordrar.
 
 ### Fliken Kontakter
 

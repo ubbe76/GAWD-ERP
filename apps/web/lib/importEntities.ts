@@ -8,14 +8,17 @@
 import type { ImportOptionConfig } from "../components/import/ImportOptionsPanel";
 import {
   ARTICLE_IMPORT_FIELDS,
+  ARTICLE_LOCATION_IMPORT_FIELDS,
   ARTICLE_UNIT_IMPORT_FIELDS,
   BOM_IMPORT_FIELDS,
   CUSTOMER_CONTACT_IMPORT_FIELDS,
   CUSTOMER_DELIVERY_ADDRESS_IMPORT_FIELDS,
   CUSTOMER_IMPORT_FIELDS,
   CUSTOMER_PRICE_IMPORT_FIELDS,
+  PRICE_LIST_PRICE_IMPORT_FIELDS,
   ROUTING_IMPORT_FIELDS,
   STOCK_BALANCE_IMPORT_FIELDS,
+  STOCK_LOCATION_IMPORT_FIELDS,
   SUPPLIER_CONTACT_IMPORT_FIELDS,
   SUPPLIER_DELIVERY_ADDRESS_IMPORT_FIELDS,
   SUPPLIER_IMPORT_FIELDS,
@@ -46,7 +49,48 @@ export interface ImportEntityConfig {
   extraOptions?: ImportOptionConfig[];
 }
 
-export const IMPORT_ENTITY_ORDER = ["articles", "articleUnits", "routing", "bom", "supplierPrices", "customerPrices", "stockBalances"];
+export const IMPORT_ENTITY_ORDER = [
+  "stockLocations",
+  "articles",
+  "articleUnits",
+  "articleLocations",
+  "routing",
+  "bom",
+  "supplierPrices",
+  "priceListPrices",
+  "customerPrices",
+  "stockBalances",
+];
+
+// Mirrors ARTICLE_BOUND_EXPORT_ENTITIES in packages/shared/src/import.ts:
+// the files whose export is narrowed by the article selection. Lagerplatser
+// is on the article page but is a register of its own.
+export const ARTICLE_BOUND_EXPORT_ENTITIES = IMPORT_ENTITY_ORDER.filter((entity) => entity !== "stockLocations");
+
+// Mirrors IMPORT_COMMIT_ORDER in packages/shared/src/import.ts: the order
+// files of several pages are committed in, each type after the ones it needs.
+export const IMPORT_COMMIT_ORDER = [
+  "suppliers",
+  "supplierContacts",
+  "supplierDeliveryAddresses",
+  // supplierPayments (Betaluppgifter, a later step) goes here.
+  "productionGroups",
+  "workCenters",
+  "legoWorkCenters",
+  "stockLocations",
+  "articles",
+  "articleUnits",
+  "articleLocations",
+  "routing",
+  "bom",
+  "supplierPrices",
+  "priceListPrices",
+  "customers",
+  "customerContacts",
+  "customerDeliveryAddresses",
+  "customerPrices",
+  "stockBalances",
+];
 
 export const IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
   articles: {
@@ -155,6 +199,45 @@ export const IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
       "Priset sparas som kundens artikelpris (från antal 1). Den stafflade listan (Gränsvärde antal + Pris (staffling)) ger ett kundpris per steg och ersätter kundens tidigare staffel på artikeln; Pris 0 med staffel betyder inget eget pris under första steget. Rabatt räknas in i priset. Kundens artikelnummer sparas på kundkortet. Rader utan kund (Kundkoppling saknas) och rader med varken pris eller kundens artikelnummer hoppas över. Ställpris sparas på kundpriset och varje steg (kräver pris eller staffel på raden). Prisdatum importeras inte.",
     skipExistingHint:
       "Kunder som redan har ett pris (staffel inräknad) eller ett artikelnummer på artikeln behåller det. Utan kryss uppdateras de med filens värden.",
+  },
+  stockLocations: {
+    entity: "stockLocations",
+    label: "Lagerplatser",
+    title: "Importera lagerplatser",
+    meta: "CSV eller Excel (.xlsx) — en rad per lagerplats",
+    chapter: "lager",
+    anchor: "importera-lagerplatser",
+    fields: STOCK_LOCATION_IMPORT_FIELDS,
+    notice:
+      "En rad per lagerplats, med Lager och Lagerplats som nyckel: en plats som saknas skapas (även lagret), en som finns får de celler filen fyller i. Tom cell lämnar fältet orört; en ny plats blir fast, aktiv och ospärrad. Exporten från Lager → Lagerplatser går att läsa in som den är. En plats med saldo kan inte inaktiveras, och en lagerplats kan inte byta namn genom filen — ett annat namn är en annan plats.",
+    skipExistingHint:
+      "Lagerplatser som redan finns lämnas precis som de är. Utan kryss uppdateras de med filens värden.",
+  },
+  articleLocations: {
+    entity: "articleLocations",
+    label: "Alternativa platser",
+    title: "Importera alternativa lagerplatser",
+    meta: "CSV eller Excel (.xlsx) — en rad per artikel och alternativ plats",
+    chapter: "lager",
+    anchor: "importera-alternativa-lagerplatser",
+    fields: ARTICLE_LOCATION_IMPORT_FIELDS,
+    notice:
+      "En rad per artikel och alternativ lagerplats; radernas ordning i filen blir platsernas ordning. Filen ersätter hela uppsättningen för varje artikel den nämner — artiklar som inte står i filen rörs inte. En rad utan lagerplats tömmer artikelns alternativa platser. Huvudplatsen sätts i artikelfilen.",
+    skipExistingHint:
+      "Artiklar som redan har alternativa lagerplatser behåller dem. Utan kryss ersätts de med filens.",
+  },
+  priceListPrices: {
+    entity: "priceListPrices",
+    label: "Prislistepriser",
+    title: "Importera prislistepriser",
+    meta: "CSV eller Excel (.xlsx) — en rad per prislista, artikel och från antal",
+    chapter: "forsaljning",
+    anchor: "importera-prislistepriser",
+    fields: PRICE_LIST_PRICE_IMPORT_FIELDS,
+    notice:
+      "En rad per prislista, artikel och Från antal, med priset i prislistans valuta. En prislista som saknas skapas. Artikelns rader i prislistan ersätts av filens — artiklar som inte står i filen behåller sina priser. En prislistas valuta ändras inte av importen.",
+    skipExistingHint:
+      "Artiklar som redan har priser i prislistan behåller dem. Utan kryss ersätts de med filens.",
   },
   stockBalances: {
     entity: "stockBalances",
@@ -298,6 +381,9 @@ export const IMPORT_TEMPLATE_FILES: Record<string, string> = {
   supplierPrices: "importmall-inkopspriser.xlsx",
   customerPrices: "importmall-kundpriser.xlsx",
   stockBalances: "importmall-lagersaldon.xlsx",
+  stockLocations: "importmall-lagerplatser.xlsx",
+  articleLocations: "importmall-alternativaplatser.xlsx",
+  priceListPrices: "importmall-prislistepriser.xlsx",
   customers: "importmall-kunder.xlsx",
   customerContacts: "importmall-kundkontakter.xlsx",
   customerDeliveryAddresses: "importmall-kundadresser.xlsx",

@@ -12,6 +12,7 @@ import { BatchNotTrackedError, SerialQuantityNotIntegerError } from "../../stock
 import { batchCellQuantity, batchCellsForArticles } from "../../stock/repository/batch-balances.js";
 import { STOCK_IMPORT_NOTE, stockBatchCellKey, stockBatchKey, type StockBalanceImportPlan } from "../service/stock-balances.js";
 import { round4 } from "@navet/shared";
+import { createImportPlaceWriter } from "./stock-places.js";
 import { assertWarehouseLimit, beginWarehouseWrite, findDefaultWarehouse, readMultipleWarehouses } from "../../stock/service/warehouse-mode.js";
 
 // Lagersaldon (#3) — the import repository's stock half: the planner's
@@ -48,7 +49,19 @@ export function createStockBalanceImportRepository(db: Db | Tx) {
     async stockPlaces() {
       const [warehouseRows, locationRows, multipleWarehouses, defaultWarehouse] = await Promise.all([
         db.select({ id: warehouses.id, name: warehouses.name, active: warehouses.active }).from(warehouses),
-        db.select({ id: stockLocations.id, warehouseId: stockLocations.warehouseId, name: stockLocations.name }).from(stockLocations),
+        db
+          .select({
+            id: stockLocations.id,
+            warehouseId: stockLocations.warehouseId,
+            name: stockLocations.name,
+            // The flags: read by the planners that judge a place (Huvudplats,
+            // Lagerplatser, Alternativa platser).
+            active: stockLocations.active,
+            blocked: stockLocations.blocked,
+            blockedNote: stockLocations.blockedNote,
+            fixed: stockLocations.fixed,
+          })
+          .from(stockLocations),
         readMultipleWarehouses(db),
         findDefaultWarehouse(db),
       ]);
@@ -143,34 +156,8 @@ export function createStockBalanceImportRepository(db: Db | Tx) {
         // batch preview holds it until its rollback).
         const creates = plan.willCreate.warehouses.length > 0 || plan.willCreate.stockLocations.length > 0;
         const single = creates ? await beginWarehouseWrite(tx) : false;
-        const createdWarehouses: string[] = [];
-        const createdLocations: string[] = [];
-        const warehouseIds = new Map(
-          (await tx.select({ id: warehouses.id, name: warehouses.name }).from(warehouses)).map((w) => [w.name.toLowerCase(), w.id])
-        );
-        for (const name of plan.willCreate.warehouses) {
-          if (warehouseIds.has(name.toLowerCase())) continue;
-          const [row] = await tx.insert(warehouses).values({ name, active: true }).returning({ id: warehouses.id });
-          warehouseIds.set(name.toLowerCase(), row!.id);
-          createdWarehouses.push(name);
-        }
-        const newLocationIds = new Map<string, string>();
-        async function locationFor(warehouseName: string, locationName: string) {
-          const key = `${warehouseName.toLowerCase()}/${locationName.toLowerCase()}`;
-          const known = newLocationIds.get(key);
-          if (known) return known;
-          const warehouseId = warehouseIds.get(warehouseName.toLowerCase())!;
-          const [existing] = await tx
-            .select({ id: stockLocations.id })
-            .from(stockLocations)
-            .where(and(eq(stockLocations.warehouseId, warehouseId), sql`lower(${stockLocations.name}) = ${locationName.toLowerCase()}`));
-          const id =
-            existing?.id ??
-            (await tx.insert(stockLocations).values({ warehouseId, name: locationName, active: true }).returning({ id: stockLocations.id }))[0]!.id;
-          if (!existing) createdLocations.push(`${warehouseName} / ${locationName}`);
-          newLocationIds.set(key, id);
-          return id;
-        }
+        const placeWriter = await createImportPlaceWriter(tx, plan.willCreate.warehouses);
+        const locationFor = placeWriter.locationFor;
 
         // Batch (#8). The flag is read FOR KEY SHARE (a flag change in
         // progress is waited out), and every batchstyrd article of the plan
@@ -317,7 +304,7 @@ export function createStockBalanceImportRepository(db: Db | Tx) {
         return {
           created,
           updated,
-          registersCreated: { units: [], articleGroups: [], warehouses: createdWarehouses, stockLocations: createdLocations },
+          registersCreated: { units: [], articleGroups: [], warehouses: placeWriter.createdWarehouses, stockLocations: placeWriter.createdLocations },
         };
       });
     },

@@ -56,6 +56,9 @@ import {
   type CustomerPriceImportPlan,
 } from "./customer-prices.js";
 import { planStockBalanceImport, suggestStockBalanceMapping, type StockBalanceImportPlan } from "./stock-balances.js";
+import { planStockLocationImport, suggestStockLocationMapping, type StockLocationImportPlan } from "./stock-locations.js";
+import { planArticleLocationImport, suggestArticleLocationMapping, type ArticleLocationImportPlan } from "./article-locations.js";
+import { planPriceListPriceImport, suggestPriceListPriceMapping, type PriceListPriceImportPlan } from "./price-list-prices.js";
 
 // "skip" = the record already exists and input.skipExisting was set: the row
 // is written nowhere and reported back to the user instead.
@@ -384,6 +387,12 @@ export function createImportService(repo: ImportRepository, options: ImportServi
         return suggestCustomerPriceMapping(headers);
       case "stockBalances":
         return suggestStockBalanceMapping(headers);
+      case "stockLocations":
+        return suggestStockLocationMapping(headers);
+      case "articleLocations":
+        return suggestArticleLocationMapping(headers);
+      case "priceListPrices":
+        return suggestPriceListPriceMapping(headers);
     }
   }
 
@@ -408,6 +417,9 @@ export function createImportService(repo: ImportRepository, options: ImportServi
     | SupplierPriceImportPlan
     | CustomerPriceImportPlan
     | StockBalanceImportPlan
+    | StockLocationImportPlan
+    | ArticleLocationImportPlan
+    | PriceListPriceImportPlan
   > {
     switch (entity) {
       case "articles":
@@ -452,6 +464,12 @@ export function createImportService(repo: ImportRepository, options: ImportServi
         return planCustomerPriceImport(input, r);
       case "stockBalances":
         return planStockBalanceImport(input, r);
+      case "stockLocations":
+        return planStockLocationImport(input, r);
+      case "articleLocations":
+        return planArticleLocationImport(input, r);
+      case "priceListPrices":
+        return planPriceListPriceImport(input, r);
     }
   }
 
@@ -462,7 +480,7 @@ export function createImportService(repo: ImportRepository, options: ImportServi
     entity: ImportEntity,
     plan: Awaited<ReturnType<typeof buildPlan>>,
     // Read by the entities that write to the audit trail.
-    _context: ImportContext = {}
+    context: ImportContext = {}
   ): Promise<{
     created: number;
     updated: number;
@@ -522,6 +540,13 @@ export function createImportService(repo: ImportRepository, options: ImportServi
         return r.executeCustomerPricePlan(plan as CustomerPriceImportPlan);
       case "stockBalances":
         return r.executeStockBalancePlan(plan as StockBalanceImportPlan);
+      case "stockLocations":
+        // Spärra/Släpp spärr are logged with the importing user.
+        return r.executeStockLocationPlan(plan as StockLocationImportPlan, context.userId ?? null);
+      case "articleLocations":
+        return r.executeArticleLocationPlan(plan as ArticleLocationImportPlan);
+      case "priceListPrices":
+        return r.executePriceListPricePlan(plan as PriceListPriceImportPlan);
     }
   }
 

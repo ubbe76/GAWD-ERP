@@ -1617,7 +1617,7 @@ Importguiderna varnar innan du byter flik eller lämnar sidan medan en fil är i
    - Inget sparas förrän du klickar **Importera alla**.
    - En fil med fel stoppar förhandsgranskningen av filerna efter den, som visar "Förhandsgranskas när felen i filen ovan är rättade." tills felet är rättat.
    - **Importera alla** är låst tills ingen fil har fel — rätta filen, ta bort den eller sätt den till Hoppa över filen.
-4. **Resultat** — filerna importeras i **beroendeordning**: artiklar → enheter → operationer → struktur → inköpspriser → kundpriser → lagersaldon. Bland artikelfilerna kommer först de som har en kolumn för benämning, eftersom bara de kan skapa nya artiklar — en delexport som Extra-fält kompletterar sedan.
+4. **Resultat** — filerna importeras i **beroendeordning**: lagerplatser → artiklar → enheter → alternativa platser → operationer → struktur → inköpspriser → prislistepriser → kundpriser → lagersaldon. Bland artikelfilerna kommer först de som har en kolumn för benämning, eftersom bara de kan skapa nya artiklar — en delexport som Extra-fält kompletterar sedan.
    - Varje fil importeras som en egen import (allt eller inget per fil, precis som i enfilsguiden).
    - Misslyckas en fil stoppas körningen där. De redan importerade filerna står kvar, den misslyckade visar raderna som stoppade den, och de efterföljande visas som **ej importerad – stoppad av felet ovan**. Rätta felet och kör de återstående filerna igen.
    - Operationer och struktur som redan finns ger radfel om du inte bockar i **Hoppa över rader som redan finns** eller **Uppdatera befintliga operationer**/**Uppdatera befintliga strukturrader**.
@@ -1633,6 +1633,9 @@ Så känns filerna igen:
 | Materiallistan | **Struktur** |
 | Prislista Inköp (vanlig och stafflad) | **Inköpspriser** |
 | Prislista Försäljning (vanlig och stafflad) | **Kundpriser** |
+| En lista med artikelnummer, prislista och pris — utan kund eller leverantör | **Prislistepriser** |
+| En lista med artikelnummer och alternativ lagerplats | **Alternativa platser** |
+| En lista med lagerplatser utan artikelnummer, t.ex. exporten från Lager → Lagerplatser | **Lagerplatser** |
 | En lista med artikelnummer, lagerplats (eller lagerställe) och antal (eller saldo) | **Lagersaldon** |
 | En fil som inte känns igen (t.ex. Nivålistan) | **Okänd fil – hoppas över** |
 
@@ -1650,9 +1653,12 @@ Raderna med omräkningsfaktor 1 i Enheter-filen räknas som överhoppade — se 
 
 Mallen laddas ned med **Ladda ned mall** i fliken; kolumnerna förklaras i [Importmallar](/hjalp/importmallar#artiklar). **Exportera** bredvid ger det som redan finns i registret i samma kolumner, se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
 
-Sidan har åtta flikar — **Alla filer** (se [ovan](#importera-alla-filer)), **Artiklar**, **Enheter**, **Operationer**, **Struktur**, **Inköpspriser**, **Kundpriser** och **Lagersaldon**. Byter du flik börjar guiden om från steget **Fil**.
+Sidan har elva flikar — **Alla filer** (se [ovan](#importera-alla-filer)), **Lagerplatser**, **Artiklar**, **Enheter**, **Alternativa platser**, **Operationer**, **Struktur**, **Inköpspriser**, **Prislistepriser**, **Kundpriser** och **Lagersaldon**. Lagerplatserna och de alternativa platserna beskrivs i kapitlet Lager ([Importera lagerplatser](/hjalp/lager#importera-lagerplatser), [Importera alternativa lagerplatser](/hjalp/lager#importera-alternativa-lagerplatser)) och prislistepriserna i kapitlet Försäljning ([Importera prislistepriser](/hjalp/forsaljning#importera-prislistepriser)). Byter du flik börjar guiden om från steget **Fil**.
 
-Vid en migrering från ett annat system är ordningen **artiklar → enheter → operationer → struktur → inköpspriser → kundpriser → lagersaldon**:
+Vid en migrering från ett annat system är ordningen **lagerplatser → artiklar → enheter → alternativa platser → operationer → struktur → inköpspriser → prislistepriser → kundpriser → lagersaldon**:
+
+- Artikelfilens **Försäljningspris** sätter artikelns grundpris vid försäljning (kr per grundenhet). Tom cell lämnar priset orört, och 0 är ett pris på 0 kr.
+- Artikelfilens **Huvudplats: lager** och **Huvudplats** sätter artikelns huvudplats. En plats som saknas skapas, **`***`** betyder ingen huvudplats, och en inaktiv eller spärrad plats kan inte väljas som ny huvudplats.
 
 - Strukturens kolumn **Operation** slår upp en operation som redan måste finnas. Saknas den importeras raden ändå, men utan koppling.
 - Prisfilerna kräver att artiklar, leverantörer respektive kunder redan finns.

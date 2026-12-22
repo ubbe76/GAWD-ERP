@@ -88,6 +88,7 @@ Exporten kräver, som importen, en administratör.
 | **Varugrupp (kod)** | Nej | Varugruppens kod, 1–4 siffror. Varugruppen styr artikelns kontering och momssats. En kod som saknas i registret skapas med koden som namn och 25 % moms. Tom cell lämnar fältet orört på en befintlig post. | 1 |
 | **Artikelkod** | Nej | Artikelkodens kod, max 20 tecken — ett urvals- och grupperingsbegrepp i listorna (Grunddata → Artikelkoder). En kod som saknas i registret skapas med koden som namn. Tom cell lämnar fältet orört på en befintlig post. | 100 |
 | **Standardpris** | Nej | Standardkostnad per grundenhet i SEK, decimalkomma eller punkt, aldrig negativ (t.ex. 1 250,50). Tom cell lämnar fältet orört; ett annat värde än det sparade uppdaterar artikeln. | 1250,50 |
+| **Försäljningspris** | Nej | Försäljningspris per grundenhet i SEK, decimalkomma eller punkt, 0 eller mer — fler än fyra decimaler avrundas med en varning. Tom cell lämnar priset orört; 0 är priset 0 kr. Ett annat pris än det sparade uppdaterar artikeln och syns i prishistoriken på Försäljning-fliken; samma pris ändrar inget. | 2490 |
 | **Vikt (kg)** | Nej | Vikt i kilogram per grundenhet, decimalkomma eller punkt, aldrig negativ. Tom cell lämnar fältet orört på en befintlig post. | 18,5 |
 | **Vikt per meter (kg/m)** | Nej | Vikt i kilogram per meter ur tabell — balkens eller standardprofilens vikt, och på andra former den teoretiska vikten i stället för den som räknas ur formen och materialets handelsdensitet, decimalkomma eller punkt, aldrig negativ, högst 4 decimaler (fler avrundas med en varning). 0 tömmer fältet. Tom cell lämnar fältet orört på en befintlig post. | 42,3 |
 | **Material** | Nej | Materialets benämning, materialnummer eller en av dess andra beteckningar (som SS 2333, SS2333 eller 2333) ur registret Artiklar & lager → Material (stora och små bokstäver spelar ingen roll). Materialet måste finnas och vara aktivt — importen skapar inga material — och cellen måste peka ut exakt ett; ange materialnumret när flera material har samma benämning. Tom cell lämnar fältet orört på en befintlig post. | S235JR |
@@ -127,6 +128,8 @@ Exporten kräver, som importen, en administratör.
 | **Ritningsrevision** | Nej | Den aktiva revisionen för ritningsnumret på samma rad, max 20 tecken — kräver Ritningsnummer på raden. Saknas revisionen läggs den till; den blir aktiv och den tidigare aktiva ligger kvar som inaktiv. Tom cell lämnar ritningens revisioner orörda. | C |
 | **Antal per förpackning** | Nej | Hur många av artikelns grundenhet som ryms i en förpackning (Inköp-fliken). Decimalkomma eller punkt, högst 4 decimaler — fler avrundas med en varning. 0 tömmer fältet. Tom cell lämnar fältet orört på en befintlig post. | 25 |
 | **Leverantörsnummer** | Nej | Artikelns förvalda leverantör på Inköp-fliken. Leverantören måste finnas i leverantörsregistret — importera leverantörerna först. Har artikeln ingen rad för leverantören läggs en till utan pris (priserna kommer med inköpsprislistan); den tidigare förvalda leverantören blir kvar men inte förvald. Tom cell lämnar leverantörerna orörda. | 20015 |
+| **Huvudplats: lager** | Nej | Lagret som huvudplatsen ligger i, max 100 tecken. Behövs bara när platsnamnet finns i flera lager; kräver Huvudplats. Ett lager som saknas skapas. När Flera lager är avstängt (System → Inställningar) kan kolumnen lämnas tom — ett annat lagernamn än det enda lagret är ett radfel. | Huvudlager |
+| **Huvudplats** | Nej | Artikelns huvudplats (Lagerplats på Lager-fliken): lagerplatsens namn, max 100 tecken. En plats som saknas skapas som en fast lagerplats; utan Huvudplats: lager måste namnet finnas och vara unikt — när Flera lager är avstängt skapas en plats som saknas i det enda lagret. En plats som är inaktiv eller spärrad kan inte bli huvudplats, men den som redan är artikelns huvudplats får stå kvar. *** betyder ingen huvudplats. Tom cell lämnar huvudplatsen orörd; en ny artikel får då ingen. Även rubriken Lagerplats läses hit. | A1-03 |
 
 ## Alternativa enheter
 
@@ -226,6 +229,42 @@ Exporten kräver, som importen, en administratör.
 | **Batchdatum** | Nej | Bara på en rad med ett batchnummer i Batch: batchens ålder som datum (ÅÅÅÅ-MM-DD) — den äldsta batchen tas ut först. Sätts när importen skapar batchen eller batchen saknar datum; har batchen redan ett annat datum står det kvar och raden får en varning. Samma batch på flera rader ska ha samma datum. Tom cell: batchens ålder är dagen den skapades. | 2026-03-01 |
 | **Utgångsdatum** | Nej | Bara på en rad med ett batchnummer i Batch: batchens sista användbara dag (ÅÅÅÅ-MM-DD). Batcher med kortast utgångsdatum tas ut först, och en utgången batch tas inte av Automatiskt. Sätts när importen skapar batchen eller batchen saknar datum; har batchen redan ett annat datum står det kvar och raden får en varning. Tom cell: inget utgångsdatum. | 2027-03-01 |
 
+## Lagerplatser
+
+[Ladda ned mallen](/importmallar/importmall-lagerplatser.xlsx) — importeras på **Artiklar & lager → Importera artiklar**, fliken **Lagerplatser**. Reglerna beskrivs i [Lager](/hjalp/lager#importera-lagerplatser).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Lager** | Nej | Lagrets namn, max 100 tecken. Ett lager som saknas skapas. Utan Lager måste lagerplatsen finnas och vara unik bland lagren. När Flera lager är avstängt (System → Inställningar) kan kolumnen lämnas tom: gawd har då ett lager, en plats som saknas skapas i det, och ett annat lagernamn är ett radfel. | Huvudlager |
+| **Lagerplats** | Ja | Lagerplatsens namn i lagret, max 100 tecken. Lager och Lagerplats är nyckeln: en plats som saknas skapas, en som finns uppdateras, och samma plats får bara stå en gång i filen. En lagerplats kan inte byta namn genom filen — ett annat namn är en annan plats; byt namn under Lager → Lagerplatser. Reservplatsen *** sköts av gawd och får inte stå i filen. | K1 |
+| **Fast** | Nej | Ja eller Nej (även 1/0). En fast plats finns kvar när den blir tom; en tillfällig (Nej) inaktiveras när saldot på den tar slut. En ny plats utan värde blir fast. Tom cell lämnar fältet orört på en befintlig post. | Ja |
+| **Aktiv** | Nej | Ja eller Nej (även 1/0, eller Aktiv/Inaktiv som i exporten från Lager → Lagerplatser, kolumnen Status). En plats med saldo kan inte inaktiveras — flytta eller nolla saldot först. En ny plats utan värde blir aktiv. Tom cell lämnar fältet orört på en befintlig post. | Ja |
+| **Spärrad** | Nej | Ja eller Nej (även 1/0). Ja spärrar platsen och Nej släpper spärren, på samma sätt som Spärra och Släpp spärr under Lager → Lagerplatser — ändringen syns i händelseloggen. En ny plats utan värde blir ospärrad. Tom cell lämnar fältet orört på en befintlig post. | Ja |
+| **Spärranteckning** | Nej | Varför platsen är spärrad, max 200 tecken. Får bara stå på en plats som är eller blir spärrad — en anteckning på en ospärrad plats är ett radfel. Tom cell lämnar en befintlig anteckning orörd. | Väntar på kontroll |
+
+## Alternativa lagerplatser
+
+[Ladda ned mallen](/importmallar/importmall-alternativaplatser.xlsx) — importeras på **Artiklar & lager → Importera artiklar**, fliken **Alternativa platser**. Reglerna beskrivs i [Lager](/hjalp/lager#importera-alternativa-lagerplatser).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Artikelnummer** | Ja | Numret på en artikel som redan finns i artikelregistret. Artikelns rader i filen är hela dess uppsättning alternativa lagerplatser, i filens ordning — de platser artikeln hade förut ersätts. Artiklar som inte står i filen rörs inte. | RS-12 |
+| **Alternativ plats: lager** | Nej | Lagrets namn, max 100 tecken. Ett lager som saknas skapas. Kräver Alternativ lagerplats. Utan lager måste lagerplatsen finnas och vara unik bland lagren; när Flera lager är avstängt (System → Inställningar) kan kolumnen lämnas tom. | Huvudlager |
+| **Alternativ lagerplats** | Nej | Lagerplatsens namn, max 100 tecken. En plats som saknas skapas. Högst 20 per artikel, varje plats en gång, och aldrig artikelns huvudplats eller reservplatsen ***. En inaktiv eller spärrad plats får stå kvar om artikeln redan har den, men kan inte läggas till. En rad utan lagerplats (och utan lager) tömmer artikelns alternativa platser och ska då vara artikelns enda rad. | B2-01 |
+
+## Prislistepriser
+
+[Ladda ned mallen](/importmallar/importmall-prislistepriser.xlsx) — importeras på **Artiklar & lager → Importera artiklar**, fliken **Prislistepriser**. Reglerna beskrivs i [Försäljning](/hjalp/forsaljning#importera-prislistepriser).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Prislista** | Ja | Prislistans kod, max 20 tecken — hittas ingen kod prövas prislistans namn. En prislista som saknas skapas med koden. | STD |
+| **Prislistans namn** | Nej | Namnet på en prislista som skapas, max 100 tecken; tomt ger koden som namn. På en prislista som redan finns ändras namnet inte — ett annat namn ger en varning. | Standardprislista |
+| **Valuta** | Nej | Valutakod med tre bokstäver för en prislista som skapas; tomt ger SEK. En befintlig prislistas valuta ändras inte av importen — en annan valuta än prislistans är ett radfel. | SEK |
+| **Artikelnummer** | Ja | Numret på en artikel som redan finns i artikelregistret. Artikelns rader i prislistan ersätts av filens rader för samma prislista och artikel; artiklar som inte står i filen behåller sina priser. | SB-1200 |
+| **Från antal** | Nej | Antalet som priset gäller från, i artikelns grundenhet, större än 0, decimalkomma eller punkt. Tom cell betyder 1 — det vanliga priset. Flera rader med olika Från antal ger en staffel; samma prislista, artikel och Från antal får bara stå en gång. | 1 |
+| **Pris** | Ja | Pris per grundenhet i prislistans valuta, 0 eller mer, decimalkomma eller punkt. Fler än fyra decimaler avrundas med en varning. | 1250 |
+
 ## Kunder
 
 [Ladda ned mallen](/importmallar/importmall-kunder.xlsx) — importeras på **Försäljning → Kunder → Importera**, fliken **Kunder**. Reglerna beskrivs i [Försäljning](/hjalp/forsaljning#importera-kunder).
@@ -267,6 +306,7 @@ Exporten kräver, som importen, en administratör.
 | **Webbsida** | Nej | Max 255 tecken. Tom cell lämnar fältet orört på en befintlig post. | https://www.example.com |
 | **Valuta** | Nej | Valutakod med tre bokstäver (SEK, EUR, NOK …); små bokstäver godtas, annat ger ett fel. Nya offerter och kundordrar får kundens valuta och dagens kurs, och kundens kundpriser gäller i den valutan; befintliga ordrar behåller sin. Tom cell ger SEK för nya kunder och lämnar befintliga orörda. | SEK |
 | **Språk** | Nej | Svenska eller Engelska (även sv/en, stora och små bokstäver går bra); annat ger ett fel. Styr språket på kundens offerter, orderbekräftelser, följesedlar och fakturor. Tom cell ger Svenska för nya kunder och lämnar befintliga orörda. | Svenska |
+| **Aktiv** | Nej | Ja eller Nej (även 1/0). Nej gör kunden inaktiv: den går inte att välja på nya offerter och kundordrar, medan det som redan finns ligger kvar. En ny kund utan värde blir aktiv. Tom cell lämnar fältet orört på en befintlig post. | Ja |
 
 ## Kundkontakter
 
@@ -327,6 +367,7 @@ Exporten kräver, som importen, en administratör.
 | **Leveranssätt/speditör** | Nej | Speditörens kod eller namn i registret (skiftlägesokänsligt), max 100 tecken. Ett okänt värde skapas som ny speditör. | Exempelfrakt |
 | **Kundnummer hos speditör** | Nej | Vårt kundnummer hos leverantörens speditör, max 50 tecken. Tom cell lämnar fältet orört på en befintlig post. | F-98765 |
 | **Frakt på vårt konto** | Nej | Ja eller Nej (även 1/0). Ja gör att nya förfrågningar och inköpsordrar till leverantören får Frakt på vårt konto ifyllt. En ny leverantör utan värde blir Nej. Tom cell lämnar fältet orört på en befintlig post. | Ja |
+| **Aktiv** | Nej | Ja eller Nej (även 1/0). Nej gör leverantören inaktiv: den går inte att välja på nya förfrågningar och inköpsordrar, medan det som redan finns ligger kvar. En ny leverantör utan värde blir aktiv. Tom cell lämnar fältet orört på en befintlig post. | Ja |
 
 ## Leverantörskontakter
 

@@ -51,6 +51,7 @@ describe("händelseloggens etiketter", () => {
     ["entity", "supplier"],
     ["action", "copied_from_supplier"],
     ["action", "copied_from_customer"],
+    ["action", "payment_details_updated"],
     // Pegging (#9).
     ["action", "component_orders_created"],
     // Prognos (#10).

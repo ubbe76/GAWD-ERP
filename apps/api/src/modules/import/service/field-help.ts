@@ -99,6 +99,14 @@ export const IMPORT_FIELD_HELP: Record<ImportEntity, FieldHelpEntry[]> = {
       example: "1250,50",
     },
     {
+      field: "salesPrice",
+      label: "Försäljningspris",
+      required: false,
+      header: "Försäljningspris",
+      description: `Försäljningspris per grundenhet i SEK, ${DECIMAL}, 0 eller mer — fler än fyra decimaler avrundas med en varning. Tom cell lämnar priset orört; 0 är priset 0 kr. Ett annat pris än det sparade uppdaterar artikeln och syns i prishistoriken på Försäljning-fliken; samma pris ändrar inget.`,
+      example: "2490",
+    },
+    {
       field: "weight",
       label: "Vikt (kg)",
       required: false,
@@ -423,6 +431,26 @@ export const IMPORT_FIELD_HELP: Record<ImportEntity, FieldHelpEntry[]> = {
       description:
         "Artikelns förvalda leverantör på Inköp-fliken. Leverantören måste finnas i leverantörsregistret — importera leverantörerna först. Har artikeln ingen rad för leverantören läggs en till utan pris (priserna kommer med inköpsprislistan); den tidigare förvalda leverantören blir kvar men inte förvald. Tom cell lämnar leverantörerna orörda.",
       example: "20015",
+    },
+    {
+      field: "defaultWarehouseName",
+      label: "Huvudplats: lager",
+      required: false,
+      header: "Huvudplats: lager",
+      text: true,
+      description:
+        "Lagret som huvudplatsen ligger i, max 100 tecken. Behövs bara när platsnamnet finns i flera lager; kräver Huvudplats. Ett lager som saknas skapas. När Flera lager är avstängt (System → Inställningar) kan kolumnen lämnas tom — ett annat lagernamn än det enda lagret är ett radfel.",
+      example: "Huvudlager",
+    },
+    {
+      field: "defaultLocationName",
+      label: "Huvudplats",
+      required: false,
+      header: "Huvudplats",
+      text: true,
+      description:
+        "Artikelns huvudplats (Lagerplats på Lager-fliken): lagerplatsens namn, max 100 tecken. En plats som saknas skapas som en fast lagerplats; utan Huvudplats: lager måste namnet finnas och vara unikt — när Flera lager är avstängt skapas en plats som saknas i det enda lagret. En plats som är inaktiv eller spärrad kan inte bli huvudplats, men den som redan är artikelns huvudplats får stå kvar. *** betyder ingen huvudplats. Tom cell lämnar huvudplatsen orörd; en ny artikel får då ingen. Även rubriken Lagerplats läses hit.",
+      example: "A1-03",
     },
   ],
 
@@ -1167,6 +1195,14 @@ export const IMPORT_FIELD_HELP: Record<ImportEntity, FieldHelpEntry[]> = {
         "Svenska eller Engelska (även sv/en, stora och små bokstäver går bra); annat ger ett fel. Styr språket på kundens offerter, orderbekräftelser, följesedlar och fakturor. Tom cell ger Svenska för nya kunder och lämnar befintliga orörda.",
       example: "Svenska",
     },
+    {
+      field: "active",
+      label: "Aktiv",
+      required: false,
+      header: "Aktiv",
+      description: `Ja eller Nej (även 1/0). Nej gör kunden inaktiv: den går inte att välja på nya offerter och kundordrar, medan det som redan finns ligger kvar. En ny kund utan värde blir aktiv. ${UNTOUCHED}`,
+      example: "Ja",
+    },
   ],
 
   customerContacts: [
@@ -1519,6 +1555,14 @@ export const IMPORT_FIELD_HELP: Record<ImportEntity, FieldHelpEntry[]> = {
       required: false,
       header: "Frakt på vårt konto",
       description: `Ja eller Nej (även 1/0). Ja gör att nya förfrågningar och inköpsordrar till leverantören får Frakt på vårt konto ifyllt. En ny leverantör utan värde blir Nej. ${UNTOUCHED}`,
+      example: "Ja",
+    },
+    {
+      field: "active",
+      label: "Aktiv",
+      required: false,
+      header: "Aktiv",
+      description: `Ja eller Nej (även 1/0). Nej gör leverantören inaktiv: den går inte att välja på nya förfrågningar och inköpsordrar, medan det som redan finns ligger kvar. En ny leverantör utan värde blir aktiv. ${UNTOUCHED}`,
       example: "Ja",
     },
   ],
@@ -1947,6 +1991,155 @@ export const IMPORT_FIELD_HELP: Record<ImportEntity, FieldHelpEntry[]> = {
       description:
         "Bara på en rad med ett batchnummer i Batch: batchens sista användbara dag (ÅÅÅÅ-MM-DD). Batcher med kortast utgångsdatum tas ut först, och en utgången batch tas inte av Automatiskt. Sätts när importen skapar batchen eller batchen saknar datum; har batchen redan ett annat datum står det kvar och raden får en varning. Tom cell: inget utgångsdatum.",
       example: "2027-03-01",
+    },
+  ],
+  stockLocations: [
+    {
+      field: "warehouseName",
+      label: "Lager",
+      required: false,
+      header: "Lager",
+      text: true,
+      description:
+        "Lagrets namn, max 100 tecken. Ett lager som saknas skapas. Utan Lager måste lagerplatsen finnas och vara unik bland lagren. När Flera lager är avstängt (System → Inställningar) kan kolumnen lämnas tom: gawd har då ett lager, en plats som saknas skapas i det, och ett annat lagernamn är ett radfel.",
+      example: "Huvudlager",
+    },
+    {
+      field: "locationName",
+      label: "Lagerplats",
+      required: true,
+      header: "Lagerplats",
+      text: true,
+      description:
+        "Lagerplatsens namn i lagret, max 100 tecken. Lager och Lagerplats är nyckeln: en plats som saknas skapas, en som finns uppdateras, och samma plats får bara stå en gång i filen. En lagerplats kan inte byta namn genom filen — ett annat namn är en annan plats; byt namn under Lager → Lagerplatser. Reservplatsen *** sköts av gawd och får inte stå i filen.",
+      example: "K1",
+    },
+    {
+      field: "fixed",
+      label: "Fast",
+      required: false,
+      header: "Fast",
+      text: true,
+      description: `Ja eller Nej (även 1/0). En fast plats finns kvar när den blir tom; en tillfällig (Nej) inaktiveras när saldot på den tar slut. En ny plats utan värde blir fast. ${UNTOUCHED}`,
+      example: "Ja",
+    },
+    {
+      field: "active",
+      label: "Aktiv",
+      required: false,
+      header: "Aktiv",
+      text: true,
+      description: `Ja eller Nej (även 1/0, eller Aktiv/Inaktiv som i exporten från Lager → Lagerplatser, kolumnen Status). En plats med saldo kan inte inaktiveras — flytta eller nolla saldot först. En ny plats utan värde blir aktiv. ${UNTOUCHED}`,
+      example: "Ja",
+    },
+    {
+      field: "blocked",
+      label: "Spärrad",
+      required: false,
+      header: "Spärrad",
+      text: true,
+      description: `Ja eller Nej (även 1/0). Ja spärrar platsen och Nej släpper spärren, på samma sätt som Spärra och Släpp spärr under Lager → Lagerplatser — ändringen syns i händelseloggen. En ny plats utan värde blir ospärrad. ${UNTOUCHED}`,
+      example: "Ja",
+    },
+    {
+      field: "blockedNote",
+      label: "Spärranteckning",
+      required: false,
+      header: "Spärranteckning",
+      description:
+        "Varför platsen är spärrad, max 200 tecken. Får bara stå på en plats som är eller blir spärrad — en anteckning på en ospärrad plats är ett radfel. Tom cell lämnar en befintlig anteckning orörd.",
+      example: "Väntar på kontroll",
+    },
+  ],
+
+  articleLocations: [
+    {
+      field: "articleNumber",
+      label: "Artikelnummer",
+      required: true,
+      header: "Artikelnummer",
+      text: true,
+      description:
+        "Numret på en artikel som redan finns i artikelregistret. Artikelns rader i filen är hela dess uppsättning alternativa lagerplatser, i filens ordning — de platser artikeln hade förut ersätts. Artiklar som inte står i filen rörs inte.",
+      example: "RS-12",
+    },
+    {
+      field: "warehouseName",
+      label: "Alternativ plats: lager",
+      required: false,
+      header: "Alternativ plats: lager",
+      text: true,
+      description:
+        "Lagrets namn, max 100 tecken. Ett lager som saknas skapas. Kräver Alternativ lagerplats. Utan lager måste lagerplatsen finnas och vara unik bland lagren; när Flera lager är avstängt (System → Inställningar) kan kolumnen lämnas tom.",
+      example: "Huvudlager",
+    },
+    {
+      field: "locationName",
+      label: "Alternativ lagerplats",
+      required: false,
+      header: "Alternativ lagerplats",
+      text: true,
+      description:
+        "Lagerplatsens namn, max 100 tecken. En plats som saknas skapas. Högst 20 per artikel, varje plats en gång, och aldrig artikelns huvudplats eller reservplatsen ***. En inaktiv eller spärrad plats får stå kvar om artikeln redan har den, men kan inte läggas till. En rad utan lagerplats (och utan lager) tömmer artikelns alternativa platser och ska då vara artikelns enda rad.",
+      example: "B2-01",
+    },
+  ],
+
+  priceListPrices: [
+    {
+      field: "priceListCode",
+      label: "Prislista",
+      required: true,
+      header: "Prislista",
+      text: true,
+      description:
+        "Prislistans kod, max 20 tecken — hittas ingen kod prövas prislistans namn. En prislista som saknas skapas med koden.",
+      example: "STD",
+    },
+    {
+      field: "priceListName",
+      label: "Prislistans namn",
+      required: false,
+      header: "Prislistans namn",
+      description:
+        "Namnet på en prislista som skapas, max 100 tecken; tomt ger koden som namn. På en prislista som redan finns ändras namnet inte — ett annat namn ger en varning.",
+      example: "Standardprislista",
+    },
+    {
+      field: "currency",
+      label: "Valuta",
+      required: false,
+      header: "Valuta",
+      text: true,
+      description:
+        "Valutakod med tre bokstäver för en prislista som skapas; tomt ger SEK. En befintlig prislistas valuta ändras inte av importen — en annan valuta än prislistans är ett radfel.",
+      example: "SEK",
+    },
+    {
+      field: "articleNumber",
+      label: "Artikelnummer",
+      required: true,
+      header: "Artikelnummer",
+      text: true,
+      description:
+        "Numret på en artikel som redan finns i artikelregistret. Artikelns rader i prislistan ersätts av filens rader för samma prislista och artikel; artiklar som inte står i filen behåller sina priser.",
+      example: "SB-1200",
+    },
+    {
+      field: "fromQuantity",
+      label: "Från antal",
+      required: false,
+      header: "Från antal",
+      description: `Antalet som priset gäller från, i artikelns grundenhet, större än 0, ${DECIMAL}. Tom cell betyder 1 — det vanliga priset. Flera rader med olika Från antal ger en staffel; samma prislista, artikel och Från antal får bara stå en gång.`,
+      example: "1",
+    },
+    {
+      field: "price",
+      label: "Pris",
+      required: true,
+      header: "Pris",
+      description: `Pris per grundenhet i prislistans valuta, 0 eller mer, ${DECIMAL}. Fler än fyra decimaler avrundas med en varning.`,
+      example: "1250",
     },
   ],
 };

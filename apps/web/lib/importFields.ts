@@ -17,6 +17,7 @@ export const ARTICLE_IMPORT_FIELDS: ImportFieldConfig[] = [
   { field: "groupCode", label: "Varugrupp (kod)" },
   { field: "articleCode", label: "Artikelkod" },
   { field: "standardCost", label: "Standardpris" },
+  { field: "salesPrice", label: "Försäljningspris" },
   { field: "weight", label: "Vikt (kg)" },
   // Material och form (the card's Allmänt): the form is Form + its dimensions.
   { field: "weightPerMeter", label: "Vikt per meter (kg/m)" },
@@ -62,6 +63,9 @@ export const ARTICLE_IMPORT_FIELDS: ImportFieldConfig[] = [
   // Monitor's Inköp export: Antal/kolli and the primary supplier.
   { field: "quantityPerPackage", label: "Antal per förpackning" },
   { field: "primarySupplierNumber", label: "Leverantörsnr" },
+  // Huvudplats (the Lager tab's Lagerplats) and its warehouse.
+  { field: "defaultWarehouseName", label: "Huvudplats: lager" },
+  { field: "defaultLocationName", label: "Huvudplats" },
 ];
 
 // Mirrors ARTICLE_UNIT_IMPORT_FIELDS in
@@ -87,6 +91,36 @@ export const STOCK_BALANCE_IMPORT_FIELDS: ImportFieldConfig[] = [
   { field: "serialNumber", label: "Serienummer" },
   { field: "batchDate", label: "Batchdatum" },
   { field: "expiresOn", label: "Utgångsdatum" },
+];
+
+// Mirrors STOCK_LOCATION_IMPORT_FIELDS in
+// apps/api/src/modules/import/service/stock-locations.ts (Lagerplatser).
+export const STOCK_LOCATION_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "warehouseName", label: "Lager" },
+  { field: "locationName", label: "Lagerplats", required: true },
+  { field: "fixed", label: "Fast" },
+  { field: "active", label: "Aktiv" },
+  { field: "blocked", label: "Spärrad" },
+  { field: "blockedNote", label: "Spärranteckning" },
+];
+
+// Mirrors ARTICLE_LOCATION_IMPORT_FIELDS in
+// apps/api/src/modules/import/service/article-locations.ts (Alternativa platser).
+export const ARTICLE_LOCATION_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "articleNumber", label: "Artikelnummer", required: true },
+  { field: "warehouseName", label: "Alternativ plats: lager" },
+  { field: "locationName", label: "Alternativ lagerplats" },
+];
+
+// Mirrors PRICE_LIST_PRICE_IMPORT_FIELDS in
+// apps/api/src/modules/import/service/price-list-prices.ts (Prislistepriser).
+export const PRICE_LIST_PRICE_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "priceListCode", label: "Prislista", required: true },
+  { field: "priceListName", label: "Prislistans namn" },
+  { field: "currency", label: "Valuta" },
+  { field: "articleNumber", label: "Artikelnummer", required: true },
+  { field: "fromQuantity", label: "Från antal" },
+  { field: "price", label: "Pris", required: true },
 ];
 
 // Mirrors SUPPLIER_PRICE_IMPORT_FIELDS in
@@ -162,6 +196,7 @@ export const CUSTOMER_IMPORT_FIELDS: ImportFieldConfig[] = [
   { field: "website", label: "Webbsida" },
   { field: "currency", label: "Valuta" },
   { field: "language", label: "Språk" },
+  { field: "active", label: "Aktiv" },
 ];
 
 // Mirrors SUPPLIER_IMPORT_FIELDS in
@@ -195,6 +230,7 @@ export const SUPPLIER_IMPORT_FIELDS: ImportFieldConfig[] = [
   { field: "carrier", label: "Leveranssätt/speditör" },
   { field: "carrierCustomerNumber", label: "Kundnummer hos speditör" },
   { field: "freightPaidByUsDefault", label: "Frakt på vårt konto" },
+  { field: "active", label: "Aktiv" },
 ];
 
 // Mirrors SUPPLIER_CONTACT_IMPORT_FIELDS in

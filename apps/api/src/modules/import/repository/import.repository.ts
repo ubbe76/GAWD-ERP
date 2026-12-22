@@ -80,6 +80,11 @@ import type { SupplierPriceImportPlan } from "../service/supplier-prices.js";
 import type { CustomerPriceImportPlan } from "../service/customer-prices.js";
 import { replacePriceBreaks } from "../../purchase/repository/price-breaks.js";
 import { createStockBalanceImportRepository } from "./stock-balances.js";
+import { createStockRegisterImportRepository } from "./stock-register.js";
+import { createPriceListPriceImportRepository } from "./price-list-prices.js";
+import { createImportPlaceWriter } from "./stock-places.js";
+import { resolveImportedDefaultLocations, type ImportedDefaultLocation } from "./article-default-locations.js";
+import { assertWarehouseLimit, beginWarehouseWrite } from "../../stock/service/warehouse-mode.js";
 
 // Multi-row statements are chunked so a 10 000-row file never produces one
 // statement with tens of thousands of bind parameters.
@@ -220,6 +225,7 @@ const CUSTOMER_PASSTHROUGH_FIELDS = [
   "website",
   "currency",
   "language",
+  "active",
 ] as const satisfies readonly (keyof CustomerCreatePlan)[];
 
 type CustomerRegisterIds = {
@@ -294,6 +300,7 @@ const SUPPLIER_PASSTHROUGH_FIELDS = [
   "ourCustomerNumber",
   "carrierCustomerNumber",
   "freightPaidByUsDefault",
+  "active",
 ] as const satisfies readonly (keyof SupplierCreatePlan)[];
 
 // Suppliers have no price list — three registers, not four.
@@ -441,6 +448,10 @@ export function createImportRepository(db: Db | Tx) {
   return {
     // Lagersaldon (#3): the planner's lookups and executeStockBalancePlan.
     ...createStockBalanceImportRepository(db),
+    // Lagerplatser, Alternativa platser and Prislistepriser (import och
+    // export samlat, steg 1).
+    ...createStockRegisterImportRepository(db),
+    ...createPriceListPriceImportRepository(db),
     // Everything the plan builder needs about the numbers that occur in the
     // file. Chunked like the inserts — the file may hold 10 000 numbers.
     // Streckkod (#4): the GTIN (gtinKey — a UPC-A and the EAN-13 with a
@@ -479,6 +490,8 @@ export function createImportRepository(db: Db | Tx) {
             groupCode: articleGroups.code,
             articleCode: articleCodes.code,
             standardCost: articles.standardCost,
+            salesPrice: articles.salesPrice,
+            defaultLocationId: articles.defaultLocationId,
             tracking: articles.tracking,
             serialAssignedAt: articles.serialAssignedAt,
             shelfLifeDays: articles.shelfLifeDays,
@@ -589,20 +602,37 @@ export function createImportRepository(db: Db | Tx) {
         // flag ON then holds the setting's row FOR SHARE to the commit —
         // article first, then the setting, as updateArticle. Both rules are
         // re-checked here: the preview read them without locks.
+        //
+        // Huvudplats: an article whose huvudplats changes is locked in the
+        // SAME sorted pass (one order for both, so two imports never wait
+        // crosswise) — article first, then its place (stock.md); the
+        // huvudplats it has is read under the lock. A plan that creates
+        // places runs the Flera lager rule's begin before any of it.
+        const createsPlaces = (plan.willCreate.warehouses?.length ?? 0) > 0 || (plan.willCreate.stockLocations?.length ?? 0) > 0;
+        const singleWarehouse = createsPlaces ? await beginWarehouseWrite(tx) : false;
         const flagChanges = plan.updates.filter((u) => u.patch.tracking !== undefined);
         const switchedOn = new Set(flagChanges.filter((u) => u.patch.tracking !== "none").map((u) => u.id));
+        const placeChanges = plan.updates.filter((u) => u.defaultLocation !== undefined);
+        const lockedArticles = new Map<string, { articleNumber: string; defaultLocationId: string | null }>();
 
-        const flagIds = flagChanges.map((u) => u.id).sort();
+        const flagIds = [...new Set([...flagChanges, ...placeChanges].map((u) => u.id))].sort();
         for (const part of chunk(flagIds)) {
           if (part.length === 0) continue;
           const locked = await tx
-            .select({ id: articles.id, type: articles.type, isPhantom: articles.isPhantom })
+            .select({
+              id: articles.id,
+              type: articles.type,
+              isPhantom: articles.isPhantom,
+              articleNumber: articles.articleNumber,
+              defaultLocationId: articles.defaultLocationId,
+            })
             .from(articles)
             .where(inArray(articles.id, part))
             .orderBy(asc(articles.id))
             .for("update");
           for (const row of locked) {
             if (switchedOn.has(row.id) && !batchTrackableArticle(row)) throw new ArticleNotBatchTrackableError();
+            lockedArticles.set(row.id, row);
           }
         }
         if (switchedOn.size > 0 || plan.creates.some((c) => c.tracking !== undefined && c.tracking !== "none")) {
@@ -663,6 +693,21 @@ export function createImportRepository(db: Db | Tx) {
         const articleCodeRows = await tx.select({ id: articleCodes.id, code: articleCodes.code }).from(articleCodes);
         const articleCodeIds = new Map(articleCodeRows.map((row) => [row.code, row.id]));
 
+        // Huvudplats: the places created, locked and judged again
+        // (article-default-locations.ts) before any article is written.
+        const placeItems: ImportedDefaultLocation[] = [
+          ...plan.creates.flatMap((c) => (c.defaultLocation ? [{ articleNumber: c.articleNumber, currentLocationId: null, target: c.defaultLocation }] : [])),
+          ...placeChanges.flatMap((u) => {
+            const locked = lockedArticles.get(u.id);
+            return locked ? [{ articleNumber: locked.articleNumber, currentLocationId: locked.defaultLocationId, target: u.defaultLocation! }] : [];
+          }),
+        ];
+        const placeWriter = placeItems.length > 0 || createsPlaces ? await createImportPlaceWriter(tx, plan.willCreate.warehouses ?? []) : null;
+        const defaultLocationIds = placeWriter
+          ? await resolveImportedDefaultLocations(tx, placeItems, plan.fallbackLocationId, placeWriter)
+          : new Map<string, string>();
+        if (singleWarehouse) await assertWarehouseLimit(tx);
+
         // Revisioner, applied once every article exists (applyImportedRevisions).
         const revisionRows: ImportedRevisions[] = [];
         // Leverantörsnr, applied the same way (applyPrimarySuppliers).
@@ -689,6 +734,7 @@ export function createImportRepository(db: Db | Tx) {
                 groupId: create.groupCode ? groupIds.get(create.groupCode)! : null,
                 articleCodeId: create.articleCode ? articleCodeIds.get(create.articleCode)! : null,
                 standardCost: create.standardCost !== null ? String(create.standardCost) : undefined,
+                salesPrice: create.salesPrice !== undefined ? String(create.salesPrice) : undefined,
                 weight: create.weight !== null ? String(create.weight) : undefined,
                 surfaceTreatment: create.surfaceTreatment,
                 colour: create.colour,
@@ -696,7 +742,7 @@ export function createImportRepository(db: Db | Tx) {
                 nameEn: create.nameEn ?? null,
                 extraDescriptionEn: create.extraDescriptionEn ?? null,
                 barcode: create.barcode ?? null,
-                defaultLocationId: plan.fallbackLocationId,
+                defaultLocationId: defaultLocationIds.get(create.articleNumber) ?? plan.fallbackLocationId,
                 active: create.active,
                 // != null: the bom import's own article creates (and older
                 // callers) don't carry the planning fields at all.
@@ -751,13 +797,19 @@ export function createImportRepository(db: Db | Tx) {
           if (update.primarySupplierLeadTimeDays !== undefined) {
             supplierLeadTimes.push({ articleId: update.id, leadTimeDays: update.primarySupplierLeadTimeDays });
           }
-          if (Object.keys(update.patch).length === 0) continue;
+          const lockedArticle = update.defaultLocation ? lockedArticles.get(update.id) : undefined;
+          const defaultLocationId = lockedArticle ? defaultLocationIds.get(lockedArticle.articleNumber) : undefined;
+          // Unchanged under the lock (somebody set the same place meanwhile).
+          const writesPlace = defaultLocationId !== undefined && defaultLocationId !== lockedArticle!.defaultLocationId;
+          if (Object.keys(update.patch).length === 0 && !writesPlace) continue;
           if (update.patch.standardCost !== undefined) {
             costHistoryRows.push({ articleId: update.id, cost: update.patch.standardCost });
           }
           await tx
             .update(articles)
             .set({
+              ...(writesPlace ? { defaultLocationId } : {}),
+              ...(update.patch.salesPrice !== undefined ? { salesPrice: String(update.patch.salesPrice) } : {}),
               ...(update.patch.name !== undefined ? { name: update.patch.name } : {}),
               ...(update.patch.groupCode !== undefined ? { groupId: groupIds.get(update.patch.groupCode)! } : {}),
               ...(update.patch.articleCode !== undefined
@@ -820,7 +872,14 @@ export function createImportRepository(db: Db | Tx) {
         return {
           created: plan.creates.length,
           updated,
-          registersCreated: { units: createdUnits, articleGroups: createdGroups, articleCodes: createdArticleCodes },
+          registersCreated: {
+            units: createdUnits,
+            articleGroups: createdGroups,
+            articleCodes: createdArticleCodes,
+            ...(placeWriter && (placeWriter.createdWarehouses.length > 0 || placeWriter.createdLocations.length > 0)
+              ? { warehouses: placeWriter.createdWarehouses, stockLocations: placeWriter.createdLocations }
+              : {}),
+          },
         };
       }
     },

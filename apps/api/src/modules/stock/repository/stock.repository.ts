@@ -30,6 +30,7 @@ import { assertStockBackdate, noPostingPeriodLocks, standardCostsAt, type Postin
 import { backdatedDay, backdatedInstant } from "../service/backdating.js";
 import { assertWarehouseLimit, beginWarehouseWrite, defaultWarehouseId, readMultipleWarehouses } from "../service/warehouse-mode.js";
 import { readArticleLocations, replaceArticleLocations } from "./article-locations.js";
+import { blockLocationInTx, unblockLocationInTx } from "./location-block.js";
 import { articleSearchCondition } from "../../article/repository/article-search.js";
 import {
   ilikePattern,
@@ -115,29 +116,6 @@ async function locationView(dbc: Db | Tx, id: string) {
     .leftJoin(warehouses, eq(warehouses.id, stockLocations.warehouseId))
     .where(eq(stockLocations.id, id));
   return row ? toLocationView(row) : null;
-}
-
-// What Spärra/Släpp spärr tells the user afterwards: the articles whose
-// balance on the place is not 0, and those that have it as their Lagerplats
-// (their inflows go to the next place while it is blocked). Read after the
-// UPDATE — which waited for any draw holding the place — so a draw that
-// committed meanwhile is counted.
-async function blockImpact(dbc: Db | Tx, id: string) {
-  const [[withStock], [defaults]] = await Promise.all([
-    dbc
-      .select({ n: sql<number>`count(*)::int` })
-      .from(
-        dbc
-          .select({ articleId: stockTransactions.articleId })
-          .from(stockTransactions)
-          .where(eq(stockTransactions.locationId, id))
-          .groupBy(stockTransactions.articleId)
-          .having(sql`sum(${stockTransactions.quantityDelta}) <> 0`)
-          .as("with_stock")
-      ),
-    dbc.select({ n: sql<number>`count(*)::int` }).from(articles).where(eq(articles.defaultLocationId, id)),
-  ]);
-  return { articlesWithStock: withStock?.n ?? 0, defaultForArticles: defaults?.n ?? 0 };
 }
 
 // `periods` (#19): whether a backdated Lagerjustering's day may still be
@@ -238,47 +216,20 @@ export function createStockRepository(db: Db, periods: PostingPeriodReader = noP
       }
     },
 
-    // Spärra lagerplats: a whitelisted transition — ONE conditional UPDATE
-    // (open, not "***"), so two simultaneous blocks give one winner and one
-    // 409. The UPDATE waits for draws holding the place FOR SHARE
-    // (outflow-locations.ts) and draws after it see blocked = true. No
-    // stock_transactions row: a spärr is a property of the place.
+    // Spärra lagerplats / Släpp spärr: the whitelisted transitions live in
+    // the leaf location-block.ts (ONE conditional UPDATE each), shared with
+    // the lagerplatsimport.
     async blockLocation(id: string, note: string | null) {
       return db.transaction(async (tx) => {
-        const [row] = await tx
-          .update(stockLocations)
-          .set({ blocked: true, blockedAt: new Date(), blockedNote: note })
-          .where(and(eq(stockLocations.id, id), eq(stockLocations.blocked, false), ne(stockLocations.name, FALLBACK_LOCATION_NAME)))
-          .returning({ id: stockLocations.id });
-        if (!row) {
-          const [current] = await tx
-            .select({ name: stockLocations.name, blocked: stockLocations.blocked })
-            .from(stockLocations)
-            .where(eq(stockLocations.id, id));
-          if (!current) throw new StockLocationNotFoundError(id);
-          if (current.blocked) throw new StockLocationAlreadyBlockedError(current.name);
-          throw new FallbackLocationNotBlockableError();
-        }
-        return { location: (await locationView(tx, id))!, ...(await blockImpact(tx, id)) };
+        const impact = await blockLocationInTx(tx, id, note);
+        return { location: (await locationView(tx, id))!, ...impact };
       });
     },
 
-    // Släpp spärr: the mirror — only a blocked place, the time and note
-    // cleared. previousNote is for the audit row only (read unlocked first).
     async unblockLocation(id: string) {
       return db.transaction(async (tx) => {
-        const [before] = await tx.select({ note: stockLocations.blockedNote }).from(stockLocations).where(eq(stockLocations.id, id));
-        const [row] = await tx
-          .update(stockLocations)
-          .set({ blocked: false, blockedAt: null, blockedNote: null })
-          .where(and(eq(stockLocations.id, id), eq(stockLocations.blocked, true)))
-          .returning({ id: stockLocations.id });
-        if (!row) {
-          const [current] = await tx.select({ name: stockLocations.name }).from(stockLocations).where(eq(stockLocations.id, id));
-          if (!current) throw new StockLocationNotFoundError(id);
-          throw new StockLocationNotBlockedError(current.name);
-        }
-        return { location: (await locationView(tx, id))!, previousNote: before?.note ?? null, ...(await blockImpact(tx, id)) };
+        const result = await unblockLocationInTx(tx, id);
+        return { location: (await locationView(tx, id))!, ...result };
       });
     },
 

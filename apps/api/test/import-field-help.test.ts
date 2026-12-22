@@ -84,6 +84,9 @@ import {
   planProductionGroupImport,
   suggestProductionGroupMapping,
 } from "../src/modules/import/service/production-groups.js";
+import { STOCK_LOCATION_IMPORT_FIELDS, planStockLocationImport, suggestStockLocationMapping } from "../src/modules/import/service/stock-locations.js";
+import { ARTICLE_LOCATION_IMPORT_FIELDS, planArticleLocationImport, suggestArticleLocationMapping } from "../src/modules/import/service/article-locations.js";
+import { PRICE_LIST_PRICE_IMPORT_FIELDS, planPriceListPriceImport, suggestPriceListPriceMapping } from "../src/modules/import/service/price-list-prices.js";
 import { IMPORT_TEMPLATES } from "../src/modules/import/service/import-template.js";
 
 // The field help (field-help.ts) is the single source for the Excel
@@ -118,6 +121,9 @@ const ENTITIES: Record<ImportEntity, EntitySpec> = {
   workCenters: { fields: WORK_CENTER_IMPORT_FIELDS, suggest: suggestWorkCenterMapping, plan: planWorkCenterImport as Planner, webConstant: "WORK_CENTER_IMPORT_FIELDS" },
   legoWorkCenters: { fields: LEGO_WORK_CENTER_IMPORT_FIELDS, suggest: suggestLegoWorkCenterMapping, plan: planLegoWorkCenterImport as Planner, webConstant: "LEGO_WORK_CENTER_IMPORT_FIELDS" },
   productionGroups: { fields: PRODUCTION_GROUP_IMPORT_FIELDS, suggest: suggestProductionGroupMapping, plan: planProductionGroupImport as Planner, webConstant: "PRODUCTION_GROUP_IMPORT_FIELDS" },
+  stockLocations: { fields: STOCK_LOCATION_IMPORT_FIELDS, suggest: suggestStockLocationMapping, plan: planStockLocationImport as Planner, webConstant: "STOCK_LOCATION_IMPORT_FIELDS" },
+  articleLocations: { fields: ARTICLE_LOCATION_IMPORT_FIELDS, suggest: suggestArticleLocationMapping, plan: planArticleLocationImport as Planner, webConstant: "ARTICLE_LOCATION_IMPORT_FIELDS" },
+  priceListPrices: { fields: PRICE_LIST_PRICE_IMPORT_FIELDS, suggest: suggestPriceListPriceMapping, plan: planPriceListPriceImport as Planner, webConstant: "PRICE_LIST_PRICE_IMPORT_FIELDS" },
 };
 
 const ALL_ENTITIES = importEntitySchema.options;
@@ -130,6 +136,9 @@ const EMPTY_DEPS = new Proxy(
     get: (_target, name) => async () => {
       if (name === "allBomEdges") return [];
       if (name === "resolveDefaults") return { unitId: "unit", locationId: "location" };
+      if (name === "stockPlaces") return { warehouses: [], locations: [] };
+      if (name === "priceListsForImport" || name === "priceListRowsFor") return [];
+      if (name === "locationsWithStock") return new Set();
       return new Map();
     },
   }

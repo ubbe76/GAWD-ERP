@@ -412,6 +412,8 @@ Regler att känna till:
 
 > **Exempel:** Lista-filen har 300 kunder. En rad har valutan "eur" och blir EUR, men en annan har "euro" och får felet "Ogiltig valutakod 'euro' — ange 3 bokstäver, t.ex. SEK". Eftersom det är allt eller inget importeras ingen av de 300 förrän cellen är rättad i filen. Betalningsvillkoret "45 dagar netto", som inte fanns i registret, står i rutan ovanför tabellen och skapas med koden 45.
 
+Kolumnen **Aktiv** (Ja/Nej) gör en kund aktiv eller inaktiv. Tom cell lämnar kunden som den är, och en ny kund utan värde blir aktiv. En inaktiv kund går inte att välja på nya offerter och kundordrar.
+
 ### Fliken Kontakter
 
 Läser exportens **Referenser**-fil. Mappningsbara fält (filens rubrik inom citattecken där den skiljer sig från fältnamnet):
@@ -637,6 +639,22 @@ I den stafflade prislistan har varje staffelsteg en egen rad: kund och artikel u
 - Samma gränsvärde två gånger för samma kund och artikel, eller ett gränsvärde utan staffelpris, är ett fel.
 
 > **Exempel:** Filen har två rader för samma kund och hyllplanet 3008, båda med **Pris** 450: en med **Gränsvärde antal** 10 och **Pris (staffling)** 400, en med 50 och 350. Kundkortets flik **Priser** får då tre regler: från 1 → 450 kr, från 10 → 400 kr och från 50 → 350 kr. Ett tidigare steg från 25 som inte finns i filen tas bort.
+
+## Importera prislistepriser
+
+Fliken **Prislistepriser** på **Artiklar & lager → Importera** läser in prislistornas rader (se [Prislistor](#prislistor)). Mallen laddas ned med **Ladda ned mall**; kolumnerna förklaras i [Importmallar](/hjalp/importmallar#prislistepriser). **Exportera** bredvid ger prislistornas rader i samma kolumner.
+
+Filen har en rad per prislista, artikel och från antal med kolumnerna **Prislista**, **Prislistans namn**, **Valuta**, **Artikelnummer**, **Från antal** och **Pris**.
+
+- **Prislista** är prislistans kod. Hittas ingen kod prövas namnet. En prislista som saknas skapas, med koden som namn och SEK som valuta när cellerna är tomma.
+- En befintlig prislistas valuta ändras inte. En annan valuta i filen är ett radfel, ett annat namn bara en varning.
+- **Från antal** tomt betyder 1. Flera rader med olika Från antal ger en staffel.
+- Artikelns rader i prislistan **ersätts** av filens rader för samma prislista och artikel. Artiklar som inte står i filen behåller sina priser.
+- Samma prislista, artikel och Från antal två gånger i filen är ett radfel.
+- Med **Hoppa över rader som redan finns** lämnas en artikel som redan har priser i prislistan orörd.
+
+> **Exempel:** Prislistan STD har diskbänken 3004 för 12 400 kr från antal 1 och 11 900 kr från antal 10. Filen har en enda rad för 3004 i STD: från antal 1, pris 12 600. Efter importen har 3004 bara priset 12 600 kr i STD — steget från 10 är borta. Övriga artiklar i STD är orörda.
+
 
 ## Offerter
 

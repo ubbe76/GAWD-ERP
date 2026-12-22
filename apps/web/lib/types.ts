@@ -6135,6 +6135,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   // Kopiera till kund / Kopiera till leverantör (2026-11-26).
   copied_from_supplier: "Kopierad från leverantör",
   copied_from_customer: "Kopierad från kund",
+  // Leverantörens betaluppgifter (bankgiro, IBAN …) ändrade — kortet och importen.
+  payment_details_updated: "Betaluppgifter ändrade",
   vat_code_changed: "Momskod ändrad",
   onboarding_number_series_reviewed: "Nummerserier granskade",
   deleted: "Borttagen",

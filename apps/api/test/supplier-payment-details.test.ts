@@ -1,7 +1,7 @@
 import { createSupplierSchema } from "@navet/shared";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
-import { db, suppliers } from "@navet/db";
+import { auditLog, db, suppliers } from "@navet/db";
 import { createPurchaseRepository } from "../src/modules/purchase/repository/purchase.repository.js";
 import { createPurchaseService, InvalidSupplierPaymentDetailsError } from "../src/modules/purchase/service/purchase.service.js";
 import { createSupplierInvoiceRepository } from "../src/modules/purchase/repository/supplier-invoice.repository.js";
@@ -48,6 +48,80 @@ beforeEach(async () => {
 afterAll(resetBanking);
 
 describe("leverantörens betalningsuppgifter", () => {
+  // Händelseloggen: supplier / payment_details_updated, only the changed
+  // fields, written with the change (supplier-payment-audit.ts).
+  const paymentLog = async (supplierId: string) =>
+    db
+      .select({ detail: auditLog.detail, userId: auditLog.userId })
+      .from(auditLog)
+      .where(sql`${auditLog.entityType} = 'supplier' and ${auditLog.action} = 'payment_details_updated' and ${auditLog.entityId} = ${supplierId}`)
+      .orderBy(auditLog.createdAt, auditLog.id);
+
+  it("logs changed payment details with before and after, and nothing when nothing changed", async () => {
+    const supplier = await makeSupplier({ name: "Plåtlagret AB", bankgiro: "50501055", paymentMethod: "bankgiro" });
+    // Same number in another spelling, and a field that is no payment detail.
+    await purchaseService.updateSupplier(supplier.id, { bankgiro: "5050-1055", paymentMethod: "bankgiro" }, userId);
+    await purchaseService.updateSupplier(supplier.id, { name: "Plåtlagret i Norr AB" }, userId);
+    expect(await paymentLog(supplier.id)).toEqual([]);
+
+    await purchaseService.updateSupplier(supplier.id, { plusgiro: "4892162", paymentMethod: "plusgiro" }, userId);
+    expect(await paymentLog(supplier.id)).toEqual([
+      {
+        userId,
+        detail: {
+          supplierNumber: supplier.supplierNumber,
+          name: "Plåtlagret i Norr AB",
+          before: { paymentMethod: "bankgiro", plusgiro: null },
+          after: { paymentMethod: "plusgiro", plusgiro: "4892162" },
+        },
+      },
+    ]);
+
+    // Emptying a number is a change too.
+    await purchaseService.updateSupplier(supplier.id, { bankgiro: null }, userId);
+    const log = await paymentLog(supplier.id);
+    expect(log).toHaveLength(2);
+    expect(log[1]!.detail).toMatchObject({ before: { bankgiro: "50501055" }, after: { bankgiro: null } });
+  });
+
+  it("logs the payment details a supplier is created with, and none for a supplier without", async () => {
+    const plain = await purchaseService.createSupplier(parsed(createSupplierSchema, { name: "Utan uppgifter AB", currency: "SEK", active: true }), userId);
+    expect(await paymentLog(plain.id)).toEqual([]);
+    const created = await purchaseService.createSupplier(
+      parsed(createSupplierSchema, { name: "Med bankgiro AB", currency: "SEK", active: true, paymentMethod: "bankgiro", bankgiro: "5050-1055" }),
+      userId
+    );
+    expect(await paymentLog(created.id)).toEqual([
+      {
+        userId,
+        detail: {
+          supplierNumber: created.supplierNumber,
+          name: "Med bankgiro AB",
+          before: { paymentMethod: null, bankgiro: null },
+          after: { paymentMethod: "bankgiro", bankgiro: "50501055" },
+        },
+      },
+    ]);
+  });
+
+  it("reads 'before' under the row lock: a PATCH that waited logs what the first one wrote", async () => {
+    const supplier = await makeSupplier({ bankgiro: "50501055", paymentMethod: "bankgiro" });
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const first = db.transaction(async (tx) => {
+      await tx.update(suppliers).set({ plusgiro: "4892162" }).where(eq(suppliers.id, supplier.id));
+      await held;
+    });
+    const second = purchaseService.updateSupplier(supplier.id, { plusgiro: null }, userId);
+    await waitForLockWaiter();
+    release();
+    await first;
+    await second;
+    const log = await paymentLog(supplier.id);
+    expect(log).toHaveLength(1);
+    expect(log[0]!.detail).toMatchObject({ before: { plusgiro: "4892162" }, after: { plusgiro: null } });
+  });
+
   it("stores normalized details on create", async () => {
     const supplier = await purchaseService.createSupplier(parsed(createSupplierSchema, {
       name: "Plåtlagret AB", currency: "SEK", active: true, paymentMethod: "bankgiro", bankgiro: "5050-1055",

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq, like, sql } from "drizzle-orm";
 import {
+  articleAlternativeLocations,
   articleCodes,
   articleDrawingRevisions,
   articleDrawings,
@@ -22,6 +23,7 @@ import {
   materials,
   paymentTerms,
   permissionGroups,
+  priceListRows,
   priceLists,
   productionGroups,
   routingOperations,
@@ -37,6 +39,7 @@ import {
 } from "@navet/db";
 import {
   CUSTOMER_IMPORT_ENTITY_ORDER,
+  ARTICLE_BOUND_EXPORT_ENTITIES,
   IMPORT_ENTITY_ORDER,
   SUPPLIER_IMPORT_ENTITY_ORDER,
   importEntitySchema,
@@ -52,7 +55,7 @@ import { createAuditRepository } from "../src/modules/system/repository/audit.re
 import { createImportRepository, runImportDryRun } from "../src/modules/import/repository/import.repository.js";
 import { createImportService } from "../src/modules/import/service/import.service.js";
 import { createImportExportRepository } from "../src/modules/import/repository/import-export.repository.js";
-import { createImportExportService } from "../src/modules/import/service/import-export.service.js";
+import { createImportExportService, isArticleBoundExport } from "../src/modules/import/service/import-export.service.js";
 import { BATCH_TRACKING_ENABLED_KEY } from "../src/modules/stock/service/batch-tracking.js";
 import {
   NUMERIC_FIELDS,
@@ -90,7 +93,7 @@ const imports = createImportService(createImportRepository(db), { dryRun: (fn) =
 const exportRepo = createImportExportRepository(db);
 const exports = createImportExportService(exportRepo, testArticleService);
 
-const TRUNCATE = sql`TRUNCATE article_standard_cost_history, article_supplier_price_history, work_center_rate_history, stock_count_sessions, stock_transactions, stock_locations, warehouses, customer_article_numbers,
+const TRUNCATE = sql`TRUNCATE article_alternative_locations, price_list_rows, article_sales_price_history, article_standard_cost_history, article_supplier_price_history, work_center_rate_history, stock_count_sessions, stock_transactions, stock_locations, warehouses, customer_article_numbers,
   customer_prices, customer_contacts, customer_delivery_addresses, customers, article_supplier_price_breaks, article_suppliers,
   bom_components, routing_operations, work_centers, production_groups, article_units, article_drawing_revisions,
   article_drawings, article_revisions, user_copied_articles, articles, article_groups, supplier_contacts,
@@ -130,6 +133,7 @@ const WATCHED = [
   "materials",
   // The histories: a re-import of unchanged values must not write a row.
   "article_standard_cost_history",
+  "article_sales_price_history",
   "article_supplier_price_history",
   "work_center_rate_history",
   "article_codes",
@@ -153,6 +157,7 @@ const WATCHED = [
   "delivery_terms",
   "carriers",
   "price_lists",
+  "price_list_rows",
 ];
 
 async function snapshot(): Promise<Record<string, unknown>> {
@@ -169,6 +174,17 @@ async function snapshot(): Promise<Record<string, unknown>> {
     sql`select coalesce(jsonb_agg(to_jsonb(t) - 'id' - 'created_at' order by t.article_supplier_id, t.from_quantity), '[]'::jsonb) as rows from article_supplier_price_breaks t`
   );
   out["article_supplier_price_breaks"] = (steps as unknown as { rows: unknown }[])[0]!.rows;
+  // Spärra/Släpp spärr and the suppliers' betaluppgifter are logged — an
+  // unchanged place or supplier must not be.
+  const logged = await db.execute(
+    sql`select coalesce(jsonb_agg(to_jsonb(t) order by t.id), '[]'::jsonb) as rows from audit_log t where t.entity_type in ('stock_location', 'supplier')`
+  );
+  out["audit_log"] = (logged as unknown as { rows: unknown }[])[0]!.rows;
+  // No id column: the article's alternative places in their order.
+  const alternatives = await db.execute(
+    sql`select coalesce(jsonb_agg(to_jsonb(t) order by t.article_id, t.sort_order), '[]'::jsonb) as rows from article_alternative_locations t`
+  );
+  out["article_alternative_locations"] = (alternatives as unknown as { rows: unknown }[])[0]!.rows;
   return out;
 }
 
@@ -261,6 +277,7 @@ async function seed() {
         groupId: group!.id,
         articleCodeId: articleCode!.id,
         standardCost: "1250.5000",
+        salesPrice: "1999.5000",
         weight: "18.500",
         surfaceTreatment: "Borstad",
         colour: "Rostfri",
@@ -501,6 +518,27 @@ async function seed() {
       { warehouseId: warehouse!.id, name: "A2" },
     ])
     .returning();
+  // A blocked place with a note that has the CSV's own characters, and a
+  // retired temporary one.
+  const [k1] = await db
+    .insert(stockLocations)
+    .values([
+      { warehouseId: warehouse!.id, name: "K1", blocked: true, blockedAt: new Date("2026-11-01T10:00:00Z"), blockedNote: "Karantän; väntar på besked" },
+      { warehouseId: warehouse!.id, name: "T1", fixed: false, active: false },
+    ])
+    .returning();
+  // Huvudplats and alternative places — a blocked one may stay where it is.
+  await db.update(articles).set({ defaultLocationId: a1!.id }).where(eq(articles.id, id("EX-200")));
+  await db.insert(articleAlternativeLocations).values([
+    { articleId: id("EX-200"), locationId: a2!.id, sortOrder: 1 },
+    { articleId: id("EX-200"), locationId: k1!.id, sortOrder: 2 },
+    { articleId: id("007"), locationId: a1!.id, sortOrder: 1 },
+  ]);
+  await db.insert(priceListRows).values([
+    { priceListId: priceList!.id, articleId: id("EX-100"), fromQuantity: "1.0000", unitPrice: "1500.0000" },
+    { priceListId: priceList!.id, articleId: id("EX-100"), fromQuantity: "10.0000", unitPrice: "1400.5000" },
+    { priceListId: priceList!.id, articleId: id("EX-200"), fromQuantity: "1.0000", unitPrice: "0.3333" },
+  ]);
   await db.insert(stockTransactions).values([
     { articleId: id("EX-200"), locationId: a1!.id, quantityDelta: "10.0000", unitCost: "10.0000", transactionType: "inventory_adjustment" },
     { articleId: id("EX-200"), locationId: a1!.id, quantityDelta: "-2.5000", transactionType: "inventory_adjustment" },
@@ -551,6 +589,9 @@ const SEEDED_ROWS: Record<ImportEntity, number> = {
   workCenters: 2,
   legoWorkCenters: 1,
   productionGroups: 2,
+  stockLocations: 4, // not the reservplats "***"
+  articleLocations: 3,
+  priceListPrices: 3,
 };
 
 describe("import exports — the round trip", () => {
@@ -876,7 +917,10 @@ describe("import exports — the article selection", () => {
   const numbers = async (entity: ImportEntity, input: Record<string, string>, userId?: string) => {
     const file = await exports.exportFile(entity, query({ format: "csv", ...input }), userId);
     const parsed = await parseImportFile(asBuffer(file.content));
-    return parsed.rows.map((row) => row[0]!);
+    // The article number where the file has one (first in every file but the
+    // price lists'), else the first column.
+    const column = Math.max(0, parsed.headers.indexOf("Artikelnummer"));
+    return parsed.rows.map((row) => row[column]!);
   };
 
   it("follows article number from/to in byte order, varugrupp, type and active only", async () => {
@@ -894,7 +938,7 @@ describe("import exports — the article selection", () => {
   it("restricts every article-bound export to the selected articles", async () => {
     await seed();
     const only = { articleNumberFrom: "EX-200", articleNumberTo: "EX-200" };
-    for (const entity of IMPORT_ENTITY_ORDER) {
+    for (const entity of ARTICLE_BOUND_EXPORT_ENTITIES) {
       const all = await numbers(entity, {});
       const selected = await numbers(entity, only);
       expect(selected, entity).toEqual(all.filter((number) => number === "EX-200"));
@@ -903,6 +947,11 @@ describe("import exports — the article selection", () => {
     expect(await numbers("bom", only)).toEqual([]);
     expect(await numbers("bom", { articleNumberFrom: "EX-400" })).toEqual(["EX-400"]);
     expect(await numbers("stockBalances", only)).toEqual(["EX-200"]);
+    expect(await numbers("articleLocations", only)).toEqual(["EX-200", "EX-200"]);
+    expect(await numbers("priceListPrices", only)).toEqual(["EX-200"]);
+    // Lagerplatser is a register of its own: the selection means nothing.
+    expect(isArticleBoundExport("stockLocations")).toBe(false);
+    expect(await numbers("stockLocations", only)).toEqual(await numbers("stockLocations", {}));
   });
 
   it("Kopierat is the user's own list", async () => {

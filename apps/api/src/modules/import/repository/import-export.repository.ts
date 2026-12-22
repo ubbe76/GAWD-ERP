@@ -12,6 +12,7 @@ import { trackedSql } from "../../stock/service/batch-tracking.js";
 import { and, asc, eq, inArray, isNotNull, ne, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import {
+  articleAlternativeLocations,
   articleCodes,
   articleGroups,
   articleRevisions,
@@ -29,6 +30,7 @@ import {
   deliveryTerms,
   materials,
   paymentTerms,
+  priceListRows,
   priceLists,
   productionGroups,
   routingOperations,
@@ -62,6 +64,9 @@ import {
   type SupplierExportRecord,
   type SupplierPriceExportRecord,
   type WorkCenterExportRecord,
+  type ArticleLocationExportRecord,
+  type PriceListPriceExportRecord,
+  type StockLocationExportRecord,
 } from "../service/import-export.js";
 import { materialCellTexts } from "../service/article-profile-cells.js";
 
@@ -105,6 +110,9 @@ export function createImportExportRepository(db: Db | Tx) {
             groupCode: articleGroups.code,
             articleCode: articleCodes.code,
             standardCost: articles.standardCost,
+            salesPrice: articles.salesPrice,
+            defaultLocationName: stockLocations.name,
+            defaultWarehouseName: warehouses.name,
             weight: articles.weight,
             weightPerMeter: articles.weightPerMeter,
             materialId: articles.materialId,
@@ -143,6 +151,8 @@ export function createImportExportRepository(db: Db | Tx) {
           // At most one primary supplier per article (partial unique index).
           .leftJoin(primary, and(eq(primary.articleId, articles.id), eq(primary.isPrimary, true)))
           .leftJoin(suppliers, eq(suppliers.id, primary.supplierId))
+          .leftJoin(stockLocations, eq(stockLocations.id, articles.defaultLocationId))
+          .leftJoin(warehouses, eq(warehouses.id, stockLocations.warehouseId))
           .where(condition)
       );
       // The material's cell is decided against the WHOLE register (the
@@ -165,6 +175,7 @@ export function createImportExportRepository(db: Db | Tx) {
           ...row,
           materialCell: materialId === null ? null : (materialCells.get(materialId) ?? null),
           standardCost: num(row.standardCost),
+          salesPrice: num(row.salesPrice),
           weight: num(row.weight),
           weightPerMeter: num(row.weightPerMeter),
           reorderPoint: num(row.reorderPoint),
@@ -525,6 +536,7 @@ export function createImportExportRepository(db: Db | Tx) {
           website: row.website,
           currency: row.currency,
           language: row.language,
+          active: row.active,
         }))
         .sort((a, b) => byText(a.customerNumber, b.customerNumber));
     },
@@ -604,6 +616,7 @@ export function createImportExportRepository(db: Db | Tx) {
           carrier: row.carrierId ? (carrierText.get(row.carrierId) ?? null) : null,
           carrierCustomerNumber: row.carrierCustomerNumber,
           freightPaidByUsDefault: row.freightPaidByUsDefault,
+          active: row.active,
         }))
         .sort((a, b) => byText(a.supplierNumber, b.supplierNumber));
     },
@@ -707,6 +720,67 @@ export function createImportExportRepository(db: Db | Tx) {
         .from(productionGroups)
         .where(activeOnly ? eq(productionGroups.active, true) : undefined);
       return rows.sort((a, b) => byText(a.code, b.code));
+    },
+
+    // Lagerplatser: every place (or the active ones), "***" left to the
+    // row builder.
+    async stockLocations(activeOnly: boolean): Promise<StockLocationExportRecord[]> {
+      const rows = await db
+        .select({
+          warehouseName: warehouses.name,
+          locationName: stockLocations.name,
+          fixed: stockLocations.fixed,
+          active: stockLocations.active,
+          blocked: stockLocations.blocked,
+          blockedNote: stockLocations.blockedNote,
+        })
+        .from(stockLocations)
+        .innerJoin(warehouses, eq(warehouses.id, stockLocations.warehouseId))
+        .where(activeOnly ? eq(stockLocations.active, true) : undefined);
+      return rows.sort((a, b) => byText(a.warehouseName, b.warehouseName) || byText(a.locationName, b.locationName));
+    },
+
+    // Alternativa platser, as the card shows them: in order, the huvudplats
+    // left out (a place that is both is only the huvudplats).
+    async articleLocations(articleIds: readonly string[] | null): Promise<ArticleLocationExportRecord[]> {
+      const rows = await forArticles(articleIds, articleAlternativeLocations.articleId, (condition) =>
+        db
+          .select({
+            articleNumber: articles.articleNumber,
+            warehouseName: warehouses.name,
+            locationName: stockLocations.name,
+            sortOrder: articleAlternativeLocations.sortOrder,
+          })
+          .from(articleAlternativeLocations)
+          .innerJoin(articles, eq(articles.id, articleAlternativeLocations.articleId))
+          .innerJoin(stockLocations, eq(stockLocations.id, articleAlternativeLocations.locationId))
+          .innerJoin(warehouses, eq(warehouses.id, stockLocations.warehouseId))
+          .where(and(sql`${articleAlternativeLocations.locationId} is distinct from ${articles.defaultLocationId}`, condition))
+      );
+      return rows
+        .sort((a, b) => byText(a.articleNumber, b.articleNumber) || a.sortOrder - b.sortOrder)
+        .map(({ sortOrder: _sortOrder, ...row }) => row);
+    },
+
+    async priceListPrices(articleIds: readonly string[] | null): Promise<PriceListPriceExportRecord[]> {
+      const rows = await forArticles(articleIds, priceListRows.articleId, (condition) =>
+        db
+          .select({
+            priceListCode: priceLists.code,
+            priceListName: priceLists.name,
+            currency: priceLists.currency,
+            articleNumber: articles.articleNumber,
+            fromQuantity: priceListRows.fromQuantity,
+            price: priceListRows.unitPrice,
+          })
+          .from(priceListRows)
+          .innerJoin(priceLists, eq(priceLists.id, priceListRows.priceListId))
+          .innerJoin(articles, eq(articles.id, priceListRows.articleId))
+          .where(condition)
+      );
+      return rows
+        .map((row) => ({ ...row, fromQuantity: Number(row.fromQuantity), price: Number(row.price) }))
+        .sort((a, b) => byText(a.priceListCode, b.priceListCode) || byText(a.articleNumber, b.articleNumber) || a.fromQuantity - b.fromQuantity);
     },
   };
 }

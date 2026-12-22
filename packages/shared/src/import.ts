@@ -40,6 +40,11 @@ export const importEntitySchema = z.enum([
   // Lagersaldon (#3): the balance per article and location AFTER the import —
   // the difference to today's balance is booked as a stock adjustment.
   "stockBalances",
+  // Import och export samlat, steg 1: the lagerplats register, the articles'
+  // alternative places and the price lists' rows.
+  "stockLocations",
+  "articleLocations",
+  "priceListPrices",
 ]);
 export type ImportEntity = z.infer<typeof importEntitySchema>;
 
@@ -48,11 +53,61 @@ export type ImportEntity = z.infer<typeof importEntitySchema>;
 // units and prices need the articles, the structure resolves its Operation
 // column against the routing. Mirrored in apps/web/lib/importEntities.ts.
 export const IMPORT_ENTITY_ORDER: ImportEntity[] = [
+  // The places first: the article file's Huvudplats can then name them.
+  "stockLocations",
   "articles",
   "articleUnits",
+  "articleLocations",
   "routing",
   "bom",
   "supplierPrices",
+  "priceListPrices",
+  "customerPrices",
+  "stockBalances",
+];
+
+// The files whose export is narrowed by the article selection (Kopierade,
+// artikelnummer, varugrupp, artikeltyp) — the article page's files that
+// carry an article number. Lagerplatser is on the article page but is a
+// register of its own. Mirrored in apps/web/lib/importEntities.ts.
+export const ARTICLE_BOUND_EXPORT_ENTITIES: ImportEntity[] = [
+  "articles",
+  "articleUnits",
+  "articleLocations",
+  "routing",
+  "bom",
+  "supplierPrices",
+  "priceListPrices",
+  "customerPrices",
+  "stockBalances",
+];
+
+// The order every import file is committed in when files of several pages
+// are imported together — each type after the ones it needs: partners
+// before their contacts, addresses and prices, resources before the
+// operations, the places before the articles that name them, the articles
+// before everything keyed on an article number, and the balances last.
+// Mirrored in apps/web/lib/importEntities.ts.
+export const IMPORT_COMMIT_ORDER: ImportEntity[] = [
+  "suppliers",
+  "supplierContacts",
+  "supplierDeliveryAddresses",
+  // supplierPayments (Betaluppgifter, a later step) goes here: after the
+  // suppliers and their addresses, before the resources.
+  "productionGroups",
+  "workCenters",
+  "legoWorkCenters",
+  "stockLocations",
+  "articles",
+  "articleUnits",
+  "articleLocations",
+  "routing",
+  "bom",
+  "supplierPrices",
+  "priceListPrices",
+  "customers",
+  "customerContacts",
+  "customerDeliveryAddresses",
   "customerPrices",
   "stockBalances",
 ];

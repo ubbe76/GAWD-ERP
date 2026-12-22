@@ -41,8 +41,7 @@ import { UNKNOWN_BATCH_LABEL, type ImportCommitInput } from "@navet/shared";
 import { normalizeDay, normalizeDecimal } from "./csv.js";
 import { stockTrackingOf } from "../../stock/service/article-tracking.js";
 import type { ExistingArticle } from "./articles.js";
-import { FALLBACK_LOCATION_NAME } from "../../stock/service/outflow-allocation.js";
-import { DEFAULT_WAREHOUSE_NAME } from "../../stock/service/warehouse-mode.js";
+import { createStockPlaceResolver, type ImportStockPlaces } from "./stock-place-cells.js";
 import {
   resolveColumns,
   suggestMapping,
@@ -97,17 +96,8 @@ export function suggestStockBalanceMapping(headers: string[]): Record<string, st
   return suggestMapping(headers, STOCK_BALANCE_HEADER_ALIASES);
 }
 
-export interface ImportStockLocation {
-  id: string;
-  warehouseId: string;
-  name: string;
-}
-
-export interface ImportWarehouse {
-  id: string;
-  name: string;
-  active: boolean;
-}
+// The place cells (Lager, Lagerplats) are read by the shared resolver.
+export type { ImportStockLocation, ImportWarehouse } from "./stock-place-cells.js";
 
 // Narrow lookups the planner runs against — implemented structurally by
 // createImportRepository, stubbed with Maps in tests.
@@ -117,12 +107,7 @@ export interface StockBalanceImportDeps {
    * multipleWarehouses false (Flera lager off): the file is kept to one
    * warehouse, defaultWarehouseName (null = none in use yet). Left out = on.
    */
-  stockPlaces(): Promise<{
-    warehouses: ImportWarehouse[];
-    locations: ImportStockLocation[];
-    multipleWarehouses?: boolean;
-    defaultWarehouseName?: string | null;
-  }>;
+  stockPlaces(): Promise<ImportStockPlaces>;
   /** articleId -> where an inflow without a place lands (usableArticleLocations), when not "***". */
   usableArticleLocations(articleIds: string[]): Promise<Map<string, string>>;
   /** The "***" location, when it exists yet. */
@@ -256,36 +241,14 @@ export async function planStockBalanceImport(
   // once that is known.
   const serialsInFile = new Set<string>();
   const serialElsewhere = new Map<number, string>();
-  const locationLabel = (locationId: string) => {
-    const location = places.locations.find((l) => l.id === locationId);
-    return location ? `${warehouseNameById.get(location.warehouseId) ?? "?"} — ${location.name}` : "en annan lagerplats";
-  };
-
-  const warehousesByName = new Map<string, ImportWarehouse[]>();
-  for (const w of places.warehouses) {
-    const key = w.name.toLowerCase();
-    warehousesByName.set(key, [...(warehousesByName.get(key) ?? []), w]);
-  }
-  const warehouseNameById = new Map(places.warehouses.map((w) => [w.id, w.name]));
-  const locationsByName = new Map<string, ImportStockLocation[]>();
-  for (const l of places.locations) {
-    const key = l.name.toLowerCase();
-    locationsByName.set(key, [...(locationsByName.get(key) ?? []), l]);
-  }
+  // Lager + Lagerplats, read by the rule every import shares (stock-place-cells.ts).
+  const placeResolver = createStockPlaceResolver(places, {
+    locationMissing: "Lagerplats saknas — ange lagerplatsen i lagret, eller lämna båda tomma för artikelns lagerplats",
+  });
+  const locationLabel = (locationId: string) => placeResolver.label(locationId) ?? "en annan lagerplats";
 
   const rows: ImportRowResult[] = [];
   const planned: StockBalanceRowPlan[] = [];
-  // First-seen spelling of a warehouse / place the file names that does not
-  // exist — so every row of one new place carries the same names. What is
-  // actually created is collected from the BOOKED rows (willCreate below).
-  const newWarehouses = new Map<string, string>();
-  const newLocations = new Map<string, { warehouseName: string; locationName: string }>();
-  // Flera lager off (warehouse-mode.ts): ONE warehouse — the one in use, or
-  // the first the file names when none is (null until then). A Lagerplats
-  // without Lager that does not exist is created in it (Huvudlager when the
-  // file names none), and another Lager is a row error, never a second one.
-  const singleWarehouse = places.multipleWarehouses === false;
-  let singleName: string | null = places.defaultWarehouseName ?? null;
   // "<articleId>|<location key>|<batch>" — the same article and place (and
   // batch) twice is an error.
   const seen = new Set<string>();
@@ -419,7 +382,10 @@ export async function planStockBalanceImport(
     const locationName = record["locationName"] ?? "";
     let target: StockBalanceTarget | null = null;
     let locationKey = "";
-    if (locationName === FALLBACK_LOCATION_NAME) {
+    const place = placeResolver.resolve(warehouseName, locationName);
+    errors.push(...place.errors);
+    warnings.push(...place.warnings);
+    if (place.target?.kind === "fallback") {
       // "***" is the ONE reservplats, whatever Lager the row names (the name
       // is reserved, stock.md) — the commit books it on
       // getOrCreateFallbackLocation. Planned as that place, never as a new
@@ -428,67 +394,17 @@ export async function planStockBalanceImport(
       // neither a warehouse nor a place is created for it.
       target = { kind: "fallback" };
       locationKey = fallbackId ?? "new:***";
-    } else if (warehouseName !== "" && locationName === "") {
-      errors.push("Lagerplats saknas — ange lagerplatsen i lagret, eller lämna båda tomma för artikelns lagerplats");
-    } else if (
-      singleWarehouse &&
-      warehouseName !== "" &&
-      warehouseName.toLowerCase() !== FALLBACK_LOCATION_NAME &&
-      singleName !== null &&
-      warehouseName.toLowerCase() !== singleName.toLowerCase()
-    ) {
-      errors.push(`Lagret ${warehouseName} finns inte — Flera lager är avstängt, så lämna Lager tomt eller skriv ${singleName}`);
-    } else if (warehouseName !== "") {
-      if (singleWarehouse && singleName === null && warehouseName.toLowerCase() !== FALLBACK_LOCATION_NAME) singleName = warehouseName;
-      if (warehouseName.length > 100 || locationName.length > 100) errors.push("Lager och lagerplats får vara högst 100 tecken");
-      const matches = warehousesByName.get(warehouseName.toLowerCase()) ?? [];
-      if (matches.length > 1) {
-        errors.push(`Det finns flera lager som heter ${warehouseName} — byt namn på ett av dem först`);
-      } else if (matches.length === 1) {
-        const warehouse = matches[0]!;
-        if (!warehouse.active) warnings.push(`Lagret ${warehouse.name} är inaktivt`);
-        const location = (locationsByName.get(locationName.toLowerCase()) ?? []).find((l) => l.warehouseId === warehouse.id);
-        if (location) target = { kind: "location", locationId: location.id };
-        else target = { kind: "new", warehouseName: warehouse.name, locationName };
-      } else {
-        const name = newWarehouses.get(warehouseName.toLowerCase()) ?? warehouseName;
-        newWarehouses.set(warehouseName.toLowerCase(), name);
-        target = { kind: "new", warehouseName: name, locationName };
+    } else if (place.target?.kind === "none") {
+      if (article) {
+        target = { kind: "default" };
+        // Where resolveStockLocation will put it: the article's huvudplats or
+        // first usable alternative place, else "***" (created on first use —
+        // then there is no balance yet).
+        locationKey = defaults.get(article.id) ?? fallbackId ?? "new:***";
       }
-      if (target?.kind === "new") {
-        const key = `${target.warehouseName.toLowerCase()}/${locationName.toLowerCase()}`;
-        if (!newLocations.has(key)) newLocations.set(key, { warehouseName: target.warehouseName, locationName });
-        target = { kind: "new", ...newLocations.get(key)! };
-        locationKey = `new:${key}`;
-      } else if (target) locationKey = target.locationId;
-    } else if (locationName !== "") {
-      const matches = locationsByName.get(locationName.toLowerCase()) ?? [];
-      if (matches.length === 0 && singleWarehouse) {
-        // Created in the one warehouse, as if the row had named it.
-        if (locationName.length > 100) errors.push("Lager och lagerplats får vara högst 100 tecken");
-        singleName ??= DEFAULT_WAREHOUSE_NAME;
-        const warehouse = (warehousesByName.get(singleName.toLowerCase()) ?? [])[0];
-        const name = warehouse?.name ?? newWarehouses.get(singleName.toLowerCase()) ?? singleName;
-        if (!warehouse) newWarehouses.set(singleName.toLowerCase(), name);
-        const key = `${name.toLowerCase()}/${locationName.toLowerCase()}`;
-        if (!newLocations.has(key)) newLocations.set(key, { warehouseName: name, locationName });
-        target = { kind: "new", ...newLocations.get(key)! };
-        locationKey = `new:${key}`;
-      } else if (matches.length === 0) {
-        errors.push(`Lagerplatsen ${locationName} finns inte — ange lager så skapas den`);
-      } else if (matches.length > 1) {
-        const where = matches.map((l) => warehouseNameById.get(l.warehouseId) ?? "?").join(", ");
-        errors.push(`Lagerplatsen ${locationName} finns i flera lager (${where}) — ange lager`);
-      } else {
-        target = { kind: "location", locationId: matches[0]!.id };
-        locationKey = matches[0]!.id;
-      }
-    } else if (article) {
-      target = { kind: "default" };
-      // Where resolveStockLocation will put it: the article's huvudplats or
-      // first usable alternative place, else "***" (created on first use —
-      // then there is no balance yet).
-      locationKey = defaults.get(article.id) ?? fallbackId ?? "new:***";
+    } else if (place.target) {
+      target = place.target;
+      locationKey = place.key;
     }
 
     if (article && locationKey !== "") {
@@ -602,17 +518,9 @@ export async function planStockBalanceImport(
   // commit creates places per booked row — a warehouse or place queued for
   // such a row would be promised in the preview and (the warehouse) created
   // empty.
-  const createWarehouses = new Map<string, string>();
-  const createLocations = new Map<string, string>();
-  for (const row of planned) {
-    if (row.target.kind !== "new") continue;
-    const warehouseKey = row.target.warehouseName.toLowerCase();
-    if (newWarehouses.has(warehouseKey)) createWarehouses.set(warehouseKey, row.target.warehouseName);
-    createLocations.set(
-      `${warehouseKey}/${row.target.locationName.toLowerCase()}`,
-      `${row.target.warehouseName} / ${row.target.locationName}`
-    );
-  }
+  const placesToCreate = placeResolver.willCreate(
+    planned.flatMap((row) => (row.target.kind === "new" ? [row.target] : []))
+  );
 
   return {
     rows,
@@ -620,8 +528,8 @@ export async function planStockBalanceImport(
     willCreate: {
       units: [],
       articleGroups: [],
-      warehouses: [...createWarehouses.values()],
-      stockLocations: [...createLocations.values()],
+      warehouses: placesToCreate.warehouses,
+      stockLocations: placesToCreate.stockLocations,
     },
     balances: planned,
     hasErrors: rows.some((row) => row.errors.length > 0),

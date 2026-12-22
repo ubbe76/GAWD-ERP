@@ -34,6 +34,7 @@ import { TRACKING_WORDS } from "./articles.js";
 import { PROFILE_DIMENSION_COLUMNS, PROFILE_DIMENSION_KEYS, profileCells } from "./article-profile-cells.js";
 import type { ArticleTracking } from "@navet/shared";
 import { importTemplateInfo } from "./import-template.js";
+import { FALLBACK_LOCATION_NAME } from "../../stock/service/outflow-allocation.js";
 import { CSV_CONTENT_TYPE, XLSX_CONTENT_TYPE, tableXlsx } from "../../system/service/table-export.js";
 import { buildStoredZip } from "../../system/service/xlsx-writer.js";
 
@@ -77,6 +78,7 @@ export interface ArticleExportRecord {
   groupCode: string | null;
   articleCode: string | null;
   standardCost: number | null;
+  salesPrice: number | null;
   weight: number | null;
   weightPerMeter: number | null;
   /** The cell that names the material (materialCellTexts), null = none or not nameable. */
@@ -107,6 +109,9 @@ export interface ArticleExportRecord {
   activeRevision: string | null;
   drawingNumber: string | null;
   drawingRevision: string | null;
+  /** The huvudplats and its warehouse; null when the article has none. */
+  defaultLocationName: string | null;
+  defaultWarehouseName: string | null;
 }
 
 const ARTICLE_TYPE_WORDS: Record<ArticleType, string> = {
@@ -139,6 +144,8 @@ export function articleExportBlocks(records: ArticleExportRecord[]): ImportExpor
       groupCode: r.groupCode,
       articleCode: r.articleCode,
       standardCost: r.standardCost,
+      // Empty = no price (the import leaves it alone); 0 is a price.
+      salesPrice: r.salesPrice,
       weight: r.weight,
       weightPerMeter: r.weightPerMeter,
       material: r.materialCell,
@@ -174,6 +181,11 @@ export function articleExportBlocks(records: ArticleExportRecord[]): ImportExpor
       drawingRevision: r.drawingNumber !== null ? r.drawingRevision : null,
       quantityPerPackage: r.quantityPerPackage,
       primarySupplierNumber: r.primarySupplierNumber,
+      // "***" is no huvudplats (articlePlacePreference) — the cells stay
+      // empty, which the import reads as "leave it".
+      ...(r.defaultLocationName !== null && r.defaultLocationName !== FALLBACK_LOCATION_NAME
+        ? { defaultWarehouseName: r.defaultWarehouseName, defaultLocationName: r.defaultLocationName }
+        : {}),
     },
   ]);
 }
@@ -570,6 +582,7 @@ export interface CustomerExportRecord {
   website: string | null;
   currency: string;
   language: string;
+  active: boolean;
 }
 
 export function customerExportBlocks(records: CustomerExportRecord[]): ImportExportBlock[] {
@@ -619,6 +632,7 @@ export function customerExportBlocks(records: CustomerExportRecord[]): ImportExp
         website: r.website,
         currency: r.currency,
         language: LANGUAGE_WORDS[r.language] ?? r.language,
+        active: yesNo(r.active),
       },
     ];
   });
@@ -645,6 +659,7 @@ export interface SupplierExportRecord {
   carrier: string | null;
   carrierCustomerNumber: string | null;
   freightPaidByUsDefault: boolean;
+  active: boolean;
 }
 
 export function supplierExportBlocks(records: SupplierExportRecord[]): ImportExportBlock[] {
@@ -674,6 +689,7 @@ export function supplierExportBlocks(records: SupplierExportRecord[]): ImportExp
         carrier: r.carrier,
         carrierCustomerNumber: r.carrierCustomerNumber,
         freightPaidByUsDefault: yesNo(r.freightPaidByUsDefault),
+        active: yesNo(r.active),
       },
     ];
   });
@@ -800,6 +816,60 @@ export function productionGroupExportBlocks(records: ProductionGroupExportRecord
   return records.map((r) => [{ ...r }]);
 }
 
+// Lagerplatser: one row per place. "***" is the reservplats — never a row
+// of the file (the import refuses it). The note only stands on a blocked
+// place, as the planner demands.
+export interface StockLocationExportRecord {
+  warehouseName: string;
+  locationName: string;
+  fixed: boolean;
+  active: boolean;
+  blocked: boolean;
+  blockedNote: string | null;
+}
+
+export function stockLocationExportBlocks(records: StockLocationExportRecord[]): ImportExportBlock[] {
+  return records
+    .filter((r) => r.locationName !== FALLBACK_LOCATION_NAME)
+    .map((r) => [
+      {
+        warehouseName: r.warehouseName,
+        locationName: r.locationName,
+        fixed: yesNo(r.fixed),
+        active: yesNo(r.active),
+        blocked: yesNo(r.blocked),
+        blockedNote: r.blocked ? r.blockedNote : null,
+      },
+    ]);
+}
+
+// Alternativa platser: an article's places in order, as ONE block (the
+// import replaces the article's whole set). Sorted by article, then order.
+export interface ArticleLocationExportRecord {
+  articleNumber: string;
+  warehouseName: string;
+  locationName: string;
+}
+
+export function articleLocationExportBlocks(records: ArticleLocationExportRecord[]): ImportExportBlock[] {
+  return blocksBy(records, (r) => r.articleNumber).map((block) => block.map((r) => ({ ...r })));
+}
+
+// Prislistepriser: a (price list, article)'s steps as ONE block (the import
+// replaces the pair's whole set). Sorted by list, article, Från antal.
+export interface PriceListPriceExportRecord {
+  priceListCode: string;
+  priceListName: string;
+  currency: string;
+  articleNumber: string;
+  fromQuantity: number;
+  price: number;
+}
+
+export function priceListPriceExportBlocks(records: PriceListPriceExportRecord[]): ImportExportBlock[] {
+  return blocksBy(records, (r) => `${r.priceListCode}\u0000${r.articleNumber}`).map((block) => block.map((r) => ({ ...r })));
+}
+
 // Consecutive records with the same key as one block (the readers sort by
 // that key first).
 function blocksBy<T>(records: T[], key: (record: T) => string): T[][] {
@@ -853,6 +923,7 @@ export function importExportColumns(entity: ImportEntity): { columns: CsvColumn<
 export const NUMERIC_FIELDS: Record<ImportEntity, ReadonlySet<string>> = {
   articles: new Set([
     "standardCost",
+    "salesPrice",
     "weight",
     "weightPerMeter",
     ...PROFILE_DIMENSION_KEYS.map((key) => PROFILE_DIMENSION_COLUMNS[key].field),
@@ -878,6 +949,9 @@ export const NUMERIC_FIELDS: Record<ImportEntity, ReadonlySet<string>> = {
   workCenters: new Set(["hourlyRate", "calcRate1", "calcRate2", "defaultSetupTime"]),
   legoWorkCenters: new Set(["leadTimeDays", "queueTimeDays", "orderLeadTimeDays"]),
   productionGroups: new Set(),
+  stockLocations: new Set(),
+  articleLocations: new Set(),
+  priceListPrices: new Set(["fromQuantity", "price"]),
 };
 
 // Blocks packed into files of at most maxRows rows, never splitting a block:

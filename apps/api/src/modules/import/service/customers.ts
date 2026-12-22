@@ -53,6 +53,8 @@ export const CUSTOMER_IMPORT_FIELDS = [
   "website",
   "currency",
   "language",
+  // Aktiv (Ja/Nej): empty = untouched / Ja on a new customer.
+  "active",
 ] as const;
 export type CustomerImportField = (typeof CUSTOMER_IMPORT_FIELDS)[number];
 
@@ -122,6 +124,7 @@ const FIELD_LABELS: Record<CustomerImportField, string> = {
   website: "Webbsida",
   currency: "Valuta",
   language: "Språk",
+  active: "Aktiv",
 };
 
 // E-mail policy: an invalid address never blocks the row — the value is
@@ -155,6 +158,7 @@ const SPECIAL_FIELDS: ReadonlySet<CustomerImportField> = new Set<CustomerImportF
   "privatePerson",
   "currency",
   "language",
+  "active",
 ]);
 
 // Valuta: same rule as the supplier import's currency (ISO 4217, three
@@ -256,6 +260,7 @@ export const CUSTOMER_HEADER_ALIASES: Record<string, string> = {
   valutakod: "currency",
   sprak: "language",
   dokumentsprak: "language",
+  aktiv: "active",
 };
 
 // Applied in a first pass, before the general alias contest — a specific
@@ -384,6 +389,8 @@ export interface CustomerCreatePlan {
   currency?: string;
   // Språk: the customer's document language (Dokument på engelska #7).
   language?: DocumentLanguage;
+  // Aktiv; omitted = the column's default (true) / untouched.
+  active?: boolean;
 }
 
 export interface CustomerUpdatePlan {
@@ -673,6 +680,18 @@ export async function planCustomerImport(
       } else {
         patch[field] = parsed;
       }
+    }
+
+    // Aktiv — Ja/Nej (1/0). Empty cell: active on create (the column
+    // default), untouched on update. The customer card has no rule of its
+    // own for an inactivation (an inactive customer is refused on NEW
+    // documents, where it is chosen), so neither has the import.
+    const activeCell = record["active"] ?? "";
+    if (activeCell !== "") {
+      values["active"] = activeCell;
+      const flag = parseBoolCell(activeCell);
+      if (flag === null) errors.push(`Ogiltigt värde '${activeCell}' för Aktiv — ange Ja eller Nej`);
+      else patch.active = flag;
     }
 
     // The four register lookups: id on a hit, name (queued for creation) on

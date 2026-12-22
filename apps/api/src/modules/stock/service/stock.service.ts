@@ -1,4 +1,5 @@
 import { renderLabelsPdf, type LabelInput } from "../../mail/service/label-pdf.js";
+import { locationBlockAuditDetail } from "../repository/location-block.js";
 import { formatLocationLabelCode, type BatchLabelsInput, type LocationLabelsInput } from "@navet/shared";
 import type {
   ArticleLocationsInput,
@@ -69,13 +70,7 @@ export function createStockService(repo: StockRepository, audit: AuditWriter = {
       entityType: "stock_location",
       entityId: result.location.id,
       action,
-      detail: {
-        name: result.location.name,
-        warehouseName: result.location.warehouseName,
-        note,
-        articlesWithStock: result.articlesWithStock,
-        defaultForArticles: result.defaultForArticles,
-      },
+      detail: locationBlockAuditDetail(result.location, note, result),
       userId,
     });
   }

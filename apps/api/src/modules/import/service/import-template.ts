@@ -72,6 +72,27 @@ export const IMPORT_TEMPLATES: ImportTemplateInfo[] = [
     chapterLink: "/hjalp/lager#importera-lagersaldon",
   },
   {
+    entity: "stockLocations",
+    fileName: "importmall-lagerplatser.xlsx",
+    title: "Lagerplatser",
+    guide: "**Artiklar & lager → Importera artiklar**, fliken **Lagerplatser**",
+    chapterLink: "/hjalp/lager#importera-lagerplatser",
+  },
+  {
+    entity: "articleLocations",
+    fileName: "importmall-alternativaplatser.xlsx",
+    title: "Alternativa lagerplatser",
+    guide: "**Artiklar & lager → Importera artiklar**, fliken **Alternativa platser**",
+    chapterLink: "/hjalp/lager#importera-alternativa-lagerplatser",
+  },
+  {
+    entity: "priceListPrices",
+    fileName: "importmall-prislistepriser.xlsx",
+    title: "Prislistepriser",
+    guide: "**Artiklar & lager → Importera artiklar**, fliken **Prislistepriser**",
+    chapterLink: "/hjalp/forsaljning#importera-prislistepriser",
+  },
+  {
     entity: "customers",
     fileName: "importmall-kunder.xlsx",
     title: "Kunder",

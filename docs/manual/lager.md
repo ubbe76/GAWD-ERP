@@ -546,6 +546,46 @@ Raden stoppas när:
 
 Importen är allt eller inget: har någon rad fel importeras ingenting.
 
+## Importera lagerplatser
+
+Fliken **Lagerplatser** på **Artiklar & lager → Importera** läser in lagerplatsregistret från fil (endast administratörer). Mallen laddas ned med **Ladda ned mall**; kolumnerna förklaras i [Importmallar](/hjalp/importmallar#lagerplatser). **Exportera** bredvid ger registret i samma kolumner.
+
+Filen har en rad per lagerplats med kolumnerna **Lager**, **Lagerplats**, **Fast**, **Aktiv**, **Spärrad** och **Spärranteckning**.
+
+- **Lager** och **Lagerplats** är nyckeln. En plats som saknas skapas, även lagret. En plats som finns får de celler raden fyller i.
+- En tom cell lämnar fältet orört. En ny plats blir fast, aktiv och ospärrad.
+- Exporten från **Lager → Lagerplatser** går att läsa in som den är: **Status** (Aktiv/Inaktiv) och **Anteckning** läses, medan **Etikettkod**, **Spärrad sedan**, **Artiklar** och **Saldo** lämnas utanför.
+- **Spärrad** Ja eller Nej spärrar platsen eller släpper spärren på samma sätt som **Spärra** och **Släpp spärr** i registret, och ändringen syns i händelseloggen.
+- En lagerplats kan inte byta namn genom filen. Ett annat namn är en annan plats; byt namn i registret.
+- Reservplatsen **`***`** står aldrig i filen och följer inte med i exporten.
+
+Raden stoppas när:
+
+- en plats med saldo ska inaktiveras
+- **Spärranteckning** står på en plats som inte är eller blir spärrad
+- lagerplatsen är **`***`**
+- samma plats står två gånger i filen
+- **Flera lager** är avstängt och raden anger ett annat lager än det enda
+
+> **Exempel:** Du exporterar registret från **Lager → Lagerplatser**, skriver Ja i **Spärrad** och *Väntar på kontroll* i **Anteckning** på raden för K1 och läser in filen här. K1 spärras, anteckningen sparas och händelseloggen visar spärren. Övriga rader räknas som överhoppade eftersom inget ändrats.
+
+## Importera alternativa lagerplatser
+
+Fliken **Alternativa platser** på **Artiklar & lager → Importera** läser in artiklarnas alternativa lagerplatser (artikelkortets flik **Lager**, **Lagerplatser**). Kolumnerna förklaras i [Importmallar](/hjalp/importmallar#alternativa-lagerplatser).
+
+Filen har en rad per artikel och plats med kolumnerna **Artikelnummer**, **Alternativ plats: lager** och **Alternativ lagerplats**.
+
+- Radernas ordning i filen blir platsernas ordning på artikeln.
+- Filen **ersätter hela uppsättningen** för varje artikel den nämner. Artiklar som inte står i filen rörs inte.
+- En rad utan lagerplats tömmer artikelns alternativa platser. Den ska då vara artikelns enda rad.
+- En plats som saknas skapas, som i de andra filerna med lagerplatser.
+- Reglerna är artikelkortets: högst 20 platser, varje plats en gång, aldrig huvudplatsen och aldrig **`***`**. En inaktiv eller spärrad plats får stå kvar om artikeln redan har den men kan inte läggas till.
+- Med **Hoppa över rader som redan finns** lämnas en artikel som redan har alternativa platser orörd.
+- Huvudplatsen sätts i artikelfilen, i kolumnerna **Huvudplats: lager** och **Huvudplats**.
+
+> **Exempel:** Diskhon 1010 har de alternativa platserna B1 och B2. Filen har två rader för 1010, först B2 och sedan C4. Efter importen är ordningen B2, C4 — B1 är borta eftersom den inte stod i filen.
+
+
 ## Batchnummer och spårbarhet
 
 Med batchnummer vet du vilken omgång av en artikel som kom in, användes och levererades. Då kan du svara på "var kom den här leveransen ifrån" och "vilka kunder fick den här batchen". Med serienummer får varje enskilt styck ett eget nummer och spåras på samma sätt. Serienummer, utgångsdatum och Hållbarhet beskrivs i [Serienummer](#serienummer) och [Utgångsdatum och FEFO](#utgangsdatum-och-fefo) nedan.

@@ -28,7 +28,8 @@ const ALL_FILES_INTRO = (
     Välj alla exportfiler på en gång — artikellistan och dess delexporter (planering, extra benämning,
     enheter), operationslistan, materiallistan och prislistorna. Varje fil känns igen på sina kolumnrubriker;
     en fil som inte känns igen hoppas över (eller ges en typ för hand i nästa steg). Filerna importeras i
-    beroendeordning: artiklar → enheter → operationer → struktur → inköpspriser → kundpriser.
+    beroendeordning: lagerplatser → artiklar → enheter → alternativa platser → operationer → struktur →
+    inköpspriser → prislistepriser → kundpriser → lagersaldon.
   </p>
 );
 

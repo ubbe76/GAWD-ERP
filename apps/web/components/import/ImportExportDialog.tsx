@@ -8,7 +8,7 @@ import { Modal } from "../ui/Modal";
 import { API_URL, apiErrorFromBody, apiFetch } from "../../lib/api";
 import { fetchCopiedCount } from "../../lib/copiedArticles";
 import { apiErrorMessage } from "../../lib/errorMessages";
-import { IMPORT_ENTITY_ORDER } from "../../lib/importEntities";
+import { ARTICLE_BOUND_EXPORT_ENTITIES } from "../../lib/importEntities";
 import { ARTICLE_TYPE_LABELS, type ArticleGroup, type ArticleType } from "../../lib/types";
 import styles from "./ImportExportDialog.module.css";
 
@@ -56,7 +56,7 @@ export function ImportExportDialog({
   open: boolean;
   onClose: () => void;
 }) {
-  const articleBound = IMPORT_ENTITY_ORDER.includes(entity);
+  const articleBound = ARTICLE_BOUND_EXPORT_ENTITIES.includes(entity);
   const [format, setFormat] = useState<Format>("xlsx");
   const [source, setSource] = useState<Source>("all");
   const [from, setFrom] = useState("");
