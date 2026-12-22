@@ -20,7 +20,7 @@ gawd|ERP utvecklas av en person. Du får ett svar så snart som möjligt, och en
 
 ## Versioner
 
-gawd|ERP är en tidig version (0.x) och **inte redo för produktion**. Bara den senaste versionen på `main` får säkerhetsrättningar.
+gawd|ERP är en tidig version (0.x). Bara den senaste versionen på `main` får säkerhetsrättningar.
 
 | Version | Får rättningar |
 |---|---|

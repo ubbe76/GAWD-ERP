@@ -1,6 +1,6 @@
 # Bidra till gawd|ERP
 
-Tack för att du vill hjälpa till! gawd|ERP är en alfaversion, och just nu är återkoppling från den som provar systemet det mest värdefulla.
+Tack för att du vill hjälpa till! gawd|ERP är en tidig version (0.x), och just nu är återkoppling från den som provar systemet det mest värdefulla.
 
 ## Återkoppling
 

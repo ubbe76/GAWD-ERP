@@ -12,12 +12,15 @@
   </p>
 </div>
 
-> [!WARNING]
-> **gawd|ERP är inte redo för produktion.** Systemet är under aktiv utveckling
-> och har inte prövats i skarp drift. Datamodell, API och arbetsflöden kan
-> ändras utan förvarning, och det finns ingen stabil version att uppgradera
-> från. Använd det inte för riktig bokföring, lön, fakturering eller
-> lagerhållning ännu — prova det med exempeldata.
+> [!NOTE]
+> **gawd|ERP är en tidig version (0.x).** De flesta flöden är testade från
+> början till slut på en utvecklingsserver, men systemet har ännu inte använts
+> i ett företags dagliga drift. Datamodell, API och arbetsflöden kan ändras
+> mellan versionerna. Vad som ändras står i
+> [release notes](https://github.com/ubbe76/GAWD-ERP/releases), och
+> `nav uppdatera` säkerhetskopierar databasen först. Prova med exempeldata
+> eller era egna artiklar, och kör parallellt med ert nuvarande system innan ni
+> litar på det för bokföring, lön och fakturering.
 
 **gawd|ERP** är ett affärssystem (ERP) med öppen källkod för mindre och
 medelstora svenska tillverkande företag. Byggt för att täcka kärnflödet
@@ -682,8 +685,9 @@ för detaljer, återställning och krav på förvaringsort.
 
 ## Status
 
-**Version 0.8.52 — inte redo för produktion**, se varningen överst. En tidig version (0.x) är till för den som vill prova systemet och ge återkoppling. Funktionerna nedan är
-byggda och testade, men systemet har ännu inte använts i skarp drift.
+**Version 0.8.52 — en tidig version (0.x)**, se rutan överst. Funktionerna nedan är byggda och testade,
+och de flesta flöden är provade från början till slut på en utvecklingsserver. Systemet har ännu inte
+använts i ett företags dagliga drift, så återkoppling från den som provar är värdefull.
 
 Backend (Fas 1–5 enligt byggordningen) är klart, testat och kör: Article/BOM,
 Stock, grundläggande auth (sessionscookie), Purchase, Sales, Manufacturing,
