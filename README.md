@@ -563,7 +563,11 @@ sudo gawd uppdatera
 ```
 
 Det tar en säkerhetskopia, byter till den senaste versionstaggen, hämtar dess
-färdigbyggda images och startar om. En installation för hand uppdateras med:
+färdigbyggda images och startar om. Före version 0.8.53 heter kommandot `nav`:
+kör `sudo nav uppdatera` och sedan `sudo nav status`, så läggs `gawd` till.
+(`nav` fungerar även efteråt.)
+
+En installation för hand uppdateras med:
 
 ```bash
 git pull
@@ -685,7 +689,7 @@ för detaljer, återställning och krav på förvaringsort.
 
 ## Status
 
-**Version 0.8.52 — en tidig version (0.x)**, se rutan överst. Funktionerna nedan är byggda och testade,
+**Version 0.8.53 — en tidig version (0.x)**, se rutan överst. Funktionerna nedan är byggda och testade,
 och de flesta flöden är provade från början till slut på en utvecklingsserver. Systemet har ännu inte
 använts i ett företags dagliga drift, så återkoppling från den som provar är värdefull.
 
