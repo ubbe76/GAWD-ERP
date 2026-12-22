@@ -12,6 +12,9 @@ describe("händelseloggens etiketter", () => {
     ["entity", "system"],
     ["entity", "api_client"],
     ["action", "demo_data_created"],
+    // Importloggen.
+    ["entity", "import"],
+    ["action", "committed"],
     ["action", "onboarding_number_series_reviewed"],
     ["action", "supplier_changed"],
     ["entity", "einvoice_settings"],

@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { importEntitySchema, importExportQuerySchema } from "@navet/shared";
+import { importEntitySchema, importExportManyQuerySchema, importExportQuerySchema } from "@navet/shared";
 import { requireRole } from "../../auth/middleware/auth.middleware.js";
 import { contentDisposition } from "../../system/service/content-disposition.js";
 import type { ImportExportService } from "../service/import-export.service.js";
@@ -12,6 +12,18 @@ import type { ImportExportService } from "../service/import-export.service.js";
 // entities read activeOnly only. More rows than the import takes in one file
 // come as a .zip of import files. Admin-only like the import itself.
 export async function importExportRoutes(app: FastifyInstance, opts: { service: ImportExportService }) {
+  // Several registers at once: ?entities=articles,bom,… with the same
+  // format and selection. One entity answers with its file, several with a
+  // .zip of one file per entity (import-export-bundle.ts). An unknown entity
+  // is a 400 here — it is a query value, not a resource.
+  app.get("/imports/export", { preHandler: requireRole("admin") }, async (req, reply) => {
+    const { entities, ...query } = importExportManyQuerySchema.parse(req.query);
+    const file = await opts.service.exportFiles(entities, query, req.user?.id);
+    reply.header("Content-Type", file.contentType);
+    reply.header("Content-Disposition", contentDisposition(file.filename));
+    return reply.send(file.content);
+  });
+
   app.get<{ Params: { entity: string } }>(
     "/imports/:entity/export",
     { preHandler: requireRole("admin") },

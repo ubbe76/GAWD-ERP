@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { articleTypeSchema } from "./article.js";
+import { listQuerySchema } from "./list.js";
 
 // CSV/xlsx import (Monitor G5): the file is uploaded ONCE to
 // POST /imports/:entity/parse; preview and commit then re-send the parsed
@@ -119,6 +120,10 @@ export const importCommitSchema = z.object({
   // printCommentOnWorkCard. Optional och additiv, så konfiguratorn och alla
   // befintliga anrop är opåverkade.
   setAsDefault: z.boolean().optional(),
+  // The name of the file the rows came from, for the import log
+  // (import_log.file_name). Read by commit only; a call without it is logged
+  // without a name. Never used to decide anything.
+  fileName: z.string().trim().max(255).optional(),
 });
 export type ImportCommitInput = z.infer<typeof importCommitSchema>;
 
@@ -187,3 +192,83 @@ export interface ImportExportArticleSelection {
   type?: z.infer<typeof articleTypeSchema>;
   activeOnly?: boolean;
 }
+
+// --- Gammalt → nytt, loggen, felfilen, export av flera typer (steg 2) --------
+
+// What a file changes, read from the entity's own export before and after the
+// run (import-changes.ts): one entry per export row that was added, changed
+// or removed. `key` is the row's identity as the export writes it (the
+// article number; the article and the sequence number …). A changed row
+// lists the fields that differ; a created or removed row lists its filled
+// cells. Values are shown as the export writes them (decimal comma), null =
+// an empty cell.
+export type ImportChangeKind = "created" | "changed" | "removed";
+export interface ImportChangeField {
+  field: string;
+  /** The column heading of the import file (the template's). */
+  label: string;
+  before: string | null;
+  after: string | null;
+}
+export interface ImportChange {
+  kind: ImportChangeKind;
+  key: string[];
+  fields: ImportChangeField[];
+}
+// Counts over ALL rows of the export that belong to the file's keys — the
+// list of changes is capped (IMPORT_CHANGES_MAX), the counts are not.
+export interface ImportChangeSummary {
+  created: number;
+  changed: number;
+  removed: number;
+  unchanged: number;
+}
+export const IMPORT_CHANGES_MAX = 1000;
+
+// GET /imports/log — one row per committed file, newest first.
+export const importLogListQuerySchema = listQuerySchema.extend({ entity: importEntitySchema.optional() });
+export type ImportLogListQuery = z.infer<typeof importLogListQuerySchema>;
+
+// GET /imports/log/:id/changes — the logged changes as a file.
+export const importLogChangesQuerySchema = z.object({ format: importExportFormatSchema.default("xlsx") }).strict();
+
+// The list of changes is removed from a log row after this many months (it
+// can hold personal data); the row with its counts stays.
+export const IMPORT_LOG_CHANGES_MONTHS = 12;
+
+// POST /imports/error-file — the file's own columns and rows as the parse
+// step returned them, and the row errors of the preview (rowNumber as the
+// preview gives it: the heading row is 1, the first data row 2). Answers
+// with an .xlsx whose first column, IMPORT_ERROR_COLUMN, carries each row's
+// errors; every row is there, in file order. The column is dropped when a
+// file is read (parse and detect), so the corrected file goes straight back.
+export const IMPORT_ERROR_COLUMN = "Fel i gawd";
+export const importErrorFileSchema = z.object({
+  fileName: z.string().trim().max(255).optional(),
+  headers: z.array(z.string().max(1000)).min(1).max(1000),
+  rows: z.array(z.array(z.string())).max(10000),
+  errors: z
+    .array(
+      z.object({
+        rowNumber: z.number().int().min(2).max(10001),
+        messages: z.array(z.string().max(2000)).max(100),
+      })
+    )
+    .max(10000),
+});
+export type ImportErrorFileInput = z.infer<typeof importErrorFileSchema>;
+
+// GET /imports/export?entities=articles,bom — several registers at once: one
+// entity answers with its file (as /imports/:entity/export), several with a
+// .zip of one file per entity. The selection is importExportQuerySchema's.
+export const importExportManyQuerySchema = importExportQuerySchema
+  .extend({
+    entities: z
+      .string()
+      .max(1000)
+      .transform((value) => value.split(",").map((part) => part.trim()).filter((part) => part !== ""))
+      .pipe(z.array(importEntitySchema).min(1).max(100))
+      .transform((entities) => [...new Set(entities)]),
+  })
+  .strict();
+export type ImportExportManyQuery = z.infer<typeof importExportManyQuerySchema>;

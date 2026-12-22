@@ -1282,6 +1282,8 @@ const MESSAGES: Record<string, MessageEntry> = {
   "bom-component-not-found": "Strukturraden finns inte längre — ladda om sidan.",
   // Import files (csv.ts, import.service.ts).
   "import-file": serverMessage("Importfilen kunde inte läsas."),
+  "import-log-not-found": serverMessage("Importen finns inte i loggen."),
+  "import-log-changes-purged": serverMessage("Listan över ändringar finns inte längre kvar."),
   "import-register-conflict": serverMessage("Importen krockar med en befintlig post i registret."),
   "import-mapping": serverMessage("Importen innehåller fel — inget har importerats."),
   "import-validation": serverMessage("Importen innehåller fel — inget har importerats."),

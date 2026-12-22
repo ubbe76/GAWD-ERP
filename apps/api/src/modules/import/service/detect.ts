@@ -14,6 +14,7 @@ import { isCustomerListaFile, suggestCustomerMapping } from "./customers.js";
 import { isSupplierListaFile, suggestSupplierMapping } from "./suppliers.js";
 import { LEGO_WORK_CENTER_HEADER_ALIASES } from "./lego-work-centers.js";
 import { suggestArticleMapping } from "./articles.js";
+import { detectResourceFile } from "./detect-resources.js";
 
 interface Signature {
   entity: ImportEntity;
@@ -196,7 +197,11 @@ export function detectImportEntity(headers: string[]): ImportEntity | null {
     if (signature.needsQuantity && !STOCK_QUANTITY_HEADINGS.some((heading) => present.has(heading))) continue;
     return signature.entity;
   }
-  return detectCustomerFile(present, headers) ?? detectSupplierFile(present, headers);
+  return (
+    detectCustomerFile(present, headers) ??
+    detectSupplierFile(present, headers) ??
+    detectResourceFile(present, headers)
+  );
 }
 
 // Order WITHIN one entity in the multi-file import (lower first; the wizard

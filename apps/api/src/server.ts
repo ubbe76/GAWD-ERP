@@ -102,7 +102,12 @@ sealSecretsAtStart()
     // The run log's unique (post, month) is the reservation, so a second
     // process ticking at the same time creates nothing twice.
     recurringScheduler = startScheduler(
-      [{ name: "recurring_verifications", run: () => app.recurringVerifications.runDue() }],
+      [
+        { name: "recurring_verifications", run: () => app.recurringVerifications.runDue() },
+        // Importloggen: the lists of changes older than twelve months are
+        // removed (the rows stay). One idempotent UPDATE — no lease needed.
+        { name: "import_log_retention", run: () => app.importLog.purgeOldChanges() },
+      ],
       { intervalMs: 60 * 60_000, firstDelayMs: 90_000, log: (msg, extra) => app.log.error(extra ?? {}, msg) }
     );
     // Fakturaskanning: the e-mail box, on a one-minute tick so Intervall
