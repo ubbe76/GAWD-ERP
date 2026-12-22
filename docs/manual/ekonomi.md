@@ -207,6 +207,7 @@ Ett bokfört verifikat visar sitt nummer, när och (om det går att slå upp) av
 **Omför** skapar ett nytt utkast som speglar verifikatet med debet och kredit omvända rad för rad — samma konton och belopp, så källan och omföringen alltid nettar till noll tillsammans.
 
 - Det nya utkastet bokförs inte automatiskt. Du kommer direkt till det och bokför det separat via **Bokför** ovan, precis som vilket annat utkast som helst.
+- Utkastet får **dagens datum**, inte källverifikatets. Ska rättelsen höra till samma månad som källan ändrar du **Datum** innan du bokför. Den månaden måste vara öppen.
 - En omföring visar **"Omföring av"** med en länk till källverifikatet på sitt eget kort. Källverifikatet visar i sin tur **"Omförd genom"** med en länk tillbaka (till **Utkast** om omföringen själv inte är bokförd än).
 - Ett verifikat kan bara omföras en gång — så fort en omföring finns döljs **Omför**-knappen på källan.
 - Omföringsutkastets **rader** kan inte ändras, eftersom de speglar källan (*"Raderna på en omföring speglar originalverifikatet och kan inte ändras."*). Datum, serie och beskrivning går att ändra, och utkastet kan bokföras eller tas bort.
@@ -716,7 +717,18 @@ När omföringen är bokförd visar kortet **Deklarerad** med en länk till veri
 - En period som bara delvis täcks av en deklarerad period, t.ex. ett kvartal där en månad är deklarerad, visar **Delvis deklarerad** med den deklarerade periodens datum och verifikat.
 - Rapportens rutor står stilla efter omföringen: själva M-verifikatet räknas aldrig med i rutorna, så deklarationsunderlaget går alltid att ta fram igen i efterhand.
 
-**Ångra:** öppna M-verifikatet via länken och använd **Omför** (se [Bokfört](#bokfort) ovan), och bokför omföringsutkastet. Perioden blir då deklarerbar igen, och en ny momsomföring tar med både de ursprungliga rörelserna och allt som bokförts i perioden sedan dess.
+**Ångra:** en bokförd momsomföring ångras med en omföring av M-verifikatet:
+
+1. Är periodens sista månad låst, lås upp den under Räkenskapsår (med motivering).
+2. Öppna M-verifikatet via länken och klicka **Omför** (se [Omför](#omfor) ovan).
+3. Utkastet får dagens datum. Ändra **Datum** till M-verifikatets datum, alltså **periodens sista dag**.
+4. Klicka **Bokför**.
+
+Perioden blir då deklarerbar igen, och en ny momsomföring tar med både de ursprungliga rörelserna och allt som bokförts i perioden sedan dess.
+
+Momsrapportens rutor påverkas inte av vilket datum omföringen har, men det gör huvudboken och balansräkningen. Med dagens datum ligger den första momsomföringen kvar i perioden, och när den nya bokförs räknas momsen bort från momskontona två gånger där.
+
+> **Exempel:** Oktober är deklarerad med M-2026-10 och låst. Den 12 nov hittar du en leverantörsfaktura från oktober. Du låser upp oktober, klickar **Omför** på M-2026-10, ändrar utkastets datum från 12 nov till 31 okt och bokför det. Sedan bokför du fakturan, klickar **Bokför momsomföring** för oktober igen och låser månaden.
 
 Betalningen av momsskulden mot skattekontot (och en eventuell flytt av momsfordran till 1650) bokförs manuellt som vanligt verifikat.
 
