@@ -2,6 +2,12 @@
   margin-top: 18px;
 }
 
+/* The wide modal is for the tables. The cost chain and the price comparison
+   keep a reading width, so an amount stays near its label. */
+.sums {
+  max-width: 560px;
+}
+
 /* "lego" next to a service article's name. */
 .tag {
   margin-left: 8px;

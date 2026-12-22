@@ -1126,7 +1126,7 @@ Ställtidens kostnad fördelas därmed på det kalkylerade antalet och ingår i 
 
 #### Kalkylspecifikation
 
-Klicka på **Förkalkyl** eller **Efterkalkyl** i typkolumnen för att öppna **Kalkylspecifikation** — den visar exakt vad som kostade.
+Klicka på **Förkalkyl** eller **Efterkalkyl** i typkolumnen för att öppna **Kalkylspecifikation** — den visar exakt vad som kostade. Ryms inte en tabell på bredden går den att rulla i sidled.
 
 **Överst** står vilka inställningar kalkylen kördes med, så att en gammal kalkyl går att förstå även om inställningarna ändrats sedan dess — inklusive om den kördes som flernivåkalkyl. Efter **generellt påslag** och **materialpåslag** står var procentsatsen kom från: *(företaget)*, *(varugruppen)* eller *(prövat)*. Kalkyler sparade före nivåerna visas som *(företaget)*.
 

@@ -174,7 +174,9 @@ export function CostCalculationList({
         }}
       />
 
+      {/* Wide: Operationer alone has nine columns (användaren 2026-12-22). */}
       <Modal
+        wide
         open={open !== null}
         onClose={close}
         title={
