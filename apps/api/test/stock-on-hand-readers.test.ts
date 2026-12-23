@@ -89,7 +89,10 @@ const ALLOWED: Record<string, { reads: number; why: string }> = {
     reads: 2,
     why: "log reader: net material drawn per TO, not a stock balance",
   },
-  "modules/import/repository/stock-balances.ts": { reads: 2, why: "physical per place: the saldoimport's 'saldot efter'" },
+  "modules/import/repository/stock-balances.ts": {
+    reads: 3,
+    why: "physical per place: the saldoimport's 'saldot efter' — the planner's read, and at commit a tracked article's row and the untracked rows as a set",
+  },
   "modules/scan/repository/scan.repository.ts": {
     reads: 1,
     why: "physical per place: Skanna's batch/serial hit shows the batch's balance on every place, blocked ones flagged",
