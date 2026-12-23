@@ -15,7 +15,8 @@ import { isSupplierListaFile, suggestSupplierMapping } from "./suppliers.js";
 import { SUPPLIER_ACCOUNT_HEADINGS } from "./supplier-payments.js";
 import { LEGO_WORK_CENTER_HEADER_ALIASES } from "./lego-work-centers.js";
 import { suggestArticleMapping } from "./articles.js";
-import { detectResourceFile } from "./detect-resources.js";
+import { detectResourceFile, hasResourceNumber } from "./detect-resources.js";
+import { detectRegisterFile, isProjectFile } from "./detect-registers.js";
 
 interface Signature {
   entity: ImportEntity;
@@ -210,6 +211,8 @@ function detectStockLocationFile(present: Set<string>): ImportEntity | null {
   return present.has("lagerplats") && !present.has("artikelnummer") ? "stockLocations" : null;
 }
 
+const hasPartnerKey = (present: Set<string>) => [...CUSTOMER_KEY_HEADINGS, ...SUPPLIER_KEY_HEADINGS].some((heading) => present.has(heading));
+
 function presentHeadings(headers: string[]): Set<string> {
   // parse() suffixes repeated headings ("Pris (2)") — strip that before
   // normalizing, as suggestMapping does.
@@ -225,10 +228,17 @@ export function detectImportEntity(headers: string[]): ImportEntity | null {
     if (signature.needsQuantity && !STOCK_QUANTITY_HEADINGS.some((heading) => present.has(heading))) continue;
     return signature.entity;
   }
+  // The grunddata registers twice (detect-registers.ts): a file they read
+  // whole, and — after the older rules — one with columns of its own.
+  const other = present.has("artikelnummer");
+  const whole = other ? null : detectRegisterFile(present, headers, true);
+  if (whole === null && !other && isProjectFile(present, headers, suggestCustomerMapping(headers))) return null;
   return (
+    whole ??
     detectCustomerFile(present, headers) ??
     detectSupplierFile(present, headers) ??
     detectStockLocationFile(present) ??
+    (other || hasPartnerKey(present) || hasResourceNumber(present) ? null : detectRegisterFile(present, headers, false)) ??
     detectResourceFile(present, headers)
   );
 }

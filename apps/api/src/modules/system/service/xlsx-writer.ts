@@ -15,14 +15,15 @@
 // — import-templates-generated.test.ts compares the checked-in files byte
 // for byte. A workbook with text cells only gets exactly the style sheet the
 // templates always had; the number formats are added only when a typed cell
-// asks for them.
+// asks for them. `deflate: true` compresses the parts — the import exports,
+// whose workbooks must fit the import's own upload limit.
 //
 // The writer never looks at a clock or a time zone: a date is the calendar
 // day it is handed ("2026-11-12"), a date-time the wall-clock reading it is
 // handed ("2026-11-12 14:05") — the caller decides whose day that is
 // (Stockholm's, see shared csv.ts).
 import { Buffer } from "node:buffer";
-import { crc32 } from "node:zlib";
+import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
 
 export interface XlsxCell {
   value: string;
@@ -110,7 +111,7 @@ export interface XlsxWorkbook {
   commentAuthor?: string;
 }
 
-// --- zip (STORED) ------------------------------------------------------------
+// --- zip ---------------------------------------------------------------------
 
 export interface ZipEntry {
   name: string;
@@ -122,12 +123,18 @@ export interface ZipEntry {
 const ZIP_DOS_TIME = 0;
 const ZIP_DOS_DATE = ((2026 - 1980) << 9) | (1 << 5) | 1;
 
+export interface ZipOptions {
+  /** Compress the entries; without it they are STORED. */
+  deflate?: boolean;
+}
+
 /**
- * A STORED (uncompressed) zip of the entries, in the order given and with a
- * fixed timestamp — the same input always gives the same bytes. Also the
- * container for an export in several files.
+ * A zip of the entries, in the order given and with a fixed timestamp.
+ * STORED (uncompressed) unless `deflate` is set: then the same input always
+ * gives the same bytes, on every zlib. Also the container for an export in
+ * several files.
  */
-export function buildStoredZip(entries: ZipEntry[]): Buffer {
+export function buildZip(entries: ZipEntry[], options: ZipOptions = {}): Buffer {
   const locals: Buffer[] = [];
   const centrals: Buffer[] = [];
   let offset = 0;
@@ -136,31 +143,33 @@ export function buildStoredZip(entries: ZipEntry[]): Buffer {
     const name = Buffer.from(entry.name, "utf8");
     const crc = crc32(entry.data) >>> 0;
     const size = entry.data.length;
+    const data = options.deflate ? deflateRawSync(entry.data) : entry.data;
+    const method = options.deflate ? 8 : 0;
 
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0); // local file header signature
     local.writeUInt16LE(20, 4); // version needed to extract
     local.writeUInt16LE(0x0800, 6); // flags: UTF-8 names
-    local.writeUInt16LE(0, 8); // method 0 = stored
+    local.writeUInt16LE(method, 8); // 0 = stored, 8 = deflate
     local.writeUInt16LE(ZIP_DOS_TIME, 10);
     local.writeUInt16LE(ZIP_DOS_DATE, 12);
     local.writeUInt32LE(crc, 14);
-    local.writeUInt32LE(size, 18); // compressed size
+    local.writeUInt32LE(data.length, 18); // compressed size
     local.writeUInt32LE(size, 22); // uncompressed size
     local.writeUInt16LE(name.length, 26);
     local.writeUInt16LE(0, 28); // extra field length
-    locals.push(local, name, entry.data);
+    locals.push(local, name, data);
 
     const central = Buffer.alloc(46);
     central.writeUInt32LE(0x02014b50, 0); // central directory header signature
     central.writeUInt16LE(20, 4); // version made by
     central.writeUInt16LE(20, 6); // version needed to extract
     central.writeUInt16LE(0x0800, 8); // flags: UTF-8 names
-    central.writeUInt16LE(0, 10); // method
+    central.writeUInt16LE(method, 10);
     central.writeUInt16LE(ZIP_DOS_TIME, 12);
     central.writeUInt16LE(ZIP_DOS_DATE, 14);
     central.writeUInt32LE(crc, 16);
-    central.writeUInt32LE(size, 20);
+    central.writeUInt32LE(data.length, 20);
     central.writeUInt32LE(size, 24);
     central.writeUInt16LE(name.length, 28);
     central.writeUInt16LE(0, 30); // extra
@@ -171,7 +180,7 @@ export function buildStoredZip(entries: ZipEntry[]): Buffer {
     central.writeUInt32LE(offset, 42); // local header offset
     centrals.push(central, name);
 
-    offset += local.length + name.length + entry.data.length;
+    offset += local.length + name.length + data.length;
   }
 
   const centralBuf = Buffer.concat(centrals);
@@ -413,7 +422,7 @@ function stylesXml(typed: boolean): string {
   );
 }
 
-export function writeXlsx(workbook: XlsxWorkbook): Buffer {
+export function writeXlsx(workbook: XlsxWorkbook, options: ZipOptions = {}): Buffer {
   const author = workbook.commentAuthor ?? "gawd";
   const entries: ZipEntry[] = [];
   const overrides: string[] = [];
@@ -476,32 +485,32 @@ export function writeXlsx(workbook: XlsxWorkbook): Buffer {
     `<Relationship Id="rId${workbook.sheets.length + 1}" Type="${REL_TYPE}/styles" Target="styles.xml"/>` +
     `</Relationships>`;
 
-  return buildStoredZip([
+  return buildZip([
     { name: "[Content_Types].xml", data: Buffer.from(contentTypes, "utf8") },
     { name: "_rels/.rels", data: Buffer.from(rootRels, "utf8") },
     { name: "xl/workbook.xml", data: Buffer.from(workbookXml, "utf8") },
     { name: "xl/_rels/workbook.xml.rels", data: Buffer.from(workbookRels, "utf8") },
     { name: "xl/styles.xml", data: Buffer.from(stylesXml(usesTypedCells(workbook)), "utf8") },
     ...entries,
-  ]);
+  ], options);
 }
 
 // --- reading the archive back (tests) ---------------------------------------
 
-// Lists the STORED entries of an archive this writer produced — enough for
-// the tests to assert on the parts and their XML without a zip dependency.
-export function readStoredZipEntries(archive: Buffer): Map<string, Buffer> {
+// Lists the entries of an archive this writer produced — enough for the
+// tests to assert on the parts and their XML without a zip dependency.
+export function readZipEntries(archive: Buffer): Map<string, Buffer> {
   const entries = new Map<string, Buffer>();
   let offset = 0;
   while (offset + 30 <= archive.length && archive.readUInt32LE(offset) === 0x04034b50) {
     const method = archive.readUInt16LE(offset + 8);
-    const size = archive.readUInt32LE(offset + 18);
+    const size = archive.readUInt32LE(offset + 18); // as stored in the archive
     const nameLength = archive.readUInt16LE(offset + 26);
     const extraLength = archive.readUInt16LE(offset + 28);
     const name = archive.subarray(offset + 30, offset + 30 + nameLength).toString("utf8");
     const dataStart = offset + 30 + nameLength + extraLength;
-    if (method !== 0) throw new Error(`Entry ${name} is not stored`);
-    entries.set(name, archive.subarray(dataStart, dataStart + size));
+    const data = archive.subarray(dataStart, dataStart + size);
+    entries.set(name, method === 8 ? inflateRawSync(data) : data);
     offset = dataStart + size;
   }
   return entries;

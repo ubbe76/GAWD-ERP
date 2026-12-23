@@ -87,11 +87,22 @@ export function approvalHeadline(rows: ReviewRow[], approved: ReadonlySet<string
     .join(" · ");
 }
 
+// Nothing in the file is new, changed, removed, wrong or worth a warning.
+export function changesNothing(rows: ReviewRow[], summary: ChangeSummary | null): boolean {
+  if (summary === null || summary.created + summary.changed + summary.removed > 0) return false;
+  return rows.every((row) => row.errors.length === 0 && row.warnings.length === 0 && !row.approval);
+}
+// So many of them are shown as one line.
+export const QUIET_FILES_FROM = 3;
+
 // The most files one review takes (importBatchPreviewSchema).
-export const IMPORT_MAX_FILES = 30;
+export const IMPORT_MAX_FILES = 60;
 
 export interface DroppedFile {
   name: string;
+  /** The upload it came from (a workbook's sheets and a .zip's files share one), and how many came from it. */
+  source: string;
+  parts: number;
   /** What the file was recognised as from its headings; null = not at all. */
   detected: string | null;
   /** The name its "Ladda ned filen med felen" was saved under. */
@@ -103,9 +114,15 @@ export interface DroppedFile {
 // the suppliers' Övrigt.xlsx are two files), or the name the error file was
 // saved under, also with the " (1)" a browser or a system adds to a second
 // download.
-export function replacesFile(added: Pick<DroppedFile, "name" | "detected">, before: DroppedFile): boolean {
+export function correctsFile(added: Pick<DroppedFile, "name" | "detected">, before: DroppedFile): boolean {
   if (added.name === before.name) return added.detected === before.detected;
   return before.errorFileName !== null && added.name.replace(/ ?\(\d+\)(?=\.[^.]+$)/, "") === before.errorFileName;
+}
+
+// The same workbook or .zip dropped again stands for all of it: a sheet that
+// is no longer there goes too.
+export function replacesFile(added: Pick<DroppedFile, "name" | "source" | "parts" | "detected">, before: DroppedFile): boolean {
+  return correctsFile(added, before) || (added.source === before.source && (added.parts > 1 || before.parts > 1));
 }
 
 export function changeKeyText(change: RecordChange): string {

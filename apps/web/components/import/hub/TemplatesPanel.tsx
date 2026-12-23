@@ -20,7 +20,9 @@ type Format = "xlsx" | "csv";
 // article register's filters.
 type Source = "all" | "copied" | "filter";
 
-const FALLBACK_ERROR = "Exporten kunde inte skapas";
+const EXPORT_ERROR = "Exporten kunde inte skapas";
+const TEMPLATE_ERROR = "Mallen kunde inte skapas";
+const EVERY_TYPE = IMPORT_CATALOG.flatMap((group) => group.types.map((t) => t.entity));
 
 export function TemplatesPanel({ typ }: { typ?: string }) {
   const [marked, setMarked] = useState<ReadonlySet<string>>(() => new Set(isImportType(typ) ? [typ] : []));
@@ -33,7 +35,7 @@ export function TemplatesPanel({ typ }: { typ?: string }) {
   const [activeOnly, setActiveOnly] = useState(false);
   const [copiedCount, setCopiedCount] = useState<number | null>(null);
   const [groups, setGroups] = useState<ArticleGroup[]>([]);
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<"template" | "export" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const articleBound = [...marked].some((entity) => ARTICLE_BOUND_EXPORT_ENTITIES.includes(entity));
@@ -70,35 +72,41 @@ export function TemplatesPanel({ typ }: { typ?: string }) {
     });
   }
 
-  async function onExport() {
+  const markedInOrder = () => [...marked].sort((a, b) => importOrderOf(a) - importOrderOf(b)).join(",");
+
+  async function download(what: "template" | "export", params: URLSearchParams, fallback: string) {
     setError(null);
-    setPending(true);
+    setPending(what);
     try {
-      const entities = [...marked].sort((a, b) => importOrderOf(a) - importOrderOf(b));
-      const params = new URLSearchParams({ entities: entities.join(","), format });
-      if (articleBound && source === "copied") params.set("copied", "true");
-      if (articleBound && source === "filter") {
-        if (from.trim()) params.set("articleNumberFrom", from.trim());
-        if (to.trim()) params.set("articleNumberTo", to.trim());
-        if (groupId) params.set("groupId", groupId);
-        if (type) params.set("type", type);
-      }
-      if (activeOnly) params.set("activeOnly", "true");
-      const res = await fetch(`${API_URL}/api/v1/imports/export?${params.toString()}`, { credentials: "include" });
-      if (!res.ok) throw apiErrorFromBody(res.status, await res.json().catch(() => ({})), FALLBACK_ERROR);
-      await saveResponse(res, "export");
+      const res = await fetch(`${API_URL}/api/v1/imports/${what}?${params.toString()}`, { credentials: "include" });
+      if (!res.ok) throw apiErrorFromBody(res.status, await res.json().catch(() => ({})), fallback);
+      await saveResponse(res, what === "export" ? "export" : "importmallar");
     } catch (err) {
-      setError(apiErrorMessage(err, FALLBACK_ERROR));
+      setError(apiErrorMessage(err, fallback));
     } finally {
-      setPending(false);
+      setPending(null);
     }
+  }
+
+  function onExport() {
+    const params = new URLSearchParams({ entities: markedInOrder(), format });
+    if (articleBound && source === "copied") params.set("copied", "true");
+    if (articleBound && source === "filter") {
+      if (from.trim()) params.set("articleNumberFrom", from.trim());
+      if (to.trim()) params.set("articleNumberTo", to.trim());
+      if (groupId) params.set("groupId", groupId);
+      if (type) params.set("type", type);
+    }
+    if (activeOnly) params.set("activeOnly", "true");
+    void download("export", params, EXPORT_ERROR);
   }
 
   return (
     <section aria-label="Mallar och export" className={styles.body}>
       <FormHint style={{ margin: 0 }}>
         Börjar du från början: ladda ned mallen och fyll i den. Ska du ändra det som redan finns: exportera, ändra i Excel
-        och läs in filen igen. Exporten har samma kolumner som mallen.
+        och läs in filen igen. Exporten har samma kolumner som mallen. Kryssar du i flera typer får du en arbetsbok med ett
+        blad per typ.
       </FormHint>
 
       <div className={styles.catalog}>
@@ -152,9 +160,14 @@ export function TemplatesPanel({ typ }: { typ?: string }) {
         })}
       </div>
 
-      <div className={styles.exportBar} role="group" aria-label="Exportera det markerade">
+      <div className={styles.exportBar} role="group" aria-label="Hämta det markerade">
         {marked.size === 0 ? (
-          <FormHint style={{ margin: 0 }}>Kryssa i det du vill exportera.</FormHint>
+          <div className={styles.exportRow}>
+            <FormHint style={{ margin: 0 }}>Kryssa i det du vill hämta, eller ta allt.</FormHint>
+            <Button type="button" variant="secondary" onClick={() => toggle(EVERY_TYPE, true)}>
+              Markera allt
+            </Button>
+          </div>
         ) : (
           <>
             {articleBound && source === "filter" && (
@@ -209,12 +222,28 @@ export function TemplatesPanel({ typ }: { typ?: string }) {
                 <Checkbox checked={activeOnly} onChange={(e) => setActiveOnly(e.target.checked)} />
                 Bara aktiva
               </label>
-              <Button type="button" disabled={pending} onClick={() => void onExport()}>
-                {pending ? "Exporterar …" : `Exportera markerade (${marked.size})`}
+              <Button type="button" disabled={pending !== null} onClick={onExport}>
+                {pending === "export" ? "Exporterar …" : `Exportera markerade (${marked.size})`}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={pending !== null}
+                onClick={() => void download("template", new URLSearchParams({ entities: markedInOrder() }), TEMPLATE_ERROR)}
+              >
+                {pending === "template" ? "Skapar mallen …" : marked.size === 1 ? "Ladda ned tom mall" : `Ladda ned tomma mallar (${marked.size})`}
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => setMarked(new Set())}>
+                Avmarkera allt
               </Button>
             </div>
             <FormError>{error}</FormError>
-            {marked.size > 1 && <FormHint style={{ margin: 0 }}>Du får en zip-fil med en fil per typ.</FormHint>}
+            {marked.size > 1 && format === "csv" && (
+              <FormHint style={{ margin: 0 }}>Exporten blir en zip-fil med en CSV-fil per typ. Mallarna är alltid en Excelbok.</FormHint>
+            )}
+            {marked.has("employees") && (
+              <FormHint style={{ margin: 0 }}>Exporten av anställda innehåller personnummer och löner. Ta bort filen när du är klar.</FormHint>
+            )}
           </>
         )}
       </div>

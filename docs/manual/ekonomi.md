@@ -913,6 +913,22 @@ Kryssrutan **Kräver kostnadsställe** på ett konto (se [Kontoplan](#kontoplan)
 - [Huvudboken](#huvudbok) och verifikatlistan har samma urval och visar objekten per rad.
 - **Artiklar & lager → Projektrapport** visar intäkter, kostnader och resultat per projekt och månad ur bokföringen, per konto och de kundordrar som har projektet (offerter och makulerade order räknas inte), se [Projektrapport](/hjalp/rapporter#projektrapport).
 
+## Importera kostnadsställen och projekt
+
+Kostnadsställen och projekt kan läsas in från Excel eller CSV. Klicka **Importera** på sidan **Kostnadsställen** eller **Projekt**, eller öppna **System → Importera och exportera**. Det kräver en administratör. Mallen och exporten har samma kolumner, se [Importmallar](/hjalp/importmallar).
+
+**Koden** avgör vilken post raden gäller. Finns den uppdateras de celler som är ifyllda, annars skapas posten. En tom cell ändrar ingenting, och importen tar aldrig bort något.
+
+För projekt gäller också:
+
+- Kunden skrivs med **Kundnummer** och måste finnas, eller finnas med i en kundfil som du släpper samtidigt.
+- **Slutdatum** får inte vara före **Startdatum**.
+- **Status** är **Öppet** eller **Stängt**.
+
+Ändringarna loggas i händelseloggen, som när du ändrar på sidan.
+
+> **Exempel:** Året är slut och trettio projekt ska stängas. Exportera **Projekt**, ta bort raderna som ska vara kvar öppna, skriv **Stängt** i kolumnen **Status** och släpp filen under **Importera**. Projekten som inte står i filen rörs inte.
+
 ## Valutakurser
 
 **Ekonomi & lön → Valutakurser** håller de växelkurser gawd räknar om fakturor och utbetalningar i utländsk valuta med.

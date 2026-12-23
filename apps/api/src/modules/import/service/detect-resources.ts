@@ -33,6 +33,8 @@ const GROUP_CODE_HEADINGS = ["avdelning", "avdelningskod"];
 const GROUP_NAME_HEADINGS = ["benamning", "avdelningsnamn", "namn"];
 const PARTNER_KEY_HEADINGS = ["kund", "kundnummer", "kundnr", "leverantor", "leverantorsnummer", "leverantorsnr", "levnr"];
 
+export const hasResourceNumber = (present: Set<string>): boolean => RESOURCE_CODE_HEADINGS.some((heading) => present.has(heading));
+
 export function detectResourceFile(present: Set<string>, headers: string[]): ImportEntity | null {
   // An article, customer or supplier number makes it somebody else's file
   // (the lego operation list carries Produktionsgrupp + Leverantör, but also

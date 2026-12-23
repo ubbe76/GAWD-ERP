@@ -11,6 +11,8 @@ import {
   approvalGroups,
   approvalHeadline,
   mappingProblem,
+  changesNothing,
+  correctsFile,
   replacesFile,
   reviewCounts,
   reviewFilters,
@@ -20,6 +22,7 @@ import {
   unreadColumns,
   validApprovals,
   type ReviewRow,
+  type DroppedFile,
 } from "../../web/lib/importReview.js";
 
 // The page Importera och exportera (/system/import): its catalogue of file
@@ -121,14 +124,31 @@ describe("the review", () => {
   });
 });
 
+describe("the files where nothing changes, shown as one line", () => {
+  it("are only those with nothing at all to look at", () => {
+    const same = { created: 0, changed: 0, removed: 0, unchanged: 3 };
+    expect(changesNothing([row(2), row(3, { action: "skip" })], same)).toBe(true);
+    expect(changesNothing([], { ...same, unchanged: 0 })).toBe(true);
+    for (const key of ["created", "changed", "removed"] as const) expect(changesNothing([row(2)], { ...same, [key]: 1 })).toBe(false);
+    expect(changesNothing([row(2, { warnings: ["obs"] })], same)).toBe(false);
+    expect(changesNothing([row(2, { errors: ["fel"] })], same)).toBe(false);
+    // Not known yet, and betaluppgifter that wait for a tick.
+    expect(changesNothing([row(2)], null)).toBe(false);
+    expect(changesNothing([row(2, { approval: { fingerprint: "a", replaces: false, fields: [] } })], same)).toBe(false);
+  });
+});
+
 describe("dropping a file again", () => {
-  const before = { name: "påslag.csv", detected: "articles", errorFileName: null as string | null };
+  const file = (name: string, detected: string | null, extra: Partial<DroppedFile> = {}): DroppedFile => ({
+    name, detected, source: name, parts: 1, errorFileName: null, ...extra,
+  });
+  const before = file("påslag.csv", "articles");
 
   it("replaces the file of the same name and the same kind, never another kind's", () => {
-    expect(replacesFile({ name: "påslag.csv", detected: "articles" }, before)).toBe(true);
+    expect(replacesFile(file("påslag.csv", "articles"), before)).toBe(true);
     // The customers' and the suppliers' files share their names.
-    expect(replacesFile({ name: "Övrigt.xlsx", detected: "suppliers" }, { name: "Övrigt.xlsx", detected: "customers", errorFileName: null })).toBe(false);
-    expect(replacesFile({ name: "annan.csv", detected: "articles" }, before)).toBe(false);
+    expect(replacesFile(file("Övrigt.xlsx", "suppliers"), file("Övrigt.xlsx", "customers"))).toBe(false);
+    expect(replacesFile(file("annan.csv", "articles"), before)).toBe(false);
   });
 
   it("replaces the file its error file was made of, whatever the download was renamed to", () => {
@@ -136,10 +156,22 @@ describe("dropping a file again", () => {
     const saved = dispositionFileName(contentDisposition(importErrorFileName(before.name)))!;
     expect(saved).toBe("påslag-fel.xlsx");
     const downloaded = { ...before, errorFileName: saved };
-    expect(replacesFile({ name: "påslag-fel.xlsx", detected: "articles" }, downloaded)).toBe(true);
-    expect(replacesFile({ name: "påslag-fel (1).xlsx", detected: null }, downloaded)).toBe(true);
+    expect(replacesFile(file("påslag-fel.xlsx", "articles"), downloaded)).toBe(true);
+    expect(replacesFile(file("påslag-fel (1).xlsx", null), downloaded)).toBe(true);
     // Not downloaded here: a file of its own.
-    expect(replacesFile({ name: "påslag-fel.xlsx", detected: "articles" }, before)).toBe(false);
+    expect(replacesFile(file("påslag-fel.xlsx", "articles"), before)).toBe(false);
+  });
+
+  it("replaces every part of the same workbook or zip, but corrects only the part it is", () => {
+    const book = { source: "allt.xlsx", parts: 2 };
+    const customers = file("allt – Kunder.xlsx", "customers", book);
+    const articles = file("allt – Artiklar.xlsx", "articles", book);
+    expect(replacesFile(articles, customers)).toBe(true);
+    expect(correctsFile(articles, customers)).toBe(false);
+    // The book now has one sheet: the other's part goes too.
+    expect(replacesFile(file("allt.xlsx", "articles"), customers)).toBe(true);
+    // Two uploads never touch each other, and neither do two kinds of one name.
+    expect(replacesFile(file("allt – Kunder.xlsx", "customers", { source: "annan.xlsx", parts: 2 }), articles)).toBe(false);
   });
 
   it("reads the name without filename*, and none at all", () => {

@@ -12,6 +12,7 @@ import {
   XlsxTooLargeError,
   stripControlCharacters,
 } from "./csv.js";
+import { zipUnpackedBytes } from "./zip-entries.js";
 
 export type ParsedXlsx = {
   sheetName: string;
@@ -49,38 +50,14 @@ function cellToString(value: unknown): string {
   return String(value);
 }
 
-// The zip's central directory, read without unpacking anything: the summed
-// uncompressed size of its parts. null when the buffer has no readable
-// central directory (the reader then fails on its own). ZIP64 sizes
-// (0xFFFFFFFF) count as too large — no import file needs them.
-export function zipUnpackedBytes(buf: Buffer): number | null {
-  const EOCD = 0x06054b50;
-  const CENTRAL = 0x02014b50;
-  const min = Math.max(0, buf.length - 65557);
-  let eocd = -1;
-  for (let i = buf.length - 22; i >= min; i--) {
-    if (buf.readUInt32LE(i) === EOCD) {
-      eocd = i;
-      break;
-    }
-  }
-  if (eocd === -1) return null;
-  const entries = buf.readUInt16LE(eocd + 10);
-  let offset = buf.readUInt32LE(eocd + 16);
-  let unpackedBytes = 0;
-  for (let n = 0; n < entries; n++) {
-    if (offset + 46 > buf.length || buf.readUInt32LE(offset) !== CENTRAL) return null;
-    const size = buf.readUInt32LE(offset + 24);
-    const nameLength = buf.readUInt16LE(offset + 28);
-    const extraLength = buf.readUInt16LE(offset + 30);
-    const commentLength = buf.readUInt16LE(offset + 32);
-    unpackedBytes += size === 0xffffffff ? Number.POSITIVE_INFINITY : size;
-    offset += 46 + nameLength + extraLength + commentLength;
-  }
-  return unpackedBytes;
+export interface XlsxSheetRecords {
+  sheetName: string;
+  /** Heading row first; the empty rows are dropped, so [] is an empty sheet. */
+  records: string[][];
 }
 
-export async function parseXlsxBuffer(buf: Buffer): Promise<ParsedXlsx> {
+// Every sheet of the workbook, in its own order.
+export async function readXlsxSheets(buf: Buffer): Promise<XlsxSheetRecords[]> {
   // Bounded before anything is unpacked: a 20 MB upload can unpack to
   // gigabytes, and the reader unpacks and parses every sheet before the
   // 10 000-row limit is even looked at.
@@ -89,35 +66,34 @@ export async function parseXlsxBuffer(buf: Buffer): Promise<ParsedXlsx> {
 
   let sheets: { sheet: string; data: unknown[][] }[];
   try {
-    // One call returns every sheet with its name, so the sheet count for the
-    // "only the first sheet was read" notice costs no second pass.
     sheets = (await readXlsxFile(buf)) as unknown as { sheet: string; data: unknown[][] }[];
   } catch {
     // The library's own errors are English and unhelpful to the user.
     throw new UnreadableImportFileError();
   }
 
-  const first = sheets[0];
-  if (!first) throw new EmptyCsvError();
-
   // Fully empty rows are dropped, matching parseRecords' blank-line handling
   // in csv.ts. Note that this shifts rowNumber away from Excel's own row
   // numbering when a file has blank rows in the middle — the same quirk the
   // CSV path already has, and the lesser evil compared with a blank spacer
   // row failing as "Artikelnummer saknas" and blocking the whole import.
-  const records = first.data
-    .map((row) => row.map(cellToString))
-    .filter((row) => row.some((cell) => cell !== ""));
+  return sheets.map(({ sheet, data }) => ({
+    sheetName: sheet,
+    records: data.map((row) => row.map(cellToString)).filter((row) => row.some((cell) => cell !== "")),
+  }));
+}
 
-  if (records.length === 0) throw new EmptyCsvError();
+export function sheetTable({ sheetName, records }: XlsxSheetRecords, sheetCount: number): ParsedXlsx {
   const [headers, ...rows] = records;
+  if (!headers) throw new EmptyCsvError();
   if (rows.length > MAX_IMPORT_ROWS) throw new CsvRowLimitError();
+  // cellToString already trims; this mirrors parseCsvBuffer's explicit trim.
+  return { sheetName, sheetCount, headers: headers.map((header) => header.trim()), rows };
+}
 
-  return {
-    sheetName: first.sheet,
-    sheetCount: sheets.length,
-    // cellToString already trims; this mirrors parseCsvBuffer's explicit trim.
-    headers: headers!.map((header) => header.trim()),
-    rows,
-  };
+// The first sheet alone (POST /imports/:entity/parse).
+export async function parseXlsxBuffer(buf: Buffer): Promise<ParsedXlsx> {
+  const sheets = await readXlsxSheets(buf);
+  if (!sheets[0]) throw new EmptyCsvError();
+  return sheetTable(sheets[0], sheets.length);
 }

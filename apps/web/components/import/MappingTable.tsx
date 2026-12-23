@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useState } from "react";
 import { Select } from "../ui/Field";
-import { FormHint } from "../ui/Form";
 import { apiFetch } from "../../lib/api";
 import type { ImportFieldConfig } from "../../lib/importFields";
 import type { ParseResponse } from "./importTypes";
@@ -77,11 +76,6 @@ export function MappingTable({ entity, parsed, fields, mapping, onChange, compac
           kolumn ska importeras som — kolumner med <strong>Importera inte</strong> hoppas över. Fält märkta *
           måste mappas.
         </p>
-      )}
-      {parsed.meta.sheetCount !== null && parsed.meta.sheetCount > 1 && (
-        <FormHint>
-          Arbetsboken har {parsed.meta.sheetCount} blad — bara ”{parsed.meta.sheetName}” lästes in.
-        </FormHint>
       )}
       {hasHelp && (
         <label className={styles.checkbox}>

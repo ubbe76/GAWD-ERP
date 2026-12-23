@@ -1295,6 +1295,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "unreadable-import-file":
     serverMessage("Filen kunde inte läsas som Excel-fil (.xlsx) — spara om den i Excel eller exportera som CSV."),
   "utf16-import-file": serverMessage("Filen är sparad som UTF-16 — spara om den som CSV UTF-8 eller .xlsx."),
+  "zip-import-file": serverMessage("Zip-filen kunde inte läsas — packa upp den och släpp filerna i stället."),
   "xlsx-too-large": serverMessage("Excel-filen är för stor uppackad — dela upp den eller exportera som CSV."),
   "legacy-excel-file":
     serverMessage("Gamla Excel-filer (.xls) stöds inte — spara om filen som .xlsx eller CSV."),

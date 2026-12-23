@@ -109,6 +109,30 @@ Kolumnerna och kryssrutorna styr var orsaken kan väljas. Minst en måste vara i
 - **Ta bort** (administratörer) fungerar som för övriga register. Används orsaken flyttas avvikelserna och kassationerna som använder den till en annan orsak du väljer under **Flytta kopplingarna till**.
 - Finns minst en aktiv orsak med **Kassation** krävs en orsak vid kassation. Annars anges den som fritext som tidigare. Se [Kvalitet](/hjalp/kvalitet#kassation-och-orsaker).
 
+## Importera grunddata
+
+Registren i det här kapitlet, och [varugrupperna](/hjalp/artiklar#varugrupper), kan läsas in från Excel eller CSV. Klicka **Importera** på registrets flik, eller öppna **System → Importera och exportera**. Där finns också en mall för varje register, och en export av det som redan finns. Det kräver en administratör. Hur sidan fungerar står i [Importera och exportera](/hjalp/importera).
+
+Varje rad är en post, och **koden** avgör vilken:
+
+- Finns koden redan uppdateras de celler som är ifyllda. En tom cell ändrar ingenting.
+- Finns den inte skapas posten. Saknas benämningen får posten sin kod som benämning.
+- Koden hittas även om stora och små bokstäver skiljer sig. En befintlig kod ändras aldrig av filen.
+- Två poster kan inte ha samma benämning. Två rader i filen får däremot byta benämning med varandra.
+- Med **Hoppa över rader som redan finns** läggs bara de nya till.
+
+En post som inte står i filen lämnas som den är. Importen tar aldrig bort något.
+
+Några register har egna regler:
+
+- **Kvalitetsorsaker** — orsaken måste gälla minst ett av kund, leverantör, internt och kassation, när filen är inläst.
+- **Varugrupper** — nummerserien och kostnadsstället måste finnas. Kostnadsställen kan släppas i en fil samtidigt, nummerserien läggs upp under **System → Nummerserier** först. Ett inaktivt kostnadsställe får stå kvar men inte väljas. Momssatsen är 25, 12, 6 eller 0.
+- **Betalningsvillkor** — bara ett villkor vars kod är ett antal dagar, till exempel 30, ger en förfallodag på fakturan.
+
+Alla kolumner förklaras i [Importmallar](/hjalp/importmallar).
+
+> **Exempel:** Ni har era leveransvillkor och betalningsvillkor i ett Excelblad från det gamla systemet. Kryssa för **Leveransvillkor** och **Betalningsvillkor** under **Mallar och export** och klicka **Ladda ned tomma mallar**. Klistra in koderna och benämningarna på varsitt blad och släpp arbetsboken under **Importera**. Kontrollen visar till exempel *14 nya · 2 ändras*, och först när du klickar **Importera** sparas något.
+
 ## Användning och regler
 
 - Redigera en post genom att klicka på benämningen. Dubbletter av kod eller benämning avvisas.

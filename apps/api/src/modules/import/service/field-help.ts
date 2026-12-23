@@ -13,6 +13,7 @@
 // `label` and `required` mirror apps/web/lib/importFields.ts. Examples are
 // made up (a stainless-steel catering furniture maker, like the demo data).
 import type { ImportEntity, ImportFieldHelp } from "@navet/shared";
+import { REGISTER_FIELD_HELP } from "./field-help-registers.js";
 
 // The template-only extra: `text` columns get Excel's Text cell format in the
 // template (xlsx-writer's textColumns), because Excel would otherwise turn
@@ -35,6 +36,8 @@ const ARTICLE_TYPE_WORDS =
   "Tillverkad (även M), Köpt (även P eller K), Tjänst (även Lego) eller Fiktiv (även F) — Fiktiv ger en tillverkad fantomartikel.";
 
 export const IMPORT_FIELD_HELP: Record<ImportEntity, FieldHelpEntry[]> = {
+  // Grunddata, material, anställda, kostnadsställen och projekt (steg 3).
+  ...REGISTER_FIELD_HELP,
   articles: [
     {
       field: "articleNumber",

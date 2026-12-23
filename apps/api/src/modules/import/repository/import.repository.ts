@@ -84,6 +84,7 @@ import { createStockBalanceImportRepository } from "./stock-balances.js";
 import { createStockRegisterImportRepository } from "./stock-register.js";
 import { createPriceListPriceImportRepository } from "./price-list-prices.js";
 import { createSupplierPaymentImportRepository } from "./supplier-payments.js";
+import { createRegisterImportRepository } from "./registers.js";
 import { createImportPlaceWriter } from "./stock-places.js";
 import { resolveImportedDefaultLocations, type ImportedDefaultLocation } from "./article-default-locations.js";
 import { assertWarehouseLimit, beginWarehouseWrite } from "../../stock/service/warehouse-mode.js";
@@ -455,6 +456,8 @@ export function createImportRepository(db: Db | Tx) {
     ...createStockRegisterImportRepository(db),
     ...createSupplierPaymentImportRepository(db),
     ...createPriceListPriceImportRepository(db),
+    // The grunddata registers and the materials (steg 3).
+    ...createRegisterImportRepository(db),
     // Everything the plan builder needs about the numbers that occur in the
     // file. Chunked like the inserts — the file may hold 10 000 numbers.
     // Streckkod (#4): the GTIN (gtinKey — a UPC-A and the EAN-13 with a

@@ -282,7 +282,7 @@ export interface ImportMaterial {
   active: boolean;
 }
 
-const materialKey = (text: string): string => text.trim().toLowerCase().replace(/\s+/g, " ");
+export const materialKey = (text: string): string => text.trim().toLowerCase().replace(/\s+/g, " ");
 
 // A designation as a cell may write it: "SS 2333", "SS2333" or "2333".
 function designationTexts(designation: MaterialDesignation): string[] {

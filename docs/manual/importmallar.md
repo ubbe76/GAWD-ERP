@@ -9,7 +9,7 @@ Varje import i gawd har en **Excelmall** att utgå från. Mallen laddas ned med 
 
 Att känna till:
 
-- Importen läser bara det **första bladet** i en arbetsbok. Låt **Import** ligga först.
+- En arbetsbok kan ha **flera blad**: varje ifyllt blad läses som en egen fil. Med **Ladda ned tomma mallar** får du mallarna för flera typer i en arbetsbok, med ett blad per typ. Låt bladen behålla sina namn, så att de känns igen.
 - **Ta bort kolumner du inte använder.** Kolumnernas **ordning spelar ingen roll**: rubrikerna känns igen och kopplas till rätt fält.
 - En **tom cell** lämnar normalt värdet orört på en befintlig post, **utom** i kolumner där tomt betyder något: Huvudleverantör och Staffel: från antal/Staffel: pris (Inköpspriser), Partiformningsregel (Artiklar) samt Kalkyl och Tidsenhet med Uppdatera befintliga operationer (Operationer). Vad tomt betyder står vid varje kolumn nedan.
 - Tal skrivs med **decimalkomma eller punkt** (1 250,50 eller 1250.50).
@@ -24,7 +24,7 @@ Reglerna för själva importen — vad som skapas, uppdateras eller hoppas över
 
 ## Exportera registren som importfiler
 
-**Exportera markerade** under **System → Importera och exportera → Mallar och export** hämtar det som redan finns i registren. Du får en fil per typ med **mallens kolumner**, ifylld så att importen läser tillbaka samma värden. En export som läses in oförändrad ändrar ingenting.
+**Exportera markerade** under **System → Importera och exportera → Mallar och export** hämtar det som redan finns i registren. Du får **mallens kolumner**, ifyllda så att importen läser tillbaka samma värden. Flera typer blir en arbetsbok med ett blad per typ, och i CSV en zip-fil med en fil per typ. En export som läses in oförändrad ändrar ingenting.
 
 Så ändrar du många poster på en gång:
 
@@ -44,21 +44,21 @@ Så ändrar du många poster på en gång:
 
 Strukturen följer den överordnade artikeln. **Bara aktiva** gäller alla typer; kontakter och leveransadresser följer då sin kund eller leverantör.
 
-**Fler än 10 000 rader** delas upp i flera filer (…-del-1, …-del-2) i en zip-fil, eftersom en importfil rymmer högst 10 000 rader. Packa upp zip-filen och släpp alla filerna på en gång. En artikels operationer, strukturrader och priser hamnar alltid i samma fil.
+**Fler än 10 000 rader** delas upp på flera blad (*Artiklar*, *Artiklar (2)*), eller i flera filer i en zip-fil (…-del-1, …-del-2) när du exporterar en enda typ. Släpp arbetsboken eller zip-filen som den är. En artikels operationer, strukturrader och priser hamnar alltid på samma blad.
 
 **Rader som redan finns:**
 
 - **Operationer** och **Struktur** uppdateras, eftersom **Uppdatera befintliga operationer** respektive **Uppdatera befintliga strukturrader** är ikryssat från början under **Val för filen**. Utan kryss är varje rad som redan finns ett fel.
 - **Kontakter** och **leveransadresser** som redan finns hoppas alltid över. Bara nya rader i filen läggs till.
 - **Betaluppgifter** sparas bara för de leverantörer du godkänner.
-- Allt annat som redan finns — artiklar, kunder, leverantörer, enheter, priser och lagersaldon — uppdateras med filens värden.
+- Allt annat som redan finns — grunddata, artiklar, kunder, leverantörer, priser och lagersaldon — uppdateras med filens värden.
 - **Hoppa över rader som redan finns** under **Val för filen** lämnar i stället allt som redan finns orört och listar raderna som överhoppade i resultatet. Operationer och strukturrader som redan finns blir då inget fel. Rutan går inte att kombinera med **Uppdatera befintliga operationer** eller **Uppdatera befintliga strukturrader**.
 
 > **Exempel:** Du läser in en artikelexport från ett annat gawd, och hälften av artiklarna finns redan hos dig med egna priser och benämningar. Med **Hoppa över rader som redan finns** skapas bara de nya artiklarna, och dina befintliga behåller sina värden.
 
 **Så är filerna uppställda:**
 
-- Enhetsfilen har grundenhetens rad (omräkningsfaktor 1) först för varje artikel.
+- Filen med alternativa enheter har grundenhetens rad (omräkningsfaktor 1) först för varje artikel.
 - Operationernas tider står i operationens egen tidsenhet.
 - Strukturens **Antal** står i radens enhet.
 - Inköps- och kundprisernas staffelsteg står på egna rader under parets första rad.
@@ -70,7 +70,9 @@ Strukturen följer den överordnade artikeln. **Bara aktiva** gäller alla typer
 - operationernas alternativa resurser
 - kundprisregler som bara är en rabatt
 - kundens engångsadresser
-- rabatter per varugrupp.
+- rabatter per varugrupp
+- anställdas PIN-kod, inloggning och saldon
+- leverantörernas egna densiteter på ett material.
 
 Ett negativt lagersaldo exporteras som det är, men kan inte läsas in.
 
@@ -134,7 +136,7 @@ Exporten kräver, som importen, en administratör.
 
 ## Alternativa enheter
 
-[Ladda ned mallen](/importmallar/importmall-enheter.xlsx) — filtypen **Enheter**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-alternativa-enheter).
+[Ladda ned mallen](/importmallar/importmall-enheter.xlsx) — filtypen **Alternativa enheter**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-alternativa-enheter).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -463,3 +465,175 @@ Exporten kräver, som importen, en administratör.
 | **Kod** | Ja | Produktionsgruppens kod, max 20 tecken (skiftlägesokänsligt). Finns koden redan uppdateras gruppen, annars skapas en ny; en kod som upprepas i filen hoppas över efter första raden. | PV |
 | **Namn** | Nej | Produktionsgruppens namn, max 100 tecken. En ny grupp utan namn får koden som namn; tom cell lämnar ett befintligt namn orört. | Plåtverkstad |
 | **Beskrivning** | Nej | Fritext, max 2 000 tecken. Tom cell lämnar fältet orört. | Laser, kantpress och svets |
+
+## Enheter
+
+[Ladda ned mallen](/importmallar/importmall-enhetsregister.xlsx) — filtypen **Enheter**. Reglerna beskrivs i [Grunddata](/hjalp/grunddata#importera-grunddata).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Enhetskod** | Ja | Enhetens kod, som den skrivs på artiklar och dokument, max 20 tecken. Finns koden redan uppdateras posten, annars skapas en ny. Koden kan inte bytas genom filen. | st |
+| **Benämning** | Nej | Max 100 tecken. Två poster kan inte ha samma benämning. En ny post utan benämning får koden som benämning. Tom cell lämnar fältet orört på en befintlig post. | Styck |
+| **Kod (engelska)** | Nej | Enhetens kod på engelska dokument, max 20 tecken. Saknas den används den svenska koden. Tom cell lämnar fältet orört på en befintlig post. | pcs |
+
+## Artikelkoder
+
+[Ladda ned mallen](/importmallar/importmall-artikelkoder.xlsx) — filtypen **Artikelkoder**. Reglerna beskrivs i [Grunddata](/hjalp/grunddata#importera-grunddata).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Artikelkod** | Ja | Artikelkodens kod, max 20 tecken. Finns koden redan uppdateras posten, annars skapas en ny. Koden kan inte bytas genom filen. | RF |
+| **Benämning** | Nej | Max 100 tecken. Två poster kan inte ha samma benämning. En ny post utan benämning får koden som benämning. Tom cell lämnar fältet orört på en befintlig post. | Rostfritt |
+| **Beskrivning** | Nej | Fri text, max 300 tecken. Tom cell lämnar fältet orört på en befintlig post. | Artiklar i rostfritt stål |
+
+## Varugrupper
+
+[Ladda ned mallen](/importmallar/importmall-varugrupper.xlsx) — filtypen **Varugrupper**. Reglerna beskrivs i [Grunddata](/hjalp/grunddata#importera-grunddata).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Varugruppskod** | Ja | Varugruppens kod, 1–4 siffror, max 4 tecken. Finns koden redan uppdateras posten, annars skapas en ny. Koden kan inte bytas genom filen. | 10 |
+| **Namn** | Nej | Max 100 tecken. Två poster kan inte ha samma benämning. En ny post utan benämning får koden som benämning. Tom cell lämnar fältet orört på en befintlig post. | Diskbänkar |
+| **Beskrivning** | Nej | Fri text, max 500 tecken. Tom cell lämnar fältet orört på en befintlig post. | Egna diskbänkar och tillbehör |
+| **Momssats (%)** | Nej | 25, 12, 6 eller 0. Gäller alla artiklar i gruppen. En ny varugrupp utan värde får 25. Tom cell lämnar fältet orört på en befintlig post. | 25 |
+| **Nummerserie** | Nej | Namnet på artikelnummerserien som nya artiklar i gruppen får sitt nummer ur. Serien måste finnas under System → Nummerserier. Tom cell lämnar fältet orört på en befintlig post. | Köpartiklar |
+| **Kostnadsställe** | Nej | Koden på kostnadsstället som föreslås på fakturarader i gruppen. Kostnadsstället måste finnas och vara aktivt. Tom cell lämnar fältet orört på en befintlig post. | 100 |
+| **Generellt påslag (%)** | Nej | Varugruppens generella påslag i procent, 0–1000, decimalkomma eller punkt. En ny varugrupp utan värde följer företagets påslag. Tom cell lämnar fältet orört på en befintlig post. | 15 |
+| **Materialpåslag (%)** | Nej | Varugruppens materialpåslag i procent, 0–1000, decimalkomma eller punkt. En ny varugrupp utan värde följer företagets påslag. Tom cell lämnar fältet orört på en befintlig post. | 15 |
+
+## Kollityper
+
+[Ladda ned mallen](/importmallar/importmall-kollityper.xlsx) — filtypen **Kollityper**. Reglerna beskrivs i [Grunddata](/hjalp/grunddata#importera-grunddata).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Kollitypskod** | Ja | Kollitypens kod, max 20 tecken. Finns koden redan uppdateras posten, annars skapas en ny. Koden kan inte bytas genom filen. | EUR |
+| **Benämning** | Nej | Max 100 tecken. Två poster kan inte ha samma benämning. En ny post utan benämning får koden som benämning. Tom cell lämnar fältet orört på en befintlig post. | EUR-pall |
+| **Kolliart** | Nej | Paket eller Pall. En ny kollityp utan värde blir Paket. Tom cell lämnar fältet orört på en befintlig post. | Pall |
+| **Längd (mm)** | Nej | Förvald längd i millimeter, 0 eller mer, decimalkomma eller punkt. Tom cell lämnar fältet orört på en befintlig post. | 1200 |
+| **Bredd (mm)** | Nej | Förvald bredd i millimeter, 0 eller mer, decimalkomma eller punkt. Tom cell lämnar fältet orört på en befintlig post. | 800 |
+| **Höjd (mm)** | Nej | Förvald höjd i millimeter, 0 eller mer, decimalkomma eller punkt. Tom cell lämnar fältet orört på en befintlig post. | 1000 |
+| **Egenvikt (kg)** | Nej | Emballagets egen vikt i kilo, 0 eller mer, decimalkomma eller punkt. Tom cell lämnar fältet orört på en befintlig post. | 25 |
+| **Flakmeter** | Nej | Flakmeter per kolli, 0 eller mer, decimalkomma eller punkt. Tom cell lämnar fältet orört på en befintlig post. | 0,4 |
+| **Stapelbar** | Nej | Ja/Nej, 1/0 eller true/false. En ny kollityp utan värde är inte stapelbar. Tom cell lämnar fältet orört på en befintlig post. | Nej |
+
+## Leveransvillkor
+
+[Ladda ned mallen](/importmallar/importmall-leveransvillkor.xlsx) — filtypen **Leveransvillkor**. Reglerna beskrivs i [Grunddata](/hjalp/grunddata#importera-grunddata).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Leveransvillkorskod** | Ja | Leveransvillkorets kod, max 20 tecken. Finns koden redan uppdateras posten, annars skapas en ny. Koden kan inte bytas genom filen. | FCA |
+| **Benämning** | Nej | Max 100 tecken. Två poster kan inte ha samma benämning. En ny post utan benämning får koden som benämning. Tom cell lämnar fältet orört på en befintlig post. | Fritt fraktföraren |
+| **Benämning (engelska)** | Nej | Skrivs på engelska dokument, max 100 tecken. Saknas den används den svenska. Tom cell lämnar fältet orört på en befintlig post. | Free carrier |
+| **Förklaring** | Nej | Förklarar villkoret, max 300 tecken. Tom cell lämnar fältet orört på en befintlig post. | Säljaren lämnar varan till köparens fraktförare |
+
+## Betalningsvillkor
+
+[Ladda ned mallen](/importmallar/importmall-betalningsvillkor.xlsx) — filtypen **Betalningsvillkor**. Reglerna beskrivs i [Grunddata](/hjalp/grunddata#importera-grunddata).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Betalningsvillkorskod** | Ja | Betalningsvillkorets kod, max 20 tecken. Finns koden redan uppdateras posten, annars skapas en ny. Koden kan inte bytas genom filen. Är koden ett antal dagar (30) räknas förfallodagen ur den. | 30 |
+| **Benämning** | Nej | Max 100 tecken. Två poster kan inte ha samma benämning. En ny post utan benämning får koden som benämning. Tom cell lämnar fältet orört på en befintlig post. | 30 dagar netto |
+| **Benämning (engelska)** | Nej | Skrivs på engelska dokument, max 100 tecken. Saknas den används den svenska. Tom cell lämnar fältet orört på en befintlig post. | 30 days net |
+
+## Speditörer
+
+[Ladda ned mallen](/importmallar/importmall-speditorer.xlsx) — filtypen **Speditörer**. Reglerna beskrivs i [Grunddata](/hjalp/grunddata#importera-grunddata).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Speditörskod** | Ja | Speditörens kod, max 20 tecken. Finns koden redan uppdateras posten, annars skapas en ny. Koden kan inte bytas genom filen. | BIL |
+| **Benämning** | Nej | Max 100 tecken. Två poster kan inte ha samma benämning. En ny post utan benämning får koden som benämning. Tom cell lämnar fältet orört på en befintlig post. | Egen bil |
+
+## Förlustorsaker
+
+[Ladda ned mallen](/importmallar/importmall-forlustorsaker.xlsx) — filtypen **Förlustorsaker**. Reglerna beskrivs i [Grunddata](/hjalp/grunddata#importera-grunddata).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Förlustorsakskod** | Ja | Orsakens kod, bokstäverna A–Z och siffror, max 10 tecken. Finns koden redan uppdateras posten, annars skapas en ny. Koden kan inte bytas genom filen. | PRIS |
+| **Benämning** | Nej | Max 100 tecken. Två poster kan inte ha samma benämning. En ny post utan benämning får koden som benämning. Tom cell lämnar fältet orört på en befintlig post. | Priset |
+| **Aktiv** | Nej | Ja/Nej, 1/0 eller true/false. En inaktiv orsak går inte att välja på nya offerter. En ny post blir aktiv om cellen är tom. Tom cell lämnar fältet orört på en befintlig post. | Ja |
+
+## Kvalitetsorsaker
+
+[Ladda ned mallen](/importmallar/importmall-kvalitetsorsaker.xlsx) — filtypen **Kvalitetsorsaker**. Reglerna beskrivs i [Grunddata](/hjalp/grunddata#importera-grunddata).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Kvalitetsorsakskod** | Ja | Orsakens kod, bokstäverna A–Z och siffror, max 10 tecken. Finns koden redan uppdateras posten, annars skapas en ny. Koden kan inte bytas genom filen. | MATT |
+| **Benämning** | Nej | Max 100 tecken. Två poster kan inte ha samma benämning. En ny post utan benämning får koden som benämning. Tom cell lämnar fältet orört på en befintlig post. | Måttfel |
+| **Benämning (engelska)** | Nej | Skrivs på engelska dokument, max 100 tecken. Saknas den används den svenska. Tom cell lämnar fältet orört på en befintlig post. | Dimensional error |
+| **Gäller kund** | Nej | Ja/Nej, 1/0 eller true/false. Orsaken går att välja på kundreklamationer. En orsak måste gälla minst ett av kund, leverantör, internt och kassation. Tom cell lämnar fältet orört på en befintlig post. | Ja |
+| **Gäller leverantör** | Nej | Ja/Nej, 1/0 eller true/false. Orsaken går att välja på leverantörsreklamationer. En orsak måste gälla minst ett av kund, leverantör, internt och kassation. Tom cell lämnar fältet orört på en befintlig post. | Ja |
+| **Gäller internt** | Nej | Ja/Nej, 1/0 eller true/false. Orsaken går att välja på interna avvikelser. En orsak måste gälla minst ett av kund, leverantör, internt och kassation. Tom cell lämnar fältet orört på en befintlig post. | Ja |
+| **Gäller kassation** | Nej | Ja/Nej, 1/0 eller true/false. Orsaken går att välja när en operation rapporteras med kassation. En orsak måste gälla minst ett av kund, leverantör, internt och kassation. Tom cell lämnar fältet orört på en befintlig post. | Nej |
+| **Aktiv** | Nej | Ja/Nej, 1/0 eller true/false. En inaktiv orsak går inte att välja på nya ärenden. En ny post blir aktiv om cellen är tom. Tom cell lämnar fältet orört på en befintlig post. | Ja |
+
+## Material
+
+[Ladda ned mallen](/importmallar/importmall-material.xlsx) — filtypen **Material**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-material).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Benämning** | Ja | Materialets benämning, max 100 tecken. Finns den redan uppdateras materialet, annars skapas ett nytt. Har flera material samma benämning avgör Materialnummer vilket raden gäller. Benämningen kan inte bytas genom filen. | X5CrNi18-10 |
+| **Materialnummer** | Nej | Materialets nummer (W.nr), max 20 tecken. Tom cell lämnar fältet orört på en befintlig post. | 1.4301 |
+| **Standard** | Nej | Standarden som materialet beskrivs i, max 50 tecken. Tom cell lämnar fältet orört på en befintlig post. | EN 10088-2 |
+| **Andra beteckningar** | Nej | Materialets namn i andra standarder, standarden först och semikolon mellan dem, högst 20. En ifylld cell ersätter alla beteckningar på materialet. Tom cell lämnar fältet orört på en befintlig post. | AISI 304; SS 2333 |
+| **Kategori** | Nej | Fri gruppering i materialregistret, max 50 tecken. Tom cell lämnar fältet orört på en befintlig post. | Rostfritt stål |
+| **Fysisk densitet (kg/dm³)** | Nej | Materialets verkliga densitet, större än 0, decimalkomma eller punkt. Tom cell lämnar fältet orört på en befintlig post. | 7,9 |
+| **Handelsdensitet (kg/dm³)** | Nej | Densiteten som stålhandeln räknar teoretisk vikt med, större än 0, decimalkomma eller punkt. Tom cell lämnar fältet orört på en befintlig post. | 8 |
+| **Aktiv** | Nej | Ja/Nej, 1/0 eller true/false. Ett inaktivt material går inte att välja på nya artiklar. En ny post blir aktiv om cellen är tom. Tom cell lämnar fältet orört på en befintlig post. | Ja |
+
+## Anställda
+
+[Ladda ned mallen](/importmallar/importmall-anstallda.xlsx) — filtypen **Anställda**. Reglerna beskrivs i [Personal & lön](/hjalp/lon#importera-anstallda).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Anställningsnummer** | Ja | Den anställdas unika nummer, max 50 tecken. Finns numret redan uppdateras den anställda, annars skapas en ny. Numret kan inte bytas genom filen. | 104 |
+| **Namn** | Nej | Max 255 tecken. Krävs för en ny anställd. Tom cell lämnar fältet orört på en befintlig post. | Kim Exempel |
+| **Aktiv** | Nej | Ja/Nej, 1/0 eller true/false. En inaktiv anställd kan inte stämpla in. En ny post blir aktiv om cellen är tom. Tom cell lämnar fältet orört på en befintlig post. | Ja |
+| **Telefon** | Nej | Max 50 tecken. Tom cell lämnar fältet orört på en befintlig post. | 070-123 45 67 |
+| **E-post** | Nej | En giltig e-postadress, max 255 tecken. Tom cell lämnar fältet orört på en befintlig post. | kim@example.com |
+| **Adress** | Nej | Max 255 tecken. Tom cell lämnar fältet orört på en befintlig post. | Verkstadsgatan 4 |
+| **Postnummer** | Nej | Max 20 tecken. Tom cell lämnar fältet orört på en befintlig post. | 123 45 |
+| **Ort** | Nej | Max 100 tecken. Tom cell lämnar fältet orört på en befintlig post. | Storstad |
+| **Förvalda stationer** | Nej | Resursernas nummer med komma mellan. Resurserna måste finnas. En ifylld cell ersätter alla förvalda stationer. Tom cell lämnar fältet orört på en befintlig post. | 110, 120 |
+| **Personnummer** | Nej | ÅÅMMDD-XXXX eller ÅÅÅÅMMDD-XXXX, med eller utan bindestreck. Tom cell lämnar fältet orört på en befintlig post. | 19900101-0000 |
+| **Anställd från** | Nej | Datum, ÅÅÅÅ-MM-DD. Tom cell lämnar fältet orört på en befintlig post. | 2024-08-01 |
+| **Anställd till** | Nej | Datum, ÅÅÅÅ-MM-DD. Tom cell lämnar fältet orört på en befintlig post. | 2026-12-31 |
+| **Anställningsform** | Nej | Timlön eller Månadslön. Avgör hur Lön läses. Tom cell lämnar fältet orört på en befintlig post. | Månadslön |
+| **Lön (kr)** | Nej | Kronor per timme eller per månad efter Anställningsform, 0 eller mer, decimalkomma eller punkt. Tom cell lämnar fältet orört på en befintlig post. | 32000 |
+| **Veckoarbetstid (timmar)** | Nej | Timmar per vecka, 0–168: 38,25 eller 38:15. Tom cell lämnar fältet orört på en befintlig post. | 40 |
+| **Övertidsersättning** | Nej | Utbetalning eller Komptid. En ny anställd utan värde får Utbetalning. Tom cell lämnar fältet orört på en befintlig post. | Utbetalning |
+| **Standardveckoschema** | Nej | Koden på ett veckoschema som finns under Personal & lön. Tom cell lämnar fältet orört på en befintlig post. | DAG |
+| **ATF: uttagsläge** | Nej | Tidbank eller Veckouttag. En ny anställd utan värde får Tidbank. Tom cell lämnar fältet orört på en befintlig post. | Tidbank |
+| **ATF per vecka (minuter)** | Nej | Hela minuter per vecka, 0–600: 72 eller 1:12. En anställd utan värde följer systemets inställning. Tom cell lämnar fältet orört på en befintlig post. | 72 |
+| **ATF: intjäning från** | Nej | Datum, ÅÅÅÅ-MM-DD. Utan datum tjänas ingen ATF in. Tom cell lämnar fältet orört på en befintlig post. | 2024-08-01 |
+
+## Kostnadsställen
+
+[Ladda ned mallen](/importmallar/importmall-kostnadsstallen.xlsx) — filtypen **Kostnadsställen**. Reglerna beskrivs i [Ekonomi](/hjalp/ekonomi#importera-kostnadsstallen-och-projekt).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Kostnadsställekod** | Ja | Kostnadsställets kod, max 20 tecken. Finns koden redan uppdateras posten, annars skapas en ny. Koden kan inte bytas genom filen. | 100 |
+| **Namn** | Nej | Max 100 tecken. Ett nytt kostnadsställe utan namn får koden som namn. Tom cell lämnar fältet orört på en befintlig post. | Verkstaden |
+| **Aktiv** | Nej | Ja/Nej, 1/0 eller true/false. Ett inaktivt kostnadsställe går inte att välja på nya rader. En ny post blir aktiv om cellen är tom. Tom cell lämnar fältet orört på en befintlig post. | Ja |
+
+## Projekt
+
+[Ladda ned mallen](/importmallar/importmall-projekt.xlsx) — filtypen **Projekt**. Reglerna beskrivs i [Ekonomi](/hjalp/ekonomi#importera-kostnadsstallen-och-projekt).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Projektkod** | Ja | Projektets kod, max 20 tecken. Finns koden redan uppdateras posten, annars skapas en ny. Koden kan inte bytas genom filen. | P26-01 |
+| **Namn** | Nej | Max 100 tecken. Ett nytt projekt utan namn får koden som namn. Tom cell lämnar fältet orört på en befintlig post. | Skolkök Storstad |
+| **Kundnummer** | Nej | Numret på kunden som projektet drivs för. Kunden måste finnas i kundregistret. Tom cell lämnar fältet orört på en befintlig post. | 1001 |
+| **Startdatum** | Nej | Datum, ÅÅÅÅ-MM-DD. Tom cell lämnar fältet orört på en befintlig post. | 2026-09-01 |
+| **Slutdatum** | Nej | Datum, ÅÅÅÅ-MM-DD, tidigast startdatumet. Tom cell lämnar fältet orört på en befintlig post. | 2027-03-31 |
+| **Status** | Nej | Öppet eller Stängt. Ett stängt projekt går inte att välja på nya rader. Ett nytt projekt utan värde är öppet. Tom cell lämnar fältet orört på en befintlig post. | Öppet |
+| **Aktiv** | Nej | Ja/Nej, 1/0 eller true/false. Ett inaktivt projekt går inte att välja på nya rader. En ny post blir aktiv om cellen är tom. Tom cell lämnar fältet orört på en befintlig post. | Ja |

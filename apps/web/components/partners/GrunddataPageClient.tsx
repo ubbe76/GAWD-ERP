@@ -14,6 +14,7 @@ import type { RegisterEntry, RegisterUsage } from "../../lib/types";
 import shellStyles from "../../components/AppShell.module.css";
 import tabStyles from "./PartnerTabs.module.css";
 import { HelpLink } from "../ui/HelpLink";
+import { ImportLink } from "../ui/ImportLink";
 import { Form, FormActions, FormError, FormHint } from "../ui/Form";
 import { useCan } from "../PermissionsProvider";
 import type { AccessRule } from "../../lib/permissions";
@@ -52,6 +53,8 @@ const TAB_CONFIG: Record<
   Tab,
   {
     basePath: string;
+    // The register's file type on the page Importera och exportera.
+    importType: string;
     singular: string;
     seed?: { label: string; path: string };
     showDescription?: boolean;
@@ -75,6 +78,7 @@ const TAB_CONFIG: Record<
   Leveransvillkor: {
     ...SHARED_REGISTER,
     basePath: "/api/v1/delivery-terms",
+    importType: "deliveryTerms",
     singular: "leveransvillkor",
     seed: { label: "Förifyll Combiterms", path: "/api/v1/delivery-terms/generate-combiterms" },
     // The description column exists on every register in the API; it is only
@@ -90,6 +94,7 @@ const TAB_CONFIG: Record<
   Betalningsvillkor: {
     ...SHARED_REGISTER,
     basePath: "/api/v1/payment-terms",
+    importType: "paymentTerms",
     singular: "betalningsvillkor",
     english: {
       field: "nameEn",
@@ -98,10 +103,11 @@ const TAB_CONFIG: Record<
       hint: "Skrivs på engelska dokument. Tomt = den svenska benämningen.",
     },
   },
-  Speditörer: { ...SHARED_REGISTER, basePath: "/api/v1/carriers", singular: "speditör" },
+  Speditörer: { ...SHARED_REGISTER, basePath: "/api/v1/carriers", importType: "carriers", singular: "speditör" },
   Enheter: {
     ...SHARED_REGISTER,
     basePath: "/api/v1/units",
+    importType: "units",
     singular: "enhet",
     seed: { label: "Lägg till standardenheter", path: "/api/v1/units/generate-standard" },
     english: {
@@ -114,11 +120,13 @@ const TAB_CONFIG: Record<
   Kollityper: {
     ...SHARED_REGISTER,
     basePath: "/api/v1/package-types",
+    importType: "packageTypes",
     singular: "kollityp",
     seed: { label: "Lägg till standardkollityper", path: "/api/v1/package-types/generate-standard" },
   },
   Artikelkoder: {
     basePath: "/api/v1/article-codes",
+    importType: "articleCodes",
     singular: "artikelkod",
     showDescription: true,
     descriptionLabel: "Beskrivning",
@@ -128,6 +136,7 @@ const TAB_CONFIG: Record<
   },
   Förlustorsaker: {
     basePath: "/api/v1/quote-loss-reasons",
+    importType: "quoteLossReasons",
     singular: "förlustorsak",
     writeRule: ["forsaljning"],
     deleteRule: ["admin"],
@@ -136,6 +145,7 @@ const TAB_CONFIG: Record<
   },
   Kvalitetsorsaker: {
     basePath: "/api/v1/deviation-reasons",
+    importType: "deviationReasons",
     singular: "kvalitetsorsak",
     showActive: true,
     activeHint: "Inaktiva orsaker kan inte väljas på nya avvikelser eller kassationer.",
@@ -190,7 +200,10 @@ export function GrunddataPageClient({
           <div className={shellStyles.title}>Grunddata</div>
           <div className={shellStyles.meta}>Leveransvillkor, betalningsvillkor, speditörer, enheter, kollityper, artikelkoder, förlustorsaker och kvalitetsorsaker</div>
         </div>
-        <HelpLink chapter="grunddata" label="Hjälp om grunddata" />
+        <div className={shellStyles.topbarActions}>
+          <ImportLink typ={TAB_CONFIG[activeTab].importType} />
+          <HelpLink chapter="grunddata" label="Hjälp om grunddata" />
+        </div>
       </div>
 
       <div className={tabStyles.tabStrip}>

@@ -6,9 +6,9 @@ import { FormActions, FormHint } from "../ui/Form";
 import { buildCsv, downloadTextFile } from "../../lib/csv";
 import type { ImportFieldConfig } from "../../lib/importFields";
 import {
-  ENTITY_FILE_STEMS,
   PREVIEW_ROW_LIMIT,
   REGISTER_LABELS,
+  entityFileStem,
   escapeHtml,
   formatCodes,
   type CommitResponse,
@@ -62,7 +62,7 @@ export function ResultSummary({ entity, title, fields, mapping, result, onError,
 
   function saveSkipped() {
     const { headers, rows } = skippedMatrix(true);
-    const stem = ENTITY_FILE_STEMS[entity] ?? entity;
+    const stem = entityFileStem(entity);
     // Local date, not toISOString — a late-evening export must not be stamped
     // with tomorrow's date.
     const stamp = stockholmToday();

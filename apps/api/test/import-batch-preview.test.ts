@@ -10,7 +10,7 @@ import {
   supplierDeliveryAddresses,
   suppliers,
 } from "@navet/db";
-import { importBatchPreviewSchema } from "@navet/shared";
+import { MAX_IMPORT_BATCH_FILES, importBatchPreviewSchema } from "@navet/shared";
 import { createImportRepository, runImportDryRun } from "../src/modules/import/repository/import.repository.js";
 import { createImportService, type ImportService } from "../src/modules/import/service/import.service.js";
 import { importRoutes } from "../src/modules/import/routes/import.routes.js";
@@ -280,8 +280,9 @@ describe("POST /imports/batch-preview", () => {
   });
 
   it("caps the number of files", () => {
-    const tooMany = Array.from({ length: 31 }, () => LISTA);
-    expect(importBatchPreviewSchema.safeParse({ files: tooMany }).success).toBe(false);
+    const files = (length: number) => ({ files: Array.from({ length }, () => LISTA) });
+    expect(importBatchPreviewSchema.safeParse(files(MAX_IMPORT_BATCH_FILES)).success).toBe(true);
+    expect(importBatchPreviewSchema.safeParse(files(MAX_IMPORT_BATCH_FILES + 1)).success).toBe(false);
     expect(importBatchPreviewSchema.safeParse({ files: [] }).success).toBe(false);
   });
 });

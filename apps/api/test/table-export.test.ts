@@ -12,10 +12,10 @@ import {
   type CsvColumn,
 } from "@navet/shared";
 import {
-  buildStoredZip,
+  buildZip,
   excelDateSerial,
   excelDateTimeSerial,
-  readStoredZipEntries,
+  readZipEntries,
   writeXlsx,
 } from "../src/modules/system/service/xlsx-writer.js";
 import { renderExport, tableXlsx, XLSX_CONTENT_TYPE, xlsxTwinPath } from "../src/modules/system/service/table-export.js";
@@ -66,7 +66,7 @@ describe("xlsx writer: number and date cells", () => {
   });
 
   it("writes <v> cells with the money and date styles, and well-formed parts", async () => {
-    const parts = readStoredZipEntries(workbook());
+    const parts = readZipEntries(workbook());
     const sheet = parts.get("xl/worksheets/sheet1.xml")!.toString("utf8");
     expect(sheet).toContain(`<c r="B2"><v>12.5</v></c>`);
     expect(sheet).toContain(`<c r="C2" s="5"><v>1234.5</v></c>`);
@@ -83,8 +83,8 @@ describe("xlsx writer: number and date cells", () => {
 
   it("is deterministic, and a text-only workbook keeps the templates' style sheet", () => {
     expect(workbook().equals(workbook())).toBe(true);
-    const template = readStoredZipEntries(buildImportTemplate("articles")).get("xl/styles.xml")!.toString("utf8");
-    const textOnly = readStoredZipEntries(writeXlsx({ sheets: [{ name: "A", rows: [["a", { value: "b", bold: true }]] }] }));
+    const template = readZipEntries(buildImportTemplate("articles")).get("xl/styles.xml")!.toString("utf8");
+    const textOnly = readZipEntries(writeXlsx({ sheets: [{ name: "A", rows: [["a", { value: "b", bold: true }]] }] }));
     expect(textOnly.get("xl/styles.xml")!.toString("utf8")).toBe(template);
     expect(template).not.toContain("numFmts");
     expect(template).toContain(`<cellXfs count="5">`);
@@ -100,17 +100,17 @@ describe("xlsx writer: number and date cells", () => {
     expect(excelDateTimeSerial("2000-01-01 25:00")).toBeNull();
   });
 
-  it("buildStoredZip packs several files, readable and deterministic", () => {
+  it("buildZip packs several files, readable and deterministic", () => {
     const files = [
       { name: "artiklar-del-1.xlsx", data: workbook() },
       { name: "artiklar-del-2.csv", data: Buffer.from("a;b\r\n", "utf8") },
     ];
-    const zip = buildStoredZip(files);
+    const zip = buildZip(files);
     expect(zip.subarray(0, 4).toString("hex")).toBe("504b0304");
-    const entries = readStoredZipEntries(zip);
+    const entries = readZipEntries(zip);
     expect([...entries.keys()]).toEqual(["artiklar-del-1.xlsx", "artiklar-del-2.csv"]);
     expect(entries.get("artiklar-del-1.xlsx")!.equals(files[0]!.data)).toBe(true);
-    expect(buildStoredZip(files).equals(zip)).toBe(true);
+    expect(buildZip(files).equals(zip)).toBe(true);
   });
 });
 
@@ -221,7 +221,7 @@ describe("one column model, two renderings", () => {
       ],
       [{ code: "007", n: 2 }]
     );
-    const sheet = readStoredZipEntries(tableXlsx(table, "Import", [0])).get("xl/worksheets/sheet1.xml")!.toString("utf8");
+    const sheet = readZipEntries(tableXlsx(table, "Import", [0])).get("xl/worksheets/sheet1.xml")!.toString("utf8");
     expect(sheet).toContain(`<c r="A2" s="4" t="inlineStr">`);
     expect(sheet).toContain(`<c r="B2"><v>2</v></c>`);
     expect(sheet).toMatch(/<col min="1" max="1"[^>]* style="4"\/>/);
@@ -229,11 +229,11 @@ describe("one column model, two renderings", () => {
 
   it("gives the sheet a bold frozen header and bounded column widths", () => {
     const wide = exportTable<{ text: string }>([{ label: "Text", value: (r) => r.text }], [{ text: "x".repeat(500) }]);
-    const sheet = readStoredZipEntries(tableXlsx(wide)).get("xl/worksheets/sheet1.xml")!.toString("utf8");
+    const sheet = readZipEntries(tableXlsx(wide)).get("xl/worksheets/sheet1.xml")!.toString("utf8");
     expect(sheet).toContain(`state="frozen"`);
     expect(sheet).toContain(`<c r="A1" s="1" t="inlineStr">`);
     expect(sheet).toContain(`<col min="1" max="1" width="60" customWidth="1"/>`);
-    const narrow = readStoredZipEntries(tableXlsx(exportTable(COLUMNS, []))).get("xl/worksheets/sheet1.xml")!.toString("utf8");
+    const narrow = readZipEntries(tableXlsx(exportTable(COLUMNS, []))).get("xl/worksheets/sheet1.xml")!.toString("utf8");
     expect(narrow).toContain(`<col min="4" max="4" width="8" customWidth="1"/>`);
   });
 

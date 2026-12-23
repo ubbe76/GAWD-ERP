@@ -8,7 +8,7 @@ import {
   UnreadableImportFileError,
   parseCsvBuffer,
 } from "./csv.js";
-import { parseXlsxBuffer } from "./xlsx.js";
+import { parseXlsxBuffer, type ParsedXlsx } from "./xlsx.js";
 import { unguardFormulaInjection } from "@navet/shared";
 
 export type ImportFileFormat = "csv" | "xlsx";
@@ -51,21 +51,26 @@ function unguardRows(rows: string[][]): string[][] {
   return rows.map((row) => row.map(unguardFormulaInjection));
 }
 
+export function workbookTable(parsed: ParsedXlsx): ParsedImportFile {
+  return {
+    format: "xlsx",
+    delimiter: null,
+    encoding: null,
+    sheetName: parsed.sheetName,
+    sheetCount: parsed.sheetCount,
+    headers: parsed.headers,
+    rows: unguardRows(parsed.rows),
+  };
+}
+
+// One table: the CSV, or the workbook's FIRST sheet (import-parts.ts reads
+// them all).
 export async function parseImportFile(buf: Buffer): Promise<ParsedImportFile> {
   if (startsWith(buf, OLE2_MAGIC)) throw new LegacyExcelFileError();
   if (startsWith(buf, PDF_MAGIC)) throw new UnreadableImportFileError();
 
   if (startsWith(buf, ZIP_MAGIC)) {
-    const parsed = await parseXlsxBuffer(buf);
-    return {
-      format: "xlsx",
-      delimiter: null,
-      encoding: null,
-      sheetName: parsed.sheetName,
-      sheetCount: parsed.sheetCount,
-      headers: parsed.headers,
-      rows: unguardRows(parsed.rows),
-    };
+    return workbookTable(await parseXlsxBuffer(buf));
   }
 
   const parsed = parseCsvBuffer(buf);

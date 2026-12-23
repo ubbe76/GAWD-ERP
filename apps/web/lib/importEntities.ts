@@ -24,6 +24,19 @@ import {
   LEGO_WORK_CENTER_IMPORT_FIELDS,
   PRODUCTION_GROUP_IMPORT_FIELDS,
   WORK_CENTER_IMPORT_FIELDS,
+  UNIT_IMPORT_FIELDS,
+  ARTICLE_CODE_IMPORT_FIELDS,
+  ARTICLE_GROUP_IMPORT_FIELDS,
+  PACKAGE_TYPE_IMPORT_FIELDS,
+  DELIVERY_TERM_IMPORT_FIELDS,
+  PAYMENT_TERM_IMPORT_FIELDS,
+  CARRIER_IMPORT_FIELDS,
+  QUOTE_LOSS_REASON_IMPORT_FIELDS,
+  DEVIATION_REASON_IMPORT_FIELDS,
+  MATERIAL_IMPORT_FIELDS,
+  EMPLOYEE_IMPORT_FIELDS,
+  COST_CENTER_IMPORT_FIELDS,
+  PROJECT_IMPORT_FIELDS,
   type ImportFieldConfig,
 } from "./importFields";
 
@@ -31,7 +44,7 @@ export interface ImportEntityConfig {
   entity: string;
   // Manual chapter for the HelpLink — "artiklar" unless the entity is
   // documented in the purchase/sales chapter (the price imports).
-  chapter: "artiklar" | "inkop" | "forsaljning" | "lager" | "tillverkning";
+  chapter: "artiklar" | "inkop" | "forsaljning" | "lager" | "tillverkning" | "grunddata" | "lon" | "ekonomi";
   anchor: string;
   fields: ImportFieldConfig[];
   defaults?: Record<string, string>;
@@ -58,6 +71,17 @@ export const ARTICLE_BOUND_EXPORT_ENTITIES = [
 // Mirrors IMPORT_COMMIT_ORDER in packages/shared/src/import.ts: the order
 // files of several pages are committed in, each type after the ones it needs.
 export const IMPORT_COMMIT_ORDER = [
+  "costCenters",
+  "units",
+  "articleCodes",
+  "packageTypes",
+  "deliveryTerms",
+  "paymentTerms",
+  "carriers",
+  "quoteLossReasons",
+  "deviationReasons",
+  "materials",
+  "articleGroups",
   "suppliers",
   "supplierContacts",
   "supplierDeliveryAddresses",
@@ -65,6 +89,7 @@ export const IMPORT_COMMIT_ORDER = [
   "productionGroups",
   "workCenters",
   "legoWorkCenters",
+  "employees",
   "stockLocations",
   "articles",
   "articleUnits",
@@ -76,6 +101,7 @@ export const IMPORT_COMMIT_ORDER = [
   "customers",
   "customerContacts",
   "customerDeliveryAddresses",
+  "projects",
   "customerPrices",
   "stockBalances",
 ];
@@ -316,6 +342,111 @@ export const IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
     skipExistingHint:
       "Legoresurser som redan finns (samma nummer) uppdateras inte. Utan kryss uppdateras de med filens ifyllda värden.",
   },
+  units: {
+    entity: "units",
+    chapter: "grunddata",
+    anchor: "importera-grunddata",
+    fields: UNIT_IMPORT_FIELDS,
+    notice:
+      "En rad per enhet. Finns enhetskoden redan uppdateras de celler filen fyller i, annars skapas enheten. Artiklarnas alternativa enheter med omräkningsfaktor är en egen filtyp: Alternativa enheter.",
+    skipExistingHint: "Poster som redan finns (samma kod) lämnas precis som de är. Utan kryss uppdateras de med filens ifyllda värden.",
+  },
+  articleCodes: {
+    entity: "articleCodes",
+    chapter: "grunddata",
+    anchor: "importera-grunddata",
+    fields: ARTICLE_CODE_IMPORT_FIELDS,
+    skipExistingHint: "Poster som redan finns (samma kod) lämnas precis som de är. Utan kryss uppdateras de med filens ifyllda värden.",
+  },
+  articleGroups: {
+    entity: "articleGroups",
+    chapter: "grunddata",
+    anchor: "importera-grunddata",
+    fields: ARTICLE_GROUP_IMPORT_FIELDS,
+    notice:
+      "En rad per varugrupp. Nummerserien och kostnadsstället måste finnas. Momssatsen gäller alla artiklar i gruppen, och ett ändrat påslag slår på försäljningspriserna som räknas med påslag.",
+    skipExistingHint: "Poster som redan finns (samma kod) lämnas precis som de är. Utan kryss uppdateras de med filens ifyllda värden.",
+  },
+  packageTypes: {
+    entity: "packageTypes",
+    chapter: "grunddata",
+    anchor: "importera-grunddata",
+    fields: PACKAGE_TYPE_IMPORT_FIELDS,
+    skipExistingHint: "Poster som redan finns (samma kod) lämnas precis som de är. Utan kryss uppdateras de med filens ifyllda värden.",
+  },
+  deliveryTerms: {
+    entity: "deliveryTerms",
+    chapter: "grunddata",
+    anchor: "importera-grunddata",
+    fields: DELIVERY_TERM_IMPORT_FIELDS,
+    skipExistingHint: "Poster som redan finns (samma kod) lämnas precis som de är. Utan kryss uppdateras de med filens ifyllda värden.",
+  },
+  paymentTerms: {
+    entity: "paymentTerms",
+    chapter: "grunddata",
+    anchor: "importera-grunddata",
+    fields: PAYMENT_TERM_IMPORT_FIELDS,
+    notice:
+      "En rad per betalningsvillkor. Bara ett villkor vars kod är ett antal dagar (30) ger en förfallodag på fakturan.",
+    skipExistingHint: "Poster som redan finns (samma kod) lämnas precis som de är. Utan kryss uppdateras de med filens ifyllda värden.",
+  },
+  carriers: {
+    entity: "carriers",
+    chapter: "grunddata",
+    anchor: "importera-grunddata",
+    fields: CARRIER_IMPORT_FIELDS,
+    skipExistingHint: "Poster som redan finns (samma kod) lämnas precis som de är. Utan kryss uppdateras de med filens ifyllda värden.",
+  },
+  quoteLossReasons: {
+    entity: "quoteLossReasons",
+    chapter: "grunddata",
+    anchor: "importera-grunddata",
+    fields: QUOTE_LOSS_REASON_IMPORT_FIELDS,
+    skipExistingHint: "Poster som redan finns (samma kod) lämnas precis som de är. Utan kryss uppdateras de med filens ifyllda värden.",
+  },
+  deviationReasons: {
+    entity: "deviationReasons",
+    chapter: "grunddata",
+    anchor: "importera-grunddata",
+    fields: DEVIATION_REASON_IMPORT_FIELDS,
+    notice:
+      "En rad per orsak. En ny orsak måste gälla minst ett av kund, leverantör, internt och kassation.",
+    skipExistingHint: "Poster som redan finns (samma kod) lämnas precis som de är. Utan kryss uppdateras de med filens ifyllda värden.",
+  },
+  materials: {
+    entity: "materials",
+    chapter: "artiklar",
+    anchor: "importera-material",
+    fields: MATERIAL_IMPORT_FIELDS,
+    notice:
+      "En rad per material, med benämningen som nyckel. Har flera material samma benämning avgör materialnumret. Rader för gawds egna material skrivs också över, och det du ändrar ligger kvar när materiallistan hämtas igen.",
+    skipExistingHint: "Material som redan finns lämnas precis som de är. Utan kryss uppdateras de med filens ifyllda värden.",
+  },
+  employees: {
+    entity: "employees",
+    chapter: "lon",
+    anchor: "importera-anstallda",
+    fields: EMPLOYEE_IMPORT_FIELDS,
+    notice:
+      "En rad per anställd. Förvalda stationer och veckoscheman måste finnas. PIN-kod, inloggning och saldon följer inte med filen, och en anonymiserad anställd kan inte ändras. Filen innehåller personuppgifter — ta bort den när du är klar.",
+    skipExistingHint: "Anställda som redan finns (samma nummer) lämnas precis som de är. Utan kryss uppdateras de med filens ifyllda värden.",
+  },
+  costCenters: {
+    entity: "costCenters",
+    chapter: "ekonomi",
+    anchor: "importera-kostnadsstallen-och-projekt",
+    fields: COST_CENTER_IMPORT_FIELDS,
+    skipExistingHint: "Kostnadsställen som redan finns (samma kod) lämnas precis som de är. Utan kryss uppdateras de med filens ifyllda värden.",
+  },
+  projects: {
+    entity: "projects",
+    chapter: "ekonomi",
+    anchor: "importera-kostnadsstallen-och-projekt",
+    fields: PROJECT_IMPORT_FIELDS,
+    notice:
+      "En rad per projekt. Kunden måste finnas, eller finnas med i en kundfil bland filerna.",
+    skipExistingHint: "Projekt som redan finns (samma kod) lämnas precis som de är. Utan kryss uppdateras de med filens ifyllda värden.",
+  },
 };
 
 // Excel templates, served statically from public/importmallar (generated by
@@ -342,4 +473,17 @@ export const IMPORT_TEMPLATE_FILES: Record<string, string> = {
   workCenters: "importmall-resurser.xlsx",
   legoWorkCenters: "importmall-legoresurser.xlsx",
   productionGroups: "importmall-produktionsgrupper.xlsx",
+  units: "importmall-enhetsregister.xlsx",
+  articleCodes: "importmall-artikelkoder.xlsx",
+  articleGroups: "importmall-varugrupper.xlsx",
+  packageTypes: "importmall-kollityper.xlsx",
+  deliveryTerms: "importmall-leveransvillkor.xlsx",
+  paymentTerms: "importmall-betalningsvillkor.xlsx",
+  carriers: "importmall-speditorer.xlsx",
+  quoteLossReasons: "importmall-forlustorsaker.xlsx",
+  deviationReasons: "importmall-kvalitetsorsaker.xlsx",
+  materials: "importmall-material.xlsx",
+  employees: "importmall-anstallda.xlsx",
+  costCenters: "importmall-kostnadsstallen.xlsx",
+  projects: "importmall-projekt.xlsx",
 };

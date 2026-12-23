@@ -120,7 +120,10 @@ export function materialView(row: MaterialListRow): MaterialView {
   };
 }
 
-function auditFields(row: MaterialRow, fields: string[]): Record<string, unknown> {
+export const MATERIAL_CREATED_AUDIT_FIELDS = ["materialNumber", "designations", "category", "physicalDensity", "tradeDensity"];
+
+// The audit row's before/after (also the import's, import/repository/registers.ts).
+export function auditFields(row: MaterialRow, fields: string[]): Record<string, unknown> {
   return Object.fromEntries(fields.map((field) => [field, row[field as keyof MaterialRow] ?? null]));
 }
 
@@ -164,7 +167,7 @@ export function createMaterialService(repo: MaterialRepository, audit: AuditWrit
         entityType: "material",
         entityId: row.name,
         action: "created",
-        detail: auditFields(row, ["materialNumber", "designations", "category", "physicalDensity", "tradeDensity"]),
+        detail: auditFields(row, MATERIAL_CREATED_AUDIT_FIELDS),
         userId,
       });
       return detail(row.id);

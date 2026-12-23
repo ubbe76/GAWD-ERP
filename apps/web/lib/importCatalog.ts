@@ -21,7 +21,7 @@ export const IMPORT_CATALOG: ImportCatalogGroup[] = [
     title: "Artiklar",
     types: [
       { entity: "articles", label: "Artiklar", about: "Artikelregistret: benämning, typ, priser och planering." },
-      { entity: "articleUnits", label: "Enheter", about: "Andra enheter än grundenheten, med omräkningsfaktor." },
+      { entity: "articleUnits", label: "Alternativa enheter", about: "Andra enheter än artikelns grundenhet, med omräkningsfaktor." },
       { entity: "routing", label: "Operationer", about: "Beredningens operationer med resurs och tider." },
       { entity: "bom", label: "Struktur", about: "Vilka komponenter och hur mycket material artikeln består av." },
     ],
@@ -60,6 +60,29 @@ export const IMPORT_CATALOG: ImportCatalogGroup[] = [
       { entity: "productionGroups", label: "Produktionsgrupper", about: "Avdelningarna som resurserna hör till." },
       { entity: "workCenters", label: "Resurser", about: "Maskiner och arbetsplatser med timkostnad." },
       { entity: "legoWorkCenters", label: "Legoresurser", about: "Arbete som köps av en leverantör." },
+    ],
+  },
+  {
+    title: "Grunddata",
+    types: [
+      { entity: "units", label: "Enheter", about: "Enheterna som artiklar och rader väljer ur: st, kg, m." },
+      { entity: "articleCodes", label: "Artikelkoder", about: "Fri gruppering av artiklar." },
+      { entity: "articleGroups", label: "Varugrupper", about: "Varugrupperna med moms, nummerserie och påslag." },
+      { entity: "materials", label: "Material", about: "Materialregistret med materialnummer och densitet." },
+      { entity: "packageTypes", label: "Kollityper", about: "Pallar och paket med mått och egenvikt." },
+      { entity: "deliveryTerms", label: "Leveransvillkor", about: "Villkoren på order, även på engelska." },
+      { entity: "paymentTerms", label: "Betalningsvillkor", about: "Villkoren som ger fakturans förfallodag." },
+      { entity: "carriers", label: "Speditörer", about: "Transportörerna som order väljer ur." },
+      { entity: "quoteLossReasons", label: "Förlustorsaker", about: "Varför en offert förlorades." },
+      { entity: "deviationReasons", label: "Kvalitetsorsaker", about: "Orsakerna som avvikelser och kassationer väljer ur." },
+    ],
+  },
+  {
+    title: "Personal och ekonomi",
+    types: [
+      { entity: "employees", label: "Anställda", about: "Anställda med schema och stationer. Filen innehåller personnummer och löner." },
+      { entity: "costCenters", label: "Kostnadsställen", about: "Kostnadsställena som konteringen väljer ur." },
+      { entity: "projects", label: "Projekt", about: "Projekten med kund, datum och status." },
     ],
   },
 ];

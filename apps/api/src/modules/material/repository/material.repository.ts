@@ -117,7 +117,9 @@ function designationSearchSql(pattern: string): SQL {
 const supplierCountSql = sql<number>`(select count(*)::int from material_supplier_densities d where d.material_id = "materials"."id")`;
 const articleCountSql = sql<number>`(select count(*)::int from articles a where a.material_id = "materials"."id")`;
 
-export function createMaterialRepository(db: Db) {
+// Db | Tx: the import (import/repository/registers.ts) writes through it
+// inside its own transaction.
+export function createMaterialRepository(db: Db | Tx) {
   function listWhere(query: ListMaterialsQuery): SQL | undefined {
     const conditions: (SQL | undefined)[] = [];
     if (query.search) {

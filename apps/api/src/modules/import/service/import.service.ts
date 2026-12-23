@@ -18,8 +18,10 @@ import { executeWithChanges, importLogOptions } from "./import-run.js";
 import { isUniqueViolation } from "../../system/service/db-errors.js";
 import { MultipleWarehousesDisabledError } from "../../stock/service/warehouse-mode.js";
 import type { ImportRepository } from "../repository/import.repository.js";
-import { parseImportFile } from "./parse-file.js";
+import { parseImportFile, type ParsedImportFile } from "./parse-file.js";
+import { NOT_RECOGNISED, assertImportPartsFit, readImportParts } from "./import-parts.js";
 import { detectImportEntity, importFileRank } from "./detect.js";
+import { entityOfSheet } from "./detect-registers.js";
 import { planArticleImport, suggestArticleMapping, type ArticleImportPlan } from "./articles.js";
 import { planCustomerImport, suggestCustomerMapping, type CustomerImportPlan } from "./customers.js";
 import { planSupplierImport, suggestSupplierMapping, type SupplierImportPlan } from "./suppliers.js";
@@ -72,6 +74,8 @@ import { planStockBalanceImport, suggestStockBalanceMapping, type StockBalanceIm
 import { planStockLocationImport, suggestStockLocationMapping, type StockLocationImportPlan } from "./stock-locations.js";
 import { planArticleLocationImport, suggestArticleLocationMapping, type ArticleLocationImportPlan } from "./article-locations.js";
 import { planPriceListPriceImport, suggestPriceListPriceMapping, type PriceListPriceImportPlan } from "./price-list-prices.js";
+import { planRegisterImport, suggestRegisterMapping, type RegisterImportPlan } from "./registers.js";
+import { planMaterialImport, suggestMaterialMapping, type MaterialImportPlan } from "./materials.js";
 
 // "skip" = the record already exists and input.skipExisting was set: the row
 // is written nowhere and reported back to the user instead.
@@ -429,6 +433,22 @@ export function createImportService(repo: ImportRepository, options: ImportServi
         return suggestPriceListPriceMapping(headers);
       case "supplierPayments":
         return suggestSupplierPaymentMapping(headers);
+      case "materials":
+        return suggestMaterialMapping(headers);
+      // The grunddata registers: one table-driven planner (registers.ts).
+      case "units":
+      case "articleCodes":
+      case "packageTypes":
+      case "deliveryTerms":
+      case "paymentTerms":
+      case "carriers":
+      case "quoteLossReasons":
+      case "deviationReasons":
+      case "articleGroups":
+      case "employees":
+      case "costCenters":
+      case "projects":
+        return suggestRegisterMapping(entity, headers);
     }
   }
 
@@ -457,6 +477,8 @@ export function createImportService(repo: ImportRepository, options: ImportServi
     | ArticleLocationImportPlan
     | PriceListPriceImportPlan
     | SupplierPaymentImportPlan
+    | RegisterImportPlan
+    | MaterialImportPlan
   > {
     switch (entity) {
       case "articles":
@@ -509,6 +531,21 @@ export function createImportService(repo: ImportRepository, options: ImportServi
         return planPriceListPriceImport(input, r);
       case "supplierPayments":
         return planSupplierPaymentImport(input, r);
+      case "materials":
+        return planMaterialImport(input, r);
+      case "units":
+      case "articleCodes":
+      case "packageTypes":
+      case "deliveryTerms":
+      case "paymentTerms":
+      case "carriers":
+      case "quoteLossReasons":
+      case "deviationReasons":
+      case "articleGroups":
+      case "employees":
+      case "costCenters":
+      case "projects":
+        return planRegisterImport(entity, input, r);
     }
   }
 
@@ -594,16 +631,32 @@ export function createImportService(repo: ImportRepository, options: ImportServi
           userId: context.userId ?? null,
           approvals: context.approvals ?? new Set(),
         });
+      // Logged with the importing user, as the cards log.
+      case "materials":
+        return r.executeMaterialPlan(plan as MaterialImportPlan, context.userId ?? null);
+      case "units":
+      case "articleCodes":
+      case "packageTypes":
+      case "deliveryTerms":
+      case "paymentTerms":
+      case "carriers":
+      case "quoteLossReasons":
+      case "deviationReasons":
+      case "articleGroups":
+      case "employees":
+      case "costCenters":
+      case "projects":
+        return r.executeRegisterPlan(plan as RegisterImportPlan, context.userId ?? null);
     }
   }
 
-  // CSV or .xlsx — parseImportFile sniffs the content and picks. Duplicate
-  // header names get a numeric suffix so the mapping (keyed by header) can
-  // address every column unambiguously. Shared by parse() and detect().
-  async function parseWithUniqueHeaders(file: Buffer) {
+  // Duplicate header names get a numeric suffix so the mapping (keyed by
+  // header) can address every column unambiguously. Shared by parse() and
+  // detect().
+  function withUniqueHeaders(file: ParsedImportFile) {
     // A file that comes back from Ladda ned filen med felen: its first
     // column is ours and never part of the file (error-file.ts).
-    const parsed = stripImportErrorColumn(await parseImportFile(file));
+    const parsed = stripImportErrorColumn(file);
     return {
       headers: uniqueHeaders(parsed.headers),
       rows: parsed.rows,
@@ -620,7 +673,7 @@ export function createImportService(repo: ImportRepository, options: ImportServi
 
   return {
     async parse(entity: ImportEntity, file: Buffer) {
-      const parsed = await parseWithUniqueHeaders(file);
+      const parsed = withUniqueHeaders(await parseImportFile(file));
       // orderRank too: the multi-file wizard re-parses a file whose type the
       // user changes by hand, and an address file must keep running after
       // Lista/Övrigt (importFileRank).
@@ -631,21 +684,40 @@ export function createImportService(repo: ImportRepository, options: ImportServi
       };
     },
 
-    // The multi-file import's first step: parse without knowing the entity,
-    // recognise it from the header row (detect.ts) and suggest that entity's
-    // mapping. detectedEntity null = no signature matched — the wizard shows
-    // the file as unknown and lets the user pick an entity by hand (which
-    // re-parses through parse()).
-    async detect(file: Buffer) {
-      const parsed = await parseWithUniqueHeaders(file);
-      const detectedEntity = detectImportEntity(parsed.headers);
-      const orderRank = detectedEntity ? importFileRank(detectedEntity, parsed.headers) : 0;
-      return {
-        ...parsed,
-        detectedEntity,
-        orderRank,
-        suggestedMapping: detectedEntity ? suggest(detectedEntity, parsed.headers) : {},
-      };
+    // The import's first step: everything the upload holds (a workbook's
+    // sheets, a .zip's files — import-parts.ts), each parsed without knowing
+    // the entity, recognised from its header row and its sheet's name
+    // (detect.ts) and given that entity's suggested mapping. detectedEntity
+    // null = no signature matched — the page shows the file as unknown and
+    // lets the user pick a type by hand (mapping()). A sheet that is not
+    // recognised is left out, unless it is the file's first.
+    async detect(file: Buffer, fileName = "Fil") {
+      const { parts, ignored } = await readImportParts(file, fileName);
+      const files = parts.flatMap((part) => {
+        const parsed = withUniqueHeaders(part.parsed);
+        const detectedEntity = entityOfSheet(detectImportEntity(parsed.headers), parsed.meta.sheetName, (entity) => suggest(entity, parsed.headers));
+        if (detectedEntity === null && !part.first) {
+          ignored.push({ name: part.name, reason: NOT_RECOGNISED });
+          return [];
+        }
+        return [
+          {
+            name: part.name,
+            ...parsed,
+            detectedEntity,
+            orderRank: detectedEntity ? importFileRank(detectedEntity, parsed.headers) : 0,
+            suggestedMapping: detectedEntity ? suggest(detectedEntity, parsed.headers) : {},
+          },
+        ];
+      });
+      assertImportPartsFit(files);
+      return { files, ignored };
+    },
+
+    // Another type for a file that is already read: its headings mapped as
+    // that type's.
+    mapping(entity: ImportEntity, headers: string[]) {
+      return { suggestedMapping: suggest(entity, headers), orderRank: importFileRank(entity, headers) };
     },
 
     async preview(entity: ImportEntity, input: ImportCommitInput) {

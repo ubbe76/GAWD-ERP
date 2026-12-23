@@ -435,6 +435,8 @@ describe("Endast läsning — the allowlist", () => {
         "POST /api/v1/delivery-time-check",
         // Importen: the file with its row errors — built from the request, nothing written.
         "POST /api/v1/imports/error-file",
+        // … and the file's headings read as another type's columns.
+        "POST /api/v1/imports/:entity/mapping",
         "POST /api/v1/articles/:id/cost-calculations/pre-calculate",
         "POST /api/v1/manufacturing-orders/:id/cost-calculations/post-calculate",
         "POST /api/v1/articles/:id/configurator/variants/preview",

@@ -1,6 +1,6 @@
 # Importera och exportera
 
-Under **System → Importera och exportera** läser du in uppgifter från Excel eller ett annat system, hämtar mallar, exporterar det som redan finns och ser vad som har importerats. Bara administratörer kommer åt sidan. Knappen **Importera** i ett register, till exempel **Artikelregister**, **Kunder** eller **Lagerplatser**, öppnar samma sida.
+Under **System → Importera och exportera** läser du in uppgifter från Excel eller ett annat system, hämtar mallar, exporterar det som redan finns och ser vad som har importerats. Bara administratörer kommer åt sidan. Knappen **Importera** i ett register, till exempel **Artikelregister**, **Kunder**, **Lagerplatser** eller **Anställda**, öppnar samma sida.
 
 Sidan har tre flikar:
 
@@ -10,13 +10,23 @@ Sidan har tre flikar:
 
 ## Så importerar du
 
-1. **Filer.** Dra och släpp filerna på sidan, eller klicka **Välj filer**. Du kan släppa alla sorters filer på en gång, högst 30: artiklar, kunder, priser och lagersaldon. Varje fil känns igen på sina rubriker. Klicka **Kontrollera**.
+1. **Filer.** Dra och släpp filerna på sidan, eller klicka **Välj filer**. Du kan släppa alla sorters filer på en gång, högst 60: grunddata, artiklar, kunder, priser och lagersaldon. Varje fil känns igen på sina rubriker. Klicka **Kontrollera**.
 2. **Kontrollera.** Du ser vad varje fil skulle ändra, innan något sparas. Klicka **Importera** när det stämmer.
 3. **Resultat.** Du ser vad som blev inläst, fil för fil.
 
-Excel (.xlsx) och CSV går att läsa. I en arbetsbok läses det första bladet. En fil får ha högst 10 000 rader och vara högst 20 MB.
+Tre sorters filer går att läsa:
+
+- **Excel (.xlsx)** — varje ifyllt blad i arbetsboken läses som en egen fil. Tomma blad och bladet *Instruktioner* hoppas över. Heter bladet som filtypen, till exempel *Kunder*, känns det igen även på namnet.
+- **CSV**
+- **Zip** — alla Excel- och CSV-filer i zip-filen läses, även de som ligger i mappar. Filer med bara rubriker hoppas över. En zip-fil med lösenord går inte att läsa. Är filen för stor för att läsas på en gång säger sidan till. Dela då upp den.
+
+Ett blad eller en CSV-fil får ha högst 10 000 rader. Filen du släpper får vara högst 20 MB.
+
+Under *Läses inte* står de blad och filer i uppladdningen som inte läses, och varför.
 
 > **Exempel:** Du byter från ett annat system och har fyra filer: leverantörer, artiklar, inköpspriser och lagersaldon. Släpp alla fyra på en gång. Filerna körs i rätt ordning av sig själva: leverantörerna före artiklarna, och saldona sist. Inköpspriserna hittar alltså artiklarna fast de skapas i samma omgång.
+
+> **Exempel:** Du vill lägga upp allt i en och samma fil. Hämta mallarna för det du behöver som en arbetsbok, fyll i ett blad i taget och släpp arbetsboken. Sidan visar en ruta per ifyllt blad.
 
 ### Kontrollera filerna
 
@@ -30,6 +40,8 @@ Varje fil har en egen ruta med en sammanfattning, till exempel *3 nya · 12 änd
 - **Hoppas över** — rader som inte läses in, och varför
 
 Efter **Skapas samtidigt** står det som filen lägger upp på köpet, till exempel en ny enhet eller ett nytt betalningsvillkor.
+
+Släpper du många filer samlas de där inget ändras på en rad, *Inget ändras i 14 filer*. Klicka på raden för att se dem.
 
 Leverantörernas **betaluppgifter** kontrolleras på ett annat sätt: där kryssar du i de leverantörer som ska sparas, se [Importera betaluppgifter](/hjalp/inkop#importera-betaluppgifter).
 
@@ -50,7 +62,7 @@ En fil läses in helt eller inte alls. Så länge en fil har fel går det inte a
 
 1. Klicka **Ladda ned filen med felen**. Du får din egen fil tillbaka, med en ny kolumn först, **Fel i gawd**, som säger vad som är fel på raden.
 2. Rätta raderna i Excel. Kolumnen med felen kan stå kvar, den läses inte.
-3. Släpp den rättade filen på sidan. Den ersätter den gamla. Det gör också en fil av samma sort med samma namn.
+3. Släpp den rättade filen på sidan. Den ersätter den gamla. Det gör också en fil av samma sort med samma namn. Släpper du samma arbetsbok eller zip-fil igen ersätts allt som kom från den.
 
 Går kontrollen inte att genomföra, till exempel för att nätet är nere, står felet överst på sidan. Klicka **Kontrollera igen**.
 
@@ -62,15 +74,16 @@ Filer som ligger efter en fil med fel kontrolleras först när felet är rättat
 
 Filerna läses in i den här ordningen, hur de än släpps:
 
-1. Leverantörer med kontakter, adresser och betaluppgifter
-2. Produktionsgrupper, resurser och legoresurser
-3. Lagerplatser, artiklar, enheter och alternativa platser
-4. Operationer och struktur
-5. Inköpspriser och prislistepriser
-6. Kunder med kontakter och leveransadresser, och sedan kundpriser
-7. Lagersaldon
+1. Kostnadsställen och övrig grunddata: enheter, artikelkoder, kollityper, villkor, speditörer, orsaker, material och varugrupper
+2. Leverantörer med kontakter, adresser och betaluppgifter
+3. Produktionsgrupper, resurser och legoresurser, och sedan anställda
+4. Lagerplatser, artiklar, alternativa enheter och alternativa platser
+5. Operationer och struktur
+6. Inköpspriser och prislistepriser
+7. Kunder med kontakter och leveransadresser, sedan projekt och kundpriser
+8. Lagersaldon
 
-Vad varje fil får innehålla, och reglerna för den, står i kapitlet den hör till: [Artiklar](/hjalp/artiklar#importera-alla-filer), [Lager](/hjalp/lager#importera-lagersaldon), [Inköp](/hjalp/inkop#importera-alla-leverantorsfiler), [Försäljning](/hjalp/forsaljning#importera-alla-kundfiler) och [Tillverkning](/hjalp/tillverkning#importera-resurser).
+Vad varje fil får innehålla, och reglerna för den, står i kapitlet den hör till: [Artiklar](/hjalp/artiklar#importera-alla-filer), [Lager](/hjalp/lager#importera-lagersaldon), [Inköp](/hjalp/inkop#importera-alla-leverantorsfiler), [Försäljning](/hjalp/forsaljning#importera-alla-kundfiler), [Tillverkning](/hjalp/tillverkning#importera-resurser), [Grunddata](/hjalp/grunddata#importera-grunddata), [Personal & lön](/hjalp/lon#importera-anstallda) och [Ekonomi](/hjalp/ekonomi#importera-kostnadsstallen-och-projekt).
 
 ### Om importen stannar
 
@@ -83,7 +96,10 @@ Lämnar du sidan medan importen pågår läses filen som är på gång in, men i
 Filtyperna står i grupper, med en mening om vad varje fil är till för.
 
 - **Ladda ned mall** ger en tom Excelfil med rätt rubriker och en förklaring av varje kolumn. Alla kolumner beskrivs också i [Importmallar](/hjalp/importmallar).
-- **Exportera markerade** ger det som redan finns, i samma kolumner som mallen. Kryssa för en eller flera typer. Med flera typer får du en zip-fil med en fil per typ.
+- **Exportera markerade** ger det som redan finns, i samma kolumner som mallen.
+- **Ladda ned tomma mallar** ger mallarna för allt du har kryssat för på en gång.
+
+Kryssa för en eller flera typer, eller klicka **Markera allt**. Med flera typer får du **en arbetsbok med ett blad per typ**. Väljer du formatet CSV blir exporten i stället en zip-fil med en CSV-fil per typ.
 
 Exporten går att ändra i Excel och läsa in igen. Läser du in den utan att ha ändrat något, ändras ingenting.
 
@@ -93,15 +109,21 @@ Välj också:
 - **Artiklar** — **Alla artiklar**, **Kopierat** (din egen lista från artikelregistret) eller **Urval** med artikelnummer, varugrupp och typ. Valet gäller det som hör till artiklar.
 - **Bara aktiva**
 
-En export på fler än 10 000 rader delas i flera filer i en zip-fil. Packa upp den och släpp alla filerna på en gång under **Importera**.
+Fler än 10 000 rader av en typ delas på flera blad, till exempel *Artiklar* och *Artiklar (2)*. Exporterar du bara den typen blir det i stället flera filer i en zip-fil. Släpp arbetsboken eller zip-filen som den är under **Importera**.
+
+Skulle arbetsboken bli för stor för att läsas in igen får du en zip-fil med en arbetsbok per typ. Packa upp den och släpp några filer i taget, i samma ordning som under **Mallar och export**: grunddatan före artiklar, kunder och leverantörer.
+
+Exporten av **Anställda** innehåller personnummer, adresser och löner. Ta bort filen när du är klar med den.
 
 > **Exempel:** Alla hyllplan ska få ett nytt säkerhetslager. Kryssa för **Artiklar**, välj **Urval** och hyllplanens varugrupp, och exportera. Ändra kolumnen **Säkerhetslager** i Excel och släpp filen under **Importera**. Kontrollen visar bara säkerhetslagret under **Ändras**.
+
+> **Exempel:** Du vill flytta registren till en ny installation. Klicka **Markera allt** och **Exportera markerade**. Släpp arbetsboken under **Importera** i den nya installationen: grunddatan, leverantörerna, artiklarna och kunderna läses in i rätt ordning. Två saker behöver finnas i förväg, eftersom de inte har någon importfil: **nummerserierna** som varugrupperna använder och **veckoschemana** som de anställda har. Lägg upp dem med samma namn och kod som förut. Saknas någon säger kontrollen vilken. Ordrar, fakturor och bokföring följer inte med.
 
 ## Logg
 
 Loggen har en rad för varje importerad fil: när, vem, vilken fil och hur många poster som var nya, ändrades, togs bort eller hoppades över. Klicka på filens namn för att se vad som ändrades, med värdet före och efter. Listan kan sparas med **Exportera**.
 
-Ändringarna sparas i 12 månader. Raden i loggen finns kvar efter det.
+Ändringarna sparas i 12 månader. Raden i loggen finns kvar efter det. Loggen visar att en anställds adress eller lön ändrades, men inte vad som stod där.
 
 En import går inte att ångra med en knapp. Behöver du gå tillbaka visar loggen de gamla värdena, och en fil med dem kan läsas in igen.
 

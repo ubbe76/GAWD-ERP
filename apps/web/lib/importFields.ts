@@ -408,3 +408,126 @@ export const PRODUCTION_GROUP_IMPORT_FIELDS: ImportFieldConfig[] = [
   { field: "name", label: "Namn" },
   { field: "description", label: "Beskrivning" },
 ];
+
+// Mirrors REGISTER_FIELD_HELP in apps/api/src/modules/import/service/
+// field-help-registers.ts: the grunddata registers, the materials, the
+// employees, the kostnadsställen and the projects. Only the key is required.
+export const UNIT_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "code", label: "Enhetskod", required: true },
+  { field: "name", label: "Benämning" },
+  { field: "codeEn", label: "Kod (engelska)" },
+];
+
+export const ARTICLE_CODE_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "code", label: "Artikelkod", required: true },
+  { field: "name", label: "Benämning" },
+  { field: "description", label: "Beskrivning" },
+];
+
+export const PACKAGE_TYPE_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "code", label: "Kollitypskod", required: true },
+  { field: "name", label: "Benämning" },
+  { field: "parcelKind", label: "Kolliart" },
+  { field: "lengthMm", label: "Längd (mm)" },
+  { field: "widthMm", label: "Bredd (mm)" },
+  { field: "heightMm", label: "Höjd (mm)" },
+  { field: "tareWeight", label: "Egenvikt (kg)" },
+  { field: "loadingMeters", label: "Flakmeter" },
+  { field: "stackable", label: "Stapelbar" },
+];
+
+export const DELIVERY_TERM_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "code", label: "Leveransvillkorskod", required: true },
+  { field: "name", label: "Benämning" },
+  { field: "nameEn", label: "Benämning (engelska)" },
+  { field: "description", label: "Förklaring" },
+];
+
+export const PAYMENT_TERM_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "code", label: "Betalningsvillkorskod", required: true },
+  { field: "name", label: "Benämning" },
+  { field: "nameEn", label: "Benämning (engelska)" },
+];
+
+export const CARRIER_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "code", label: "Speditörskod", required: true },
+  { field: "name", label: "Benämning" },
+];
+
+export const QUOTE_LOSS_REASON_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "code", label: "Förlustorsakskod", required: true },
+  { field: "name", label: "Benämning" },
+  { field: "active", label: "Aktiv" },
+];
+
+export const DEVIATION_REASON_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "code", label: "Kvalitetsorsakskod", required: true },
+  { field: "name", label: "Benämning" },
+  { field: "nameEn", label: "Benämning (engelska)" },
+  { field: "appliesCustomer", label: "Gäller kund" },
+  { field: "appliesSupplier", label: "Gäller leverantör" },
+  { field: "appliesInternal", label: "Gäller internt" },
+  { field: "appliesScrap", label: "Gäller kassation" },
+  { field: "active", label: "Aktiv" },
+];
+
+export const ARTICLE_GROUP_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "code", label: "Varugruppskod", required: true },
+  { field: "name", label: "Namn" },
+  { field: "description", label: "Beskrivning" },
+  { field: "vatRate", label: "Momssats (%)" },
+  { field: "numberSeries", label: "Nummerserie" },
+  { field: "costCenterCode", label: "Kostnadsställe" },
+  { field: "generalMarkupPercent", label: "Generellt påslag (%)" },
+  { field: "materialMarkupPercent", label: "Materialpåslag (%)" },
+];
+
+export const MATERIAL_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "name", label: "Benämning", required: true },
+  { field: "materialNumber", label: "Materialnummer" },
+  { field: "standardCode", label: "Standard" },
+  { field: "designations", label: "Andra beteckningar" },
+  { field: "category", label: "Kategori" },
+  { field: "physicalDensity", label: "Fysisk densitet (kg/dm³)" },
+  { field: "tradeDensity", label: "Handelsdensitet (kg/dm³)" },
+  { field: "active", label: "Aktiv" },
+];
+
+export const EMPLOYEE_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "employeeNumber", label: "Anställningsnummer", required: true },
+  { field: "name", label: "Namn" },
+  { field: "active", label: "Aktiv" },
+  { field: "phone", label: "Telefon" },
+  { field: "email", label: "E-post" },
+  { field: "address", label: "Adress" },
+  { field: "postalCode", label: "Postnummer" },
+  { field: "city", label: "Ort" },
+  { field: "workCenterCodes", label: "Förvalda stationer" },
+  { field: "personalIdentityNumber", label: "Personnummer" },
+  { field: "employedFrom", label: "Anställd från" },
+  { field: "employedTo", label: "Anställd till" },
+  { field: "employmentType", label: "Anställningsform" },
+  { field: "wage", label: "Lön (kr)" },
+  { field: "weeklyHours", label: "Veckoarbetstid (timmar)" },
+  { field: "overtimeCompensation", label: "Övertidsersättning" },
+  { field: "weekScheduleCode", label: "Standardveckoschema" },
+  { field: "atfMode", label: "ATF: uttagsläge" },
+  { field: "atfMinutesPerWeek", label: "ATF per vecka (minuter)" },
+  { field: "atfStartDate", label: "ATF: intjäning från" },
+];
+
+export const COST_CENTER_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "code", label: "Kostnadsställekod", required: true },
+  { field: "name", label: "Namn" },
+  { field: "active", label: "Aktiv" },
+];
+
+export const PROJECT_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "code", label: "Projektkod", required: true },
+  { field: "name", label: "Namn" },
+  { field: "customerNumber", label: "Kundnummer" },
+  { field: "startDate", label: "Startdatum" },
+  { field: "endDate", label: "Slutdatum" },
+  { field: "status", label: "Status" },
+  { field: "active", label: "Aktiv" },
+];

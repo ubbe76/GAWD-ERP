@@ -4,7 +4,7 @@ import { validateXML } from "xmllint-wasm";
 import { db, materials, suppliers } from "@navet/db";
 import type { ImportEntity } from "@navet/shared";
 import { parseXlsxBuffer } from "../src/modules/import/service/xlsx.js";
-import { noteRows, readStoredZipEntries, writeXlsx, xmlText } from "../src/modules/system/service/xlsx-writer.js";
+import { noteRows, readZipEntries, writeXlsx, xmlText } from "../src/modules/system/service/xlsx-writer.js";
 import {
   buildImportTemplate,
   buildImportTemplateWorkbook,
@@ -41,7 +41,7 @@ describe("writeXlsx", () => {
   });
 
   it("writes every OOXML part, with the comments and the VML drawing the header sheet needs", () => {
-    const entries = readStoredZipEntries(buildImportTemplate("articles"));
+    const entries = readZipEntries(buildImportTemplate("articles"));
     expect([...entries.keys()]).toEqual([
       "[Content_Types].xml",
       "_rels/.rels",
@@ -91,7 +91,7 @@ describe("writeXlsx", () => {
         },
       ],
     });
-    const entries = readStoredZipEntries(buf);
+    const entries = readZipEntries(buf);
     const sheet = entries.get("xl/worksheets/sheet1.xml")!.toString("utf8");
     expect(sheet).toContain("A &amp; B &lt;c&gt; &quot;d&quot;");
     const comments = entries.get("xl/comments1.xml")!.toString("utf8");
@@ -107,7 +107,7 @@ describe("writeXlsx", () => {
 
   it("every part of every template is well-formed XML", async () => {
     for (const entity of Object.keys(IMPORT_FIELD_HELP) as ImportEntity[]) {
-      const entries = readStoredZipEntries(buildImportTemplate(entity));
+      const entries = readZipEntries(buildImportTemplate(entity));
       for (const [name, data] of entries) {
         await assertWellFormed(`${entity}/${name}`, data.toString("utf8"));
       }
@@ -122,7 +122,7 @@ describe("writeXlsx", () => {
   });
 
   it("formats the text columns as Text (numFmtId 49) and keeps the bold headings", async () => {
-    const entries = readStoredZipEntries(buildImportTemplate("articles"));
+    const entries = readZipEntries(buildImportTemplate("articles"));
     const styles = entries.get("xl/styles.xml")!.toString("utf8");
     expect(styles).toContain('<cellXfs count="5">');
     expect(styles).toContain('<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>');
@@ -145,12 +145,12 @@ describe("writeXlsx", () => {
     const buf = writeXlsx({
       sheets: [{ name: "Import", textColumns: [1], rows: [["Nummer", "Postnummer"], ["007", "012 34"]] }],
     });
-    const plain = readStoredZipEntries(buf).get("xl/worksheets/sheet1.xml")!.toString("utf8");
+    const plain = readZipEntries(buf).get("xl/worksheets/sheet1.xml")!.toString("utf8");
     expect(plain).toContain('<cols><col min="2" max="2" width="9.140625" style="4"/></cols>');
     const parsed = await parseXlsxBuffer(buf);
     expect(parsed.headers).toEqual(["Nummer", "Postnummer"]);
     expect(parsed.rows).toEqual([["007", "012 34"]]);
-    for (const [name, data] of readStoredZipEntries(buf)) {
+    for (const [name, data] of readZipEntries(buf)) {
       await assertWellFormed(name, data.toString("utf8"));
     }
   });
@@ -160,7 +160,7 @@ describe("writeXlsx", () => {
     expect(noteRows("x".repeat(45 * 5))).toBe(6);
     expect(noteRows("x".repeat(45 * 9))).toBe(10);
     const longText = "y".repeat(45 * 12);
-    const vml = readStoredZipEntries(
+    const vml = readZipEntries(
       writeXlsx({ sheets: [{ name: "Import", rows: [[{ value: "A", comment: "kort" }, { value: "B", comment: longText }]] }] })
     )
       .get("xl/drawings/vmlDrawing1.vml")!
@@ -174,7 +174,7 @@ describe("writeXlsx", () => {
   });
 
   it("a sheet without comments gets no comments part", () => {
-    const entries = readStoredZipEntries(
+    const entries = readZipEntries(
       writeXlsx({ sheets: [{ name: "Blad", rows: [["a", "b"], ["1", null]] }] })
     );
     expect([...entries.keys()]).toEqual([
