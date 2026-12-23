@@ -689,7 +689,7 @@ för detaljer, återställning och krav på förvaringsort.
 
 ## Status
 
-**Version 0.8.53 — en tidig version (0.x)**, se rutan överst. Funktionerna nedan är byggda och testade,
+**Version 0.8.54 — en tidig version (0.x)**, se rutan överst. Funktionerna nedan är byggda och testade,
 och de flesta flöden är provade från början till slut på en utvecklingsserver. Systemet har ännu inte
 använts i ett företags dagliga drift, så återkoppling från den som provar är värdefull.
 
@@ -698,8 +698,8 @@ Stock, grundläggande auth (sessionscookie), Purchase, Sales, Manufacturing,
 TimeReport (inkl. stämpling/närvaro), Payroll (frånvaro, övertid/OB, tidattest
 och löneunderlag/PAXml-export), Costing, Economy (grundbokföring,
 automatkontering, kund-/leverantörsreskontra, moms och ekonomirapporter),
-Import (CSV-/Excel-import av register, med nedladdningsbara Excelmallar och
-förklaring per kolumn), System, Mail (SMTP-utskick +
+Import (import och export av 33 filtyper i Excel och CSV på en egen sida, med
+Excelmallar, granskning före sparandet och logg), System, Mail (SMTP-utskick +
 PDF-generering) samt ett publikt OAuth2 client-credentials-API för en extern
 konfigurator. Frontend har in-/utloggning
 (inkl. engångsregistrering av första admin-kontot på `/register`), en
@@ -728,9 +728,8 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   och tjänsteartiklar i stället får en **Inköp-flik** med redigerbar
   leverantörskatalog (pris, valuta, ledtid och leverantörens artikelnummer
   per leverantör, en huvudleverantör) samt läs-loggar för inleveranser,
-  inköpspriser och leverantörsfakturor; artikelregistret kan **CSV-importeras**
-  (admin, egen guide med kolumnmappning, förhandsgranskning
-  och atomiskt genomförande — samma flöde som leverantörs- och kundimporten);
+  inköpspriser och leverantörsfakturor; artikelregistret kan **importeras
+  och exporteras** i Excel och CSV (System → Importera och exportera);
   artikeln har även **extra benämning** (flerradig, utskrivbar på valda
   dokument), **säkerhetslager** för inköps- och tillverkningsförslagen, **Pos.** på
   strukturraden och **cykeltid** och **transportkostnad** (lego) på
@@ -758,7 +757,8 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   Villkor & frakt / Kontakter: adress med postnummer/postort,
   organisationsnummer, VAT-nummer, leverans-/betalningsvillkor, speditör
   med kundnummer, samt flera kontakter med huvudkontaktsmarkering) och
-  **CSV-import av leverantörer** (admin),
+  **import av leverantörer** (admin; betaluppgifterna är en egen fil där
+  varje leverantör godkänns för sig),
   **förfrågningar** (RFQ med egen FO-nummerserie: utkast → skickad →
   besvarad → beställd, konverteras till inköpsorder med raderna
   kopierade) och inköpsorder med fullt statusflöde (utkast → bekräftad →
@@ -799,7 +799,7 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   fakturaadress med **e-post för faktura**, en **fakturakund** när fakturan
   ska gå till en annan kund än beställaren, och flera valbara
   **leveransadresser** med förvaldsmarkering) och **kundens artikelnummer**
-  (utskrivet som "Ert art.nr" på dokumenten), **CSV-import av kunder** (admin, samma guide som leverantörs- och artikelimporten),
+  (utskrivet som "Ert art.nr" på dokumenten), **import av kunder** (admin),
   offert/order med fullt
   statusflöde (offert → bekräftad → tillverkning → levererad →
   fakturerad); ordern bär **kundens ordernummer**, **referens** och vald
@@ -979,6 +979,13 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   **kalkylutfall** mot förkalkylen och som **avvikelseanalys** (pris,
   mängd, ställtid, stycktid och påslag per order, artikel eller resurs)
   samt **produkter i arbete** per valfritt datum (administratörer, som PDF)
+- **Importera och exportera** (admin) — alla filer på en sida: släpp Excel,
+  CSV eller zip på en gång, se vad som är nytt och vad som ändras före
+  och efter, och läs in dem i rätt ordning. 33 filtyper: grunddata,
+  artiklar med struktur och operationer, priser, lagerplatser och saldon,
+  kunder, leverantörer, resurser och anställda. Mallar och export som en
+  Excelbok med ett blad per typ, filer med upp till 200 000 rader, felen
+  tillbaka i den egna filen och en logg över vad varje fil ändrade
 - **System** (admin) — företagsinformation med logotyp, nummerserier
   (även för **artikelnummer**, med egna serier per varugrupp),
   användare och behörighetsgrupper (med konton för **endast läsning**),
