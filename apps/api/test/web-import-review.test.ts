@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ARTICLE_BOUND_EXPORT_ENTITIES as SHARED_ARTICLE_BOUND, IMPORT_COMMIT_ORDER as SHARED_COMMIT_ORDER, importEntitySchema } from "@navet/shared";
+import { IMPORT_TEMPLATES } from "../src/modules/import/service/import-template.js";
 import { IMPORT_CATALOG, importConfig, importOrderOf, importTypeLabel, isImportType } from "../../web/lib/importCatalog.js";
 import { ARTICLE_BOUND_EXPORT_ENTITIES, IMPORT_COMMIT_ORDER, IMPORT_TEMPLATE_FILES } from "../../web/lib/importEntities.js";
 import {
@@ -63,6 +64,12 @@ const row = (rowNumber: number, over: Partial<ReviewRow> = {}): ReviewRow => ({
   warnings: [],
   values: {},
   ...over,
+});
+
+describe("the generated chapter Importmallar", () => {
+  it("calls every file type what the page calls it", () => {
+    for (const template of IMPORT_TEMPLATES) expect(template.typeLabel, template.entity).toBe(importTypeLabel(template.entity));
+  });
 });
 
 describe("the review", () => {

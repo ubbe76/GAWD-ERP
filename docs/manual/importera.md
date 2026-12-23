@@ -29,9 +29,13 @@ Varje fil har en egen ruta med en sammanfattning, till exempel *3 nya · 12 änd
 - **Varningar** — rader som läses in, men som du bör titta på
 - **Hoppas över** — rader som inte läses in, och varför
 
+Efter **Skapas samtidigt** står det som filen lägger upp på köpet, till exempel en ny enhet eller ett nytt betalningsvillkor.
+
+Leverantörernas **betaluppgifter** kontrolleras på ett annat sätt: där kryssar du i de leverantörer som ska sparas, se [Importera betaluppgifter](/hjalp/inkop#importera-betaluppgifter).
+
 > **Exempel:** Du har höjt försäljningspriset på tolv artiklar i en exporterad fil. Under **Ändras** står tolv artiklar med *Försäljningspris 120 → 135*. Står det fler artiklar där, har något annat i filen också ändrats.
 
-Saknas något, frågar sidan:
+Behövs ett val av dig, frågar sidan:
 
 - **Filen känns inte igen.** Välj vad den innehåller i listan, eller ta bort den.
 - **En kolumn som måste finnas saknas**, eller två kolumner läses som samma sak. Välj rätt kolumn i tabellen som visas.
@@ -51,6 +55,20 @@ En fil läses in helt eller inte alls. Så länge en fil har fel går det inte a
 Filer som ligger efter en fil med fel kontrolleras först när felet är rättat, eftersom de kan bero på den.
 
 > **Exempel:** I en fil med 800 artiklar saknar två rader artikelnummer. Ladda ned filen med felen, fyll i numren på de två raderna och släpp filen igen. De andra 798 raderna behöver du inte röra.
+
+### Ordningen
+
+Filerna läses in i den här ordningen, hur de än släpps:
+
+1. Leverantörer med kontakter, adresser och betaluppgifter
+2. Produktionsgrupper, resurser och legoresurser
+3. Lagerplatser, artiklar, enheter och alternativa platser
+4. Operationer och struktur
+5. Inköpspriser och prislistepriser
+6. Kunder med kontakter och leveransadresser, och sedan kundpriser
+7. Lagersaldon
+
+Vad varje fil får innehålla, och reglerna för den, står i kapitlet den hör till: [Artiklar](/hjalp/artiklar#importera-alla-filer), [Lager](/hjalp/lager#importera-lagersaldon), [Inköp](/hjalp/inkop#importera-alla-leverantorsfiler), [Försäljning](/hjalp/forsaljning#importera-alla-kundfiler) och [Tillverkning](/hjalp/tillverkning#importera-resurser).
 
 ### Om importen stannar
 

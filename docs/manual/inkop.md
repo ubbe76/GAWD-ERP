@@ -198,47 +198,27 @@ En **förfrågan** får varken förslag eller varning. Leverantörsimporten läs
 
 ## Importera alla leverantörsfiler
 
-Fliken **Alla filer** på **Inköp → Leverantörer → Importera** (den första fliken) tar emot **alla leverantörsexporter på en gång** i stället för en fil per flik. Guiden har fyra steg: **Filer**, **Kolumner**, **Förhandsgranska** och **Resultat**. Mallar och kolumnförklaringar finns under [Importera leverantörer](#importera-leverantorer).
+Leverantörsexporten från ett annat system består av flera filer. Släpp alla på en gång under **System → Importera och exportera**; knappen **Importera** i leverantörsregistret öppnar samma sida. Stegen **Filer**, **Kontrollera** och **Resultat** beskrivs i [Importera och exportera](/hjalp/importera).
 
-1. **Filer** — välj alla filer i filväljaren (flera kan markeras samtidigt). Varje fil läses in direkt och känns igen på sina kolumnrubriker:
-   - Villkor, Övrigt och Postadress (eller en äldre exports Lista-fil) som **Leverantörer**.
-   - Referenser som **Kontakter**.
-   - Leveransadress som **Leveransadresser**. En mall eller egen fil med bara leverantörsnumret och adresskolumner med rubrikerna **Adressrad 1** eller **Stad** räknas också som **Leveransadresser**, även när **Adressnamn** är borttagen. Leverantörsmallens egna rubriker är **Adress** och **Postort**.
-   - Besöksadress känns inte igen — gawd har ingen besöksadress — och visas som **Okänd fil – hoppas över**, liksom en prislista, en legoresursfil eller annan fil som inte hör till leverantörssidan.
+Så känns leverantörsfilerna igen:
 
-   Listan visar radantal och igenkänd typ per fil. **Ta bort** plockar bort en fil.
-2. **Kolumner** — ett kort per fil, sorterat i importordning: leverantörerna först (Villkor och Övrigt före Postadress, så att det juridiska namnet står kvar), sedan kontakter och sist leveransadresser.
-   - Typen kan ändras i fältet på kortet. Välj **Hoppa över filen** för att lämna en fil utanför.
-   - Kolumnmappningen ligger hopfälld under **Kolumner (…)**, och filtypens egna val — till exempel **Hoppa över rader som redan finns** — finns under den.
-   - **Förhandsgranska alla** granskar alla filer i ett svep.
-3. **Förhandsgranska** — ett kort per fil med sammanfattningen (nya, uppdateras, hoppas över, fel, varningar).
-   - Varje fil visas som den kommer att se ut när de tidigare filerna har importerats. Kontakter och leveransadresser till leverantörer som Villkor-filen skapar visas alltså som **Ny**, inte som fel.
-   - Inget sparas förrän du klickar **Importera alla**.
-   - En fil med fel stoppar förhandsgranskningen av filerna efter den. De visar "Förhandsgranskas när felen i filen ovan är rättade." tills felet är rättat.
-   - **Importera alla** är låst tills ingen fil har fel — rätta filen, ta bort den eller sätt den till Hoppa över filen.
-4. **Resultat** — filerna importeras i ovanstående ordning, varje fil som en egen import (allt eller inget per fil).
-   - Misslyckas en fil stoppas körningen där. De redan importerade filerna står kvar, den misslyckade visar raderna som stoppade den, och de efterföljande visas som **ej importerad – stoppad av felet ovan**.
-   - Rätta felet och kör de återstående filerna igen. Det som redan kommit in hoppas över eller uppdateras enligt filtypens regler.
-   - Överhoppade rader visas per fil med **Spara som fil** och **Skriv ut**.
+- Villkor, Övrigt och Postadress (eller en äldre exports Lista-fil) som **Leverantörer**.
+- Referenser som **Leverantörskontakter**.
+- Leveransadress som **Leverantörernas adresser**. En mall eller egen fil med bara leverantörsnumret och adresskolumner med rubrikerna **Adressrad 1** eller **Stad** räknas också dit, även när **Adressnamn** är borttagen. Leverantörsmallens egna rubriker är **Adress** och **Postort**.
+- En fil med leverantörsnummer och bankgiro, plusgiro, kontonummer eller IBAN som **Betaluppgifter**, se [Importera betaluppgifter](#importera-betaluppgifter).
+- Besöksadress känns inte igen, eftersom gawd inte har någon besöksadress. Ta bort den ur listan.
 
-Guiderna varnar om du försöker lämna sidan eller byta flik medan en inläst fil väntar på import.
+Filerna läses in i rätt ordning hur de än släpps: leverantörerna först (Villkor och Övrigt före Postadress, så att det juridiska namnet står kvar), sedan kontakterna, leveransadresserna och sist betaluppgifterna.
 
-> **Exempel:** Exporten från det tidigare affärssystemet är sex filer: Villkor, Övrigt, Postadress, Referenser, Leveransadress och Besöksadress. Du markerar alla sex i filväljaren. Besöksadress visas som **Okänd fil – hoppas över**, och de andra fem importeras i tur och ordning — leverantörerna först, sedan kontakterna och sist leveransadresserna — när du klickar **Importera alla**.
+> **Exempel:** Exporten från det tidigare affärssystemet är sex filer: Villkor, Övrigt, Postadress, Referenser, Leveransadress och Besöksadress. Du släpper alla sex. Besöksadress känns inte igen, så du tar bort den. De andra fem läses in i tur och ordning när du klickar **Importera 5 filer**.
 
 ## Importera leverantörer
 
-**Inköp → Leverantörer → Importera** öppnar en guide med fyra flikar. Endast administratörer har åtkomst.
-
-- **Alla filer** tar emot alla leverantörsfiler på en gång, se [Importera alla leverantörsfiler](#importera-alla-leverantorsfiler).
-- **Leverantörer**, **Kontakter** och **Leveransadresser** tar en fil i taget och tar tillsammans in en fullständig leverantörsexport.
-
-Filer läses som CSV eller Excel. I CSV känns semikolon, komma och tabb alla igen, och även teckenkodningen identifieras automatiskt. Från Excel (.xlsx) läses bara det första bladet.
-
-Mallen laddas ned med **Ladda ned mall** i fliken. Kolumnerna förklaras i [Importmallar](/hjalp/importmallar#leverantorer) (kontakter: [Leverantörskontakter](/hjalp/importmallar#leverantorskontakter), leveransadresser: [Leverantörernas leveransadresser](/hjalp/importmallar#leverantorernas-leveransadresser)). **Exportera** bredvid ger det som redan finns i registret i samma kolumner, se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
+Leverantörer, kontaktpersoner, leveransadresser och betaluppgifter är fyra filtyper: **Leverantörer**, **Leverantörskontakter**, **Leverantörernas adresser** och **Betaluppgifter**. De läses in under **System → Importera och exportera**, se [Importera och exportera](/hjalp/importera). Mallarnas kolumner förklaras i [Importmallar](/hjalp/importmallar#leverantorer) (kontakter: [Leverantörskontakter](/hjalp/importmallar#leverantorskontakter), leveransadresser: [Leverantörernas leveransadresser](/hjalp/importmallar#leverantorernas-leveransadresser)).
 
 ### Ordningen mellan exportfilerna
 
-Leverantörsexporten består av flera separata filer. **Fliken Leverantörer** körs en gång per fil, alltid i den här ordningen. Fliken **Alla filer** gör hela den här körningen av sig själv — se [Importera alla leverantörsfiler](#importera-alla-leverantorsfiler).
+Släpper du filerna på en gång läses de in i den här ordningen av sig själva. Tar du dem en i taget ska du hålla samma ordning.
 
 1. **Villkor** — skapar leverantörerna med kortnamn, betalningsvillkor, leveransvillkor och leveranssätt. Matchningen sker på leverantörsnummer; finns leverantören redan uppdateras den i stället.
 2. **Övrigt** — organisationsnummer, VAT-nummer och vårt kundnummer hos leverantören. Liksom Villkor mappar filen det korta "Namn" och måste därför köras före Postadress.
@@ -247,23 +227,14 @@ Leverantörsexporten består av flera separata filer. **Fliken Leverantörer** k
 Att tänka på:
 
 - En äldre export har en enda **Lista**-fil i stället för Villkor och Övrigt. Den körs först på samma sätt.
-- Kör filerna efter varandra genom samma flik, utan att kryssa i **Hoppa över rader som redan finns** mellan körningarna — annars skrivs Övrigt- och Postadress-filernas fält aldrig in.
-- Körs Villkor, Övrigt eller Lista i stället *efter* Postadress skriver kortnamnet över det juridiska namnet. Sätt då kolumnen "Namn" till **Importera inte** i steget **Kolumner**.
-- Kontakter och leveransadresser importeras efteråt, var för sig, på sina egna flikar. De kräver att leverantörerna redan finns.
+- Kryssa inte i **Hoppa över rader som redan finns**. Då skrivs Övrigt- och Postadress-filernas fält aldrig in.
+- Körs Villkor, Övrigt eller Lista i stället *efter* Postadress skriver kortnamnet över det juridiska namnet. Öppna då **Ändra kolumner** och sätt kolumnen "Namn" till **Importera inte**.
+- Kontakter och leveransadresser kräver att leverantörerna finns, eller finns med i samma import.
 - Exportens Besöksadress-fil har ingen motsvarighet i gawd och hoppas över. Någon fakturaadress finns inte på leverantörer.
 
 > **Exempel:** I Villkor-filen heter leverantör 1015 bara *STÅLH*, och i Postadress-filen *Exempel Stålhandel AB*. Kör du Villkor, Övrigt och Postadress i den ordningen får leverantören det juridiska namnet. Ska du köra Villkor igen efteråt sätter du "Namn" till **Importera inte**, annars blir namnet *STÅLH* igen.
 
-### Guidens fyra steg
-
-Flikarna **Leverantörer**, **Kontakter** och **Leveransadresser** kör var sin guide i fyra steg: **Fil**, **Kolumner**, **Förhandsgranska** och **Resultat**.
-
-1. **Fil** — välj filen med filväljaren, så läses den in direkt. Första raden ska innehålla kolumnrubriker. Max 10 000 rader per fil.
-2. **Kolumner** — varje kolumn i filen mappas mot ett fält. Kända rubriker föreslås automatiskt (se listorna nedan), och kolumner satta till **Importera inte** hoppas över. Kryssrutan **Hoppa över rader som redan finns** lämnar poster som redan finns helt orörda i stället för att uppdatera/skapa dem — se [Hoppa över befintliga rader](/hjalp/artiklar#hoppa-over-befintliga-rader). Klicka **Förhandsgranska** för att gå vidare.
-3. **Förhandsgranska** — varje rad visas som **Ny**, **Uppdateras** eller **Hoppas över** tillsammans med eventuella fel och varningar. En ruta ovanför tabellen listar de register som kommer att skapas automatiskt (se nedan). Knappen **Importera** är låst tills alla fel är åtgärdade — rätta filen och börja om från steget **Fil**.
-4. **Resultat** — visar hur många rader som skapades, uppdaterades och hoppades över, plus vilka register som skapades. De överhoppade listas i tabellen **Överhoppade rader**, som kan sparas som fil eller skrivas ut. **Klar** går tillbaka till leverantörsregistret.
-
-### Fliken Leverantörer
+### Leverantörsfilen
 
 Kolumner som känns igen automatiskt (exportfilens egna rubriker inom citattecken) och fältet de mappas mot:
 
@@ -282,54 +253,83 @@ Kolumner som känns igen automatiskt (exportfilens egna rubriker inom citattecke
 
 Regler att känna till:
 
-- **Allt eller inget.** Innehåller filen ett enda radfel importeras ingenting — det som förhandsgranskningen visar som fel måste rättas i filen först. Varningar stoppar däremot aldrig importen.
+- **Allt eller inget.** Har en rad fel läses ingenting ur filen in. Varningar stoppar aldrig importen.
 - **Tomma celler skriver aldrig över.** Vid uppdatering lämnas fält med tom cell orörda; vid ny leverantör lämnas de tomma.
 - **Valuta** versaliseras automatiskt ("eur" blir "EUR") och måste vara en kod på tre bokstäver — annars stoppas raden med felet "Ogiltig valutakod '…' — ange 3 bokstäver, t.ex. SEK". Tom valutakolumn ger **SEK** för nya leverantörer och rör inte befintliga.
 - **Ogiltig e-postadress stoppar inte raden.** Adressen hoppas över med varningen "Ogiltig e-postadress '…' — fältet lämnades tomt", och fältet behåller sitt tidigare värde vid uppdatering.
 - **Vårt kundnummer** fyller i vårt kundnummer hos leverantören på leverantörskortets flik **Allmänt** — det skrivs ut som "Vårt kundnummer hos er" på förfrågan och inköpsorder.
 - Samma leverantörsnummer två gånger i filen ger fel på den andra raden.
 - Numeriska leverantörsnummer räknar upp leverantörernas nummerserie, så nästa **+ Ny leverantör** får ett nummer ovanför det högsta importerade. Serien sänks aldrig, och leverantörsnummer med bokstäver importeras som de är utan att röra serien (se [Nummerserier](/hjalp/system#nummerserier)). Nollutfyllda nummer ("0001") behålls som de är.
-- **Betalningsvillkor, Leveransvillkor och Leveranssätt skapas automatiskt** i respektive register om värdet i filen inte redan finns där (namn- eller kodmatchning, skiftlägesokänsligt) — förhandsgranskningen visar vilka som kommer att skapas. Ett betalningsvillkor av typen "30 dagar netto" får koden **30**, vilket styr förfallodatumberäkningen (se [Leverantörsreskontra](#leverantorsreskontra)); övriga skapade poster får koden av namnet versaliserat.
+- **Betalningsvillkor, Leveransvillkor och Leveranssätt skapas automatiskt** i respektive register om värdet i filen inte redan finns där (namn- eller kodmatchning, skiftlägesokänsligt). Kontrollen räknar upp dem efter **Skapas samtidigt**. Ett betalningsvillkor av typen "30 dagar netto" får koden **30**, vilket styr förfallodatumberäkningen (se [Leverantörsreskontra](#leverantorsreskontra)); övriga skapade poster får koden av namnet versaliserat.
 
-> **Exempel:** Filen har leverantörsnummer 1001–1250 och betalningsvillkoret "30 dagar netto", som inte finns i registret. Förhandsgranskningen visar att villkoret kommer att skapas, och det får koden **30**, som styr förfallodatumet. Efter importen får nästa **+ Ny leverantör** ett nummer över 1250.
+> **Exempel:** Filen har leverantörsnummer 1001–1250 och betalningsvillkoret "30 dagar netto", som inte finns i registret. Villkoret står efter **Skapas samtidigt** i kontrollen och får koden **30**, som styr förfallodatumet. Efter importen får nästa **+ Ny leverantör** ett nummer över 1250.
 
 Kolumnen **Aktiv** (Ja/Nej) gör en leverantör aktiv eller inaktiv. Tom cell lämnar leverantören som den är, och en ny leverantör utan värde blir aktiv. En inaktiv leverantör går inte att välja på nya förfrågningar och inköpsordrar.
 
-### Fliken Kontakter
+### Kontaktfilen
 
 Läser exportens **Referenser**-fil. Mappningsbara fält (filens rubrik inom citattecken där den skiljer sig från fältnamnet): Leverantörsnummer ("Leverantör"), Namn ("Referens – Namn"), Förvald, Telefon, Mobiltelefon, E-post, Anmärkning och Faxnummer. Faxnumret läggs till i Anmärkning som "Fax …", eftersom kontakter saknar ett eget faxfält. Leverantörsnummer och Namn är obligatoriska.
 
-- Leverantören måste redan finnas i registret (importera fliken **Leverantörer** först) — annars blir raden ett radfel.
+- Leverantören måste finnas i registret, eller finnas med i en leverantörsfil i samma import. Annars blir raden ett fel.
 - En kontakt som redan finns hos leverantören (samma namn, skiftlägesokänsligt) hoppas över — kontakter uppdateras aldrig via import, bara skapas.
 - Förekommer samma namn två gånger på samma leverantör i filen hoppas den senare raden över ("Kontakten förekommer flera gånger i filen"). Den första raden vinner, även om raderna skiljer sig i telefon, e-post eller anmärkning.
 - Bara en kontakt per leverantör kan vara **Förvald**. Har leverantören redan en huvudkontakt (eller har en tidigare rad i filen redan satt en) blir raden en varning i stället, och kontakten skapas som vanlig kontakt.
 
 > **Exempel:** Referenser-filen har två rader för kontakten Eva hos leverantör 1015, den andra med ett nytt mobilnummer. Den första raden skapar kontakten, och den andra hoppas över med "Kontakten förekommer flera gånger i filen". Det nya numret skriver du själv in på leverantörskortet.
 
-### Fliken Leveransadresser
+### Leveransadressfilen
 
 Läser exportens **Leveransadress**-fil. Filens rubriker "Leveransadress – …" känns igen automatiskt. Mappningsbara fält:
 
 - Leverantörsnummer ("Leverantör")
 - Namn ("Leveransadress – Namn") — etiketten på adressen; saknas den blir den "Leveransadress"
-- Adressrad 1–3, som slås ihop som på leverantörsfliken
+- Adressrad 1–3, som slås ihop som i leverantörsfilen
 - Postnummer och Stad.
 
 Leverantörsexporten saknar egna kolumner för postnummer och stad — de ligger i regel på Adressrad 3 och följer med i den sammanslagna adressen. "Leveransadress – Land" mappas inte.
 
-- Leverantören måste redan finnas i registret.
+- Leverantören måste finnas i registret, eller finnas med i en leverantörsfil i samma import.
 - En rad utan adress hoppas över (exporten skriver en rad per leverantör även när ingen leveransadress är registrerad), liksom en adress som är identisk med leverantörens egen adress. Saknar raden postnummer och stad jämförs bara adressraderna — så en rad som bara upprepar leverantörens postadress skapar ingen extra leveransadress.
 - En adress som redan finns registrerad på leverantören hoppas också över.
 - Kryssrutan **Sätt som förvald leveransadress** gör att en leverantör som ännu saknar en förvald adress får sin första importerade adress som förvald — aldrig en till om leverantören redan har en förvald sedan tidigare.
 
+## Importera betaluppgifter
+
+Filtypen **Betaluppgifter** fyller i hur leverantörerna får betalt: bankgiro, plusgiro, kontonummer, IBAN och uppgifterna för utlandsbetalningar. De ligger i en egen fil, eftersom varje leverantör ska godkännas innan något sparas.
+
+1. Exportera **Betaluppgifter** under **System → Importera och exportera → Mallar och export**. Filen har en rad per leverantör, även för dem som saknar uppgifter.
+2. Fyll i det som saknas. **Leverantörsnummer** och till exempel **Bankgiro** räcker.
+3. Släpp filen under **Importera** och klicka **Kontrollera**.
+4. Kryssa i de leverantörer vars uppgifter stämmer. De nya uppgifterna står bredvid de gamla.
+5. Klicka **Importera**. Bara de ikryssade sparas. Resten står som *Inte godkänd* i resultatet.
+
+Leverantörerna visas i två grupper:
+
+- **Ändras** — leverantörer som redan har uppgifter. Kryssa dem en i taget.
+- **Saknar uppgifter i dag** — här finns **Godkänn alla**.
+
+> **Falska besked om bytt konto är ett vanligt bedrägeri.** Ring leverantören på ett nummer du redan har innan du godkänner ett nytt bankgiro eller kontonummer. Ring inte numret i brevet eller mejlet som kom med det nya kontot.
+
+Regler att känna till:
+
+- Leverantören måste finnas, eller finnas med i en leverantörsfil i samma import. Den här filen skapar inga leverantörer.
+- En tom cell lämnar fältet orört. Filen kan inte tömma ett fält; det görs på leverantörskortet.
+- Har leverantören inget **Betalningssätt** och raden har ett enda konto, väljs betalningssättet efter kontot.
+- Kontrollsiffrorna i bankgiro, plusgiro och IBAN prövas, som på leverantörskortet.
+- Kolumnen **Namn** läses bara som kontroll. Heter leverantören något annat i gawd får raden en varning.
+- Ändras en leverantörs betaluppgifter på kortet efter att du har kontrollerat filen, sparas inte den raden. Kontrollera filen igen.
+- Varje ändring står i [händelseloggen](/hjalp/system) som **Betaluppgifter ändrade**. Importloggen visar bara de sista siffrorna i kontonumren.
+
+> **Exempel:** Du har fått en lista med bankgironummer till tolv leverantörer. Elva saknar uppgifter i dag, så du går igenom dem och klickar **Godkänn alla**. Den tolfte, Exempel Stålhandel AB, står under **Ändras** med ett annat bankgiro än i dag. Du ringer dem, får veta att de inte har bytt och lämnar raden utan kryss. Elva leverantörer sparas och stålhandeln behåller sitt gamla bankgiro.
+
 ## Importera inköpspriser
 
-Fliken **Inköpspriser** på **Artiklar & lager → Importera** läser in artiklarnas leverantörskatalog (fliken **Inköp** på artikelkortet, se [Artiklar](/hjalp/artiklar#inkop)) från exporten **Prislista Inköp**. Mallen laddas ned med **Ladda ned mall** i fliken; kolumnerna förklaras i [Importmallar](/hjalp/importmallar#inkopspriser). **Exportera** bredvid ger det som redan finns i registret i samma kolumner, se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
+Filtypen **Inköpspriser** läser in artiklarnas leverantörskatalog (fliken **Inköp** på artikelkortet, se [Artiklar](/hjalp/artiklar#inkop)) från exporten **Prislista Inköp**. Filen läses in under **System → Importera och exportera**, se [Importera och exportera](/hjalp/importera). Mallens kolumner förklaras i [Importmallar](/hjalp/importmallar#inkopspriser).
 
-Två exportfiler läses med samma flik:
+Två exportfiler känns igen:
 
 - **Prislista-Inköp (Lista)** — en rad per artikel och leverantör med rubrikerna **Förvald**, **Leverantör** (leverantörsnumret), **Lev. art.nr**, **Pris** och **Rabatt**, som alla känns igen automatiskt. **Förvald** = Ja gör leverantören till artikelns **huvudleverantör**.
-- **Prislista-Inköp (stafflat)** — samma rader men en rad per **staffelsteg**: kolumnen **Gränsvärde antal** och en andra **Pris**-kolumn (guiden visar den som **Pris (2)** och mappar den till **Staffel: pris**). Grundpriset upprepas på varje rad. Filen saknar Förvald, så huvudleverantören lämnas orörd när den läses in.
+- **Prislista-Inköp (stafflat)** — samma rader men en rad per **staffelsteg**: kolumnen **Gränsvärde antal** och en andra **Pris**-kolumn (under **Ändra kolumner** heter den **Pris (2)** och läses som **Staffel: pris**). Grundpriset upprepas på varje rad. Filen saknar Förvald, så huvudleverantören lämnas orörd när den läses in.
 
 Kolumner:
 
@@ -340,15 +340,14 @@ Kolumner:
 
 Regler att känna till:
 
-- Artikeln och leverantören måste redan finnas (leverantören matchas på **leverantörsnummer**, se [Importera leverantörer](#importera-leverantorer)).
+- Artikeln och leverantören måste finnas, eller finnas med i samma import (leverantören matchas på **leverantörsnummer**, se [Importera leverantörer](#importera-leverantorer)).
 - **Rabatten räknas in i priset.** Filens Pris är bruttopriset och Rabatt en procentsats på det. Katalogen har inget rabattfält, så importen sparar nettopriset Pris × (1 − Rabatt/100) — för grundpriset och varje staffelsteg — och varnar på raden att rabatten bakats in. Tomt Pris ger en katalograd utan pris.
 - **Staffeln ersätts som helhet** per artikel och leverantör när kolumnen Gränsvärde är mappad — den stafflade filen är en fullständig lista, så en leverantör utan staffelrader i filen får sin staffel rensad. Läser du den vanliga listan (utan Gränsvärde) rörs stegen inte alls. Ett gränsvärde på 1 eller lägre ignoreras med en varning (antal 1 är grundpriset), och ett gränsvärde utan pris eller samma gränsvärde två gånger är ett fel.
 - **Huvudleverantör**: när kolumnen Förvald är mappad blir raden med Ja huvudleverantör och en tidigare huvudleverantör avmarkeras. Nej eller en tom cell tar bort markeringen från en befintlig katalograd. Två Ja på samma artikel i filen är ett fel.
 - **Valuta**: en ny katalograd får leverantörens valuta (som när raden läggs upp på artikelkortet), och priset tolkas i den. En befintlig katalograd behåller sin valuta.
 - En leverantör som redan finns i artikelns katalog uppdateras (pris, artikelnummer, huvudleverantör och staffel). Med **Hoppa över rader som redan finns** lämnas hela katalograden orörd, staffel inräknad. Se [Hoppa över befintliga rader](/hjalp/artiklar#hoppa-over-befintliga-rader).
-- Förhandsgranskningen räknar rader; resultatet räknar katalograder — en artikel-leverantör med tre staffelsteg är fyra rader men en katalogpost.
 
-> **Exempel:** Plåten 1012 står i Prislista-Inköp (Lista) med **Pris** 120 och **Rabatt** 10 hos Exempel Stålhandel AB. Katalograden får priset 108 kr, och raden i förhandsgranskningen varnar att rabatten är inräknad. Läser du sedan den stafflade filen, där plåten har stegen från 50 och 100 st, ersätts stålhandelns staffel för plåten med just de två stegen.
+> **Exempel:** Plåten 1012 står i Prislista-Inköp (Lista) med **Pris** 120 och **Rabatt** 10 hos Exempel Stålhandel AB. Katalograden får priset 108 kr, och kontrollen varnar på raden att rabatten är inräknad. Läser du sedan den stafflade filen, där plåten har stegen från 50 och 100 st, ersätts stålhandelns staffel för plåten med just de två stegen.
 
 ## Inköpsförslag
 

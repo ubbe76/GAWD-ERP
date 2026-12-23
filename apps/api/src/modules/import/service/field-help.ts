@@ -59,7 +59,7 @@ export const IMPORT_FIELD_HELP: Record<ImportEntity, FieldHelpEntry[]> = {
       label: "Artikeltyp",
       required: false,
       header: "Artikeltyp",
-      description: `${ARTICLE_TYPE_WORDS} Tom cell ger guidens Standardtyp för nya artiklar. Typen och fantomflaggan ändras aldrig på befintliga artiklar — en avvikelse ger en varning.`,
+      description: `${ARTICLE_TYPE_WORDS} Tom cell ger valet Standardtyp för nya artiklar. Typen och fantomflaggan ändras aldrig på befintliga artiklar — en avvikelse ger en varning.`,
       example: "Tillverkad",
     },
     {
@@ -390,7 +390,7 @@ export const IMPORT_FIELD_HELP: Record<ImportEntity, FieldHelpEntry[]> = {
       required: false,
       header: "Artikelrevision",
       description:
-        "Artikelns aktiva revision, max 20 tecken. Saknar artikeln revisionen läggs den till; den blir aktiv och den tidigare aktiva ligger kvar som inaktiv (förhandsgranskningen varnar när den aktiva byts). Importen tar aldrig bort en revision. Tom cell lämnar revisionerna orörda.",
+        "Artikelns aktiva revision, max 20 tecken. Saknar artikeln revisionen läggs den till; den blir aktiv och den tidigare aktiva ligger kvar som inaktiv (kontrollen varnar när den aktiva byts). Importen tar aldrig bort en revision. Tom cell lämnar revisionerna orörda.",
       example: "B",
       text: true,
     },
@@ -569,7 +569,7 @@ export const IMPORT_FIELD_HELP: Record<ImportEntity, FieldHelpEntry[]> = {
       required: false,
       header: "Kommentar",
       description:
-        "Operationens instruktionstext, max 1 000 tecken. Kryssrutan Skriv ut kommentaren på arbetskortet i guiden avgör om den skrivs ut på TO-utskriften. Tom cell lämnar en befintlig kommentar orörd vid uppdatering, och en kommentar som är densamma som den sparade behåller sin utskriftsinställning.",
+        "Operationens instruktionstext, max 1 000 tecken. Kryssrutan Skriv ut kommentaren på arbetskortet under Val för filen avgör om den skrivs ut på TO-utskriften. Tom cell lämnar en befintlig kommentar orörd vid uppdatering, och en kommentar som är densamma som den sparade behåller sin utskriftsinställning.",
       example: "Kontrollera måtten mot ritningen före kantpressning",
     },
     {
@@ -714,7 +714,7 @@ export const IMPORT_FIELD_HELP: Record<ImportEntity, FieldHelpEntry[]> = {
       label: "Komponentens artikeltyp",
       required: false,
       header: "Komponenttyp",
-      description: `Artikeltyp för en komponent som skapas: ${ARTICLE_TYPE_WORDS} Tom cell ger guidens Standardtyp, annars Köpt. Läses bara med Skapa saknade artiklar.`,
+      description: `Artikeltyp för en komponent som skapas: ${ARTICLE_TYPE_WORDS} Tom cell ger valet Standardtyp, annars Köpt. Läses bara med Skapa saknade artiklar.`,
       example: "Köpt",
     },
     {
@@ -1714,7 +1714,7 @@ export const IMPORT_FIELD_HELP: Record<ImportEntity, FieldHelpEntry[]> = {
       header: "Nummer",
       text: true,
       description:
-        "Resursens nummer, tre siffror. 1–2 siffror fylls ut med nollor (7 blir 007). Finns numret redan uppdateras resursen; används det av en legoresurs blir raden ett fel — den importeras på fliken Legoresurser.",
+        "Resursens nummer, tre siffror. 1–2 siffror fylls ut med nollor (7 blir 007). Finns numret redan uppdateras resursen; används det av en legoresurs blir raden ett fel — den importeras med filtypen Legoresurser.",
       example: "110",
     },
     {
@@ -1731,7 +1731,7 @@ export const IMPORT_FIELD_HELP: Record<ImportEntity, FieldHelpEntry[]> = {
       required: false,
       header: "Typ",
       description:
-        "Maskin eller Personal (även Manuellt arbete). Lego, Underleverantör eller Extern hoppar över raden med hänvisning till fliken Legoresurser. Ett okänt ord ger Maskin för nya resurser och lämnar befintliga orörda, med en varning; tom cell likaså utan varning.",
+        "Maskin eller Personal (även Manuellt arbete). Lego, Underleverantör eller Extern hoppar över raden med hänvisning till filtypen Legoresurser. Ett okänt ord ger Maskin för nya resurser och lämnar befintliga orörda, med en varning; tom cell likaså utan varning.",
       example: "Maskin",
     },
     {

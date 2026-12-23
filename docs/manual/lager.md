@@ -498,12 +498,9 @@ Registrera då rörelsen per i dag i stället. Är bokslutets **Lagerförändrin
 
 ## Importera lagersaldon
 
-Vid start med gawd|ERP läses de ingående saldona in från fil i stället för en justering per artikel: **Artiklar & lager → Importera**, fliken **Lagersaldon** (endast administratörer).
+Vid start med gawd|ERP läses de ingående saldona in från fil i stället för en justering per artikel. Filtypen heter **Lagersaldon** och läses in under **System → Importera och exportera**, se [Importera och exportera](/hjalp/importera). Mallens kolumner förklaras i [Importmallar](/hjalp/importmallar#lagersaldon).
 
-- Guiden är densamma som för artiklarna — **Fil**, **Kolumner**, **Förhandsgranska** och **Resultat** — och tar CSV eller Excel.
-- Mallen laddas ned med **Ladda ned mall**. Kolumnerna förklaras i [Importmallar](/hjalp/importmallar#lagersaldon).
-- **Exportera** bredvid ger det som redan finns i registret i samma kolumner, se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
-- Importera artiklarna först. Raderna måste peka på artiklar som finns.
+Artiklarna måste finnas, eller finnas med i en artikelfil i samma import. Saldona läses alltid in sist.
 
 Filen har en rad per artikel och lagerplats med kolumnerna **Artikelnummer**, **Lager**, **Lagerplats**, **Antal** och **À-pris**.
 
@@ -517,7 +514,7 @@ Filen har en rad per artikel och lagerplats med kolumnerna **Artikelnummer**, **
 
 **Lager och Lagerplats** anger platsen.
 
-- Ett lager eller en plats som saknas **skapas**. Förhandsgranskningen visar vilka under **Skapas automatiskt**.
+- Ett lager eller en plats som saknas **skapas**. Kontrollen räknar upp dem efter **Skapas samtidigt**.
 - Bara det som en rad faktiskt bokar ett saldo på skapas. En rad med Antal 0 på en plats som inte finns hoppas över utan att lägga upp vare sig lagret eller platsen.
 - Lagerplatsen **`***`** är alltid reservplatsen, vilket lager raden än anger. Något annat lager eller en andra plats med det namnet skapas aldrig.
 - Bara Lagerplats fungerar när platsnamnet finns i ett enda lager.
@@ -548,7 +545,7 @@ Importen är allt eller inget: har någon rad fel importeras ingenting.
 
 ## Importera lagerplatser
 
-Fliken **Lagerplatser** på **Artiklar & lager → Importera** läser in lagerplatsregistret från fil (endast administratörer). Mallen laddas ned med **Ladda ned mall**; kolumnerna förklaras i [Importmallar](/hjalp/importmallar#lagerplatser). **Exportera** bredvid ger registret i samma kolumner.
+Filtypen **Lagerplatser** läser in lagerplatsregistret. Filen läses in under **System → Importera och exportera**, se [Importera och exportera](/hjalp/importera). Mallens kolumner förklaras i [Importmallar](/hjalp/importmallar#lagerplatser).
 
 Filen har en rad per lagerplats med kolumnerna **Lager**, **Lagerplats**, **Fast**, **Aktiv**, **Spärrad** och **Spärranteckning**.
 
@@ -567,11 +564,11 @@ Raden stoppas när:
 - samma plats står två gånger i filen
 - **Flera lager** är avstängt och raden anger ett annat lager än det enda
 
-> **Exempel:** Du exporterar registret från **Lager → Lagerplatser**, skriver Ja i **Spärrad** och *Väntar på kontroll* i **Anteckning** på raden för K1 och läser in filen här. K1 spärras, anteckningen sparas och händelseloggen visar spärren. Övriga rader räknas som överhoppade eftersom inget ändrats.
+> **Exempel:** Du exporterar registret från **Lager → Lagerplatser**, skriver Ja i **Spärrad** och *Väntar på kontroll* i **Anteckning** på raden för K1 och läser in filen. Kontrollen visar en ändrad plats, K1, och resten som oförändrade. Efter importen är K1 spärrad med anteckningen, och händelseloggen visar spärren.
 
 ## Importera alternativa lagerplatser
 
-Fliken **Alternativa platser** på **Artiklar & lager → Importera** läser in artiklarnas alternativa lagerplatser (artikelkortets flik **Lager**, **Lagerplatser**). Kolumnerna förklaras i [Importmallar](/hjalp/importmallar#alternativa-lagerplatser).
+Filtypen **Alternativa platser** läser in artiklarnas alternativa lagerplatser (artikelkortets flik **Lager**, **Lagerplatser**). Filen läses in under **System → Importera och exportera**, se [Importera och exportera](/hjalp/importera). Mallens kolumner förklaras i [Importmallar](/hjalp/importmallar#alternativa-lagerplatser).
 
 Filen har en rad per artikel och plats med kolumnerna **Artikelnummer**, **Alternativ plats: lager** och **Alternativ lagerplats**.
 

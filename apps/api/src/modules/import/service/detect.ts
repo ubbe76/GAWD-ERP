@@ -1,5 +1,5 @@
 // Recognises WHICH Monitor G5 article, customer or supplier export a file is from its header row,
-// for the multi-file import ("Alla filer"): the user drops every export at
+// for the page Importera och exportera: the user drops every export at
 // once and the wizard sorts them into entities and dependency order. Pure —
 // headers in, entity out — so the whole signature table is unit-tested
 // against the real exports' header rows.
