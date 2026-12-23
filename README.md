@@ -689,7 +689,7 @@ för detaljer, återställning och krav på förvaringsort.
 
 ## Status
 
-**Version 0.8.54 — en tidig version (0.x)**, se rutan överst. Funktionerna nedan är byggda och testade,
+**Version 0.8.55 — en tidig version (0.x)**, se rutan överst. Funktionerna nedan är byggda och testade,
 och de flesta flöden är provade från början till slut på en utvecklingsserver. Systemet har ännu inte
 använts i ett företags dagliga drift, så återkoppling från den som provar är värdefull.
 
@@ -830,7 +830,9 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   förkalkyl när kunden saknar kundpris och prislistepris (ett ändrat
   orderpåslag räknar om priskedjans rader efter bekräftelse, handskrivna
   priser ändras aldrig); kundfakturor med
-  prislistor/kundpriser, och **utfärdade fakturor och påminnelser
+  prislistor/kundpriser, en i taget eller som **samlingsfaktura** per kund,
+  och för hand utan order, där bocken **Dra från lagret** tar varorna ur
+  lagret när fakturan utfärdas; **utfärdade fakturor och påminnelser
   arkiveras som PDF** exakt som de skickades; **e-faktura via Peppol**
   (Peppol BIS Billing 3, faktura och kreditfaktura till företagskunder i
   Sverige och utomlands i fakturans valuta, skickad via accesspunkten
