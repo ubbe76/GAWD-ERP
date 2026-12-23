@@ -6,6 +6,7 @@ import { createArticleRepository } from "../src/modules/article/repository/artic
 import { createArticleService } from "../src/modules/article/service/article.service.js";
 import { createImportRepository } from "../src/modules/import/repository/import.repository.js";
 import { ImportValidationError, createImportService } from "../src/modules/import/service/import.service.js";
+import { createStockPlaceResolver } from "../src/modules/import/service/stock-place-cells.js";
 import { createStockRepository } from "../src/modules/stock/repository/stock.repository.js";
 import { createStockService } from "../src/modules/stock/service/stock.service.js";
 import { parsed } from "./helpers/parsed.js";
@@ -110,6 +111,16 @@ describe("Importera lagersaldon", () => {
     expect(preview.rows[0]!.warnings).toEqual(["Varken à-pris eller standardkostnad — lagervärdet för ökningen blir okänt"]);
     await imports.commit("stockBalances", input([["PL-4", "Huvudlager", "A1", "3", ""]]));
     expect((await transactionsOf(article.id))[0]!.unitCost).toBeNull();
+  });
+
+  it("names the warehouses of an ambiguous place by name, whatever order they are read in", () => {
+    const names = ["Norr", "Syd", "Ånge"];
+    const warehouseRows = names.map((name) => ({ id: name, name, active: true }));
+    const locations = names.map((name) => ({ id: `${name}-D`, warehouseId: name, name: "Dubbel" }));
+    for (const order of [[0, 1, 2], [2, 1, 0], [1, 2, 0]]) {
+      const resolver = createStockPlaceResolver({ warehouses: order.map((i) => warehouseRows[i]!), locations: order.map((i) => locations[i]!) });
+      expect(resolver.resolve("", "Dubbel").errors).toEqual(["Lagerplatsen Dubbel finns i flera lager (Norr, Syd, Ånge) — ange lager"]);
+    }
   });
 
   it("resolves a location name alone when it is unique and refuses it when it is not", async () => {

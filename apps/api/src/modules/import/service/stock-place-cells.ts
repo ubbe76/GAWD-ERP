@@ -222,7 +222,11 @@ export function createStockPlaceResolver(places: ImportStockPlaces, options: Sto
         return { target: null, key: "", errors, warnings };
       }
       if (matches.length > 1) {
-        const where = matches.map((l) => warehouseNameById.get(l.warehouseId) ?? "?").join(", ");
+        // By name: the rows come in whatever order the database reads them.
+        const where = matches
+          .map((l) => warehouseNameById.get(l.warehouseId) ?? "?")
+          .sort((a, b) => a.localeCompare(b, "sv", { numeric: true }))
+          .join(", ");
         errors.push(`Lagerplatsen ${locationName} finns i flera lager (${where}) — ange lager`);
         return { target: null, key: "", errors, warnings };
       }
