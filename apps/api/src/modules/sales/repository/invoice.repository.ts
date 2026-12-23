@@ -4,6 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { customerArticleNumberMap } from "./customer-article-numbers.js";
 import { billToCustomerIdSql } from "./invoice-customer.js";
 import { deliveredBatchesForOrderRows, deliveredSerialsForOrderRows } from "./delivered-batches.js";
+import { drawInvoiceStock, invoiceRowStockParts, lockInvoiceStockDraw, returnInvoiceStock, type InvoiceStockMovement } from "./invoice-stock.js";
 import { salesTextsForDocument } from "./order-texts.js";
 import {
   articleGroups,
@@ -357,6 +358,9 @@ export type InvoiceRowWrite = {
   // posting_late_interest / posting_late_fee), copied by a credit note.
   // Omitted = none (the konteringsregel / momskod decides).
   revenueAccount?: string | null;
+  // Dra från lagret (0259): the source row a credit row mirrors. Written by
+  // createCredit only — a PATCH never touches the column.
+  creditedRowId?: string | null;
 };
 
 // The row's objects as { id, code, name } | null on every row read.
@@ -433,7 +437,8 @@ export type CreateReminderResult =
   | { ok: false; reason: ReminderGuardReason };
 
 export type IssueInvoiceResult =
-  | { ok: true; invoice: typeof invoices.$inferSelect }
+  // stock: what Dra från lagret moved (empty when the bock is off).
+  | { ok: true; invoice: typeof invoices.$inferSelect; stock: InvoiceStockMovement[] }
   | { ok: false; reason: "race" | "over_invoicing" | "over_crediting" | "credit_exceeds_invoice" };
 
 // Momskoder: what Utfärda checks the rows' codes against inside the issue
@@ -453,6 +458,8 @@ export type InvoiceHeaderWrite = {
   // case the DB defaults apply ("invoice" / null), same as before Task 5.
   type?: InvoiceType;
   creditedInvoiceId?: string | null;
+  // Dra från lagret (0259). Omitted = no.
+  drawStock?: boolean;
 };
 
 // Header patch (draft only).
@@ -462,6 +469,8 @@ type HeaderPatch = {
   // Valuta: a rate typed in (manual true) or back to automatic (null/false).
   exchangeRate?: number | null;
   exchangeRateManual?: boolean;
+  // Dra från lagret / Lägg tillbaka i lagret (0259).
+  drawStock?: boolean;
 };
 
 // Frakt-uppföljning: the shipments a write's freight rows bill, locked FOR
@@ -979,6 +988,7 @@ export function createInvoiceRepository(db: Db) {
           exchangeRate:
             (header.currency ?? SEK) === SEK ? "1" : header.exchangeRate == null ? null : String(header.exchangeRate),
           exchangeRateManual: header.exchangeRateManual ?? false,
+          drawStock: header.drawStock ?? false,
           createdBy,
         })
         .returning();
@@ -1017,6 +1027,7 @@ export function createInvoiceRepository(db: Db) {
             costCenterId: r.costCenterId ?? null,
             projectId: r.projectId ?? null,
             revenueAccount: r.revenueAccount ?? null,
+            creditedRowId: r.creditedRowId ?? null,
             createdAt: new Date(now + i),
           }))
         )
@@ -1176,6 +1187,11 @@ export function createInvoiceRepository(db: Db) {
       return deliveredSerialsForOrderRows(db, salesOrderRowIds);
     },
 
+    // Dra från lagret (0259): where each row was taken from / put back.
+    async invoiceRowStockParts(invoiceId: string) {
+      return invoiceRowStockParts(db, invoiceId);
+    },
+
     async listRows(invoiceId: string) {
       const rowUnits = alias(units, "row_units");
       // Ställkostnad: the order row the charge belongs to, and its article.
@@ -1186,6 +1202,8 @@ export function createInvoiceRepository(db: Db) {
           ...getTableColumns(invoiceRows),
           articleNumber: articles.articleNumber,
           articleName: articles.name,
+          // Dra från lagret: the card leaves a tjänst out of its shortage check.
+          articleType: articles.type,
           // Extra benämning — live, printed when the setting lists the invoice.
           articleExtraDescription: articles.extraDescription,
           // Dokument på engelska (#7): the English texts, printed through
@@ -1374,7 +1392,7 @@ export function createInvoiceRepository(db: Db) {
           // (addRow/updateRow lock the invoice too) is then either in the
           // validation below or waits for this transaction and finds it issued.
           const [locked] = await tx
-            .select({ status: invoices.status, creditedInvoiceId: invoices.creditedInvoiceId })
+            .select({ status: invoices.status, creditedInvoiceId: invoices.creditedInvoiceId, drawStock: invoices.drawStock })
             .from(invoices)
             .where(eq(invoices.id, id))
             .for("update");
@@ -1382,6 +1400,9 @@ export function createInvoiceRepository(db: Db) {
           if (type === "credit" && locked.creditedInvoiceId) {
             await assertCreditWithinSource(tx, id, locked.creditedInvoiceId);
           }
+          // Dra från lagret (0259): the articles before the order rows, the
+          // movements last — deliverBatch's lock order (invoice-stock.ts).
+          if (locked.drawStock && type === "invoice") await lockInvoiceStockDraw(tx, id);
           await validateCommittedQuantities(tx, id, type);
 
           const invoiceNumber = await getNextOrderNumber(tx, "invoice");
@@ -1581,11 +1602,16 @@ export function createInvoiceRepository(db: Db) {
             .returning();
 
           await recomputeOrderInvoiceStatus(tx, id);
+          const stock: InvoiceStockMovement[] = !locked.drawStock
+            ? []
+            : type === "credit"
+              ? await returnInvoiceStock(tx, id, userId)
+              : await drawInvoiceStock(tx, id, userId);
           // Tillägg: invoice.issued (customer and credit invoices alike), and
           // invoice.paid for a 0-kronorsfaktura as the payment would have.
           await pluginEvents.emit(tx, { type: "invoice.issued", entityId: id, entityNumber: invoiceNumber });
           if (settled) await pluginEvents.emit(tx, { type: "invoice.paid", entityId: id, entityNumber: invoiceNumber });
-          return { ok: true as const, invoice: stamped! };
+          return { ok: true as const, invoice: stamped!, stock };
         });
       } catch (err) {
         if (err instanceof IssueRaceError) return { ok: false, reason: "race" };

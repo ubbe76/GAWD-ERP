@@ -441,10 +441,12 @@ export interface TraceReceipt {
   quantity: number;
 }
 export interface TraceDelivery {
+  // The följesedel, or the invoice that drew the goods (invoiceId set, no order).
   deliveryId: string;
   deliveryNumber: string;
-  salesOrderId: string;
-  orderNumber: string;
+  salesOrderId: string | null;
+  orderNumber: string | null;
+  invoiceId?: string | null;
   customerId: string;
   customerName: string;
   deliveredAt: string;
@@ -556,7 +558,7 @@ export interface StockTransaction {
 
 // Källa — the document a log row came from.
 export type StockTransactionReference =
-  | { kind: "purchase_order" | "sales_order" | "manufacturing_order" | "stock_count"; id: string; number: string }
+  | { kind: "purchase_order" | "sales_order" | "invoice" | "manufacturing_order" | "stock_count"; id: string; number: string }
   | { kind: "manual" }
   | { kind: "transfer"; counterpartLocation: string };
 
@@ -2429,6 +2431,8 @@ export interface InvoiceHeader {
   customerId: string;
   paymentTermId: string | null;
   status: InvoiceStatus;
+  // Dra från lagret; on a credit note Lägg tillbaka i lagret.
+  drawStock?: boolean;
   currency: string;
   // Valuta: SEK per 1 unit of `currency` (numeric string; "1" for SEK, null on
   // a foreign draft until Utfärda stamps the invoice date's rate — or a rate
@@ -2475,6 +2479,16 @@ export interface Invoice extends InvoiceHeader {
   einvoiceEnvironment: "sandbox" | "production" | null;
 }
 
+// Dra från lagret: one place (and batch) an invoice row was taken from, or on
+// a credit note put back on — the article's base unit.
+export interface InvoiceRowStockLocation {
+  warehouseName: string;
+  locationName: string;
+  quantity: number;
+  batchNumber: string | null;
+  batchKind: "batch" | "serial" | null;
+}
+
 export interface InvoiceRow {
   id: string;
   invoiceId: string;
@@ -2507,6 +2521,9 @@ export interface InvoiceRow {
   createdAt: string;
   articleNumber: string | null;
   articleName: string | null;
+  articleType?: ArticleType | null;
+  // What Utfärda drew (empty until then, and without Dra från lagret).
+  stockLocations?: InvoiceRowStockLocation[];
   salesOrderNumber: string | null;
   // Fakturakund: the ordering customer of the row's order (null for a free
   // row) — shown when it is not the invoice's own customer.
@@ -2599,6 +2616,8 @@ export interface InvoiceDetail extends InvoiceHeader {
   // targets this invoice. invoiceNumber is null for a still-draft credit;
   // the card labels that "Utkast" rather than hiding the link.
   creditedBy: { id: string; invoiceNumber: string | null }[];
+  // On a credit note: the credited invoice drew stock, so it can be put back.
+  creditedInvoiceDrewStock?: boolean;
   // Dröjsmålsränta: what Räntefakturering has charged on this (source) invoice
   // and whether this invoice is itself a räntefaktura. `active` is derived by
   // the API: false when the räntefaktura is cancelled or fully credited.

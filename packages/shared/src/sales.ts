@@ -797,6 +797,9 @@ export const createInvoiceSchema = z.object({
   note: z.string().nullable().optional(),
   currency: currencyCodeSchema.optional(),
   exchangeRate: exchangeRateValueSchema.optional(),
+  // Dra från lagret: Utfärda draws the stock of the rows with a stocked
+  // article that bill no order row (those left with the utleverans).
+  drawStock: z.boolean().optional(),
   rows: z.array(invoiceRowInputSchema).default([]),
 });
 export type CreateInvoiceInput = z.infer<typeof createInvoiceSchema>;
@@ -819,6 +822,9 @@ export const updateInvoiceHeaderSchema = z
     // Valuta (draft only, foreign currency only): a rate typed in on the
     // draft; null = automatic again (the invoice date's rate at Utfärda).
     exchangeRate: exchangeRateValueSchema.nullable().optional(),
+    // Dra från lagret; on a credit note Lägg tillbaka i lagret (only when the
+    // credited invoice drew stock: 400 invoice-stock-not-drawn).
+    drawStock: z.boolean().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, "At least one field must be provided");
 export type UpdateInvoiceHeaderInput = z.infer<typeof updateInvoiceHeaderSchema>;

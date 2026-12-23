@@ -44,8 +44,8 @@ const ALLOWED: Record<string, { reads: number; why: string }> = {
     why: "physical per place: the lagerplatsimport's 'a place with stock is never inactivated' (as locationHoldsStock, for many places at once)",
   },
   "modules/stock/repository/batch-trace.repository.ts": {
-    reads: 6,
-    why: "physical per batch (#8, Spårbarhet): what a TO received into / drew from a batch (net of undone rows), what a batch has left per place (blocked places flagged) and the batch register's balance (and its sort on it) — a trace follows the goods wherever they stand",
+    reads: 7,
+    why: "physical per batch (#8, Spårbarhet): what a TO received into / drew from a batch (net of undone rows), what an invoice with Dra från lagret drew from it (net of its credit notes), what a batch has left per place (blocked places flagged) and the batch register's balance (and its sort on it) — a trace follows the goods wherever they stand",
   },
   "modules/stock/repository/article-locations.ts": {
     reads: 1,

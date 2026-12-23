@@ -219,6 +219,14 @@ const MESSAGES: Record<string, MessageEntry> = {
   "vat-number-required": serverMessage(
     "Kunden saknar ett giltigt momsregistreringsnummer — det krävs för EU-försäljning och omvänd betalningsskyldighet."
   ),
+  // Dra från lagret på fakturan — the sentences name the article.
+  "invoice-stock-serial-at-delivery": serverMessage(
+    "Artikeln får sina serienummer vid utleveransen och kan inte dras från lagret med en faktura."
+  ),
+  "invoice-stock-not-drawn": serverMessage("Den krediterade fakturan har inte dragit något från lagret."),
+  "invoice-stock-return-ambiguous": serverMessage(
+    "Det går inte att veta vilka batcher eller serienummer som kommit tillbaka — ta bort bocken Lägg tillbaka i lagret."
+  ),
   // Periodisk sammanställning
   "periodic-summary-period-invalid": "Perioden måste vara exakt en kalendermånad eller ett kalenderkvartal.",
   "periodic-summary-reporter-incomplete":

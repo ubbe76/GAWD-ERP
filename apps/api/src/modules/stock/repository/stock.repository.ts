@@ -4,6 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import {
   articleAlternativeLocations,
   articles,
+  invoices,
   manufacturingOrders,
   purchaseOrders,
   salesOrders,
@@ -982,6 +983,8 @@ export function createStockRepository(db: Db, periods: PostingPeriodReader = noP
 
       const po = alias(purchaseOrders, "ref_po");
       const so = alias(salesOrders, "ref_so");
+      // Dra från lagret (0259): a sales_delivery row an invoice booked.
+      const inv = alias(invoices, "ref_inv");
       const mo = alias(manufacturingOrders, "ref_mo");
       const sc = alias(stockCountSessions, "ref_sc");
       const t = stockTransactions;
@@ -1006,6 +1009,8 @@ export function createStockRepository(db: Db, periods: PostingPeriodReader = noP
           poNumber: po.orderNumber,
           soId: so.id,
           soNumber: so.orderNumber,
+          invId: inv.id,
+          invNumber: inv.invoiceNumber,
           moId: mo.id,
           moNumber: mo.orderNumber,
           scId: sc.id,
@@ -1033,6 +1038,7 @@ export function createStockRepository(db: Db, periods: PostingPeriodReader = noP
         .leftJoin(stockBatches, eq(stockBatches.id, stockTransactions.batchId))
         .leftJoin(po, and(eq(t.transactionType, "purchase_receipt"), eq(po.id, t.referenceId)))
         .leftJoin(so, and(eq(t.transactionType, "sales_delivery"), eq(so.id, t.referenceId)))
+        .leftJoin(inv, and(eq(t.transactionType, "sales_delivery"), eq(inv.id, t.referenceId)))
         .leftJoin(
           mo,
           and(inArray(t.transactionType, ["mo_consumption", "mo_receipt"]), eq(mo.id, t.referenceId))
@@ -1074,7 +1080,7 @@ export function createStockRepository(db: Db, periods: PostingPeriodReader = noP
       ]);
 
       const rows = rawRows.map(
-        ({ poId, poNumber, soId, soNumber, moId, moNumber, scId, scNumber, counterpartLocation, ...row }) => {
+        ({ poId, poNumber, soId, soNumber, invId, invNumber, moId, moNumber, scId, scNumber, counterpartLocation, ...row }) => {
           let reference: StockTransactionReference | null = null;
           switch (row.transactionType) {
             case "purchase_receipt":
@@ -1082,6 +1088,7 @@ export function createStockRepository(db: Db, periods: PostingPeriodReader = noP
               break;
             case "sales_delivery":
               if (soId) reference = { kind: "sales_order", id: soId, number: soNumber! };
+              else if (invId) reference = { kind: "invoice", id: invId, number: invNumber! };
               break;
             case "mo_consumption":
             case "mo_receipt":

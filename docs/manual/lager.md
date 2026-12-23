@@ -175,7 +175,7 @@ Transaktionstyperna:
 | Typ | Uppstår vid |
 |---|---|
 | Inköpsmottagning | **Ta emot** på en inköpsorderrad |
-| Kundleverans | **Leverera** på en kundorderrad |
+| Kundleverans | **Leverera** på en kundorderrad, eller **Utfärda** på en faktura med **Dra från lagret** |
 | Materialförbrukning | **Förbruka** material på en tillverkningsorder |
 | Tillverkningsmottagning | **Slutför order** på en tillverkningsorder |
 | Inventeringsjustering | **Registrera justering** i justeringen, eller **Registrera** i inventeringen |
@@ -683,7 +683,7 @@ Samma sida öppnas från länkarna till batchnummer på artikelkortets Saldo per
 För en vald batch visar sidan två kolumner (under varandra på en smal skärm):
 
 - **Bakåt — varifrån batchen kommer:** **Inleverans** (inköpsordern, leverantören, datum och antal), **Tillverkningsorder** (och under *Material* batcherna som gick åt, som ett indraget träd som fortsätter ner genom halvfabrikat) samt **Justering** och **Inventering** som lagt till saldo.
-- **Framåt — vart batchen har tagit vägen:** **Förbrukad i** tillverkningsordrar (med antal, och under *Tillverkad batch* batcherna de gav, som fortsätter framåt), **Utleverans** (kundorder, kund, följesedel, datum och antal), justeringar och inventeringar som minskat saldot (kassation, svinn) och **Kvar i lager** per lagerplats.
+- **Framåt — vart batchen har tagit vägen:** **Förbrukad i** tillverkningsordrar (med antal, och under *Tillverkad batch* batcherna de gav, som fortsätter framåt), **Utleverans** (kundorder, kund, följesedel, datum och antal), **Faktura** (fakturor med [Dra från lagret](/hjalp/forsaljning#dra-fran-lagret): faktura, kund, datum och antal), justeringar och inventeringar som minskat saldot (kassation, svinn) och **Kvar i lager** per lagerplats.
 
 Länkarna går till inköpsorder, tillverkningsorder, kundorder, kund, leverantör och artikel — för dig som har behörighet till sidan.
 

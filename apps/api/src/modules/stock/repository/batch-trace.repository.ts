@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import {
   articles,
   customers,
@@ -6,6 +7,9 @@ import {
   deliveryRowLocations,
   deliveryRowSerials,
   deliveryRows,
+  invoiceRowLocations,
+  invoiceRows,
+  invoices,
   manufacturingOrders,
   purchaseOrders,
   purchaseReceipts,
@@ -173,6 +177,47 @@ async function givenAtDelivery(db: Db | Tx, batchIds: string[]) {
   }));
 }
 
+// Dra från lagret (0259): what an invoice drew of these batches, net of what
+// its credit notes have put back (a returned batch is no delivery, like an
+// undone följesedel). One entry per batch and invoice.
+async function drawnByInvoices(db: Db | Tx, batchIds: string[]) {
+  const source = alias(invoices, "source_invoice");
+  const net = sql<string>`-sum(${stockTransactions.quantityDelta})`;
+  const rows = await db
+    .select({
+      batchId: sql<string>`${stockTransactions.batchId}`,
+      invoiceId: source.id,
+      invoiceNumber: source.invoiceNumber,
+      issuedAt: source.issuedAt,
+      customerId: customers.id,
+      customerName: customers.name,
+      quantity: net,
+    })
+    .from(stockTransactions)
+    .innerJoin(invoiceRowLocations, eq(invoiceRowLocations.stockTransactionId, stockTransactions.id))
+    .innerJoin(invoiceRows, eq(invoiceRows.id, invoiceRowLocations.invoiceRowId))
+    .innerJoin(invoices, eq(invoices.id, invoiceRows.invoiceId))
+    .innerJoin(source, eq(source.id, sql`coalesce(${invoices.creditedInvoiceId}, ${invoices.id})`))
+    .innerJoin(customers, eq(customers.id, source.customerId))
+    .where(inArray(stockTransactions.batchId, batchIds))
+    .groupBy(stockTransactions.batchId, source.id, source.invoiceNumber, source.issuedAt, customers.id, customers.name)
+    .having(sql`${net} > 0`)
+    .orderBy(asc(source.issuedAt), asc(source.id));
+  return rows.map((r) => ({
+    batchId: r.batchId,
+    deliveryId: r.invoiceId,
+    deliveryNumber: r.invoiceNumber!,
+    salesOrderId: null,
+    orderNumber: null,
+    invoiceId: r.invoiceId,
+    customerId: r.customerId,
+    customerName: r.customerName,
+    deliveredAt: iso(r.issuedAt!),
+    quantity: Number(r.quantity),
+    undoneAt: null,
+  }));
+}
+
 export function createBatchTraceReader(db: Db | Tx): BatchTraceReader {
   return {
     async batchRefs(batchIds) {
@@ -337,6 +382,7 @@ export function createBatchTraceReader(db: Db | Tx): BatchTraceReader {
           quantity: 1,
           undoneAt: g.undoneAt,
         })),
+        ...(await drawnByInvoices(db, batchIds)),
       ];
     },
 

@@ -1590,13 +1590,37 @@ Se [Frakt på fakturan](#frakt-pa-fakturan).
 - Ordrar i en annan valuta än de redan valda går inte att kryssa i (muspekaren förklarar: *En faktura har en valuta — välj bara poster i EUR*). Fakturera dem på en egen faktura.
 - Kolumnerna heter då **À-pris (EUR)** och **Belopp (EUR)**. Se [Faktura i utländsk valuta](#faktura-i-utlandsk-valuta).
 
-**Fria rader.** Knappen **Lägg till fri rad** lägger till en rad utan artikelkoppling, t.ex. frakt eller andra avgifter. **Beskrivning**, **Antal**, **À-pris** och **Momskod** skrivs in för hand. Momskoden står som **Automatisk** med namnet på den kod kunden skulle få (t.ex. **Automatisk — Moms 25 %**) tills du väljer en annan.
+**Fria rader.** Knappen **Lägg till fri rad** lägger till en rad som inte kommer från någon order, t.ex. en vara du säljer direkt, frakt eller en avgift.
+
+- Välj en artikel i fältet **Artikel (valfritt)**, eller lämna det tomt. Med en artikel fylls beskrivningen i med artikelnummer och benämning, och raden anges i artikelns grundenhet. En annan enhet väljer du på utkastets kort, se *Rader på utkastets kort* nedan.
+- **Beskrivning**, **Antal**, **À-pris** och **Momskod** skrivs in för hand. Momskoden står som **Automatisk** med namnet på den kod kunden och artikeln ger (t.ex. **Automatisk — Moms 25 %**) tills du väljer en annan.
+- Under de fria raderna finns bocken **Dra från lagret**, se [Dra från lagret](#dra-fran-lagret).
 
 **Rader på utkastets kort.** **Lägg till rad** lägger till en rad med eller utan artikel. Väljer du en artikel visas fältet **Enhet** med artikelns enheter, förvalt på dess försäljningsenhet. **Antal** och **À-pris** anges i den enheten, och raden visas och skrivs ut i den (byter du enhet räknas det du skrivit om, t.ex. 10 st till 2 kartonger). En rad som hämtas från en order har alltid orderradens enhet.
 
 **Orderreferens på PDF:en.** Under varje fakturarad som är kopplad till en order skriver PDF:en ut "Order KO… · Ert ordernr …" (ordernumret alltid, kundens ordernummer när det finns). Det gäller alla fakturor, inte bara samlingsfakturor. Fria rader får ingen sådan rad.
 
 **Konfigurerade rader.** En fakturarad som hämtats från en konfigurerad orderrad bär en kopia av radens konfiguration. Valen skrivs ut under benämningen på fakturan (och på en kreditfaktura som kopierar raden), med tilläggspriserna enligt kundens **Visa tilläggspriser** när fakturan utfärdas. Eftersom fakturans PDF arkiveras då ändras utseendet inte efteråt. Samlingsfakturering gör likadant.
+
+### Dra från lagret
+
+En faktura ändrar normalt inte lagret, eftersom varorna redan har dragits när ordern levererades. Säljer du något utan kundorder kan fakturan dra varorna själv. Kryssa i **Dra från lagret** under de fria raderna i **Ny faktura**, eller i huvudet på utkastets kort (och klicka **Spara faktura**). Bocken är av från början.
+
+- **När:** lagret dras när du klickar **Utfärda**, inte när utkastet skapas. Ett utkast reserverar alltså ingenting i lagret eller i inköpsförslagen.
+- **Vilka rader:** rader med en lagerförd artikel som inte kommer från en kundorder. Orderrader är redan utlevererade och dras inte igen. Tjänster, frakt och rader utan artikel påverkar aldrig lagret.
+- **Varifrån:** gawd väljer lagerplats som vid en utleverans med **Automatiskt**: först artikelns huvudplats, sedan de alternativa platserna och övriga platser, och äldsta batch eller serienummer först. Vill du välja plats, batch eller serienummer själv gör du en kundorder och levererar den.
+- **Räcker inte saldot** står det i frågan vid **Utfärda** vilka artiklar det gäller. Du kan fortsätta ändå, och då går saldot minus.
+
+Efteråt står det under varje rad var varorna togs, till exempel *Från lagret: A1: 5 st*. I [lagerloggen](/hjalp/lager#transaktioner) blir det en **Kundleverans** med fakturanumret som referens. Batch- och serienummer skrivs ut på fakturan som för levererade orderrader.
+
+Utfärdandet stoppas, och fakturan ligger kvar som utkast, om:
+
+- en lagerplats som varorna skulle tas från är under en inventering som spärrar rörelser
+- artikeln får sina serienummer **Vid utleverans**. Leverera den på en kundorder i stället, eller ta bort bocken.
+
+> **Exempel:** En kund hämtar 5 beslag i verkstaden utan order. Du klickar **+ Ny faktura**, väljer kunden, klickar **Lägg till fri rad**, väljer artikeln, skriver 5 i **Antal** och priset, och kryssar i **Dra från lagret**. När du utfärdar fakturan får den sitt nummer, och samtidigt minskar saldot med 5 st.
+
+Ska varorna tillbaka gör du en [kreditfaktura](#kreditfaktura) och kryssar i **Lägg tillbaka i lagret**.
 
 ### Kostnadsställe och projekt på order och faktura
 
@@ -1946,6 +1970,12 @@ Knappen **Skapa kreditfaktura** på fakturakortet skapar en ny faktura av typen 
 - Fakturakortet visar **Krediterar faktura FA-…** med en länk till originalfakturan.
 - Krediterar du en faktura i utländsk valuta får kreditfakturan samma valuta och **originalfakturans kurs**, och bokförs i kronor med den.
 - Kreditfakturorna mot en faktura får tillsammans inte överstiga dess belopp inklusive moms. **Utfärda** vägrar en kreditfaktura som skulle göra det (*Kreditfakturorna skulle överstiga beloppet på fakturan de krediterar.*) — det gäller även rader utan orderrad, som en räntefaktura eller en fraktrad. Två kreditutkast av samma faktura går alltså att skapa, men bara så mycket som återstår att kreditera kan utfärdas.
+
+**Lägg tillbaka i lagret.** Krediterar du en faktura som [drog varorna från lagret](#dra-fran-lagret) finns bocken **Lägg tillbaka i lagret** på kreditfakturans utkast. Den är av från början, eftersom en kreditering inte alltid betyder att varorna kommit tillbaka.
+
+- Med bocken läggs det krediterade antalet tillbaka på platserna, och i batcherna, det togs från när kreditfakturan utfärdas. Det blir aldrig mer än fakturan drog, även med flera kreditfakturor.
+- Bara rader som kopierats från fakturan läggs tillbaka, inte rader du lagt till på kreditfakturan. Varor från en kundorder läggs tillbaka med [Ångra utleverans](#angra-utleverans).
+- Krediterar du bara en del av en rad som drogs ur flera batcher eller med serienummer går det inte att veta vilka som kommit tillbaka. Utfärdandet stoppas då med ett meddelande. Ta bort bocken och lägg in varorna med en [lagerjustering](/hjalp/lager#justering) i stället.
 
 Krediterar fakturan en orderrad som gjorde att ordern blev **Fakturerad**, och krediteringen sänker fakturerat antal under det levererade igen, backar ordern automatiskt till **Levererad** när kreditfakturan **utfärdas** — precis som originalfakturans utfärdande satte den till Fakturerad.
 

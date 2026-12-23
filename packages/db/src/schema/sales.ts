@@ -723,6 +723,11 @@ export const invoices = pgTable(
     paymentTermCode: varchar("payment_term_code", { length: 50 }),
     paymentTermName: varchar("payment_term_name", { length: 100 }),
     note: text("note"),
+    // Dra från lagret (0259): Utfärda draws the stock of the invoice's free
+    // rows (a stocked article, no order row — an order row's goods left with
+    // its utleverans). On a credit note: Lägg tillbaka i lagret, what the
+    // credited invoice drew goes back. Changed in draft only.
+    drawStock: boolean("draw_stock").notNull().default(false),
     issuedAt: timestamp("issued_at", { withTimezone: true }),
     paidAt: timestamp("paid_at", { withTimezone: true }),
     // B2 automatkontering: the booked verification created atomically with
@@ -820,12 +825,42 @@ export const invoiceRows = pgTable(
     // Written by Räntefakturering (8313 for the interest, 3990 for the
     // förseningsersättning), copied by a credit note, never client input.
     revenueAccount: varchar("revenue_account", { length: 4 }),
+    // The source invoice's row a credit row mirrors (0259) — null on an
+    // ordinary invoice, on a credit row added by hand and on credit notes
+    // from before 0259. Decides what Lägg tillbaka i lagret puts back.
+    creditedRowId: uuid("credited_row_id").references((): AnyPgColumn => invoiceRows.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    index("idx_invoice_rows_credited_row").on(table.creditedRowId).where(sql`${table.creditedRowId} IS NOT NULL`),
     index("idx_invoice_rows_invoice").on(table.invoiceId),
     index("idx_invoice_rows_order_row").on(table.salesOrderRowId),
     uniqueIndex("invoice_rows_shipment_unique").on(table.shipmentId).where(sql`${table.shipmentId} IS NOT NULL`),
+  ]
+);
+
+// Dra från lagret (0259): where an invoice row's goods were taken from (or,
+// on a credit note, put back) at Utfärda — one part per stock movement, the
+// invoice's delivery_row_locations. The part's batch is read through its
+// stock row, never copied. Written once with the issue, never changed.
+export const invoiceRowLocations = pgTable(
+  "invoice_row_locations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    invoiceRowId: uuid("invoice_row_id")
+      .notNull()
+      .references(() => invoiceRows.id, { onDelete: "restrict" }),
+    locationId: uuid("location_id")
+      .notNull()
+      .references(() => stockLocations.id, { onDelete: "restrict" }),
+    quantity: numeric("quantity", { precision: 14, scale: 4 }).notNull(),
+    stockTransactionId: uuid("stock_transaction_id")
+      .notNull()
+      .references(() => stockTransactions.id, { onDelete: "restrict" }),
+  },
+  (table) => [
+    index("idx_invoice_row_locations_row").on(table.invoiceRowId),
+    uniqueIndex("invoice_row_locations_stock_transaction_unique").on(table.stockTransactionId),
   ]
 );
 

@@ -30,6 +30,7 @@ interface Props {
 const REFERENCE_HREF: Record<string, (id: string) => string> = {
   purchase_order: (id) => `/inkop/ordrar/${id}`,
   sales_order: (id) => `/forsaljning/ordrar/${id}`,
+  invoice: (id) => `/forsaljning/fakturor/${id}`,
   manufacturing_order: (id) => `/tillverkning/ordrar/${id}`,
   stock_count: (id) => `/lager/inventering/${id}`,
 };

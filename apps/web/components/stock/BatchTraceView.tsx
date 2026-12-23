@@ -200,15 +200,23 @@ function ForwardNode({ node, root }: { node: ForwardTraceNode; root: boolean }) 
         </div>
       ))}
       {node.deliveries.map((d, i) => (
-        <Line key={`d${i}`} kind={d.undoneAt ? "Utleverans (ångrad)" : "Utleverans"} amount={qty(d.quantity, unit)}>
-          <GatedLink href={`/forsaljning/ordrar/${d.salesOrderId}`} style={{ color: "var(--accent-fg)" }}>
-            {d.orderNumber}
+        <Line
+          key={`d${i}`}
+          kind={d.invoiceId ? "Faktura" : d.undoneAt ? "Utleverans (ångrad)" : "Utleverans"}
+          amount={qty(d.quantity, unit)}
+        >
+          {/* Dra från lagret: the invoice is the document the goods left on. */}
+          <GatedLink
+            href={d.invoiceId ? `/forsaljning/fakturor/${d.invoiceId}` : `/forsaljning/ordrar/${d.salesOrderId}`}
+            style={{ color: "var(--accent-fg)" }}
+          >
+            {d.invoiceId ? d.deliveryNumber : d.orderNumber}
           </GatedLink>{" "}
           till{" "}
           <GatedLink href={`/kunder/${d.customerId}`} style={{ color: "var(--accent-fg)" }}>
             {d.customerName}
           </GatedLink>
-          , följesedel {d.deliveryNumber}, {formatStockholmDate(d.deliveredAt)}
+          {d.invoiceId ? "" : `, följesedel ${d.deliveryNumber}`}, {formatStockholmDate(d.deliveredAt)}
           {d.undoneAt ? ` — ångrad ${formatStockholmDate(d.undoneAt)}` : ""}
           {d.serialNumbers ? ` — serienummer ${d.serialNumbers}` : ""}
         </Line>
