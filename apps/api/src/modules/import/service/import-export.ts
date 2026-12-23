@@ -34,11 +34,13 @@ import { TRACKING_WORDS } from "./articles.js";
 import { PROFILE_DIMENSION_COLUMNS, PROFILE_DIMENSION_KEYS, profileCells } from "./article-profile-cells.js";
 import type { ArticleTracking } from "@navet/shared";
 import { importTemplateInfo } from "./import-template.js";
+import { MATERIAL_NUMERIC_FIELDS } from "./materials.js";
+import { registerNumericFields } from "./registers.js";
 import { paymentDetailText } from "./supplier-payments.js";
 import { SUPPLIER_PAYMENT_DETAIL_KEYS, type SupplierWithPaymentDetails } from "../../purchase/repository/supplier-payment-audit.js";
 import { FALLBACK_LOCATION_NAME } from "../../stock/service/outflow-allocation.js";
-import { CSV_CONTENT_TYPE, XLSX_CONTENT_TYPE, tableXlsx } from "../../system/service/table-export.js";
-import { buildStoredZip } from "../../system/service/xlsx-writer.js";
+import { CSV_CONTENT_TYPE, XLSX_CONTENT_TYPE, tableSheet } from "../../system/service/table-export.js";
+import { buildZip, writeXlsx } from "../../system/service/xlsx-writer.js";
 
 // One file row: the import field -> its cell. A number is written as a
 // number (decimal comma in the CSV, a number cell in Excel — unless the
@@ -967,6 +969,19 @@ export const NUMERIC_FIELDS: Record<ImportEntity, ReadonlySet<string>> = {
   stockLocations: new Set(),
   articleLocations: new Set(),
   priceListPrices: new Set(["fromQuantity", "price"]),
+  materials: MATERIAL_NUMERIC_FIELDS,
+  units: registerNumericFields("units"),
+  articleCodes: registerNumericFields("articleCodes"),
+  packageTypes: registerNumericFields("packageTypes"),
+  deliveryTerms: registerNumericFields("deliveryTerms"),
+  paymentTerms: registerNumericFields("paymentTerms"),
+  carriers: registerNumericFields("carriers"),
+  quoteLossReasons: registerNumericFields("quoteLossReasons"),
+  deviationReasons: registerNumericFields("deviationReasons"),
+  articleGroups: registerNumericFields("articleGroups"),
+  employees: registerNumericFields("employees"),
+  costCenters: registerNumericFields("costCenters"),
+  projects: registerNumericFields("projects"),
 };
 
 // Blocks packed into files of at most maxRows rows, never splitting a block:
@@ -1011,6 +1026,12 @@ export function importExportTable(entity: ImportEntity, rows: ImportExportCells[
   return { table: exportTable(columns, rows), textColumns };
 }
 
+// The Excel file of one entity, compressed: the import takes at most 20 MB.
+export function importExportXlsx(entity: ImportEntity, rows: ImportExportCells[]): Buffer {
+  const { table, textColumns } = importExportTable(entity, rows);
+  return writeXlsx({ sheets: [tableSheet(table, "Import", textColumns)] }, { deflate: true });
+}
+
 // One file when the rows fit, otherwise a .zip of "…-del-1", "…-del-2" …,
 // each a complete import file with the heading row. The Excel file's sheet
 // is named Import, like the template's.
@@ -1025,8 +1046,7 @@ export function renderImportExport(
   const basename = importExportBasename(entity, date);
   const rowCount = parts.reduce((sum, part) => sum + part.length, 0);
   const render = (rows: ImportExportCells[]): string | Buffer => {
-    const { table, textColumns } = importExportTable(entity, rows);
-    return format === "xlsx" ? tableXlsx(table, "Import", textColumns) : tableCsv(table);
+    return format === "xlsx" ? importExportXlsx(entity, rows) : tableCsv(importExportTable(entity, rows).table);
   };
   if (parts.length === 1) {
     return {
@@ -1044,5 +1064,5 @@ export function renderImportExport(
       data: typeof content === "string" ? Buffer.from(content, "utf8") : content,
     };
   });
-  return { filename: `${basename}.zip`, content: buildStoredZip(entries), contentType: ZIP_CONTENT_TYPE, rowCount, partCount: parts.length };
+  return { filename: `${basename}.zip`, content: buildZip(entries, { deflate: true }), contentType: ZIP_CONTENT_TYPE, rowCount, partCount: parts.length };
 }

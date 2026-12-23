@@ -89,6 +89,9 @@ import { ARTICLE_LOCATION_IMPORT_FIELDS, planArticleLocationImport, suggestArtic
 import { PRICE_LIST_PRICE_IMPORT_FIELDS, planPriceListPriceImport, suggestPriceListPriceMapping } from "../src/modules/import/service/price-list-prices.js";
 import { SUPPLIER_PAYMENT_IMPORT_FIELDS, planSupplierPaymentImport, suggestSupplierPaymentMapping } from "../src/modules/import/service/supplier-payments.js";
 import { IMPORT_TEMPLATES } from "../src/modules/import/service/import-template.js";
+import { REGISTER_SPECS, planRegisterImport, suggestRegisterMapping, type RegisterEntity } from "../src/modules/import/service/registers.js";
+import { planMaterialImport, suggestMaterialMapping } from "../src/modules/import/service/materials.js";
+import { readRegisterCell } from "../src/modules/import/service/register-cells.js";
 
 // The field help (field-help.ts) is the single source for the Excel
 // templates, the manual chapter Importmallar and the wizard's mapping step.
@@ -105,7 +108,33 @@ interface EntitySpec {
   webConstant: string;
 }
 
+// The grunddata registers share one planner, driven by REGISTER_SPECS.
+const register = (entity: RegisterEntity, webName: string): EntitySpec => ({
+  fields: [REGISTER_SPECS[entity].keyField, ...Object.keys(REGISTER_SPECS[entity].cells)],
+  suggest: (headers) => suggestRegisterMapping(entity, headers),
+  plan: (input, deps) => planRegisterImport(entity, input, deps),
+  webConstant: `${webName}_IMPORT_FIELDS`,
+});
+
 const ENTITIES: Record<ImportEntity, EntitySpec> = {
+  units: register("units", "UNIT"),
+  articleCodes: register("articleCodes", "ARTICLE_CODE"),
+  packageTypes: register("packageTypes", "PACKAGE_TYPE"),
+  deliveryTerms: register("deliveryTerms", "DELIVERY_TERM"),
+  paymentTerms: register("paymentTerms", "PAYMENT_TERM"),
+  carriers: register("carriers", "CARRIER"),
+  quoteLossReasons: register("quoteLossReasons", "QUOTE_LOSS_REASON"),
+  deviationReasons: register("deviationReasons", "DEVIATION_REASON"),
+  articleGroups: register("articleGroups", "ARTICLE_GROUP"),
+  employees: register("employees", "EMPLOYEE"),
+  costCenters: register("costCenters", "COST_CENTER"),
+  projects: register("projects", "PROJECT"),
+  materials: {
+    fields: ["name", "materialNumber", "standardCode", "designations", "category", "physicalDensity", "tradeDensity", "active"],
+    suggest: suggestMaterialMapping,
+    plan: planMaterialImport as Planner,
+    webConstant: "MATERIAL_IMPORT_FIELDS",
+  },
   articles: { fields: ARTICLE_IMPORT_FIELDS, suggest: suggestArticleMapping, plan: planArticleImport as Planner, webConstant: "ARTICLE_IMPORT_FIELDS" },
   articleUnits: { fields: ARTICLE_UNIT_IMPORT_FIELDS, suggest: suggestArticleUnitMapping, plan: planArticleUnitImport as Planner, webConstant: "ARTICLE_UNIT_IMPORT_FIELDS" },
   routing: { fields: ROUTING_IMPORT_FIELDS, suggest: suggestRoutingMapping, plan: planRoutingImport as Planner, webConstant: "ROUTING_IMPORT_FIELDS" },
@@ -141,6 +170,8 @@ const EMPTY_DEPS = new Proxy(
       if (name === "stockPlaces") return { warehouses: [], locations: [] };
       if (name === "priceListsForImport" || name === "priceListRowsFor") return [];
       if (name === "locationsWithStock") return new Set();
+      if (name === "registerRecords" || name === "materialRecords") return [];
+      if (name === "registerLookups") return {};
       return new Map();
     },
   }
@@ -313,6 +344,27 @@ describe("field help — the examples parse", () => {
     ] as const) {
       expect(example(entity, field), `${entity}.${field}`).toMatch(/^[^@\s]+@example\.com$/);
     }
+  });
+});
+
+describe("field help — the registers' examples are read by their own cells", () => {
+  it.each(Object.keys(REGISTER_SPECS) as RegisterEntity[])("%s", (entity) => {
+    const spec = REGISTER_SPECS[entity];
+    // A reference is looked up: the example is what the other register has.
+    const examples = new Map(IMPORT_FIELD_HELP[entity].map((help) => [help.field, help.example]));
+    const lookups: Record<string, { id: string; code: string }[]> = {};
+    for (const [field, cell] of Object.entries(spec.cells)) {
+      if (cell.kind === "reference" || cell.kind === "references") {
+        lookups[cell.lookup] = examples.get(field)!.split(",").map((code) => ({ id: code.trim(), code: code.trim() }));
+      }
+    }
+    for (const [field, cell] of Object.entries(spec.cells)) {
+      const reading = readRegisterCell(cell, examples.get(field)!, field, lookups);
+      expect(reading, `${entity}.${field}`).toHaveProperty("value");
+      expect(reading, `${entity}.${field}`).not.toHaveProperty("warning");
+    }
+    expect(examples.get(spec.keyField)!.length).toBeLessThanOrEqual(spec.codeMax);
+    if (spec.codePattern) expect(examples.get(spec.keyField)).toMatch(spec.codePattern.regex);
   });
 });
 

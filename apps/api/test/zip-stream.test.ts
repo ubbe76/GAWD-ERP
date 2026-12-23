@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { crc32 } from "node:zlib";
-import { readStoredZipEntries } from "../src/modules/system/service/xlsx-writer.js";
+import { readZipEntries } from "../src/modules/system/service/xlsx-writer.js";
 import { dosDateTime, safeSegment, stockholmDosDateTime, UniquePaths, ZipStreamWriter } from "../src/modules/system/service/zip-stream.js";
 
 // The file export's streaming zip writer: STORED entries, UTF-8 names, and
@@ -51,7 +51,7 @@ describe("ZipStreamWriter", () => {
       ["Artikelfiler/1001/Ritning å.pdf", "första"],
       ["Avvikelser/AV-1/bild.png", "andra"],
     ]);
-    const local = readStoredZipEntries(zip);
+    const local = readZipEntries(zip);
     expect([...local.keys()]).toEqual(["Artikelfiler/1001/Ritning å.pdf", "Avvikelser/AV-1/bild.png"]);
     expect(local.get("Avvikelser/AV-1/bild.png")!.toString()).toBe("andra");
     const { zip64, entries } = centralDirectory(zip);
@@ -72,7 +72,7 @@ describe("ZipStreamWriter", () => {
     expect(zip64).toBe(true);
     expect(entries.map((e) => e.name)).toEqual(["a.txt", "b.txt", "c.txt"]);
     for (const e of entries) expect(zip.readUInt32LE(e.offset)).toBe(0x04034b50);
-    expect(readStoredZipEntries(zip).get("c.txt")!.toString()).toBe("z");
+    expect(readZipEntries(zip).get("c.txt")!.toString()).toBe("z");
   });
 
   it("stamps the Stockholm wall-clock time", () => {

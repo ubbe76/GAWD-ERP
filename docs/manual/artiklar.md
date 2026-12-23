@@ -1843,6 +1843,22 @@ Regler per kolumn:
 
 > **Exempel:** Operationslistan har **Enhet** antal/timme, och svetsningen av diskbänken 3004 har Ställtid 0,5 och Stycktid 5. Importen läser det som 0,5 timmar ställ och 5 bänkar i timmen, och sparar 30 min ställtid och 12 min/st med visningsenheten **st/h**. Hade kolumnen Tidsenhet inte varit mappad hade samma rad blivit 0,5 min ställtid och 5 min/st — då kör du om filen med **Uppdatera befintliga operationer** och mappad Tidsenhet.
 
+## Importera material
+
+Materialregistret kan läsas in från Excel eller CSV. Klicka **Importera** i **Material**, eller öppna **System → Importera och exportera**. Det kräver en administratör. Mallen och exporten har samma kolumner, se [Importmallar](/hjalp/importmallar).
+
+**Benämningen** avgör vilket material raden gäller:
+
+- Finns benämningen redan uppdateras de celler som är ifyllda. En tom cell ändrar ingenting.
+- Har flera material samma benämning avgör **Materialnummer** vilket som menas.
+- Finns materialet inte skapas det.
+
+**Andra beteckningar** skrivs i en cell med semikolon emellan och standarden först: `AISI 304; SS 2333`. Har standarden flera ord skrivs ett kolon efter den: `DIN EN: 1.4301`. En ifylld cell ersätter alla materialets beteckningar.
+
+Raderna kan också gälla material ur gawds materiallista. Det du ändrar ligger kvar när du hämtar listan igen, som när du ändrar på sidan.
+
+> **Exempel:** Er stålleverantör räknar rostfritt med handelsdensiteten 8,0. Exportera **Material**, fyll i **Handelsdensitet (kg/dm³)** på de rostfria raderna och släpp filen under **Importera**. Kontrollen visar *Handelsdensitet – → 8* på just de materialen.
+
 ## Material och densitet
 
 **Artiklar & lager → Material** (`/artiklar/material`) är registret över material med två densiteter i kg/dm³:

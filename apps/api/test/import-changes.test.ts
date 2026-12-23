@@ -1,6 +1,9 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { eq, sql } from "drizzle-orm";
-import { articles, auditLog, db, importLog, users } from "@navet/db";
+import { eq, like, sql } from "drizzle-orm";
+import {
+  articleCodes, articles, auditLog, carriers, costCenters, db, deliveryTerms, deviationReasons, employees, importLog,
+  packageTypes, paymentTerms, quoteLossReasons, units, users,
+} from "@navet/db";
 import {
   IMPORT_CHANGES_MAX,
   importCommitSchema,
@@ -179,15 +182,18 @@ const imports = createImportService(createImportRepository(db), createImportRunn
 const TRUNCATE = sql`TRUNCATE import_log, audit_log, stock_count_sessions, stock_transactions, stock_locations, warehouses,
   customer_article_numbers, customer_prices, customer_contacts, customer_delivery_addresses, customers,
   article_supplier_price_breaks, article_suppliers, bom_components, routing_operations, work_centers, production_groups,
-  article_units, articles, supplier_contacts, supplier_delivery_addresses, suppliers, users CASCADE`;
+  article_units, articles, article_groups, materials, employees, projects, supplier_contacts, supplier_delivery_addresses, suppliers, users CASCADE`;
 
-beforeEach(async () => {
+async function clean() {
   await db.execute(TRUNCATE);
-});
-
-afterAll(async () => {
-  await db.execute(TRUNCATE);
-});
+  // The shared registers keep their seeded rows.
+  await db.delete(units).where(like(units.code, "zy%"));
+  for (const table of [articleCodes, packageTypes, deliveryTerms, paymentTerms, carriers, quoteLossReasons, deviationReasons, costCenters]) {
+    await db.delete(table).where(like(table.code, "ZY%"));
+  }
+}
+beforeEach(clean);
+afterAll(clean);
 
 // A file whose headings are the import fields themselves.
 function file(fields: string[], rows: string[][], extra: Partial<ImportCommitInput> = {}): ImportCommitInput {
@@ -446,6 +452,64 @@ describe("gammalt → nytt per importtyp (granskning = commit)", () => {
     expect(shown(result.changes)).toEqual(["changed 9001: Betalningssätt – → Bankgiro, Bankgiro – → 50501055"]);
   });
 
+  // The registers of steg 3 share one shape: a row that differs, a new one
+  // and one that is already so.
+  const GRUNDDATA: [ImportEntity, string[], [string, string][], string[], string[]][] = [
+    ["units", ["code", "codeEn"], [["zy1", "a"], ["zy2", "b"]], ["zy3", "c"], ["Kod (engelska) a → ny", "zy3"]],
+    ["articleCodes", ["code", "description"], [["ZY1", "a"], ["ZY2", "b"]], ["ZY3", "c"], ["Beskrivning a → ny", "ZY3"]],
+    ["packageTypes", ["code", "lengthMm"], [["ZY1", "10"], ["ZY2", "20"]], ["ZY3", "30"], ["Längd (mm) 10 → 12,5", "ZY3"]],
+    ["deliveryTerms", ["code", "nameEn"], [["ZY1", "a"], ["ZY2", "b"]], ["ZY3", "c"], ["Benämning (engelska) a → ny", "ZY3"]],
+    ["paymentTerms", ["code", "nameEn"], [["ZY1", "a"], ["ZY2", "b"]], ["ZY3", "c"], ["Benämning (engelska) a → ny", "ZY3"]],
+    ["carriers", ["code", "name"], [["ZY1", "ZY a"], ["ZY2", "ZY b"]], ["ZY3", "ZY c"], ["Benämning ZY a → ZY ny", "ZY3"]],
+    ["quoteLossReasons", ["code", "active"], [["ZY1", "Ja"], ["ZY2", "Ja"]], ["ZY3", "Ja"], ["Aktiv Ja → Nej", "ZY3"]],
+    ["deviationReasons", ["code", "appliesCustomer"], [["ZY1", "Ja"], ["ZY2", "Ja"]], ["ZY3", "Ja"], ["", "ZY3"]],
+    ["articleGroups", ["code", "generalMarkupPercent"], [["9101", "10"], ["9102", "20"]], ["9103", "30"], ["Generellt påslag (%) 10 → 12,5", "9103"]],
+    ["materials", ["name", "category"], [["ZY1", "a"], ["ZY2", "b"]], ["ZY3", "c"], ["Kategori a → ny", "ZY3"]],
+    ["employees", ["employeeNumber", "name", "phone"], [["ZY1", "070"], ["ZY2", "071"]], ["ZY3", "072"], ["Telefon 070 → 073", "ZY3"]],
+    ["costCenters", ["code", "name"], [["ZY1", "a"], ["ZY2", "b"]], ["ZY3", "c"], ["Namn a → ny", "ZY3"]],
+    ["projects", ["code", "startDate"], [["ZY1", "2026-01-01"], ["ZY2", "2026-01-02"]], ["ZY3", "2026-01-03"], ["Startdatum 2026-01-01 → 2026-02-01", "ZY3"]],
+  ];
+  const NEW_VALUE: Partial<Record<ImportEntity, string>> = {
+    packageTypes: "12,5", carriers: "ZY ny", quoteLossReasons: "Nej", articleGroups: "12,5", employees: "073", projects: "2026-02-01",
+  };
+  it.each(GRUNDDATA)("%s", async (entity, fields, existing, created, [changed]) => {
+    // An employee's file names the employee as well.
+    const cells = (row: string[]) => (entity === "employees" ? [row[0]!, `Namn ${row[0]}`, row[1]!] : row);
+    await run(entity, file(fields, existing.map(cells)));
+    // Nothing to change on a kvalitetsorsak that must apply to something.
+    if (entity === "deviationReasons") {
+      const result = await run(entity, file(["code", "nameEn"], [[existing[0]![0], "ny"], [existing[1]![0], ""]]));
+      expect(result.changeSummary).toEqual({ created: 0, changed: 1, removed: 0, unchanged: 1 });
+      expect(shown(result.changes)).toEqual(["changed ZY1: Benämning (engelska) – → ny"]);
+      return;
+    }
+    const result = await run(entity, file(fields, [[existing[0]![0], NEW_VALUE[entity] ?? "ny"], existing[1]!, created].map(cells)));
+    expect(result.changeSummary).toEqual({ created: 1, changed: 1, removed: 0, unchanged: 1 });
+    expect(changedOnly(result.changes)).toEqual([`changed ${existing[0]![0]}: ${changed}`]);
+    expect((result.changes ?? []).filter((c) => c.kind === "created").map((c) => c.key[0])).toEqual([created[0]]);
+  });
+
+  it("a material that gets another materialnummer is changed, not removed and new", async () => {
+    await run("materials", file(["name", "materialNumber"], [["ZY1", ""], ["ZY2", "1.1"]]));
+    const result = await run("materials", file(["name", "materialNumber"], [["ZY1", "3.1"], ["ZY2", "3.2"]]));
+    expect(result.changeSummary).toEqual({ created: 0, changed: 2, removed: 0, unchanged: 0 });
+    expect(shown(result.changes)).toEqual(["changed ZY1: Materialnummer – → 3.1", "changed ZY2: Materialnummer 1.1 → 3.2"]);
+  });
+
+  it("an employee's personal details are in the answer, never in the log", async () => {
+    const fields = ["employeeNumber", "name", "active", "personalIdentityNumber", "wage", "address", "phone", "email"];
+    const secret = ["19900101-0000", "32000", "Hemvägen 1", "070-0000000", "kim@example.com"];
+    const result = await run("employees", file(fields, [["ZY1", "Kim Exempel", "Ja", ...secret]]));
+    const [row] = await db.select().from(importLog).where(eq(importLog.entity, "employees"));
+    const events = await db.select().from(auditLog);
+    for (const text of [JSON.stringify(row), JSON.stringify(events)]) {
+      for (const value of secret) expect(text).not.toContain(value);
+    }
+    expect(JSON.stringify(row!.changes)).toContain("•••");
+    expect(JSON.stringify(result.changes)).toContain(secret[0]);
+    expect((await db.select().from(employees))[0]).toMatchObject({ personalIdentityNumber: secret[0], wage: "32000.00" });
+  });
+
   it("covers every import entity in this file", () => {
     // A new entity needs a case above (and its IMPORT_CHANGE_KEYS entry).
     const covered: ImportEntity[] = [
@@ -453,6 +517,7 @@ describe("gammalt → nytt per importtyp (granskning = commit)", () => {
       "customers", "customerContacts", "customerDeliveryAddresses", "suppliers", "supplierContacts",
       "supplierDeliveryAddresses", "workCenters", "legoWorkCenters", "productionGroups",
       "stockLocations", "articleLocations", "priceListPrices", "supplierPayments",
+      ...GRUNDDATA.map(([entity]) => entity),
     ];
     expect([...covered].sort()).toEqual([...ENTITIES].sort());
   });

@@ -8,6 +8,7 @@ import { Button } from "../ui/Button";
 import { Checkbox, Field, Input, Select } from "../ui/Field";
 import { Form, FormActions, FormError, FormHint } from "../ui/Form";
 import { HelpLink } from "../ui/HelpLink";
+import { ImportLink } from "../ui/ImportLink";
 import { SectionHeading } from "../ui/SectionHeading";
 import { ListFilterSelect, ListToggleFilter, ListToolbar } from "../ui/ListControls";
 import { ListMore, useListRows, useListSort } from "../ui/ListRows";
@@ -600,6 +601,7 @@ export function MaterialsPageClient({ materials, source, pageSize }: { materials
         </div>
         <div className={shellStyles.topbarActions}>
           <TopbarLink href="/artiklar/register">Artiklar</TopbarLink>
+          <ImportLink typ="materials" />
           {canEdit && (
             <Button type="button" variant="secondary" disabled={importing} onClick={() => void importLibrary()}>
               {importing ? "Hämtar…" : "Hämta gawds materiallista"}

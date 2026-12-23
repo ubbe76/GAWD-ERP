@@ -10,6 +10,7 @@ import { DateInput } from "../ui/DateInput";
 import { Checkbox, Field, Input, Select } from "../ui/Field";
 import { Form, FormActions, FormError, FormHint, FormRow } from "../ui/Form";
 import { HelpLink } from "../ui/HelpLink";
+import { ImportLink } from "../ui/ImportLink";
 import { apiFetch } from "../../lib/api";
 import { confirmDelete } from "../../lib/confirm";
 import { apiErrorMessage } from "../../lib/errorMessages";
@@ -180,6 +181,7 @@ export function KostnadsstallenPageClient({ costCenters }: { costCenters: CostCe
           </div>
         </div>
         <div className={shellStyles.topbarActions}>
+          <ImportLink typ="costCenters" />
           <Button type="button" variant="primary" onClick={() => setCreateOpen(true)}>
             + Nytt kostnadsställe
           </Button>
@@ -340,6 +342,7 @@ export function ProjektPageClient({
           </div>
         </div>
         <div className={shellStyles.topbarActions}>
+          <ImportLink typ="projects" />
           <Button type="button" variant="primary" onClick={() => setCreateOpen(true)}>
             + Nytt projekt
           </Button>

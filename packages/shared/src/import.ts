@@ -49,6 +49,22 @@ export const importEntitySchema = z.enum([
   // Betaluppgifter: the suppliers' bankgiro, account numbers … — a file type
   // of its own, written only for the suppliers the user approves (approvals).
   "supplierPayments",
+  // Import och export samlat, steg 3: the grunddata registers, the materials,
+  // the employees and the two dimensions — upserts on the register's code
+  // (materials: the benämning).
+  "units",
+  "articleCodes",
+  "packageTypes",
+  "deliveryTerms",
+  "paymentTerms",
+  "carriers",
+  "quoteLossReasons",
+  "deviationReasons",
+  "articleGroups",
+  "materials",
+  "employees",
+  "costCenters",
+  "projects",
 ]);
 export type ImportEntity = z.infer<typeof importEntitySchema>;
 
@@ -71,9 +87,23 @@ export const ARTICLE_BOUND_EXPORT_ENTITIES: ImportEntity[] = [
 // each type after the ones it needs: partners
 // before their contacts, addresses and prices, resources before the
 // operations, the places before the articles that name them, the articles
-// before everything keyed on an article number, and the balances last.
+// before everything keyed on an article number, and the balances last. The
+// grunddata comes first: the partner and article files name its codes (and
+// would create a missing one with nothing but its code), a varugrupp its
+// kostnadsställe. The employees name resources, a project its customer.
 // Mirrored in apps/web/lib/importEntities.ts.
 export const IMPORT_COMMIT_ORDER: ImportEntity[] = [
+  "costCenters",
+  "units",
+  "articleCodes",
+  "packageTypes",
+  "deliveryTerms",
+  "paymentTerms",
+  "carriers",
+  "quoteLossReasons",
+  "deviationReasons",
+  "materials",
+  "articleGroups",
   "suppliers",
   "supplierContacts",
   "supplierDeliveryAddresses",
@@ -83,6 +113,7 @@ export const IMPORT_COMMIT_ORDER: ImportEntity[] = [
   "productionGroups",
   "workCenters",
   "legoWorkCenters",
+  "employees",
   "stockLocations",
   "articles",
   "articleUnits",
@@ -94,6 +125,7 @@ export const IMPORT_COMMIT_ORDER: ImportEntity[] = [
   "customers",
   "customerContacts",
   "customerDeliveryAddresses",
+  "projects",
   "customerPrices",
   "stockBalances",
 ];
@@ -168,7 +200,7 @@ export type ImportCommitInput = z.infer<typeof importCommitSchema>;
 // that is always rolled back, so each file is previewed against the state
 // the earlier files leave behind (the contacts see the customers the Lista
 // file creates) — and nothing is written.
-export const MAX_IMPORT_BATCH_FILES = 30;
+export const MAX_IMPORT_BATCH_FILES = 60;
 export const importBatchPreviewSchema = z.object({
   files: z
     .array(importCommitSchema.extend({ entity: importEntitySchema }))
@@ -303,17 +335,25 @@ export const importErrorFileSchema = z.object({
 });
 export type ImportErrorFileInput = z.infer<typeof importErrorFileSchema>;
 
+// "articles,bom" -> the types, each once and in the order given.
+const importEntityList = z
+  .string()
+  .max(2000)
+  .transform((value) => value.split(",").map((part) => part.trim()).filter((part) => part !== ""))
+  .pipe(z.array(importEntitySchema).min(1).max(100))
+  .transform((entities) => [...new Set(entities)]);
+
 // GET /imports/export?entities=articles,bom — several registers at once: one
-// entity answers with its file (as /imports/:entity/export), several with a
-// .zip of one file per entity. The selection is importExportQuerySchema's.
-export const importExportManyQuerySchema = importExportQuerySchema
-  .extend({
-    entities: z
-      .string()
-      .max(1000)
-      .transform((value) => value.split(",").map((part) => part.trim()).filter((part) => part !== ""))
-      .pipe(z.array(importEntitySchema).min(1).max(100))
-      .transform((entities) => [...new Set(entities)]),
-  })
-  .strict();
+// entity answers with its file (as /imports/:entity/export), several with
+// one workbook, a sheet per entity (CSV: a .zip of one file per entity). The
+// selection is importExportQuerySchema's.
+export const importExportManyQuerySchema = importExportQuerySchema.extend({ entities: importEntityList }).strict();
 export type ImportExportManyQuery = z.infer<typeof importExportManyQuerySchema>;
+
+// GET /imports/template?entities=customers,articles — the empty templates as
+// one workbook with a sheet per type (one type: its own template).
+export const importTemplateQuerySchema = z.object({ entities: importEntityList }).strict();
+
+// POST /imports/:entity/mapping — the headings of a file that is already
+// read, mapped as another type's.
+export const importHeadersSchema = z.object({ headers: z.array(z.string().max(1000)).min(1).max(1000) });

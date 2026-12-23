@@ -61,7 +61,7 @@ describe("the import routes' new names", () => {
   it("never meet an import entity", () => {
     // /imports/log, /imports/export and /imports/error-file are static
     // segments beside /imports/:entity/…
-    for (const name of ["log", "export", "error-file", "detect", "batch-preview"]) {
+    for (const name of ["log", "export", "template", "error-file", "detect", "batch-preview"]) {
       expect(importEntitySchema.options).not.toContain(name);
     }
   });
@@ -338,7 +338,9 @@ describe("felfilen", () => {
     expect(Object.keys(parsedFile.suggestedMapping)).toEqual(headers);
     expect(parsedFile.meta.rowCount).toBe(2);
 
-    const detected = await imports.detect(built.content);
+    const upload = await imports.detect(built.content, "kunder-fel.xlsx");
+    expect(upload.files.map((part) => part.name)).toEqual(["kunder-fel.xlsx"]);
+    const detected = upload.files[0]!;
     expect(detected.detectedEntity).toBe("customers");
     expect(detected.headers).toEqual(headers);
     expect(detected.suggestedMapping).toEqual(parsedFile.suggestedMapping);
@@ -354,7 +356,7 @@ describe("felfilen", () => {
     const upload = multipartFile("artiklar mars-fel.xlsx", res.rawPayload);
     const detect = await app.inject({ method: "POST", url: "/api/v1/imports/detect", headers: { cookie, ...upload.headers }, payload: upload.payload });
     expect(detect.statusCode).toBe(200);
-    expect(detect.json()).toMatchObject({ detectedEntity: "articles", headers: HEADERS, rows: ROWS });
+    expect(detect.json()).toMatchObject({ files: [{ name: "artiklar mars-fel.xlsx", detectedEntity: "articles", headers: HEADERS, rows: ROWS }], ignored: [] });
     const parse = await app.inject({ method: "POST", url: "/api/v1/imports/articles/parse", headers: { cookie, ...upload.headers }, payload: upload.payload });
     expect(parse.json()).toMatchObject({ headers: HEADERS, rows: ROWS });
 

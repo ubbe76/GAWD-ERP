@@ -66,6 +66,22 @@ export const IMPORT_CHANGE_KEYS: Record<ImportEntity, ImportChangeKeys> = {
   workCenters: { scope: ["code"], key: ["code"] },
   legoWorkCenters: { scope: ["code"], key: ["code"] },
   productionGroups: { scope: ["code"], key: ["code"] },
+  units: { scope: ["code"], key: ["code"] },
+  articleCodes: { scope: ["code"], key: ["code"] },
+  packageTypes: { scope: ["code"], key: ["code"] },
+  deliveryTerms: { scope: ["code"], key: ["code"] },
+  paymentTerms: { scope: ["code"], key: ["code"] },
+  carriers: { scope: ["code"], key: ["code"] },
+  quoteLossReasons: { scope: ["code"], key: ["code"] },
+  deviationReasons: { scope: ["code"], key: ["code"] },
+  articleGroups: { scope: ["code"], key: ["code"] },
+  employees: { scope: ["employeeNumber"], key: ["employeeNumber"] },
+  costCenters: { scope: ["code"], key: ["code"] },
+  projects: { scope: ["code"], key: ["code"] },
+  // Not the materialnummer: the import may set it, and a changed key would
+  // read as one material removed and one new. Two of the same name are told
+  // apart by the export's order (the oldest first).
+  materials: { scope: ["name"], key: ["name"] },
 };
 
 // A cell as the export writes it: a number with decimal comma, an empty cell
@@ -212,6 +228,13 @@ export function diffImportRecords(
 const MASKED_FIELDS: Partial<Record<ImportEntity, ReadonlySet<string>>> = {
   supplierPayments: new Set(["bankgiro", "plusgiro", "bankAccountNumber", "iban", "foreignAccountNumber"]),
 };
+// Fields it keeps nothing of: that an employee's address or wage was changed
+// is worth knowing, what it was is personuppgifter that must not outlive the
+// employee's anonymisering.
+const HIDDEN_FIELDS: Partial<Record<ImportEntity, ReadonlySet<string>>> = {
+  employees: new Set(["name", "phone", "email", "address", "postalCode", "city", "personalIdentityNumber", "wage"]),
+};
+const HIDDEN = "•••";
 
 // The last four characters, or half of a number too short for that.
 export function maskedNumber(value: string): string {
@@ -220,9 +243,10 @@ export function maskedNumber(value: string): string {
 }
 
 export function maskedImportChanges(entity: ImportEntity, changes: ImportChange[]): ImportChange[] {
-  const masked = MASKED_FIELDS[entity];
+  const masked = MASKED_FIELDS[entity] ?? HIDDEN_FIELDS[entity];
   if (!masked) return changes;
-  const mask = (value: string | null) => (value === null ? null : maskedNumber(value));
+  const shown = HIDDEN_FIELDS[entity] ? () => HIDDEN : maskedNumber;
+  const mask = (value: string | null) => (value === null ? null : shown(value));
   return changes.map((change) => ({
     ...change,
     fields: change.fields.map((f) => (masked.has(f.field) ? { ...f, before: mask(f.before), after: mask(f.after) } : f)),

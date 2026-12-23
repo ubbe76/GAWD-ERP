@@ -36,6 +36,15 @@ import {
   units,
   warehouses,
   workCenters,
+  packageTypes,
+  quoteLossReasons,
+  deviationReasons,
+  costCenters,
+  weekSchedules,
+  employees,
+  employeeWorkCenters,
+  projects,
+  numberSeries,
 } from "@navet/db";
 import {
   ARTICLE_BOUND_EXPORT_ENTITIES,
@@ -71,9 +80,11 @@ import {
 } from "../src/modules/import/service/import-export.js";
 import { IMPORT_FIELD_HELP } from "../src/modules/import/service/field-help.js";
 import { IMPORT_TEMPLATES } from "../src/modules/import/service/import-template.js";
+import { importSheetName } from "../src/modules/import/service/import-template.js";
+import { renderImportExportBundle } from "../src/modules/import/service/import-export-bundle.js";
 import { detectImportEntity } from "../src/modules/import/service/detect.js";
 import { parseImportFile } from "../src/modules/import/service/parse-file.js";
-import { readStoredZipEntries } from "../src/modules/system/service/xlsx-writer.js";
+import { readZipEntries } from "../src/modules/system/service/xlsx-writer.js";
 import { getOrCreateFallbackLocation } from "../src/modules/stock/service/location-resolver.js";
 import { readXlsxRows } from "./helpers/read-xlsx.js";
 import { testArticleService } from "./helpers/services.js";
@@ -97,7 +108,8 @@ const TRUNCATE = sql`TRUNCATE article_alternative_locations, price_list_rows, ar
   customer_prices, customer_contacts, customer_delivery_addresses, customers, article_supplier_price_breaks, article_suppliers,
   bom_components, routing_operations, work_centers, production_groups, article_units, article_drawing_revisions,
   article_drawings, article_revisions, user_copied_articles, articles, article_groups, supplier_contacts,
-  supplier_delivery_addresses, suppliers, material_supplier_densities, materials, audit_log, import_log, user_settings, users CASCADE`;
+  supplier_delivery_addresses, suppliers, material_supplier_densities, materials, employee_work_centers, employees, projects,
+  audit_log, import_log, user_settings, users CASCADE`;
 
 // The shared registers keep their seeded rows — only this file's go.
 async function cleanRegisters() {
@@ -107,6 +119,11 @@ async function cleanRegisters() {
   await db.delete(deliveryTerms).where(like(deliveryTerms.code, "ZX%"));
   await db.delete(carriers).where(like(carriers.code, "ZX%"));
   await db.delete(priceLists).where(like(priceLists.code, "ZX%"));
+  await db.delete(packageTypes).where(like(packageTypes.code, "ZX%"));
+  await db.delete(quoteLossReasons).where(like(quoteLossReasons.code, "ZX%"));
+  await db.delete(deviationReasons).where(like(deviationReasons.code, "ZX%"));
+  await db.delete(costCenters).where(like(costCenters.code, "ZX%"));
+  await db.delete(weekSchedules).where(like(weekSchedules.code, "ZX%"));
   await db.delete(permissionGroups).where(like(permissionGroups.code, "ZXEXP%"));
   await db.delete(systemSettings).where(eq(systemSettings.key, BATCH_TRACKING_ENABLED_KEY));
 }
@@ -158,6 +175,12 @@ const WATCHED = [
   "carriers",
   "price_lists",
   "price_list_rows",
+  "package_types",
+  "quote_loss_reasons",
+  "deviation_reasons",
+  "cost_centers",
+  "projects",
+  "employees",
 ];
 
 async function snapshot(): Promise<Record<string, unknown>> {
@@ -177,10 +200,15 @@ async function snapshot(): Promise<Record<string, unknown>> {
   // Spärra/Släpp spärr and the suppliers' betaluppgifter are logged — an
   // unchanged place or supplier must not be.
   const logged = await db.execute(
-    sql`select coalesce(jsonb_agg(to_jsonb(t) order by t.id), '[]'::jsonb) as rows from audit_log t where t.entity_type in ('stock_location', 'supplier')`
+    sql`select coalesce(jsonb_agg(to_jsonb(t) order by t.id), '[]'::jsonb) as rows from audit_log t where t.entity_type in ('stock_location', 'supplier', 'material', 'article_group', 'cost_center', 'project')`
   );
   out["audit_log"] = (logged as unknown as { rows: unknown }[])[0]!.rows;
-  // No id column: the article's alternative places in their order.
+  // No id column: the employees' stations, and the article's alternative
+  // places in their order.
+  const stations = await db.execute(
+    sql`select coalesce(jsonb_agg(to_jsonb(t) order by t.employee_id, t.work_center_id), '[]'::jsonb) as rows from employee_work_centers t`
+  );
+  out["employee_work_centers"] = (stations as unknown as { rows: unknown }[])[0]!.rows;
   const alternatives = await db.execute(
     sql`select coalesce(jsonb_agg(to_jsonb(t) order by t.article_id, t.sort_order), '[]'::jsonb) as rows from article_alternative_locations t`
   );
@@ -548,7 +576,87 @@ async function seed() {
     { articleId: id("007"), locationId: a1!.id, quantityDelta: "-3.0000", transactionType: "inventory_adjustment" },
   ]);
 
+  await seedGrunddata(group!.id);
   return { id, group: group!, kartong };
+}
+
+// The registers of steg 3: every column filled, and the awkward ones — a
+// kostnadsställe that was retired after a varugrupp got it, a station and a
+// set of them, an anonymized employee (never exported).
+async function seedGrunddata(groupId: string) {
+  await db.update(units).set({ codeEn: "crtn", description: "=Kartong" }).where(eq(units.code, "zxkart"));
+  await db.update(articleCodes).set({ description: "Rad 1\nRad 2" }).where(eq(articleCodes.code, "ZX1"));
+  await db.update(deliveryTerms).set({ nameEn: "ZX Free carrier", description: "Säljaren; lämnar" }).where(eq(deliveryTerms.code, "ZXFCA"));
+  await db.update(paymentTerms).set({ nameEn: "ZX 30 days net" }).where(eq(paymentTerms.code, "ZX30"));
+  await db.insert(packageTypes).values([
+    { code: "ZXEUR", name: "ZX Pall", parcelKind: "pallet", lengthMm: "1200.00", widthMm: "800.50", tareWeight: "25.125", loadingMeters: "0.40", stackable: true },
+    { code: "ZXBOX", name: "ZX Låda" },
+  ]);
+  await db.insert(quoteLossReasons).values({ code: "ZXPRIS", name: "ZX Priset", active: false });
+  await db.insert(deviationReasons).values({ code: "ZXMATT", name: "ZX Måttfel", nameEn: "ZX Dimension", appliesCustomer: true, appliesSupplier: false, appliesInternal: false, appliesScrap: true });
+  const [active, retired] = await db
+    .insert(costCenters)
+    .values([
+      { code: "ZX10", name: "ZX Verkstaden" },
+      { code: "ZX20", name: "ZX Verkstaden", active: false },
+    ])
+    .returning();
+  const [series] = await db.select().from(numberSeries).where(eq(numberSeries.forArticles, true)).limit(1);
+  await db
+    .update(articleGroups)
+    .set({ description: "Bänkar", numberSeriesKey: series!.key, defaultCostCenterId: active!.id, generalMarkupPercent: "12.50", materialMarkupPercent: "0.00" })
+    .where(eq(articleGroups.id, groupId));
+  await db.insert(articleGroups).values({ code: "0987", name: "ZX Livsmedel", vatRate: "12.00", defaultCostCenterId: retired!.id });
+  await db.insert(materials).values({
+    name: "ZX Rostfritt",
+    materialNumber: "1.43zx",
+    standardCode: "EN 10088-2",
+    designations: [{ standard: "AISI", designation: "304 L" }, { standard: "DIN EN", designation: "X5" }],
+    category: "Rostfritt stål",
+    physicalDensity: "7.9000",
+    tradeDensity: "8.0000",
+  });
+  const [customer] = await db.select({ id: customers.id }).from(customers).where(eq(customers.customerNumber, "5001"));
+  await db.insert(projects).values([
+    { code: "ZXP1", name: "ZX Skolkök", customerId: customer!.id, startDate: "2026-09-01", endDate: "2027-03-31" },
+    { code: "ZXP2", name: "ZX Gammalt", status: "closed", active: false },
+  ]);
+  const [schedule] = await db.insert(weekSchedules).values({ code: "ZXDAG", name: "ZX Dag" }).returning();
+  const stations = await db.select({ id: workCenters.id }).from(workCenters).orderBy(workCenters.code).limit(2);
+  const [kim] = await db
+    .insert(employees)
+    .values([
+      {
+        employeeNumber: "0104",
+        name: "Kim Exempel",
+        phone: "+46 70 000 00 00",
+        email: "kim@example.com",
+        address: "Verkstadsgatan 4",
+        postalCode: "012 34",
+        city: "Storstad",
+        personalIdentityNumber: "19900101-0000",
+        employedFrom: "2024-08-01",
+        employedTo: "2027-12-31",
+        employmentType: "monthly",
+        wage: "32000.50",
+        weeklyHours: "38.25",
+        overtimeCompensation: "comp",
+        defaultWeekScheduleId: schedule!.id,
+        atfMode: "weekly",
+        atfMinutesPerWeek: 72,
+        atfStartDate: "2024-08-01",
+      },
+      { employeeNumber: "105", name: "Alex Prov", active: false },
+      { employeeNumber: "106", name: "Anonymiserad", active: false, anonymizedAt: new Date("2026-01-01T00:00:00Z") },
+    ])
+    .returning();
+  await db.insert(employeeWorkCenters).values(stations.map((station) => ({ employeeId: kim!.id, workCenterId: station.id })));
+
+  // The registers carry rows from the migrations too: counted, not known.
+  for (const [entity, table] of Object.entries(REGISTER_TABLES)) {
+    const [row] = (await db.execute(sql`select count(*)::int as n from ${sql.identifier(table)}`)) as unknown as { n: number }[];
+    SEEDED_ROWS[entity as ImportEntity] = row!.n - (entity === "employees" ? 1 : 0);
+  }
 }
 
 const query = (input: Record<string, string> = {}): ImportExportQuery => importExportQuerySchema.parse(input);
@@ -572,7 +680,36 @@ async function importInput(entity: ImportEntity, file: Buffer): Promise<ImportCo
 
 // Expected rows per entity in the seeded register — a test that exported
 // nothing would pass the round trip trivially.
+const REGISTER_TABLES = {
+  units: "units",
+  articleCodes: "article_codes",
+  packageTypes: "package_types",
+  deliveryTerms: "delivery_terms",
+  paymentTerms: "payment_terms",
+  carriers: "carriers",
+  quoteLossReasons: "quote_loss_reasons",
+  deviationReasons: "deviation_reasons",
+  articleGroups: "article_groups",
+  materials: "materials",
+  employees: "employees",
+  costCenters: "cost_centers",
+  projects: "projects",
+};
 const SEEDED_ROWS: Record<ImportEntity, number> = {
+  // Filled in by seedGrunddata.
+  units: 0,
+  articleCodes: 0,
+  packageTypes: 0,
+  deliveryTerms: 0,
+  paymentTerms: 0,
+  carriers: 0,
+  quoteLossReasons: 0,
+  deviationReasons: 0,
+  articleGroups: 0,
+  materials: 0,
+  employees: 0,
+  costCenters: 0,
+  projects: 0,
   articles: 6,
   articleUnits: 3, // the base unit's row + two alternative units
   routing: 5,
@@ -865,6 +1002,65 @@ describe("import exports — the round trip", () => {
   });
 });
 
+describe("Excelboken — every type in one workbook", () => {
+  const book = async (service = exports) => {
+    const file = await service.exportFiles(IMPORT_COMMIT_ORDER, query());
+    expect(file.filename).toMatch(/^export-\d{4}-\d{2}-\d{2}\.xlsx$/);
+    return { file, content: asBuffer(file.content) };
+  };
+
+  it("names every sheet after its type, reads each back as that type, and importing it all changes nothing", async () => {
+    await seed();
+    const before = await snapshot();
+    const { file, content } = await book();
+    expect(file.partCount).toBe(IMPORT_COMMIT_ORDER.length);
+    const upload = await imports.detect(content, "allt.xlsx");
+    // Every type has rows in the seed, so every sheet is read.
+    expect(upload.ignored).toEqual([]);
+    expect(upload.files.map((part) => part.detectedEntity)).toEqual([...IMPORT_COMMIT_ORDER]);
+    expect(upload.files.map((part) => part.meta.sheetName)).toEqual(IMPORT_COMMIT_ORDER.map((entity) => importSheetName(entity)));
+    for (const part of upload.files) {
+      expect(Object.values(part.suggestedMapping), part.name).toEqual(IMPORT_FIELD_HELP[part.detectedEntity!].map((f) => f.field));
+    }
+
+    const files = upload.files.map((part) => ({ entity: part.detectedEntity!, mapping: part.suggestedMapping, rows: part.rows, ...OPTIONS[part.detectedEntity!] }));
+    const review = await imports.previewBatch(files);
+    expect(review.files.map((part) => (part.status === "previewed" ? part.changes : part))).toEqual(files.map(() => []));
+    for (const { entity, ...input } of files) await imports.commit(entity, input);
+    expect(await snapshot()).toEqual(before);
+    expect(asBuffer((await exports.exportFiles(IMPORT_COMMIT_ORDER, query())).content).equals(content)).toBe(true);
+  });
+
+  it("gives a type with too many rows several sheets, each known as the type", async () => {
+    await seed();
+    const small = createImportExportService(exportRepo, testArticleService, { maxRows: 3 });
+    const file = await small.exportFiles(["articles", "suppliers"], query());
+    const upload = await imports.detect(asBuffer(file.content), "allt.xlsx");
+    expect(upload.files.map((part) => [part.name, part.detectedEntity, part.rows.length])).toEqual([
+      ["allt – Artiklar.xlsx", "articles", 3],
+      ["allt – Artiklar (2).xlsx", "articles", 3],
+      ["allt – Leverantörer.xlsx", "suppliers", 2],
+    ]);
+  });
+
+  it("is a .zip of workbooks when the import could not take the book back, which the import reads whole", async () => {
+    await seed();
+    const items = [
+      { entity: "suppliers" as const, blocks: await exports.readBlocks("suppliers", null, false) },
+      { entity: "units" as const, blocks: await exports.readBlocks("units", null, false) },
+    ];
+    for (const limits of [{ bytes: 1000, unpackedBytes: 1e9 }, { bytes: 1e9, unpackedBytes: 1000 }]) {
+      const file = renderImportExportBundle(items, "xlsx", "2026-12-23", 10_000, limits);
+      expect(file.filename).toBe("export-2026-12-23.zip");
+      const upload = await imports.detect(asBuffer(file.content), "export.zip");
+      expect(upload.files.map((part) => [part.name, part.detectedEntity])).toEqual([
+        ["export-leverantorer-2026-12-23.xlsx", "suppliers"],
+        ["export-enhetsregister-2026-12-23.xlsx", "units"],
+      ]);
+    }
+  });
+});
+
 describe("import exports — the row rules", () => {
   it("names every numeric field after a field the template has", () => {
     for (const entity of ENTITIES) {
@@ -984,6 +1180,10 @@ describe("import exports — the article selection", () => {
     expect(await numbers("supplierDeliveryAddresses", { activeOnly: "true" })).toEqual(["9001"]);
     expect(await numbers("workCenters", { activeOnly: "true" })).toEqual(["110"]);
     expect(await numbers("productionGroups", { activeOnly: "true" })).toEqual(["ZXAVD"]);
+    expect((await numbers("costCenters", { activeOnly: "true" })).filter((code) => code.startsWith("ZX"))).toEqual(["ZX10"]);
+    expect(await numbers("projects", { activeOnly: "true" })).toEqual(["ZXP1"]);
+    expect(await numbers("employees", { activeOnly: "true" })).toEqual(["0104"]);
+    expect(await numbers("employees", {})).toEqual(["0104", "105"]);
     // An article selection means nothing to them.
     expect(await numbers("customers", { type: "service" })).toEqual(["5001", "5002", "5003"]);
   });
@@ -1007,7 +1207,7 @@ describe("import exports — several files", () => {
     for (const format of ["csv", "xlsx"] as const) {
       const zip = renderImportExport("routing", [block("A", 2), block("B", 2), block("C", 1)], format, "2026-11-12", 4);
       expect(zip).toMatchObject({ filename: "export-operationer-2026-11-12.zip", contentType: "application/zip", partCount: 2, rowCount: 5 });
-      const entries = readStoredZipEntries(asBuffer(zip.content));
+      const entries = readZipEntries(asBuffer(zip.content));
       expect([...entries.keys()]).toEqual([`export-operationer-2026-11-12-del-1.${format}`, `export-operationer-2026-11-12-del-2.${format}`]);
       const files = await Promise.all([...entries.values()].map((data) => parseImportFile(data)));
       // Each part has the heading row and its own rows.
@@ -1027,7 +1227,7 @@ describe("import exports — several files", () => {
     for (const entity of ["routing", "bom"] as const) {
       const zip = await small.exportFile(entity, query({ format: "xlsx" }));
       expect(zip.filename).toMatch(/\.zip$/);
-      const parts = [...readStoredZipEntries(asBuffer(zip.content)).values()];
+      const parts = [...readZipEntries(asBuffer(zip.content)).values()];
       const keys: string[][] = [];
       for (const part of parts) {
         const input = await importInput(entity, part);
@@ -1046,7 +1246,7 @@ describe("import exports — several files", () => {
     const articlesZip = await small.exportFile("articles", query({ format: "csv" }));
     expect(articlesZip).toMatchObject({ partCount: 2, rowCount: 6 });
     const pricesZip = await small.exportFile("customerPrices", query({ format: "csv" }));
-    const priceParts = await Promise.all([...readStoredZipEntries(asBuffer(pricesZip.content)).values()].map((data) => parseImportFile(data)));
+    const priceParts = await Promise.all([...readZipEntries(asBuffer(pricesZip.content)).values()].map((data) => parseImportFile(data)));
     expect(priceParts.map((file) => [...new Set(file.rows.map((row) => row[0]))])).toEqual([["007"], ["EX-100"], ["EX-200"]]);
   });
 });
@@ -1095,7 +1295,7 @@ describe("GET /imports/:entity/export", () => {
     expect(zip.statusCode).toBe(200);
     expect(zip.headers["content-type"]).toBe("application/zip");
     expect(zip.headers["content-disposition"]).toMatch(new RegExp(`export-artiklar-${day}\\.zip`));
-    expect([...readStoredZipEntries(zip.rawPayload).keys()].map((name) => name.replace(/\d{4}-\d{2}-\d{2}/, "D"))).toEqual([
+    expect([...readZipEntries(zip.rawPayload).keys()].map((name) => name.replace(/\d{4}-\d{2}-\d{2}/, "D"))).toEqual([
       "export-artiklar-D-del-1.csv",
       "export-artiklar-D-del-2.csv",
     ]);
@@ -1112,12 +1312,12 @@ describe("GET /imports/:entity/export", () => {
     expect(copied.rawPayload.toString("utf8").trim().split("\r\n").length).toBe(1);
   });
 
-  it("GET /imports/export: one entity is its own file, several a zip with a file per entity", async () => {
+  it("GET /imports/export: one entity is its own file, several one workbook — or in CSV a zip with a file per entity", async () => {
     await seed();
     const { cookie } = await session("admin");
     const get = (url: string) => app.inject({ method: "GET", url: `/api/v1/imports/export${url}`, headers: { cookie } });
     const day = "\\d{4}-\\d{2}-\\d{2}";
-    const names = (payload: Buffer) => [...readStoredZipEntries(payload).keys()].map((name) => name.replace(/\d{4}-\d{2}-\d{2}/, "D"));
+    const names = (payload: Buffer) => [...readZipEntries(payload).keys()].map((name) => name.replace(/\d{4}-\d{2}-\d{2}/, "D"));
 
     // One entity: exactly what /imports/:entity/export answers.
     const one = await get("?entities=customers&format=csv");
@@ -1139,16 +1339,21 @@ describe("GET /imports/:entity/export", () => {
       "export-legoresurser-D.csv",
     ]);
     // Each entry is the entity's own export file.
-    const entries = readStoredZipEntries(many.rawPayload);
+    const entries = readZipEntries(many.rawPayload);
     const customersEntry = [...entries.entries()].find(([name]) => name.startsWith("export-kunder"))![1];
     expect(customersEntry.equals(same.rawPayload)).toBe(true);
 
     // The selection follows the article-bound entities only; Excel is the default.
     const selected = await get("?entities=articles,suppliers&articleNumberFrom=EX-300&type=service");
-    expect(names(selected.rawPayload)).toEqual(["export-artiklar-D.xlsx", "export-leverantorer-D.xlsx"]);
-    const selectedEntries = [...readStoredZipEntries(selected.rawPayload).values()];
-    expect((await parseImportFile(selectedEntries[0]!)).rows.map((row) => row[0])).toEqual(["EX-300"]);
-    expect((await parseImportFile(selectedEntries[1]!)).rows.length).toBe(SEEDED_ROWS.suppliers);
+    expect(selected.headers["content-type"]).toContain("spreadsheetml");
+    expect(selected.headers["content-disposition"]).toMatch(new RegExp(`export-${day}\\.xlsx`));
+    const book = await imports.detect(selected.rawPayload, "export.xlsx");
+    expect(book.files.map((file) => [file.name, file.detectedEntity])).toEqual([
+      ["export – Artiklar.xlsx", "articles"],
+      ["export – Leverantörer.xlsx", "suppliers"],
+    ]);
+    expect(book.files[0]!.rows.map((row) => row[0])).toEqual(["EX-300"]);
+    expect(book.files[1]!.rows.length).toBe(SEEDED_ROWS.suppliers);
 
     // Bad input is a 400, and the route is the import's own: admin only.
     expect((await get("")).statusCode).toBe(400);

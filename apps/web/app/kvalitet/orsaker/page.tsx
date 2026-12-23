@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { AppShell } from "../../../components/AppShell";
 import { RegisterTab } from "../../../components/partners/GrunddataPageClient";
 import { HelpLink } from "../../../components/ui/HelpLink";
+import { ImportLink } from "../../../components/ui/ImportLink";
 import { apiGet } from "../../../lib/api";
 import type { RegisterEntry } from "../../../lib/types";
 import shellStyles from "../../../components/AppShell.module.css";
@@ -19,7 +20,10 @@ export default async function QualityReasonsPage() {
           <div className={shellStyles.title}>Kvalitetsorsaker</div>
           <div className={shellStyles.meta}>Orsakerna som avvikelser och kassationer väljer ur</div>
         </div>
-        <HelpLink chapter="kvalitet" anchor="kvalitetsorsaker" label="Hjälp om kvalitetsorsaker" />
+        <div className={shellStyles.topbarActions}>
+          <ImportLink typ="deviationReasons" />
+          <HelpLink chapter="kvalitet" anchor="kvalitetsorsaker" label="Hjälp om kvalitetsorsaker" />
+        </div>
       </div>
 
       <RegisterTab tab="Kvalitetsorsaker" entries={reasons} />

@@ -1,5 +1,6 @@
 // The import API's response shapes (the web app cannot import @navet/shared)
 // and small helpers for the import page.
+import { IMPORT_TEMPLATE_FILES } from "../../lib/importEntities";
 
 export interface ParseResponse {
   headers: string[];
@@ -20,11 +21,21 @@ export interface ParseResponse {
   };
 }
 
-// POST /imports/detect — parse() plus the entity recognised from the header
-// row (null = unknown file; suggestedMapping is then empty).
-export interface DetectResponse extends ParseResponse {
+// POST /imports/detect — every table the upload holds: a CSV is one, a
+// workbook one per sheet, a .zip every file in it. detectedEntity is the type
+// recognised from the headings and the sheet's name (null = unknown;
+// suggestedMapping is then empty). `ignored` names what was left out.
+export interface DetectedPart extends ParseResponse {
+  name: string;
   detectedEntity: string | null;
 }
+export interface DetectResponse {
+  files: DetectedPart[];
+  ignored: { name: string; reason: string }[];
+}
+
+// POST /imports/:entity/mapping — the headings read as another type's.
+export type MappingResponse = Pick<ParseResponse, "suggestedMapping" | "orderRank">;
 
 export interface PreviewRow {
   rowNumber: number;
@@ -124,19 +135,11 @@ export function escapeHtml(value: string): string {
 export const PREVIEW_ROW_LIMIT = 200;
 
 // Swedish file-name stems for the saved list of skipped rows — the entity keys
-// are the API's English ones.
-export const ENTITY_FILE_STEMS: Record<string, string> = {
-  articles: "artiklar",
-  customers: "kunder",
-  suppliers: "leverantorer",
-  bom: "struktur",
-  routing: "operationer",
-  customerContacts: "kontakter",
-  customerDeliveryAddresses: "leveransadresser",
-  articleUnits: "enheter",
-  supplierPrices: "inkopspriser",
-  customerPrices: "kundpriser",
-};
+// are the API's English ones: the type's template without its prefix
+// ("importmall-artiklar.xlsx").
+export function entityFileStem(entity: string): string {
+  return IMPORT_TEMPLATE_FILES[entity]?.replace(/^importmall-|\.xlsx$/g, "") ?? entity;
+}
 
 // The mapping's KEY ORDER is the column order the API maps rows by — always
 // build it from the headers array, in order, never by merging keys.

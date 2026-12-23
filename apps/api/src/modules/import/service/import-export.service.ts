@@ -37,6 +37,8 @@ import {
 } from "./import-export.js";
 
 import { renderImportExportBundle } from "./import-export-bundle.js";
+import { materialExportBlocks } from "./materials.js";
+import { registerExportBlocks } from "./registers.js";
 
 export interface ArticleSelectionReader {
   // null = no selection (every article); otherwise the selected ids.
@@ -129,6 +131,21 @@ export function createImportExportService(
         return articleLocationExportBlocks(await repo.articleLocations(articleIds));
       case "priceListPrices":
         return priceListPriceExportBlocks(await repo.priceListPrices(articleIds));
+      case "materials":
+        return materialExportBlocks(await repo.materialRecords(), activeOnly);
+      case "units":
+      case "articleCodes":
+      case "packageTypes":
+      case "deliveryTerms":
+      case "paymentTerms":
+      case "carriers":
+      case "quoteLossReasons":
+      case "deviationReasons":
+      case "articleGroups":
+      case "employees":
+      case "costCenters":
+      case "projects":
+        return registerExportBlocks(entity, await repo.registerRecords(entity), await repo.registerLookups(entity), activeOnly);
     }
   }
 

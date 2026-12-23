@@ -22,7 +22,7 @@ describe("import schemas", () => {
     expect(importEntitySchema.parse("customers")).toBe("customers");
     expect(importEntitySchema.parse("suppliers")).toBe("suppliers");
     // Anything else is unknown and the routes answer 404.
-    expect(importEntitySchema.safeParse("employees").success).toBe(false);
+    expect(importEntitySchema.safeParse("invoices").success).toBe(false);
   });
 
   it("caps commit rows at 10 000 and allows null mapping targets", () => {

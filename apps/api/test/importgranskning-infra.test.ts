@@ -19,7 +19,8 @@ import {
   parseRecords,
   stripControlCharacters,
 } from "../src/modules/import/service/csv.js";
-import { decodeOoxmlText, parseXlsxBuffer, zipUnpackedBytes } from "../src/modules/import/service/xlsx.js";
+import { decodeOoxmlText, parseXlsxBuffer } from "../src/modules/import/service/xlsx.js";
+import { zipUnpackedBytes } from "../src/modules/import/service/zip-entries.js";
 import {
   planCustomerDeliveryAddressImport,
   type CustomerDeliveryAddressImportDeps,

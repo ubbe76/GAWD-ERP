@@ -401,7 +401,7 @@ const ARTICLE_NUMBER_RETRIES = 5;
 
 // Påslag per varugrupp (#16): the group's two price markups as the audit
 // entry records them — numbers, null = inherits the company's.
-function groupMarkups(row: { generalMarkupPercent: string | null; materialMarkupPercent: string | null } | null) {
+export function groupMarkups(row: { generalMarkupPercent: string | null; materialMarkupPercent: string | null } | null) {
   return {
     generalMarkupPercent: row?.generalMarkupPercent == null ? null : Number(row.generalMarkupPercent),
     materialMarkupPercent: row?.materialMarkupPercent == null ? null : Number(row.materialMarkupPercent),

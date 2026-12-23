@@ -70,6 +70,7 @@ import {
   type StockLocationExportRecord,
 } from "../service/import-export.js";
 import { materialCellTexts } from "../service/article-profile-cells.js";
+import { createRegisterReads } from "./registers.js";
 
 const CHUNK = 1000;
 
@@ -98,6 +99,8 @@ export function createImportExportRepository(db: Db | Tx) {
   }
 
   return {
+    // The grunddata registers and the materials (registers.ts, materials.ts).
+    ...createRegisterReads(db),
     async articles(articleIds: readonly string[] | null): Promise<ArticleExportRecord[]> {
       const primary = alias(articleSuppliers, "primary_supplier");
       const rows = await forArticles(articleIds, articles.id, (condition) =>

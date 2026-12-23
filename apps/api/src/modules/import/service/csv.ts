@@ -19,6 +19,9 @@ export const MAX_IMPORT_ROWS = 10_000;
 // cases predate the xlsx support; the two format errors came with it.
 export class ImportFileError extends Error {}
 
+/** The upload limit of an import file. */
+export const MAX_IMPORT_FILE_BYTES = 20 * 1024 * 1024;
+
 export class CsvRowLimitError extends ImportFileError {
   constructor() {
     super("Filen är för stor — max 10 000 rader");
@@ -55,6 +58,15 @@ export class XlsxTooLargeError extends ImportFileError {
   constructor() {
     super("Excel-filen är för stor uppackad — dela upp den eller exportera som CSV");
     this.name = "XlsxTooLargeError";
+  }
+}
+
+// A .zip of import files: nothing in it to read, or more of it than one
+// upload may hold.
+export class ZipImportFileError extends ImportFileError {
+  constructor(message: string) {
+    super(message);
+    this.name = "ZipImportFileError";
   }
 }
 

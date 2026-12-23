@@ -13,6 +13,7 @@ import { EMPLOYMENT_TYPE_LABELS, type Employee } from "../../lib/types";
 import shellStyles from "../../components/AppShell.module.css";
 import styles from "../../app/tillverkning/tidrapporter/page.module.css";
 import { HelpLink } from "../ui/HelpLink";
+import { ImportLink } from "../ui/ImportLink";
 import { useCanOpen } from "../PermissionsProvider";
 
 export function EmployeesPageClient({ employees }: { employees: Employee[] }) {
@@ -40,6 +41,7 @@ export function EmployeesPageClient({ employees }: { employees: Employee[] }) {
               Tidrapporter
             </Link>
           )}
+          <ImportLink typ="employees" />
           <Button type="button" variant="primary" onClick={() => setModalOpen(true)}>
             + Ny anställd
           </Button>

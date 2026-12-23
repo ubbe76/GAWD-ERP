@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { MultipartFile } from "@fastify/multipart";
-import { importBatchPreviewSchema, importCommitSchema, importEntitySchema, type ImportEntity } from "@navet/shared";
+import { importBatchPreviewSchema, importCommitSchema, importEntitySchema, importHeadersSchema, type ImportEntity } from "@navet/shared";
 import { requireRole } from "../../auth/middleware/auth.middleware.js";
 import { ImportFileError } from "../service/csv.js";
 import { importFieldHelp } from "../service/field-help.js";
@@ -68,15 +68,17 @@ export async function importRoutes(app: FastifyInstance, opts: { service: Import
     }
   );
 
-  // Entity-less parse for the multi-file import: recognises the entity from
-  // the header row (detect.ts). Same upload rules as /:entity/parse.
+  // Entity-less parse for the multi-file import: every table the upload
+  // holds — a workbook's sheets, a .zip's files — with the type recognised
+  // from its headings (detect.ts), and what was left out with the reason.
+  // Same upload rules as /:entity/parse.
   app.post("/imports/detect", { preHandler: requireRole("admin") }, async (req, reply) => {
     const file = await req.file();
     if (!file) return reply.code(400).send({ error: "Ingen fil bifogad" });
     const data = await uploadedBuffer(file);
     if (data === null) return reply.code(400).send({ error: FILE_TOO_LARGE });
     try {
-      return await service.detect(data);
+      return await service.detect(data, file.filename || undefined);
     } catch (err) {
       if (err instanceof ImportFileError) {
         return reply.code(400).send(errorBody(err));
@@ -105,6 +107,19 @@ export async function importRoutes(app: FastifyInstance, opts: { service: Import
         }
         throw err;
       }
+    }
+  );
+
+  // Another type chosen by hand for a file /imports/detect already read:
+  // only the headings go back. Computes and answers, so a read-only account
+  // is not in its way.
+  app.post<{ Params: { entity: string } }>(
+    "/imports/:entity/mapping",
+    { preHandler: requireRole("admin"), config: { readOnlySafe: true } },
+    async (req, reply) => {
+      const entity = parseEntity(req.params.entity, reply);
+      if (!entity) return reply;
+      return service.mapping(entity, importHeadersSchema.parse(req.body).headers);
     }
   );
 

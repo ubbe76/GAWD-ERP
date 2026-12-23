@@ -102,7 +102,7 @@ Varje fil har `paths:` i sin frontmatter och läses bara in när du läser en fi
 | `banking.md` | betalfiler (pain.001), camt.054, utlandsbetalningar, bankavstämning |
 | `shipping.md` | frakt via Sendify, bokning/avbokning, spårning, frakt på offert och faktura |
 | `einvoice.md` | e-faktura via Peppol (UBL, B2Brouter, sändningsloggen) |
-| `import.md` | sidan Importera och exportera, importmallar, flerfilsimport, export, importloggen, artikel-/pris-/enhets-/operations-/resursimport, Betaluppgifter (godkänns per leverantör) |
+| `import.md` | sidan Importera och exportera, importmallar, flerfilsimport, export, importloggen, artikel-/pris-/enhets-/operations-/resursimport, Betaluppgifter (godkänns per leverantör), grunddata och anställda, Excelboken och .zip |
 | `permissions.md` | behörighetsgrupper, Personal & lön, Endast läsning, inloggningsvakterna, API-klienter |
 | `alerts.md` | aviseringarna och den dagliga sammanställningen |
 | `mail.md` | e-post, e-postloggen, dokumentutskick, PDF-fällor |

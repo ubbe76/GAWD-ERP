@@ -11,6 +11,7 @@ import type { ArticleGroup, ArticleNumberSeriesOption } from "../../lib/types";
 import shellStyles from "../../components/AppShell.module.css";
 import { groupMarkupsText } from "../../lib/markupLevels";
 import { HelpLink } from "../ui/HelpLink";
+import { ImportLink } from "../ui/ImportLink";
 import { TopbarLink } from "../ui/TopbarLink";
 
 export function ArticleGroupsPageClient({ groups }: { groups: ArticleGroup[] }) {
@@ -35,6 +36,7 @@ export function ArticleGroupsPageClient({ groups }: { groups: ArticleGroup[] }) 
         </div>
         <div className={shellStyles.topbarActions}>
           <TopbarLink href="/artiklar/register">Artiklar</TopbarLink>
+          <ImportLink typ="articleGroups" />
           <Button type="button" variant="primary" onClick={() => setModalOpen(true)}>
             + Ny varugrupp
           </Button>

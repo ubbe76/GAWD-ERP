@@ -7,7 +7,7 @@
 // values the CSV prints (exportCell). Text is written as typed — an inline
 // string is never evaluated, so the CSV's formula guard is not applied.
 import { exportCell, tableCsv, type ExportCell, type ExportTable } from "@navet/shared";
-import { writeXlsx, type XlsxAnyCell } from "./xlsx-writer.js";
+import { writeXlsx, type XlsxAnyCell, type XlsxSheet } from "./xlsx-writer.js";
 
 export type ExportFormat = "csv" | "xlsx";
 
@@ -57,6 +57,10 @@ function toXlsxCell(cell: ExportCell | null): XlsxAnyCell | null {
 // there in Excel (007, 10 %) stays as written — the import exports' number
 // and code columns, like the templates'.
 export function tableXlsx(table: ExportTable, sheetName = "Export", textColumns?: number[]): Buffer {
+  return writeXlsx({ sheets: [tableSheet(table, sheetName, textColumns)] });
+}
+
+export function tableSheet(table: ExportTable, sheetName: string, textColumns?: number[]): XlsxSheet {
   const cells = table.rows.map((row) => table.columns.map((column, i) => exportCell(column, row[i])));
   const columnWidths = table.columns.map((column, i) => {
     // The header is bold — a little wider than its character count.
@@ -64,17 +68,13 @@ export function tableXlsx(table: ExportTable, sheetName = "Export", textColumns?
     for (const row of cells) width = Math.max(width, shownLength(row[i] ?? null));
     return Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, width + 2));
   });
-  return writeXlsx({
-    sheets: [
-      {
-        name: sheetName,
-        freezeHeader: true,
-        columnWidths,
-        ...(textColumns && textColumns.length > 0 ? { textColumns } : {}),
-        rows: [table.columns.map((column) => ({ value: column.label, bold: true })), ...cells.map((row) => row.map(toXlsxCell))],
-      },
-    ],
-  });
+  return {
+    name: sheetName,
+    freezeHeader: true,
+    columnWidths,
+    ...(textColumns && textColumns.length > 0 ? { textColumns } : {}),
+    rows: [table.columns.map((column) => ({ value: column.label, bold: true })), ...cells.map((row) => row.map(toXlsxCell))],
+  };
 }
 
 // A table with its file name WITHOUT extension ("artiklar-2026-11-12") —

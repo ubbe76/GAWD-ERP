@@ -8,7 +8,7 @@ import { readStorageUsage, STORED_FILE_KINDS } from "../src/modules/system/repos
 import { FILE_EXPORT_KINDS } from "../src/modules/system/repository/file-export.js";
 import { createSystemRepository } from "../src/modules/system/repository/system.repository.js";
 import { createSystemService } from "../src/modules/system/service/system.service.js";
-import { readStoredZipEntries } from "../src/modules/system/service/xlsx-writer.js";
+import { readZipEntries } from "../src/modules/system/service/xlsx-writer.js";
 import { parsed } from "./helpers/parsed.js";
 
 // Lagringsutrymme: the file sizes per kind, read without fetching the bytes,
@@ -69,7 +69,7 @@ describe("exportFiles", () => {
     expect(filename).toBe("nav-filer-2026-10-27_0805.zip");
     const chunks: Buffer[] = [];
     for await (const chunk of stream) chunks.push(chunk as Buffer);
-    const entries = readStoredZipEntries(Buffer.concat(chunks));
+    const entries = readZipEntries(Buffer.concat(chunks));
     // The slash in the article number cannot open a sub-folder.
     expect(entries.get("Artikelfiler/EXP-1_A/ritning.pdf")?.toString()).toBe("ett");
     expect(entries.get("Artikelfiler/EXP-1_A/ritning (2).pdf")?.toString()).toBe("två");

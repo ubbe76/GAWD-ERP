@@ -94,6 +94,24 @@ En anonymiserad anställd:
 
 > **Exempel:** Erik, nummer 21, slutade i augusti efter två år. När augusti är attesterad och låst stänger administratören av **Aktiv** på hans kort och sparar. Erik har stämplat och fått lön, så gawd erbjuder **Anonymisera anställd**. Efteråt står hans tider kvar under nummer 21 med namnet **Anonymiserad anställd**. En sommarvikarie som lades upp men aldrig började har däremot ingen tid, och där erbjuder gawd **Radera anställd**.
 
+## Importera anställda
+
+De anställda kan läsas in från Excel eller CSV, till exempel när ni börjar med gawd. Klicka **Importera** i **Anställda**, eller öppna **System → Importera och exportera**. Det kräver en administratör. Mallen och exporten har samma kolumner, se [Importmallar](/hjalp/importmallar).
+
+**Anställningsnumret** avgör vem raden gäller:
+
+- Finns numret redan uppdateras de celler som är ifyllda. En tom cell ändrar ingenting.
+- Finns det inte läggs den anställde upp. Då krävs ett namn.
+- **Förvalda stationer** skrivs som resursnummer med kommatecken emellan: `110, 120`. En ifylld cell ersätter alla stationerna.
+- Resurserna och veckoschemat måste finnas. Resurser kan finnas med i en resursfil som du släpper samtidigt. Veckoscheman läggs upp under [Scheman](/hjalp/personal-tid) först, de har ingen importfil.
+- **Veckoarbetstid (timmar)** skrivs `38,25` eller `38:15`.
+
+En anonymiserad anställd kan inte ändras och följer inte med i exporten. Terminalkod, inloggning, kalenderöverstyrningar, frånvaro och saldon finns inte i filen.
+
+**Filen innehåller personuppgifter**: personnummer, adress och lön. Ta bort den när du är klar. Kontrollen visar vad som ändras, men importens [logg](/hjalp/importera#logg) sparar bara att en adress eller lön ändrades, inte vad som stod där.
+
+> **Exempel:** Elva anställda ska få en ny lön från april. Exportera **Anställda** med **Bara aktiva**, ändra kolumnen **Lön (kr)** i Excel, ta bort de andra kolumnerna utom **Anställningsnummer** och **Namn**, och släpp filen under **Importera**. Kontrollen visar elva ändringar och inget annat.
+
 ## Lönekoder
 
 **Ekonomi & lön → Lönekoder** har tre flikar: **Frånvarokoder**, **OB-tillägg** och **Avvikelseorsaker**.
