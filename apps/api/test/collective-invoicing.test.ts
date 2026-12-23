@@ -9,10 +9,7 @@ import { createSalesRepository } from "../src/modules/sales/repository/sales.rep
 import { createSalesService } from "../src/modules/sales/service/sales.service.js";
 import { resolvePrice } from "../src/modules/sales/service/price-resolver.js";
 import { createInvoiceRepository } from "../src/modules/sales/repository/invoice.repository.js";
-import {
-  CollectiveInvoicingCustomerError,
-  createInvoiceService,
-} from "../src/modules/sales/service/invoice.service.js";
+import { createInvoiceService } from "../src/modules/sales/service/invoice.service.js";
 import { createStockRepository } from "../src/modules/stock/repository/stock.repository.js";
 import { createStockService } from "../src/modules/stock/service/stock.service.js";
 import { createRegisterRepository } from "../src/modules/register/repository/register.repository.js";
@@ -189,14 +186,13 @@ describe("samlingsfakturering — candidates", () => {
     const flagged = await makeCustomer({ collectiveInvoicing: true });
     const a = await makeDeliveredOrderRow({ customer: flagged, quantity: 4, unitPrice: 10 });
     await makeDeliveredOrderRow({ customer: flagged, quantity: 6, unitPrice: 10 });
-    // A draft (made via the routine's own back door) covering order A only.
+    // An ordinary draft covering order A only.
     await invoiceService.create(
       {
         customerId: flagged.id,
         rows: [{ description: "A", articleId: a.article.id, salesOrderRowId: a.row.id, quantity: 4, unitPrice: 10 }],
       },
-      biller,
-      { collective: true }
+      biller
     );
 
     const [candidate] = await invoiceService.listCollectiveInvoicingCandidates();
@@ -299,18 +295,40 @@ describe("samlingsfakturering — run", () => {
   });
 });
 
-describe("samlingsfakturering — the ordinary create is refused for flagged customers", () => {
-  it("create() throws CollectiveInvoicingCustomerError, but a credit note against the collective invoice works", async () => {
+describe("samlingsfakturering — allowed, not forced", () => {
+  it("a flagged customer gets an ordinary invoice for one order, and the routine bills only the rest", async () => {
+    const flagged = await makeCustomer({ collectiveInvoicing: true });
+    const a = await makeDeliveredOrderRow({ customer: flagged, quantity: 4, unitPrice: 10 });
+    const b = await makeDeliveredOrderRow({ customer: flagged, quantity: 6, unitPrice: 10 });
+
+    const ordinary = await invoiceService.create(
+      {
+        customerId: flagged.id,
+        rows: [
+          { description: "A", articleId: a.article.id, salesOrderRowId: a.row.id, quantity: 4, unitPrice: 10 },
+          { description: "Avgift", quantity: 1, unitPrice: 5 },
+        ],
+      },
+      biller
+    );
+    const issued = await invoiceService.issue(ordinary!.id, biller);
+    expect(issued!.status).toBe("issued");
+    expect(await orderStatus(a.order.id)).toBe("invoiced");
+
+    const run = await invoiceService.runCollectiveInvoicing({ customerIds: [flagged.id], issue: true }, biller);
+    expect(run.results).toHaveLength(1);
+    expect(run.results[0]).toMatchObject({ status: "issued", rowCount: 1, error: null });
+    const collective = await invoiceService.getInvoice(run.results[0]!.invoiceId!);
+    expect(collective!.rows.map((r) => r.salesOrderRowId)).toEqual([b.row.id]);
+
+    // Nothing left: neither order is billed twice.
+    const again = await invoiceService.runCollectiveInvoicing({ customerIds: [flagged.id], issue: true }, biller);
+    expect(again.results[0]).toMatchObject({ status: "skipped", invoiceId: null });
+  });
+
+  it("a credit note against the collective invoice works", async () => {
     const flagged = await makeCustomer({ collectiveInvoicing: true });
     const a = await makeDeliveredOrderRow({ customer: flagged, quantity: 2, unitPrice: 10 });
-
-    await expect(
-      invoiceService.create(
-        { customerId: flagged.id, rows: [{ description: "Fri rad", quantity: 1, unitPrice: 5 }] },
-        biller
-      )
-    ).rejects.toBeInstanceOf(CollectiveInvoicingCustomerError);
-
     const { results } = await invoiceService.runCollectiveInvoicing({ customerIds: [flagged.id], issue: true }, biller);
     const credit = await invoiceService.createCredit(results[0]!.invoiceId!, {}, biller);
     expect(credit!.type).toBe("credit");

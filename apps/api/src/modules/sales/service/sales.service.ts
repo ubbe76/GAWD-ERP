@@ -2107,7 +2107,7 @@ export function createSalesService(
         // Fakturakund: who the order is invoiced to when not the orderer
         // (null = the ordering customer). billToCustomerId and
         // customerCollectiveInvoicing (found) are the paying customer's —
-        // what the card's Fakturera leads to.
+        // what the card's Fakturera and Samlingsfakturera lead to.
         invoiceCustomer:
           order.invoiceCustomerId && invoiceCustomerNumber !== null && invoiceCustomerName !== null
             ? { id: order.invoiceCustomerId, customerNumber: invoiceCustomerNumber, name: invoiceCustomerName }

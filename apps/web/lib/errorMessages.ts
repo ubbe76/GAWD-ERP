@@ -643,7 +643,6 @@ const MESSAGES: Record<string, MessageEntry> = {
   "payment-exceeds-open-amount": "Beloppet överstiger fakturans öppna belopp.",
   "verification-already-reversed": "Verifikatet har redan en omföring.",
   "supplier-payment-already-cancelled": "Betalningen är redan makulerad.",
-  "collective-invoicing-customer": "Kunden har Samlingsfaktura — fakturera via Försäljning → Samlingsfakturering.",
   "invalid-shipment-invoice-row": serverMessage(
     "Fraktraden är ogiltig — försändelsen måste vara bokad, tillhöra kunden och faktureras med antal 1."
   ),

@@ -21,11 +21,7 @@ import { createMailService } from "../src/modules/mail/service/mail.service.js";
 import { createRegisterRepository } from "../src/modules/register/repository/register.repository.js";
 import { createRegisterService } from "../src/modules/register/service/register.service.js";
 import { createInvoiceRepository } from "../src/modules/sales/repository/invoice.repository.js";
-import {
-  CollectiveInvoicingCustomerError,
-  createInvoiceService,
-  SalesOrderRowMismatchError,
-} from "../src/modules/sales/service/invoice.service.js";
+import { createInvoiceService, SalesOrderRowMismatchError } from "../src/modules/sales/service/invoice.service.js";
 import { resolvePrice } from "../src/modules/sales/service/price-resolver.js";
 import { createSalesRepository } from "../src/modules/sales/repository/sales.repository.js";
 import {
@@ -182,7 +178,7 @@ async function deliveredOrder(customerId: string, rows: Row[]) {
   );
   return created;
 }
-async function invoiceFor(customerId: string, opts: { collective?: boolean } = {}) {
+async function invoiceFor(customerId: string) {
   const orders = await invoiceService.listInvoiceableOrders(customerId);
   return invoiceService.create(
     {
@@ -198,8 +194,7 @@ async function invoiceFor(customerId: string, opts: { collective?: boolean } = {
         }))
       ),
     },
-    user.id,
-    opts
+    user.id
   );
 }
 async function orderRow(orderId: string) {
@@ -629,9 +624,7 @@ describe("Samlingsfaktura per fakturakund", () => {
     expect(candidates).toHaveLength(1);
     expect(candidates[0]).toMatchObject({ customerId: payer.id, orderCount: 3, rowCount: 3, netAmount: 600 });
 
-    // The dialog and the guard: the paying customer is billed by the routine.
-    await expect(invoiceFor(payer.id)).rejects.toBeInstanceOf(CollectiveInvoicingCustomerError);
-    // The unflagged payer is invoiced by hand, whatever the orderer's flag.
+    // The unflagged payer is not in the routine, whatever the orderer's flag.
     const manual = await invoiceFor(plainPayer.id);
     expect(manual!.customerId).toBe(plainPayer.id);
 
