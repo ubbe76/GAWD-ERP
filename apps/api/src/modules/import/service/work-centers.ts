@@ -10,7 +10,6 @@
 // "Lista" (förvald ställtid, op. benämning). Lego resources are imported by
 // lego-work-centers.ts from the "Lego" file; a Lista row typed as lego is
 // skipped here with a pointer to that tab.
-import type { ImportCommitInput } from "@navet/shared";
 import {
   resolveColumns,
   suggestMapping,
@@ -19,6 +18,7 @@ import {
   type ImportRowResult,
   type ImportSummary,
 } from "./import.service.js";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 // Mappable target fields, in the order the wizard lists them.
 export const WORK_CENTER_IMPORT_FIELDS = [
@@ -211,7 +211,7 @@ const BOOLEAN_FIELDS = ["rateAppliesToSetup", "rateAppliesToRun"] as const;
 // The SAME builder runs for preview and commit — commit never trusts the
 // preview round-trip and re-plans from scratch.
 export async function planWorkCenterImport(
-  input: ImportCommitInput,
+  input: ImportPlanInput,
   deps: WorkCenterImportDeps
 ): Promise<WorkCenterImportPlan> {
   const columns = resolveColumns(input.mapping, [...WORK_CENTER_IMPORT_FIELDS], ["code"]);
@@ -257,7 +257,7 @@ export async function planWorkCenterImport(
   const newGroups = new Map<string, { code: string; name: string }>();
 
   records.forEach((record, index) => {
-    const rowNumber = index + 2;
+    const rowNumber = rowNumberOf(input, index);
     const errors: string[] = [];
     const warnings: string[] = [];
     const values: Record<string, unknown> = {};

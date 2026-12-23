@@ -13,7 +13,6 @@
 // once, never the huvudplats, never "***", and an inactive or blocked place
 // may stay but not be added. A place that does not exist is created like in
 // every other place column (stock-place-cells.ts).
-import type { ImportCommitInput } from "@navet/shared";
 import {
   FALLBACK_NOT_ALTERNATIVE_MESSAGE,
   articleLocationInputProblem,
@@ -30,6 +29,7 @@ import {
   type ImportRowResult,
   type ImportSummary,
 } from "./import.service.js";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 export const ARTICLE_LOCATION_IMPORT_FIELDS = ["articleNumber", "warehouseName", "locationName"] as const;
 export type ArticleLocationImportField = (typeof ARTICLE_LOCATION_IMPORT_FIELDS)[number];
@@ -75,7 +75,7 @@ export interface ArticleLocationImportPlan {
   hasErrors: boolean;
 }
 
-export async function planArticleLocationImport(input: ImportCommitInput, deps: ArticleLocationImportDeps): Promise<ArticleLocationImportPlan> {
+export async function planArticleLocationImport(input: ImportPlanInput, deps: ArticleLocationImportDeps): Promise<ArticleLocationImportPlan> {
   const columns = resolveColumns(input.mapping, [...ARTICLE_LOCATION_IMPORT_FIELDS], ["articleNumber"]);
   const records = input.rows.map((row) => {
     const record: Record<string, string> = {};
@@ -206,7 +206,7 @@ export async function planArticleLocationImport(input: ImportCommitInput, deps: 
   }
 
   for (const p of pending) {
-    const rowNumber = p.index + 2;
+    const rowNumber = rowNumberOf(input, p.index);
     const outcome = p.group ? decided.get(p.group) : "failed";
     if (p.errors.length === 0 && outcome === "skip-existing") {
       rows[p.index] = skippedRow(rowNumber, `Artikeln ${p.group!.article.articleNumber} har redan alternativa lagerplatser`, p.values);

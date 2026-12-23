@@ -5,13 +5,8 @@ import { requireRole } from "../../auth/middleware/auth.middleware.js";
 import { ImportFileError } from "../service/csv.js";
 import { importFieldHelp } from "../service/field-help.js";
 import { errorBody } from "../../system/service/error-body.js";
-import {
-  ImportConflictError,
-  ImportMappingError,
-  ImportRegisterConflictError,
-  ImportValidationError,
-  type ImportService,
-} from "../service/import.service.js";
+import { ImportMappingError, type ImportService } from "../service/import.service.js";
+import { importErrorAnswer } from "./import-runs.routes.js";
 
 // Preview and commit carry the parsed rows back as JSON, and Fastify's 1 MB
 // default refused a file well inside the row cap: 10 000 rows of Monitor's
@@ -139,8 +134,8 @@ export async function importRoutes(app: FastifyInstance, opts: { service: Import
     }
   );
 
-  // The page Importera och exportera's step Kontrollera: all files in commit
-  // order, previewed one after the other in a rolled-back transaction — see
+  // The step Kontrollera in ONE request (the page runs it in the background,
+  // import-runs.routes.ts): all files in commit order, previewed one after the other in a rolled-back transaction — see
   // ImportService.previewBatch. Always 200: each file carries its own
   // status (previewed / failed / blocked).
   app.post(
@@ -162,14 +157,8 @@ export async function importRoutes(app: FastifyInstance, opts: { service: Import
       try {
         return await service.commit(entity, input, { userId: req.user?.id ?? null });
       } catch (err) {
-        if (err instanceof ImportValidationError) {
-          // The preview-shaped payload rides along so the client can show
-          // exactly which rows blocked the import.
-          return reply.code(400).send({ ...errorBody(err), ...err.payload });
-        }
-        if (err instanceof ImportMappingError) return reply.code(400).send(errorBody(err));
-        if (err instanceof ImportConflictError) return reply.code(409).send(errorBody(err));
-        if (err instanceof ImportRegisterConflictError) return reply.code(409).send(errorBody(err));
+        const answer = importErrorAnswer(err);
+        if (answer) return reply.code(answer.status).send(answer.body);
         throw err;
       }
     }

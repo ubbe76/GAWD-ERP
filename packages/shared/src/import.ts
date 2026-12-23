@@ -209,6 +209,38 @@ export const importBatchPreviewSchema = z.object({
 });
 export type ImportBatchPreviewInput = z.infer<typeof importBatchPreviewSchema>;
 
+// The most rows the page takes of ONE file. More than the importers run at
+// once (10 000): the server runs such a file in rounds.
+export const IMPORT_MAX_ROWS = 200_000;
+
+// POST /imports/runs/preview and /imports/runs/commit — the page's review and
+// import, run in the background on the server: the answer is the run's id,
+// and GET /imports/runs/:runId says how far it has come. The files are in the
+// order they are to be run; `fileName` and `approvals` are commit's.
+export const importRunSchema = z.object({
+  files: z
+    .array(
+      importCommitSchema.extend({
+        entity: importEntitySchema,
+        rows: z.array(z.array(z.string())).max(IMPORT_MAX_ROWS),
+      })
+    )
+    .min(1)
+    .max(MAX_IMPORT_BATCH_FILES),
+});
+export type ImportRunInput = z.infer<typeof importRunSchema>;
+
+export type ImportRunKind = "preview" | "commit";
+export type ImportRunState = "queued" | "running" | "done" | "failed" | "stopped";
+export interface ImportRunProgress {
+  /** The file being run (index in the request) and the rows of it that are done. */
+  file: number;
+  fileRowsDone: number;
+  /** All files together. */
+  rowsDone: number;
+  rowsTotal: number;
+}
+
 // GET /imports/:entity/fields — one entry per mappable field, in the
 // wizard's field order. `header` is the column heading the Excel template
 // uses (always recognised by the entity's own alias dictionary), `label` the
@@ -323,15 +355,15 @@ export const IMPORT_ERROR_COLUMN = "Fel i gawd";
 export const importErrorFileSchema = z.object({
   fileName: z.string().trim().max(255).optional(),
   headers: z.array(z.string().max(1000)).min(1).max(1000),
-  rows: z.array(z.array(z.string())).max(10000),
+  rows: z.array(z.array(z.string())).max(IMPORT_MAX_ROWS),
   errors: z
     .array(
       z.object({
-        rowNumber: z.number().int().min(2).max(10001),
+        rowNumber: z.number().int().min(2).max(IMPORT_MAX_ROWS + 1),
         messages: z.array(z.string().max(2000)).max(100),
       })
     )
-    .max(10000),
+    .max(IMPORT_MAX_ROWS),
 });
 export type ImportErrorFileInput = z.infer<typeof importErrorFileSchema>;
 

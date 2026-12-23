@@ -1186,7 +1186,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "inactive-absence-type": "Frånvarotypen är inaktiv — välj en annan.",
   // generic (thrown by the zod/body-parsing layer, not a named domain error)
   "validation-failed": validationFailedMessage,
-  "invalid-request-body": "Ogiltig förfrågan.",
+  "invalid-request-body": (err) => (err.status === 413 ? "Det är för mycket för att skickas på en gång. Dela upp det." : "Ogiltig förfrågan."),
   "internal-server-error": "Ett oväntat fel inträffade.",
   "work-in-progress-account-conflict":
     "Kontot för produkter i arbete eller dess förändringskonto krockar med lagrets konton eller med varandra — välj olika konton under Ekonomi & lön → Konteringsregler.",
@@ -1290,7 +1290,15 @@ const MESSAGES: Record<string, MessageEntry> = {
   "import-validation": serverMessage("Importen innehåller fel — inget har importerats."),
   "import-conflict":
     serverMessage("En post med samma nummer skapades samtidigt av någon annan — försök igen."),
-  "csv-row-limit": serverMessage("Filen är för stor — max 10 000 rader."),
+  "csv-row-limit": serverMessage("Filen är för stor — max 200 000 rader."),
+  "import-stopped": serverMessage("Importen stoppades."),
+  // Why it stopped is an answer of its own.
+  "import-interrupted": (err) => {
+    const reason = (err.body as { reason?: { error?: string; code?: string } } | undefined)?.reason;
+    if (!reason?.error || reason.code === "import-stopped") return `${err.message}.`;
+    return `${err.message}. Orsak: ${apiErrorMessage(new ApiError(reason.error, err.status, reason.code), reason.error)}`;
+  },
+  "import-run-not-found": serverMessage("Importen finns inte kvar på servern."),
   "empty-csv": serverMessage("Filen är tom eller saknar rubrikrad."),
   "unreadable-import-file":
     serverMessage("Filen kunde inte läsas som Excel-fil (.xlsx) — spara om den i Excel eller exportera som CSV."),

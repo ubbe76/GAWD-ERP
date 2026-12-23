@@ -4,10 +4,12 @@ import { IMPORT_TEMPLATES } from "../src/modules/import/service/import-template.
 import { IMPORT_CATALOG, importConfig, importOrderOf, importTypeLabel, isImportType } from "../../web/lib/importCatalog.js";
 import { ARTICLE_BOUND_EXPORT_ENTITIES, IMPORT_COMMIT_ORDER, IMPORT_TEMPLATE_FILES } from "../../web/lib/importEntities.js";
 import { contentDisposition } from "../src/modules/system/service/content-disposition.js";
+import { MAX_IMPORT_TEXT_BYTES, assertImportPartsFit } from "../src/modules/import/service/import-parts.js";
 import { importErrorFileName } from "../src/modules/import/service/error-file.js";
 import { dispositionFileName } from "../../web/lib/downloadResponse.js";
 import {
   IMPORT_MAX_FILES,
+  IMPORT_MAX_TEXT_BYTES,
   approvalGroups,
   approvalHeadline,
   mappingProblem,
@@ -19,6 +21,7 @@ import {
   resultHeadline,
   reviewHeadline,
   rowCountText,
+  textBytes,
   unreadColumns,
   validApprovals,
   type ReviewRow,
@@ -182,6 +185,17 @@ describe("dropping a file again", () => {
 
   it("takes as many files as the API reviews at once", () => {
     expect(IMPORT_MAX_FILES).toBe(MAX_IMPORT_BATCH_FILES);
+  });
+});
+
+describe("files dropped together", () => {
+  it("are held to what the API takes, counted as the API counts it", () => {
+    expect(IMPORT_MAX_TEXT_BYTES).toBe(MAX_IMPORT_TEXT_BYTES);
+    const table = { headers: ["Benämning"], rows: [["Fläns höger"], ["5 €"], [""], ["🙂"]] };
+    const bytes = textBytes([table]);
+    expect(bytes).toBe([...table.headers, ...table.rows.flat()].reduce((sum, cell) => sum + Buffer.byteLength(cell) + 3, 0));
+    expect(() => assertImportPartsFit([table], bytes)).not.toThrow();
+    expect(() => assertImportPartsFit([table], bytes - 1)).toThrow();
   });
 });
 

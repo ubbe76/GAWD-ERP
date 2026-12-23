@@ -1,6 +1,6 @@
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { IMPORT_COMMIT_ORDER, MAX_IMPORT_BATCH_FILES, type ImportEntity } from "@navet/shared";
+import { IMPORT_COMMIT_ORDER, IMPORT_MAX_ROWS, MAX_IMPORT_BATCH_FILES, type ImportEntity } from "@navet/shared";
 import { MAX_XLSX_UNPACKED_BYTES, UnreadableImportFileError, ZipImportFileError } from "../src/modules/import/service/csv.js";
 import { detectImportEntity } from "../src/modules/import/service/detect.js";
 import { IMPORT_FIELD_HELP } from "../src/modules/import/service/field-help.js";
@@ -100,10 +100,10 @@ describe("a workbook", () => {
   });
 
   it("a sheet with too many rows is left out with the reason, the others are read", async () => {
-    const many = [["Speditörskod", "Benämning"], ...Array.from({ length: 10_001 }, (_, i) => [`S${i}`, `Speditör ${i}`])];
+    const many = [["Speditörskod", "Benämning"], ...Array.from({ length: IMPORT_MAX_ROWS + 1 }, (_, i) => [`S${i}`, "x"])];
     const upload = await imports.detect(book({ Enheter: UNITS, Speditörer: many }), "bok.xlsx");
     expect(upload.files.map((file) => file.detectedEntity)).toEqual(["units"]);
-    expect(upload.ignored).toEqual([{ name: "bok – Speditörer.xlsx", reason: expect.stringContaining("10 000 rader") }]);
+    expect(upload.ignored).toEqual([{ name: "bok – Speditörer.xlsx", reason: expect.stringMatching(/200\s000 rader/) }]);
   });
 
   it("the sheet's name tells apart what the headings cannot, and never overrules them", async () => {

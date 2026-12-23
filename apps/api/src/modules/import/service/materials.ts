@@ -9,7 +9,6 @@
 // repository/registers.ts. Pure.
 import {
   materialDesignationsSchema,
-  type ImportCommitInput,
   type MaterialDesignation,
 } from "@navet/shared";
 import { materialKey } from "./article-profile-cells.js";
@@ -25,6 +24,7 @@ import {
 } from "./import.service.js";
 import { readRegisterCell, writeRegisterCell, type RegisterCell } from "./register-cells.js";
 import { registerHeaderAliases } from "./registers.js";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 export interface MaterialValues {
   name: string;
@@ -124,7 +124,7 @@ export interface MaterialImportPlan {
 
 const numberKey = (text: string | null | undefined) => (text ?? "").trim().toLowerCase();
 
-export async function planMaterialImport(input: ImportCommitInput, deps: MaterialImportDeps): Promise<MaterialImportPlan> {
+export async function planMaterialImport(input: ImportPlanInput, deps: MaterialImportDeps): Promise<MaterialImportPlan> {
   const help = REGISTER_FIELD_HELP.materials;
   const labelOf = (field: string) => help.find((h) => h.field === field)!.header;
   const columns = resolveColumns(input.mapping, help.map((h) => h.field), ["name"]);
@@ -154,7 +154,7 @@ export async function planMaterialImport(input: ImportCommitInput, deps: Materia
   const newKeys = new Map<string, number>();
 
   records.forEach((record, index) => {
-    const rowNumber = index + 2;
+    const rowNumber = rowNumberOf(input, index);
     const errors: string[] = [];
     const warnings: string[] = [];
     const name = record["name"] ?? "";

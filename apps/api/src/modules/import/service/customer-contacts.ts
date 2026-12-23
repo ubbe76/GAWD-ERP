@@ -3,7 +3,6 @@
 // exists is ALWAYS skipped — never updated, regardless of skipExisting —
 // since there is no reasonable "which field wins" rule for a contact.
 import { z } from "zod";
-import type { ImportCommitInput } from "@navet/shared";
 import {
   resolveColumns,
   suggestMapping,
@@ -12,6 +11,7 @@ import {
   type ImportRowResult,
   type ImportSummary,
 } from "./import.service.js";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 // Mappable target fields, in the order the wizard lists them.
 export const CUSTOMER_CONTACT_IMPORT_FIELDS = [
@@ -129,7 +129,7 @@ function normalizeName(name: string): string {
 // preview round-trip and re-plans from scratch (same shape as
 // planCustomerImport).
 export async function planCustomerContactImport(
-  input: ImportCommitInput,
+  input: ImportPlanInput,
   deps: CustomerContactImportDeps
 ): Promise<CustomerContactImportPlan> {
   const columns = resolveColumns(
@@ -171,7 +171,7 @@ export async function planCustomerContactImport(
   records.forEach((record, index) => {
     // 1-based data rows, +1 for the header line — matches what the user sees
     // when the file is open in Excel.
-    const rowNumber = index + 2;
+    const rowNumber = rowNumberOf(input, index);
     const errors: string[] = [];
     const warnings: string[] = [];
     const values: Record<string, unknown> = {};

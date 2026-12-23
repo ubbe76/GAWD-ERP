@@ -18,7 +18,6 @@
 // Upsert by (article, supplier). Breaks are replaced as a whole set ONLY when
 // the break column is mapped (the stafflat file is a full left join, so "no
 // break rows" there means "no staffel"); the plain list never touches them.
-import type { ImportCommitInput } from "@navet/shared";
 import { normalizeDecimal } from "./csv.js";
 import type { ExistingArticle } from "./articles.js";
 import {
@@ -30,6 +29,7 @@ import {
   type ImportSummary,
 } from "./import.service.js";
 import { round4 } from "@navet/shared";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 // Mappable target fields, in the order the wizard lists them.
 export const SUPPLIER_PRICE_IMPORT_FIELDS = [
@@ -187,7 +187,7 @@ interface Group {
 // The SAME builder runs for preview and commit — commit never trusts the
 // preview round-trip and re-plans from scratch.
 export async function planSupplierPriceImport(
-  input: ImportCommitInput,
+  input: ImportPlanInput,
   deps: SupplierPriceImportDeps
 ): Promise<SupplierPriceImportPlan> {
   const columns = resolveColumns(input.mapping, [...SUPPLIER_PRICE_IMPORT_FIELDS], REQUIRED_FIELDS);
@@ -216,7 +216,7 @@ export async function planSupplierPriceImport(
   const primaryByArticle = new Map<string, string>();
 
   records.forEach((record, index) => {
-    const rowNumber = index + 2;
+    const rowNumber = rowNumberOf(input, index);
     const errors: string[] = [];
     const warnings: string[] = [];
     const values: Record<string, unknown> = {};

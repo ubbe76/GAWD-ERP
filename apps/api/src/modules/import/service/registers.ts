@@ -12,7 +12,6 @@
 //
 // Pure. normalizeHeader is only called inside functions — import.service.ts
 // imports this file.
-import type { ImportCommitInput } from "@navet/shared";
 import { REGISTER_FIELD_HELP, type RegisterHelpEntity } from "./field-help-registers.js";
 import type { ImportExportBlock, ImportExportCells } from "./import-export.js";
 import {
@@ -33,6 +32,7 @@ import {
   type RegisterLookups,
   type RegisterValue,
 } from "./register-cells.js";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 export type RegisterEntity = Exclude<RegisterHelpEntity, "materials">;
 
@@ -323,7 +323,7 @@ export interface RegisterImportPlan {
 
 export async function planRegisterImport(
   entity: RegisterEntity,
-  input: ImportCommitInput,
+  input: ImportPlanInput,
   deps: RegisterImportDeps
 ): Promise<RegisterImportPlan> {
   const spec = REGISTER_SPECS[entity];
@@ -343,7 +343,7 @@ export async function planRegisterImport(
   const named: { row: ImportRowResult; id: string | null; code: string; name: string }[] = [];
 
   input.rows.forEach((cells, index) => {
-    const rowNumber = index + 2;
+    const rowNumber = rowNumberOf(input, index);
     const record: Record<string, string> = {};
     columns.forEach((field, i) => {
       if (field) record[field] = (cells[i] ?? "").trim();

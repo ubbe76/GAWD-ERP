@@ -20,7 +20,7 @@ Tre sorters filer går att läsa:
 - **CSV**
 - **Zip** — alla Excel- och CSV-filer i zip-filen läses, även de som ligger i mappar. Filer med bara rubriker hoppas över. En zip-fil med lösenord går inte att läsa. Är filen för stor för att läsas på en gång säger sidan till. Dela då upp den.
 
-Ett blad eller en CSV-fil får ha högst 10 000 rader. Filen du släpper får vara högst 20 MB.
+Ett blad eller en CSV-fil får ha högst 200 000 rader. Filen du släpper får vara högst 20 MB. Släpper du flera riktigt stora filer säger sidan till om de inte får plats tillsammans. En fil med fler än 10 000 rader läses in i omgångar, se [Stora filer](#stora-filer).
 
 Under *Läses inte* står de blad och filer i uppladdningen som inte läses, och varför.
 
@@ -85,11 +85,26 @@ Filerna läses in i den här ordningen, hur de än släpps:
 
 Vad varje fil får innehålla, och reglerna för den, står i kapitlet den hör till: [Artiklar](/hjalp/artiklar#importera-alla-filer), [Lager](/hjalp/lager#importera-lagersaldon), [Inköp](/hjalp/inkop#importera-alla-leverantorsfiler), [Försäljning](/hjalp/forsaljning#importera-alla-kundfiler), [Tillverkning](/hjalp/tillverkning#importera-resurser), [Grunddata](/hjalp/grunddata#importera-grunddata), [Personal & lön](/hjalp/lon#importera-anstallda) och [Ekonomi](/hjalp/ekonomi#importera-kostnadsstallen-och-projekt).
 
+### Stora filer
+
+En fil med fler än 10 000 rader delar gawd upp själv och läser in i omgångar. Du släpper den som den är och ser den som en fil hela tiden.
+
+- **Rader som hör ihop hålls ihop.** En artikels hela struktur eller alla dess staffelpriser hamnar alltid i samma omgång.
+- **Hela filen kontrolleras först.** Medan det pågår ser du hur långt kontrollen kommit, till exempel *40 000 av 100 000 rader*. Finns det fel någonstans i filen går den inte att importera.
+- **Sedan sparas en omgång i taget** tills allt är klart. Du kan lämna sidan under tiden. Importen fortsätter, och öppnar du sidan igen inom två timmar ser du hur det går eller hur det gick. Senare står det i loggen.
+- **Stoppa importen** avbryter efter den omgång som är på gång. Det som redan är sparat blir kvar.
+
+100 000 artiklar tar ungefär en och en halv minut att kontrollera och lika lång tid att läsa in. Struktur och priser går fortare. På en liten server tar det längre tid. Andra kan få vänta på att spara just de uppgifter som kontrolleras eller läses in, så kör de riktigt stora filerna när ingen annan arbetar.
+
+> **Exempel:** Du har en fil med 60 000 artiklar från det gamla systemet. Släpp den och klicka **Kontrollera**. Efter en stund står det *60 000 nya*. Klicka **Importera**. Filen läses in i sex omgångar, och i loggen står den på en enda rad.
+
 ### Om importen stannar
 
 Filerna läses in en i taget. Stannar importen på en fil är filerna före den inlästa, men inte den och inte de efter. Rätta felet, klicka **Importera fler filer** och släpp filerna igen. Du kan släppa alla: en fil som redan är inläst ändrar inget som stämmer.
 
-Lämnar du sidan medan importen pågår läses filen som är på gång in, men inte de efter. Loggen visar vilka som hann med.
+Har filen fler än 10 000 rader kan de första omgångarna vara sparade när importen stannar, till exempel om servern startas om. Då står det hur många rader som är inlästa, både på sidan och i loggen. Släpp samma fil igen: det som redan är sparat visas som oförändrat, och resten läses in.
+
+Lämnar du sidan medan importen pågår fortsätter den ändå. Pågår en annan import redan väntar din tills den är klar.
 
 ## Mallar och export
 

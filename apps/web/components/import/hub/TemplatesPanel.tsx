@@ -162,7 +162,7 @@ export function TemplatesPanel({ typ }: { typ?: string }) {
 
       <div className={styles.exportBar} role="group" aria-label="Hämta det markerade">
         {marked.size === 0 ? (
-          <div className={styles.exportRow}>
+          <div className={styles.exportRow} data-empty="">
             <FormHint style={{ margin: 0 }}>Kryssa i det du vill hämta, eller ta allt.</FormHint>
             <Button type="button" variant="secondary" onClick={() => toggle(EVERY_TYPE, true)}>
               Markera allt

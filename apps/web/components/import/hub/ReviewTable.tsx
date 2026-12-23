@@ -16,6 +16,7 @@ import {
   type RecordChange,
   type ReviewFilter,
   type ReviewRow,
+  type ReviewRowCounts,
 } from "../../../lib/importReview";
 import styles from "./ImportHub.module.css";
 
@@ -57,16 +58,19 @@ export function ReviewTable({
   changes,
   summary,
   keyField,
+  rowCounts,
   done = false,
 }: {
   rows: ReviewRow[];
   changes: RecordChange[];
   summary: ChangeSummary | null;
   keyField: ImportFieldConfig;
+  /** The whole file's, when `rows` is not all of them. */
+  rowCounts?: ReviewRowCounts;
   /** The log: the changes are made, not coming. */
   done?: boolean;
 }) {
-  const counts = reviewCounts(rows, summary);
+  const counts = reviewCounts(rows, summary, rowCounts);
   const filters = reviewFilters(counts);
   const [chosen, setChosen] = useState<ReviewFilter | null>(null);
   const active = chosen !== null && filters.includes(chosen) ? chosen : (filters[0] ?? null);

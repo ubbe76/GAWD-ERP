@@ -3,11 +3,11 @@
 import { Download } from "lucide-react";
 import { HelpLink } from "../../ui/HelpLink";
 import { RowMenu } from "../../ui/RowMenu";
-import { FormHint } from "../../ui/Form";
+import { FormHint, FormNotice } from "../../ui/Form";
 import { formatStockholmDateTime } from "../../../lib/date";
 import { importConfig, importTypeLabel } from "../../../lib/importCatalog";
 import { resultHeadline } from "../../../lib/importReview";
-import type { ImportLogDetail } from "../../../lib/importLog";
+import { unfinishedText, type ImportLogDetail } from "../../../lib/importLog";
 import buttonStyles from "../../ui/Button.module.css";
 import shellStyles from "../../AppShell.module.css";
 import { ReviewTable } from "./ReviewTable";
@@ -46,6 +46,11 @@ export function ImportLogDetailView({ entry }: { entry: ImportLogDetail }) {
         </div>
       </div>
       <section className={styles.body} aria-label="Ändringar">
+        {unfinishedText(entry) !== null && (
+          <FormNotice>
+            {unfinishedText(entry)}. Har importen stannat läser du in samma fil igen, så fortsätter den med resten.
+          </FormNotice>
+        )}
         <p className={styles.headline}>{resultHeadline(summary, entry.skippedCount)}</p>
         {entry.changes === null ? (
           <FormHint>Ändringarna sparas i 12 månader och är borttagna.</FormHint>

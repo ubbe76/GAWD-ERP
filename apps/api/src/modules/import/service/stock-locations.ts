@@ -16,7 +16,6 @@
 // (stock/repository/location-block.ts) and are logged as there. A place
 // cannot be RENAMED by the file — the name is the key, so another name is
 // another place.
-import type { ImportCommitInput } from "@navet/shared";
 import { FALLBACK_LOCATION_NAME } from "../../stock/service/outflow-allocation.js";
 import { StockLocationNotEmptyError } from "../../stock/service/stock.errors.js";
 import { createStockPlaceResolver, type ImportStockPlaces } from "./stock-place-cells.js";
@@ -28,6 +27,7 @@ import {
   type ImportRowResult,
   type ImportSummary,
 } from "./import.service.js";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 export const STOCK_LOCATION_IMPORT_FIELDS = ["warehouseName", "locationName", "fixed", "active", "blocked", "blockedNote"] as const;
 export type StockLocationImportField = (typeof STOCK_LOCATION_IMPORT_FIELDS)[number];
@@ -107,7 +107,7 @@ function parseFlag(cell: string, words?: { yes: string; no: string }): boolean |
   return null;
 }
 
-export async function planStockLocationImport(input: ImportCommitInput, deps: StockLocationImportDeps): Promise<StockLocationImportPlan> {
+export async function planStockLocationImport(input: ImportPlanInput, deps: StockLocationImportDeps): Promise<StockLocationImportPlan> {
   const columns = resolveColumns(input.mapping, [...STOCK_LOCATION_IMPORT_FIELDS], ["locationName"]);
   const records = input.rows.map((row) => {
     const record: Record<string, string> = {};
@@ -179,7 +179,7 @@ export async function planStockLocationImport(input: ImportCommitInput, deps: St
       values["blockedNote"] = note;
       if (note.length > BLOCKED_NOTE_MAX) errors.push(`Spärranteckningen är för lång (max ${BLOCKED_NOTE_MAX} tecken)`);
     }
-    return { rowNumber: index + 2, values, errors, warnings, target, otherWarehouse, fixed, active, blocked, note };
+    return { rowNumber: rowNumberOf(input, index), values, errors, warnings, target, otherWarehouse, fixed, active, blocked, note };
   });
 
   // Inaktivera: only an empty place (the card's rule, locationHoldsStock).

@@ -12,7 +12,7 @@ import {
 } from "../service/import-log.service.js";
 
 // The file's rows come back as JSON, as in preview and commit.
-const IMPORT_ROWS_BODY_LIMIT = 16 * 1024 * 1024;
+const IMPORT_ERROR_FILE_BODY_LIMIT = 64 * 1024 * 1024;
 
 // Importloggen and the error file (Importera och exportera). Admin-only like
 // the import itself. The static segments "log" and "error-file" never meet
@@ -59,7 +59,7 @@ export async function importLogRoutes(app: FastifyInstance, opts: { service: Imp
   // first column (error-file.ts). Computes and answers, writes nothing.
   app.post(
     "/imports/error-file",
-    { preHandler: requireRole("admin"), bodyLimit: IMPORT_ROWS_BODY_LIMIT, config: { readOnlySafe: true } },
+    { preHandler: requireRole("admin"), bodyLimit: IMPORT_ERROR_FILE_BODY_LIMIT, config: { readOnlySafe: true } },
     async (req, reply) => {
       const file = buildImportErrorFile(importErrorFileSchema.parse(req.body));
       reply.header("Content-Type", XLSX_CONTENT_TYPE);

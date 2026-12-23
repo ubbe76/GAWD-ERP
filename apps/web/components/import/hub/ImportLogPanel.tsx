@@ -6,7 +6,7 @@ import { ListMore, useListRows } from "../../ui/ListRows";
 import { Table } from "../../ui/Table";
 import { formatStockholmDateTime } from "../../../lib/date";
 import { IMPORT_CATALOG, importTypeLabel } from "../../../lib/importCatalog";
-import type { ImportLogEntry } from "../../../lib/importLog";
+import { unfinishedText, type ImportLogEntry } from "../../../lib/importLog";
 import type { Paged } from "../../../lib/types";
 
 const n = (value: number) => (value === 0 ? "–" : value.toLocaleString("sv-SE"));
@@ -44,7 +44,12 @@ export function ImportLogPanel({ log, source, pageSize }: { log: Paged<ImportLog
             case "createdByName":
               return row.createdByName ?? "Borttagen användare";
             case "fileName":
-              return <Link href={`/system/import/logg/${row.id}`}>{row.fileName ?? "Via API"}</Link>;
+              return (
+                <>
+                  <Link href={`/system/import/logg/${row.id}`}>{row.fileName ?? "Via API"}</Link>
+                  {unfinishedText(row) !== null && ` · ${unfinishedText(row)}`}
+                </>
+              );
             case "entity":
               return importTypeLabel(row.entity);
             default:

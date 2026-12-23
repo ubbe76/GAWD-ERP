@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 // upload ended in a bare 500 instead of the API's own 413. The web's limit
 // must stay above the API's largest ones.
 const require = createRequire(import.meta.url);
-const nextConfig = require("../../web/next.config.js") as { experimental?: { proxyClientMaxBodySize?: string | number } };
+const nextConfig = require("../../web/next.config.js") as { experimental?: { proxyClientMaxBodySize?: string | number; proxyTimeout?: number } };
 const api = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 
 function bytes(limit: string | number | undefined): number {
@@ -25,6 +25,14 @@ function constant(source: string, name: string): number {
   return m[1]!.split("*").reduce((product, factor) => product * Number(factor.trim()), 1);
 }
 
+// Next gives up on an answer from the API after 30 seconds unless told
+// otherwise, and the page got an error while the API was still at work.
+describe("webbens gräns för anropens tid", () => {
+  it("is minutes, not Next's 30 seconds", () => {
+    expect(nextConfig.experimental?.proxyTimeout).toBeGreaterThanOrEqual(2 * 60_000);
+  });
+});
+
 describe("webbens gräns för anropens storlek", () => {
   const limit = bytes(nextConfig.experimental?.proxyClientMaxBodySize);
 
@@ -34,7 +42,7 @@ describe("webbens gräns för anropens storlek", () => {
 
   it("lets the API's own limits answer (20 MB per file, the import batch)", () => {
     const perFile = constant(api("modules/manufacturing/routes/manufacturing.routes.ts"), "MAX_OPERATION_FILE_BYTES");
-    const importBatch = constant(api("modules/import/routes/import.routes.ts"), "IMPORT_BATCH_BODY_LIMIT");
+    const importBatch = constant(api("modules/import/routes/import-runs.routes.ts"), "IMPORT_RUN_BODY_LIMIT");
     expect(perFile).toBe(20 * 1024 * 1024);
     // A file at the API's limit plus the multipart framing, and a whole
     // import batch, both reach the API.

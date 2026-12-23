@@ -1,4 +1,4 @@
-import { businessDateSchema } from "@navet/shared";
+import { IMPORT_MAX_ROWS, businessDateSchema } from "@navet/shared";
 // Hand-rolled CSV parser for the Monitor G5 import — deliberately no
 // dependency. RFC 4180 quoting ("" escape, quoted delimiters/newlines),
 // CRLF/LF/CR line endings, UTF-8 with windows-1252 fallback, and delimiter
@@ -11,7 +11,9 @@ export type ParsedCsv = {
   rows: string[][];
 };
 
-export const MAX_IMPORT_ROWS = 10_000;
+// One table. More than the importers take at once is run in rounds
+// (import-rounds.ts); this is what the page and the server can hold.
+export const MAX_IMPORT_ROWS = IMPORT_MAX_ROWS;
 
 // Base for every "the uploaded file itself is unusable" failure. The routes
 // answer 400 for the whole family, so a new file-level failure needs no
@@ -23,8 +25,8 @@ export class ImportFileError extends Error {}
 export const MAX_IMPORT_FILE_BYTES = 20 * 1024 * 1024;
 
 export class CsvRowLimitError extends ImportFileError {
-  constructor() {
-    super("Filen är för stor — max 10 000 rader");
+  constructor(maxRows: number = MAX_IMPORT_ROWS) {
+    super(`Filen är för stor — max ${maxRows.toLocaleString("sv-SE")} rader`);
     this.name = "CsvRowLimitError";
   }
 }
@@ -186,7 +188,7 @@ export function parseRecords(text: string, delimiter: string): string[][] {
     .map((record) => record.map(stripControlCharacters));
 }
 
-export function parseCsvBuffer(buf: Buffer): ParsedCsv {
+export function parseCsvBuffer(buf: Buffer, maxRows: number = MAX_IMPORT_ROWS): ParsedCsv {
   const { text, encoding } = decodeBuffer(buf);
   const firstLineEnd = text.search(/[\r\n]/);
   const firstLine = firstLineEnd === -1 ? text : text.slice(0, firstLineEnd);
@@ -197,7 +199,7 @@ export function parseCsvBuffer(buf: Buffer): ParsedCsv {
   const records = parseRecords(text, delimiter).filter((record) => record.some((cell) => cell.trim() !== ""));
   if (records.length === 0) throw new EmptyCsvError();
   const [headers, ...rows] = records;
-  if (rows.length > MAX_IMPORT_ROWS) throw new CsvRowLimitError();
+  if (rows.length > maxRows) throw new CsvRowLimitError(maxRows);
   return { delimiter, encoding, headers: headers!.map((h) => h.trim()), rows };
 }
 

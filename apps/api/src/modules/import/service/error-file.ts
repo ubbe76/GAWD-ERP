@@ -5,7 +5,8 @@
 // is removed again when the file is read (stripImportErrorColumn, called by
 // parse and detect). Pure.
 import { IMPORT_ERROR_COLUMN, exportTable, type CsvColumn, type ImportErrorFileInput } from "@navet/shared";
-import { tableXlsx } from "../../system/service/table-export.js";
+import { tableSheet } from "../../system/service/table-export.js";
+import { writeXlsx } from "../../system/service/xlsx-writer.js";
 import { normalizeHeader } from "./import.service.js";
 
 // Compared as headings are everywhere in the import (normalizeHeader), so a
@@ -48,6 +49,8 @@ export function buildImportErrorFile(input: ImportErrorFileInput): { filename: s
   const rows = file.rows.map((cells, index): Row => ({ error: (messages.get(index + 2) ?? []).join("; "), cells }));
   // Every column is Text: an article number 00123 or a date must come back
   // exactly as the file had it.
-  const content = tableXlsx(exportTable(columns, rows), "Import", columns.map((_, index) => index));
+  // Packed: a big file's would otherwise be larger than what can be read back.
+  const sheet = tableSheet(exportTable(columns, rows), "Import", columns.map((_, index) => index));
+  const content = writeXlsx({ sheets: [sheet] }, { deflate: true });
   return { filename: importErrorFileName(input.fileName), content };
 }

@@ -14,7 +14,7 @@
 // with the wrong time unit gets repaired by re-running the file. Released
 // orders are unaffected either way: their mo_operations snapshot is never
 // touched, same rule as PATCH on the article card.
-import type { ImportCommitInput, OperationTimeUnit } from "@navet/shared";
+import type { OperationTimeUnit } from "@navet/shared";
 import { unitsPerHourToMinutesPerUnit, round2, roundRunTime, roundToDecimals, secondsPerUnitToMinutesPerUnit } from "@navet/shared";
 import { normalizeDecimal } from "./csv.js";
 import type { ExistingArticle } from "./articles.js";
@@ -32,6 +32,7 @@ import {
   type ImportRowResult,
   type ImportSummary,
 } from "./import.service.js";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 // Mappable target fields, in the order the wizard lists them.
 export const ROUTING_IMPORT_FIELDS = [
@@ -384,7 +385,7 @@ export interface RoutingImportPlan {
 // The SAME builder runs for preview and commit — commit never trusts the
 // preview round-trip and re-plans from scratch.
 export async function planRoutingImport(
-  input: ImportCommitInput,
+  input: ImportPlanInput,
   deps: RoutingImportDeps
 ): Promise<RoutingImportPlan> {
   // Not a per-row error: the two options contradict each other for EVERY
@@ -421,7 +422,7 @@ export async function planRoutingImport(
   records.forEach((record, index) => {
     // 1-based data rows, +1 for the header line — matches what the user sees
     // when the file is open in Excel.
-    const rowNumber = index + 2;
+    const rowNumber = rowNumberOf(input, index);
     const errors: string[] = [];
     const warnings: string[] = [];
     const values: Record<string, unknown> = {};
