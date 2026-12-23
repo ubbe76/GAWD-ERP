@@ -3,7 +3,7 @@
 // deliveryOutlook, the same derivation as the card's); the words are the
 // card's own (lib/deliveryOutlook.ts) and the CSV column's
 // (salesOrderOutlookText in packages/shared/src/sales.ts).
-import { RISK_CAUSE_LABELS, outlookLabel, outlookTone, type OutlookTone } from "./deliveryOutlook";
+import { RISK_CAUSE_LABELS, belowMarkTone, outlookLabel, outlookTone, type OutlookTone } from "./deliveryOutlook";
 import type { SalesOrderListOutlook } from "./types";
 
 // The kundorder list's filter value (DELIVERY_RISK_FILTER in shared list.ts)
@@ -18,7 +18,10 @@ export const DELIVERY_RISK_LABEL = "Leverans i fara";
 export function listOutlookMark(outlook: SalesOrderListOutlook | null | undefined): { label: string; tone: OutlookTone } | null {
   if (!outlook) return null;
   if (outlook.status === "late" || outlook.status === "uncovered") return { label: outlookLabel(outlook), tone: outlookTone(outlook) };
-  if (outlook.atRisk) return { label: RISK_CAUSE_LABELS[outlook.riskCause ?? "component_late"], tone: "delayed" };
+  if (outlook.atRisk) {
+    const label = RISK_CAUSE_LABELS[outlook.riskCause ?? "component_late"];
+    return { label, tone: belowMarkTone(label) };
+  }
   if (outlook.status === "undated") return { label: outlookLabel(outlook), tone: outlookTone(outlook) };
   return null;
 }

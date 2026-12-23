@@ -61,18 +61,18 @@ function AllocationLine({ a, qty }: { a: CoverageAllocation; qty: string | null 
   );
 }
 
-// Täcks av: one line per source, Saknas for what nothing covers. The quantity
+// Täcks av: one line per source. What nothing covers is the row's own label
+// (Saknas 4 st under the article) and is not said again here. The quantity
 // per line only when several sources (or a gap) share the row.
 export function CoveredByCell({ row, material }: { row: MOMaterialConsumption; material: CoverageMaterial | null }) {
   if (!material) return <span className={styles.muted}>–</span>;
   const showQty = material.allocations.length > 1 || material.uncovered > 0;
-  if (material.allocations.length === 0 && material.uncovered <= 0) return <span className={styles.muted}>–</span>;
+  if (material.allocations.length === 0) return <span className={styles.muted}>{material.uncovered > 0 ? "Inget" : "–"}</span>;
   return (
     <div className={styles.lines}>
       {material.allocations.map((a, i) => (
         <AllocationLine key={i} a={a} qty={showQty ? inRowUnit(a.quantity, row) : null} />
       ))}
-      {material.uncovered > 0 && <span className={`${styles.line} ${styles.late}`}>Saknas {inRowUnit(material.uncovered, row)}</span>}
     </div>
   );
 }

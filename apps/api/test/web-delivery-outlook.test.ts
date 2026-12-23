@@ -5,6 +5,7 @@ import {
   OUTLOOK_ORDER_STATUSES,
   allocationHref,
   allocationText,
+  belowMarkTone,
   belowMarks,
   headLine,
   outlookDate,
@@ -135,6 +136,21 @@ describe("the marks below a row", () => {
     expect(belowMarks({ componentLate: false, materialLate: false, materialMissing: false })).toEqual([]);
     expect(belowMarks({ componentLate: true, materialLate: true, materialMissing: true })).toEqual(["Material saknas", "Halvfabrikat sent", "Material sent"]);
     expect(belowMarks({ componentLate: 0, materialLate: 2, materialMissing: 0 })).toEqual(["Material sent"]);
+  });
+
+  it("one colour per meaning: what is missing is red, what is late yellow — as on the TO card's material rows", () => {
+    expect(belowMarks({ componentLate: true, materialLate: true, materialMissing: true }).map(belowMarkTone)).toEqual(["stopped", "delayed", "delayed"]);
+    const read = (path: string) => readFileSync(fileURLToPath(new URL(`../../web/${path}`, import.meta.url)), "utf8");
+    for (const file of ["components/sales/DeliveryOutlook.tsx", "components/manufacturing/MaterialMarks.tsx"]) {
+      expect(read(file)).toContain("status={belowMarkTone(");
+      expect(read(file)).not.toContain('status="delayed"');
+    }
+  });
+
+  it("I tid and the TO's own status are quiet on the row — only what needs a look is a filled pill", () => {
+    const read = (path: string) => readFileSync(fileURLToPath(new URL(`../../web/${path}`, import.meta.url)), "utf8");
+    expect(read("components/sales/DeliveryOutlook.tsx")).toContain('quiet={outlookRow.status === "on_time"}');
+    expect(read("components/sales/SalesOrderDetail.tsx")).toContain("<StatusPill status={moPill.status} label={moPill.label} compact quiet />");
   });
 
   it("the TO list, Beläggning and the TO card show Material sent / Material saknas beside Halvfabrikat sent", () => {

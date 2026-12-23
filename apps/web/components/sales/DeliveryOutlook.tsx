@@ -6,6 +6,7 @@ import { apiErrorMessage } from "../../lib/errorMessages";
 import { formatQuantity } from "../../lib/format";
 import { toUnitQuantity } from "../../lib/units";
 import {
+  belowMarkTone,
   belowMarks,
   OUTLOOK_DERIVED_NOTE,
   OUTLOOK_ERROR,
@@ -87,7 +88,7 @@ export function DeliveryOutlookHead({ state }: { state: DeliveryOutlookState }) 
       <span className={styles.headLabel}>Leveransläge:</span>
       <span className={styles.headText}>{line.text}</span>
       {belowMarks(state.outlook.counts).map((mark) => (
-        <StatusPill key={mark} status="delayed" label={mark} compact />
+        <StatusPill key={mark} status={belowMarkTone(mark)} label={mark} compact />
       ))}
       {/* The whole tree behind the line — plain text for a profile without the page. */}
       <GatedLink href={structureHref({ ko: state.outlook.salesOrderId })} className={styles.structureLink}>
@@ -138,13 +139,13 @@ export function DeliveryOutlookCell({ state, row }: { state: DeliveryOutlookStat
         title={open ? "Dölj vad som täcker raden" : "Visa vad som täcker raden"}
         onClick={() => state.toggle(row.id)}
       >
-        <StatusPill status={outlookTone(outlookRow)} label={outlookLabel(outlookRow)} compact />
+        <StatusPill status={outlookTone(outlookRow)} label={outlookLabel(outlookRow)} compact quiet={outlookRow.status === "on_time"} />
         <span className={styles.chevron} aria-hidden="true">
           {open ? "▲" : "▼"}
         </span>
       </button>
       {belowMarks(outlookRow).map((mark) => (
-        <StatusPill key={mark} status="delayed" label={mark} compact />
+        <StatusPill key={mark} status={belowMarkTone(mark)} label={mark} compact />
       ))}
       {open && (
         <div className={styles.narrowOnly}>

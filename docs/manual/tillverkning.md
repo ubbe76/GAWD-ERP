@@ -277,6 +277,8 @@ Under statusraden och orderns anteckning står en rad med gruppernas namn i samm
 
 Samma sammanfattning står i gruppens rubrik.
 
+**Fylld färgruta eller bara en prick:** det som saknas eller kommer sent står i en fylld ruta, röd eller gul, och är det du behöver göra något åt. Det som är som det ska (finns, kommer i tid, klar) har bara en färgad prick framför texten.
+
 **Materialraderna** har en etikett under artikeln och en kant i samma färg till vänster:
 
 - **I lager** (grön) — lagret täcker raden.
@@ -1017,9 +1019,9 @@ I tabellen **Material** på TO-kortet visar kolumnen **Täcks av** vad som täck
 - *Lager*
 - *IO-123 · 2026-11-20* — en inköpsorder. En inköpsorder i utkast står som *(utkast)*.
 - *TO-456 · 2026-11-18* — en tillverkningsorder.
-- *Saknas 12 st* — det som ingenting täcker.
+- *Inget* — varken lager eller någon order täcker raden.
 
-Ordernumren är länkar till kortet. Täcks raden av flera källor, eller delvis, visas antalet på varje rad. Kommer en källa efter att materialet behövs står *N dagar för sent* i varningsfärg, och saknar den datum står *saknar datum*. Lagret är aldrig sent.
+Ordernumren är länkar till kortet. Täcks raden av flera källor, eller delvis, visas antalet på varje rad. Hur mycket som saknas står i radens etikett, *Saknas 12 st*. Kommer en källa efter att materialet behövs står *N dagar för sent* i varningsfärg, och saknar den datum står *saknar datum*. Lagret är aldrig sent.
 
 Raden får också en etikett under artikeln — **I lager**, **Kommer …**, **Datum saknas**, **Sent**, **Saknas …** eller **Förbrukat** — se [Kortets grupper](#kortets-grupper).
 

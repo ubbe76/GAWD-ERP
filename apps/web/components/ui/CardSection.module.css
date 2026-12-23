@@ -71,13 +71,19 @@
   padding: 2px 8px;
   font-size: 11.5px;
 }
-.badge[data-tone="ok"] {
-  background: var(--status-running-bg);
-  color: var(--status-running-text);
+/* Filled = something to look at (sent, saknas). What is as it should be
+   (finns, kommer i tid, klar, väntar) is a coloured dot and plain text. */
+.badge:not([data-tone="late"], [data-tone="bad"]) {
+  padding-inline: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-weight: 500;
 }
-.badge[data-tone="wait"] {
-  background: var(--status-done-bg);
-  color: var(--status-done-text);
+.badge[data-tone="ok"]::before {
+  background: var(--status-running);
+}
+.badge[data-tone="wait"]::before {
+  background: var(--status-done);
 }
 .badge[data-tone="late"] {
   background: var(--status-delayed-bg);
