@@ -7,7 +7,7 @@ import { gtinKey, normalizeScanCode, numericMax, round4, roundToDecimals, SHELF_
 // plan<Entity>Import(input, deps) returning rows/summary/willCreate plus the
 // entity-specific create/update lists that the repository's
 // execute<Entity>Plan consumes in one transaction.
-import { TUBE_STANDARD_NAMES, type ArticleProfile, type ArticleTracking, type ArticleType, type ImportCommitInput } from "@navet/shared";
+import { TUBE_STANDARD_NAMES, type ArticleProfile, type ArticleTracking, type ArticleType } from "@navet/shared";
 import { normalizeDecimal } from "./csv.js";
 import {
   findMaterials,
@@ -37,6 +37,7 @@ import {
   type ImportRowResult,
   type ImportSummary,
 } from "./import.service.js";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 // Mappable target fields, in the order the wizard lists them.
 export const ARTICLE_IMPORT_FIELDS = [
@@ -526,7 +527,7 @@ export function parseTrackingCell(cell: string): { tracking?: ArticleTracking; b
 }
 
 export async function planArticleImport(
-  input: ImportCommitInput,
+  input: ImportPlanInput,
   deps: ArticleImportDeps
 ): Promise<ArticleImportPlan> {
   const columns = resolveColumns(input.mapping, [...ARTICLE_IMPORT_FIELDS], ["articleNumber"]);
@@ -582,7 +583,7 @@ export async function planArticleImport(
   records.forEach((record, index) => {
     // 1-based data rows, +1 for the header line — matches what the user sees
     // when the file is open in Excel.
-    const rowNumber = index + 2;
+    const rowNumber = rowNumberOf(input, index);
     const errors: string[] = [];
     const warnings: string[] = [];
     const values: Record<string, unknown> = {};

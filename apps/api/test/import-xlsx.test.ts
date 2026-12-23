@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { IMPORT_MAX_ROWS } from "@navet/shared";
 import {
   CsvRowLimitError,
   EmptyCsvError,
@@ -95,7 +96,7 @@ describe("parseXlsxBuffer", () => {
     const tooMany = buildXlsxBuffer([
       {
         name: "Blad1",
-        rows: [["Artikelnummer"], ...Array.from({ length: 10_001 }, (_, i) => [`ART-${i}`])],
+        rows: [["Artikelnummer"], ...Array.from({ length: IMPORT_MAX_ROWS + 1 }, (_, i) => [`ART-${i}`])],
       },
     ]);
     await expect(parseXlsxBuffer(tooMany)).rejects.toBeInstanceOf(CsvRowLimitError);

@@ -12,12 +12,16 @@ import type {
   ImportEntity,
 } from "@navet/shared";
 import type { ImportRunner } from "../repository/import-run.js";
+import type { ImportLogRound } from "../repository/import-log.repository.js";
 import { stripImportErrorColumn } from "./error-file.js";
-import { maskedImportChanges } from "./import-changes.js";
+import { maskedImportChanges, type ImportRecordDiff } from "./import-changes.js";
+import { IMPORT_ROUND_ROWS, mergeCodes, mergeDiffs, mergeSummaries, splitImportInput } from "./import-rounds.js";
+import type { ImportPlanInput } from "./plan-input.js";
 import { executeWithChanges, importLogOptions } from "./import-run.js";
 import { isUniqueViolation } from "../../system/service/db-errors.js";
 import { MultipleWarehousesDisabledError } from "../../stock/service/warehouse-mode.js";
 import type { ImportRepository } from "../repository/import.repository.js";
+import { CsvRowLimitError } from "./csv.js";
 import { parseImportFile, type ParsedImportFile } from "./parse-file.js";
 import { NOT_RECOGNISED, assertImportPartsFit, readImportParts } from "./import-parts.js";
 import { detectImportEntity, importFileRank } from "./detect.js";
@@ -348,6 +352,40 @@ export class ImportRegisterConflictError extends Error {
   }
 }
 
+// Avbryt, asked between two parts.
+export class ImportStoppedError extends Error {
+  constructor() {
+    super("Importen stoppades");
+    this.name = "ImportStoppedError";
+  }
+}
+
+// A big file that stopped after some of its parts were saved. `cause` is why.
+export class ImportInterruptedError extends Error {
+  constructor(
+    public readonly savedRows: number,
+    public readonly totalRows: number,
+    cause: unknown
+  ) {
+    const n = (value: number) => value.toLocaleString("sv-SE");
+    super(
+      `${n(savedRows)} av ${n(totalRows)} rader är sparade, sedan stannade importen. Läs in samma fil igen, så fortsätter den med resten`,
+      { cause }
+    );
+    this.name = "ImportInterruptedError";
+  }
+}
+
+// How a run is followed and stopped (import-runs.ts). `file` is the index in
+// the batch; the rows are counted within the file.
+export interface ImportRunControl {
+  onProgress?(progress: { file: number; rowsDone: number }): void;
+  stopped?(): boolean;
+  // What the review keeps of each part's rows: a file of 200 000 rows with
+  // every cell of them is more than needs to be held.
+  reviewRows?(entity: ImportEntity, rows: ImportRowResult[]): ImportRowResult[];
+}
+
 // Who runs the import — for the entities that log what they change.
 export interface ImportContext {
   userId?: string | null;
@@ -370,6 +408,8 @@ export interface ImportServiceOptions {
   // in one (import-run.ts). Without it commit runs as before — each execute*
   // in its own transaction, no changes and no log row (unit tests).
   transaction?: ImportRunner;
+  // The rows one round takes (IMPORT_ROUND_ROWS); the tests lower it.
+  roundRows?: number;
 }
 
 // Gammalt → nytt for one file (import-changes.ts) — present when the service
@@ -389,6 +429,7 @@ export type ImportBatchPreviewFile =
   | { status: "blocked" };
 
 export function createImportService(repo: ImportRepository, options: ImportServiceOptions = {}) {
+  const roundRows = options.roundRows ?? IMPORT_ROUND_ROWS;
   // Per-entity dispatch: the customer/supplier importers add cases to these
   // switches and widen importEntitySchema — the routes file stays untouched.
   function suggest(entity: ImportEntity, headers: string[]): Record<string, string | null> {
@@ -455,7 +496,7 @@ export function createImportService(repo: ImportRepository, options: ImportServi
   async function buildPlan(
     r: ImportRepository,
     entity: ImportEntity,
-    input: ImportCommitInput
+    input: ImportPlanInput
   ): Promise<
     | ArticleImportPlan
     | CustomerImportPlan
@@ -563,28 +604,7 @@ export function createImportService(repo: ImportRepository, options: ImportServi
     // Rows the plan would have written but the execution did not
     // (supplierPayments: not approved, or changed since the review).
     notWritten?: { rowNumber: number; reason: string }[];
-    // `articles` is optional so the other imports that create no articles as
-    // a side register keep returning their object literals unchanged; only
-    // the bom import fills it (the article import's own articles are
-    // `created`). The four term/carrier/price-list keys are optional the
-    // same way — only the customer/supplier imports' executeCustomerPlan/
-    // executeSupplierPlan fill them (suppliers: no price list).
-    registersCreated: {
-      units: string[];
-      articleGroups: string[];
-      // Artikelkoder — only the article import fills it.
-      articleCodes?: string[];
-      articles?: string[];
-      paymentTerms?: string[];
-      deliveryTerms?: string[];
-      carriers?: string[];
-      priceLists?: string[];
-      // Avdelningar created on the fly by the resource import.
-      productionGroups?: string[];
-      // Lager and lagerplatser created by the stock balance import.
-      warehouses?: string[];
-      stockLocations?: string[];
-    };
+    registersCreated: ImportRegistersCreated;
   }> {
     switch (entity) {
       case "articles":
@@ -671,9 +691,83 @@ export function createImportService(repo: ImportRepository, options: ImportServi
     };
   }
 
+  // ONE transaction for the plan, the writes and the log row (the
+  // repository's own execute* transactions are savepoints in it): a row
+  // error, a conflict or a failed write leaves nothing of the part behind,
+  // the log row included. The plan only reads, so it takes no lock earlier
+  // than it did outside the transaction. `before` is what the earlier parts
+  // of the file gave; the answer and the log row carry both.
+  async function commitPart(
+    entity: ImportEntity,
+    input: ImportCommitInput,
+    part: ImportPlanInput,
+    context: ImportContext,
+    before: ImportCommitted | null,
+    round: ImportLogRound
+  ): Promise<ImportCommitted> {
+    const run: ImportRunner = options.transaction ?? ((fn) => fn(repo));
+    return run(async (r, tools) => {
+      const plan = await buildPlan(r, entity, part);
+      if (plan.hasErrors) {
+        throw new ImportValidationError({
+          rows: plan.rows,
+          summary: plan.summary,
+          willCreate: plan.willCreate,
+        });
+      }
+      const { result, changes: compared } = await executeWithChanges(tools, entity, part, () =>
+        executePlan(r, entity, plan, { ...context, approvals: new Set(input.approvals) })
+      );
+      const { notWritten = [], ...written } = result;
+      const reasons = new Map(notWritten.map((row) => [row.rowNumber, row.reason]));
+      const planRows = reasons.size === 0
+        ? plan.rows
+        : plan.rows.map((row) => (reasons.has(row.rowNumber) ? skippedRow(row.rowNumber, reasons.get(row.rowNumber)!, row.values) : row));
+      const skipped = plan.summary.skip + notWritten.length;
+      // A row not written is a skipped one, not an unchanged one too (one
+      // row is one supplier, supplierPayments).
+      const changes = compared && {
+        ...compared,
+        changeSummary: { ...compared.changeSummary, unchanged: Math.max(0, compared.changeSummary.unchanged - notWritten.length) },
+      };
+      const { logId, ...total } = mergeCommitted(before, {
+        ...written,
+        skipped,
+        // The skipped rows are the plan's, not the repository's — nothing was
+        // written for them, so the repository never sees them. The WHOLE list
+        // rides along uncapped: saving or printing it is the point of the
+        // option.
+        skippedRows: collectSkipped(planRows),
+        ...changes,
+      });
+      if (!tools || !changes || !total.changeSummary || !total.changes) return total;
+      const entry = {
+        entity,
+        userId: context.userId ?? null,
+        fileName: input.fileName || null,
+        rowCount: part.rows.length,
+        skipped,
+        changeSummary: changes.changeSummary,
+        changes: maskedImportChanges(entity, changes.changes),
+        options: importLogOptions(input),
+      };
+      if (round.total === 1) return { ...total, logId: await tools.writeLog(entry) };
+      return {
+        ...total,
+        logId: await tools.writeLogRound(logId ?? null, entry, round, {
+          skipped: total.skipped,
+          changeSummary: total.changeSummary,
+          changes: maskedImportChanges(entity, total.changes),
+        }),
+      };
+    });
+  }
+
   return {
     async parse(entity: ImportEntity, file: Buffer) {
       const parsed = withUniqueHeaders(await parseImportFile(file));
+      // Its rows go to /:entity/preview and /commit, which take one round.
+      if (parsed.rows.length > IMPORT_ROUND_ROWS) throw new CsvRowLimitError(IMPORT_ROUND_ROWS);
       // orderRank too: the multi-file wizard re-parses a file whose type the
       // user changes by hand, and an address file must keep running after
       // Lista/Övrigt (importFileRank).
@@ -725,36 +819,55 @@ export function createImportService(repo: ImportRepository, options: ImportServi
       return { rows: plan.rows, summary: plan.summary, willCreate: plan.willCreate };
     },
 
-    // The multi-file wizard's preview: plan AND execute every file in the
-    // order given, inside one transaction that is always rolled back, so
-    // each file is previewed against what the earlier ones leave behind —
-    // exactly what the per-file commits will then meet. A file with errors
-    // is not executed and blocks the rest (see ImportBatchPreviewFile).
-    async previewBatch(files: ImportBatchPreviewInput["files"]): Promise<{ files: ImportBatchPreviewFile[] }> {
+    // The page's step Kontrollera: plan AND execute every file in the order
+    // given, inside one transaction that is always rolled back, so each file
+    // is previewed against what the earlier ones leave behind — exactly what
+    // the commits will then meet. A big file goes part by part, as commit
+    // takes it (import-rounds.ts). A file with errors is not executed and
+    // blocks the rest (see ImportBatchPreviewFile).
+    async previewBatch(files: ImportBatchPreviewInput["files"], control: ImportRunControl = {}): Promise<{ files: ImportBatchPreviewFile[] }> {
       const dryRun = options.dryRun;
       if (!dryRun) throw new Error("previewBatch needs the dryRun option");
       const results = await dryRun(async (txRepo, tools) => {
         const out: ImportBatchPreviewFile[] = [];
         let blocked = false;
-        for (const { entity, ...input } of files) {
+        for (const [file, { entity, ...input }] of files.entries()) {
           if (blocked) {
             out.push({ status: "blocked" });
             continue;
           }
+          const plans: { rows: ImportRowResult[]; summary: ImportSummary; willCreate: Record<string, string[]> }[] = [];
+          const diffs: ImportRecordDiff[] = [];
+          let hasErrors = false;
+          let rowsDone = 0;
           try {
-            const plan = await buildPlan(txRepo, entity, input);
-            const preview = { rows: plan.rows, summary: plan.summary, willCreate: plan.willCreate };
-            if (plan.hasErrors) {
-              const n = plan.summary.error;
+            for (const part of splitImportInput(entity, input, roundRows)) {
+              if (control.stopped?.()) throw new ImportStoppedError();
+              control.onProgress?.({ file, rowsDone });
+              const plan = await buildPlan(txRepo, entity, part);
+              const rows = control.reviewRows ? control.reviewRows(entity, plan.rows) : plan.rows;
+              plans.push({ rows, summary: plan.summary, willCreate: plan.willCreate });
+              hasErrors ||= plan.hasErrors;
+              // After an error nothing more is written, but the rest is still
+              // read: every row that is wrong is shown at once.
+              if (!hasErrors) {
+                const { changes } = await executeWithChanges(tools, entity, part, () =>
+                  executePlan(txRepo, entity, plan, { approvals: "all" })
+                );
+                if (changes) diffs.push(changes);
+              }
+              rowsDone += part.rows.length;
+            }
+            control.onProgress?.({ file, rowsDone });
+            const preview = mergePlans(plans);
+            if (hasErrors) {
+              const n = preview.summary.error;
               const error = `Filen har fel på ${n} ${n === 1 ? "rad" : "rader"} — rätta filen eller ta bort den`;
               out.push({ status: "failed", error, ...preview });
               blocked = true;
               continue;
             }
-            const { changes } = await executeWithChanges(tools, entity, input, () =>
-              executePlan(txRepo, entity, plan, { approvals: "all" })
-            );
-            out.push({ status: "previewed", ...preview, ...changes });
+            out.push({ status: "previewed", ...preview, ...(diffs.length > 0 ? mergeDiffs(diffs) : {}) });
           } catch (err) {
             // Only the errors commit() turns into a 4xx — anything else is a
             // bug and fails the request. The execute ran in its own savepoint
@@ -780,69 +893,95 @@ export function createImportService(repo: ImportRepository, options: ImportServi
 
     // Re-plans from scratch — the preview round-trip is never trusted — and
     // executes atomically: ANY row error aborts with the preview payload,
-    // warnings never block.
-    async commit(entity: ImportEntity, input: ImportCommitInput, context: ImportContext = {}) {
-      // ONE transaction for the plan, the writes and the log row (the
-      // repository's own execute* transactions are savepoints in it): a row
-      // error, a conflict or a failed write leaves nothing behind, the log
-      // row included. The plan only reads, so it takes no lock earlier than
-      // it did outside the transaction.
-      const run: ImportRunner = options.transaction ?? ((fn) => fn(repo));
-      try {
-        return await run(async (r, tools) => {
-          const plan = await buildPlan(r, entity, input);
-          if (plan.hasErrors) {
-            throw new ImportValidationError({
-              rows: plan.rows,
-              summary: plan.summary,
-              willCreate: plan.willCreate,
-            });
-          }
-          const { result, changes: compared } = await executeWithChanges(tools, entity, input, () =>
-            executePlan(r, entity, plan, { ...context, approvals: new Set(input.approvals) })
-          );
-          const { notWritten = [], ...written } = result;
-          const reasons = new Map(notWritten.map((row) => [row.rowNumber, row.reason]));
-          const planRows = reasons.size === 0
-            ? plan.rows
-            : plan.rows.map((row) => (reasons.has(row.rowNumber) ? skippedRow(row.rowNumber, reasons.get(row.rowNumber)!, row.values) : row));
-          const skipped = plan.summary.skip + notWritten.length;
-          // A row not written is a skipped one, not an unchanged one too (one
-          // row is one supplier, supplierPayments).
-          const changes = compared && {
-            ...compared,
-            changeSummary: { ...compared.changeSummary, unchanged: Math.max(0, compared.changeSummary.unchanged - notWritten.length) },
-          };
-          const logId =
-            tools && changes
-              ? await tools.writeLog({
-                  entity,
-                  userId: context.userId ?? null,
-                  fileName: input.fileName || null,
-                  rowCount: input.rows.length,
-                  skipped,
-                  changeSummary: changes.changeSummary,
-                  changes: maskedImportChanges(entity, changes.changes),
-                  options: importLogOptions(input),
-                })
-              : undefined;
-          // The skipped rows are the plan's, not the repository's — nothing was
-          // written for them, so the repository never sees them. The WHOLE list
-          // rides along uncapped: saving or printing it is the point of the
-          // option, and `rows` is already capped at 10 000.
-          return {
-            ...written,
-            skipped,
-            skippedRows: collectSkipped(planRows),
-            ...changes,
-            ...(logId !== undefined ? { logId } : {}),
-          };
-        });
-      } catch (err) {
-        if (isUniqueViolation(err)) throw new ImportConflictError();
-        throw err;
+    // warnings never block. A file of more rows than one round takes is
+    // saved part by part, each in a transaction of its own; the first error
+    // stops it with what was saved before (ImportInterruptedError), and the
+    // same file read again goes on from there.
+    async commit(entity: ImportEntity, input: ImportCommitInput, context: ImportContext = {}, control: ImportRunControl = {}) {
+      const parts = splitImportInput(entity, input, roundRows);
+      let saved: ImportCommitted | null = null;
+      let rowsDone = 0;
+      for (const [index, part] of parts.entries()) {
+        try {
+          if (control.stopped?.()) throw new ImportStoppedError();
+          control.onProgress?.({ file: 0, rowsDone });
+          saved = await commitPart(entity, input, part, context, saved, {
+            done: index + 1,
+            total: parts.length,
+            rows: rowsDone + part.rows.length,
+            fileRows: input.rows.length,
+          });
+          rowsDone += part.rows.length;
+        } catch (err) {
+          const cause = isUniqueViolation(err) ? new ImportConflictError() : err;
+          if (saved === null) throw cause;
+          throw new ImportInterruptedError(rowsDone, input.rows.length, cause);
+        }
       }
+      control.onProgress?.({ file: 0, rowsDone });
+      return saved!;
     },
+  };
+}
+
+// The registers' rows a file made along the way.
+// `articles` is optional so the other imports that create no articles as
+// a side register keep returning their object literals unchanged; only
+// the bom import fills it (the article import's own articles are
+// `created`). The four term/carrier/price-list keys are optional the
+// same way — only the customer/supplier imports' executeCustomerPlan/
+// executeSupplierPlan fill them (suppliers: no price list).
+export interface ImportRegistersCreated {
+  units: string[];
+  articleGroups: string[];
+  // Artikelkoder — only the article import fills it.
+  articleCodes?: string[];
+  articles?: string[];
+  paymentTerms?: string[];
+  deliveryTerms?: string[];
+  carriers?: string[];
+  priceLists?: string[];
+  // Avdelningar created on the fly by the resource import.
+  productionGroups?: string[];
+  // Lager and lagerplatser created by the stock balance import.
+  warehouses?: string[];
+  stockLocations?: string[];
+}
+
+// One file's commit, or what is saved of it so far.
+export interface ImportCommitted extends Partial<ImportFileChanges> {
+  created: number;
+  updated: number;
+  registersCreated: ImportRegistersCreated;
+  skipped: number;
+  skippedRows: SkippedImportRow[];
+  logId?: string;
+}
+
+function mergePlans(plans: { rows: ImportRowResult[]; summary: ImportSummary; willCreate: Record<string, string[]> }[]) {
+  if (plans.length === 1) return plans[0]!;
+  return {
+    rows: plans.flatMap((plan) => plan.rows).sort((a, b) => a.rowNumber - b.rowNumber),
+    summary: mergeSummaries(plans.map((plan) => plan.summary)),
+    willCreate: mergeCodes(plans.map((plan) => plan.willCreate)),
+  };
+}
+
+function mergeCommitted(before: ImportCommitted | null, part: ImportCommitted): ImportCommitted {
+  if (before === null) return part;
+  return {
+    created: before.created + part.created,
+    updated: before.updated + part.updated,
+    registersCreated: mergeCodes([{ ...before.registersCreated }, { ...part.registersCreated }]) as unknown as ImportRegistersCreated,
+    skipped: before.skipped + part.skipped,
+    skippedRows: [...before.skippedRows, ...part.skippedRows].sort((a, b) => a.rowNumber - b.rowNumber),
+    ...(before.changes && before.changeSummary && part.changes && part.changeSummary
+      ? mergeDiffs([
+          { changes: before.changes, changeSummary: before.changeSummary },
+          { changes: part.changes, changeSummary: part.changeSummary },
+        ])
+      : {}),
+    ...(before.logId !== undefined ? { logId: before.logId } : {}),
   };
 }
 

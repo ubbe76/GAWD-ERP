@@ -17,6 +17,12 @@ const nextConfig = {
     // Ordererkännanden. Above this size the upload still fails without a
     // message.
     proxyClientMaxBodySize: "100mb",
+    // How long the /api/v1 rewrite waits for an answer: 30 seconds by
+    // default, after which a page that takes longer to work out (a large
+    // import file being read, a year's report) ended in an error although
+    // the API was still at it. What takes really long is run in the
+    // background and asked for (the import's runs).
+    proxyTimeout: 5 * 60 * 1000,
   },
   // Same-origin API proxy: the browser only ever talks to the web origin,
   // which forwards /api/v1/* to the API server. This makes the app reachable

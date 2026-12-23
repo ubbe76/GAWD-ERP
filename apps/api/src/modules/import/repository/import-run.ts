@@ -7,7 +7,7 @@ import { articles, type Db, type Tx } from "@navet/db";
 import type { ImportEntity } from "@navet/shared";
 import { createImportRepository, type ImportRepository } from "./import.repository.js";
 import { createImportExportRepository } from "./import-export.repository.js";
-import { insertImportLog, type ImportLogEntry } from "./import-log.repository.js";
+import { insertImportLog, writeImportLogRound, type ImportLogEntry, type ImportLogRound, type ImportLogTotal } from "./import-log.repository.js";
 import { createImportExportService, isArticleBoundExport } from "../service/import-export.service.js";
 import { rowsInScope, type ImportFileScope } from "../service/import-changes.js";
 import type { ImportExportCells } from "../service/import-export.js";
@@ -19,6 +19,9 @@ export interface ImportRunTools {
   // transaction sees them right now.
   records(entity: ImportEntity, scope: ImportFileScope): Promise<ImportExportCells[]>;
   writeLog(entry: ImportLogEntry): Promise<string>;
+  // A part of a file run in rounds: the first makes the file's log row
+  // (logId null), the following ones bring it up to date.
+  writeLogRound(logId: string | null, part: ImportLogEntry, round: ImportLogRound, total: ImportLogTotal): Promise<string>;
 }
 
 export type ImportRunner = <T>(fn: (repo: ImportRepository, tools?: ImportRunTools) => Promise<T>) => Promise<T>;
@@ -59,6 +62,7 @@ export function createImportRunTools(tx: Db | Tx): ImportRunTools {
       return rowsInScope(blocks.flat(), scope);
     },
     writeLog: (entry) => insertImportLog(tx, entry),
+    writeLogRound: (logId, part, round, total) => writeImportLogRound(tx, logId, part, round, total),
   };
 }
 

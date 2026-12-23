@@ -31,7 +31,6 @@
 // "Artikellista, Kundkopplingar" export lists EVERY article — those without a
 // customer ("Kundkoppling saknas") are skipped, and a row may carry the
 // customer's article number without a price.
-import type { ImportCommitInput } from "@navet/shared";
 import { normalizeDecimal } from "./csv.js";
 import type { ExistingArticle } from "./articles.js";
 import { netPrice } from "./supplier-prices.js";
@@ -44,6 +43,7 @@ import {
   type ImportSummary,
 } from "./import.service.js";
 import { round4 } from "@navet/shared";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 // Mappable target fields, in the order the wizard lists them.
 export const CUSTOMER_PRICE_IMPORT_FIELDS = [
@@ -199,7 +199,7 @@ function formatNumber(n: number): string {
 // The SAME builder runs for preview and commit — commit never trusts the
 // preview round-trip and re-plans from scratch.
 export async function planCustomerPriceImport(
-  input: ImportCommitInput,
+  input: ImportPlanInput,
   deps: CustomerPriceImportDeps
 ): Promise<CustomerPriceImportPlan> {
   const columns = resolveColumns(input.mapping, [...CUSTOMER_PRICE_IMPORT_FIELDS], REQUIRED_FIELDS);
@@ -232,7 +232,7 @@ export async function planCustomerPriceImport(
   const groups = new Map<string, Group>();
 
   records.forEach((record, index) => {
-    const rowNumber = index + 2;
+    const rowNumber = rowNumberOf(input, index);
     const errors: string[] = [];
     const warnings: string[] = [];
     const values: Record<string, unknown> = {};

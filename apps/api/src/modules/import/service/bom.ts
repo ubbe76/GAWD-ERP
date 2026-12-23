@@ -13,7 +13,7 @@
 // structure (another Pos., another operation): such rows import with a
 // WARNING, never an error. Matching is therefore per row, not per (parent,
 // component) pair — see matchExistingRows.
-import type { ArticleType, ImportCommitInput } from "@navet/shared";
+import type { ArticleType } from "@navet/shared";
 import { toBaseQuantity } from "@navet/shared";
 import { normalizeDecimal } from "./csv.js";
 import type { ExistingArticle, ParsedArticleType } from "./articles.js";
@@ -30,6 +30,7 @@ import {
   type ImportRowResult,
   type ImportSummary,
 } from "./import.service.js";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 // Mappable target fields, in the order the wizard lists them. articleNumber
 // is the PARENT — named like the other entities so the wizard's keyField
@@ -296,7 +297,7 @@ function matchExistingRows(
   return matched;
 }
 
-export async function planBomImport(input: ImportCommitInput, deps: BomImportDeps): Promise<BomImportPlan> {
+export async function planBomImport(input: ImportPlanInput, deps: BomImportDeps): Promise<BomImportPlan> {
   // Not a per-row error: the two options contradict each other for EVERY
   // existing row (same rule as the routing import).
   if (input.skipExisting && input.updateExisting) {
@@ -376,7 +377,7 @@ export async function planBomImport(input: ImportCommitInput, deps: BomImportDep
   const newUnits = new Map<string, string>();
 
   records.forEach((record, index) => {
-    const rowNumber = index + 2;
+    const rowNumber = rowNumberOf(input, index);
     const errors: string[] = [];
     const warnings: string[] = [];
     const values: Record<string, unknown> = {};

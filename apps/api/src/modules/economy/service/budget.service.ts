@@ -128,6 +128,9 @@ function costCenterFilterOf(costCenterId: string | undefined): ActualsCostCenter
   return { id: costCenterId };
 }
 
+// An account per row and cost centre: far more than a budget has.
+const BUDGET_CSV_MAX_ROWS = 10_000;
+
 export function createBudgetService(deps: { repo: BudgetRepository; audit: AuditWriter }) {
   const { repo, audit } = deps;
 
@@ -340,7 +343,7 @@ export function createBudgetService(deps: { repo: BudgetRepository; audit: Audit
     async parseCsv(id: string, file: Buffer): Promise<BudgetCsvParseResult> {
       const head = await requireHeader(id);
       const year = await requireFiscalYear(head.fiscalYearId);
-      const { headers, rows } = parseCsvBuffer(file);
+      const { headers, rows } = parseCsvBuffer(file, BUDGET_CSV_MAX_ROWS);
       const [accountNames, costCenters] = await Promise.all([repo.budgetableAccountNames(), repo.listCostCenters()]);
       const byCode = new Map(costCenters.map((costCenter) => [costCenter.code, costCenter.id] as const));
       const byId = new Map(costCenters.map((costCenter) => [costCenter.id, costCenter.code] as const));

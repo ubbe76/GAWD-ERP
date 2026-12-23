@@ -2,7 +2,6 @@ import fastifyCookie from "@fastify/cookie";
 import fastifyCors from "@fastify/cors";
 import fastifyMultipart from "@fastify/multipart";
 import Fastify from "fastify";
-import { ZodError } from "zod";
 import { eq } from "drizzle-orm";
 import { customers, db, type Db } from "@navet/db";
 import { createArticleRepository, insertArticle, writeStandardCostInTx } from "./modules/article/repository/article.repository.js";
@@ -40,6 +39,8 @@ import { createImportLogService } from "./modules/import/service/import-log.serv
 import { importLogRoutes } from "./modules/import/routes/import-log.routes.js";
 import { createImportService } from "./modules/import/service/import.service.js";
 import { importRoutes } from "./modules/import/routes/import.routes.js";
+import { createImportRuns } from "./modules/import/service/import-runs.js";
+import { importRunErrorAnswer, importRunRoutes } from "./modules/import/routes/import-runs.routes.js";
 import { importExportRoutes } from "./modules/import/routes/import-export.routes.js";
 import { createImportExportRepository } from "./modules/import/repository/import-export.repository.js";
 import { createImportExportService } from "./modules/import/service/import-export.service.js";
@@ -228,16 +229,10 @@ import { alertsRoutes } from "./modules/alerts/routes/alerts.routes.js";
 import { createMessagesRepository } from "./modules/messages/repository/messages.repository.js";
 import { createMessagesService } from "./modules/messages/service/messages.service.js";
 import { messagesRoutes } from "./modules/messages/routes/messages.routes.js";
-import { isBookkeepingLockViolation, isClosedFiscalYearViolation, isDeadlock, isEmployeeAnonymizedViolation, isNumberOutOfRange } from "./modules/system/service/db-errors.js";
-import { StockLocationNotFoundError } from "./modules/stock/service/stock.errors.js";
-import { batchErrorStatus, isSerialBalanceViolation, SERIAL_BALANCE_VIOLATED } from "./modules/stock/service/batch.errors.js";
-import { backdateErrorStatus } from "./modules/stock/service/backdating.js";
-import { warehouseModeErrorStatus } from "./modules/stock/service/warehouse-mode.js";
-import { documentNumberTakenError, DocumentNumberTooLongError } from "./modules/system/service/number-series.js";
-import { errorBody } from "./modules/system/service/error-body.js";
 import { createQualityRepository } from "./modules/quality/repository/quality.repository.js";
 import { createQualityService } from "./modules/quality/service/quality.service.js";
 import { qualityRoutes } from "./modules/quality/routes/quality.routes.js";
+import { errorAnswer } from "./error-answer.js";
 
 // External seams a test can replace without touching the network: the
 // Fakturainkorg's AI interpretation (Claude by default) and its e-mail box.
@@ -248,6 +243,9 @@ export interface BuildAppOptions {
   // Rows per file in the import exports (#35) before they are split into a
   // .zip — the import's 10 000 by default; the tests lower it.
   importExportMaxRows?: number;
+  // How many rows of an import file are run at once — 10 000 by default; the
+  // tests lower it to see a file run in rounds.
+  importRoundRows?: number;
   // The outgoing mail transport (nodemailer by default) — the tests send
   // through a fake and read what went out.
   mailTransport?: MailTransportFactory;
@@ -275,104 +273,8 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
   app.register(fastifyMultipart, { limits: { fileSize: 20 * 1024 * 1024 } });
 
   app.setErrorHandler((err, _req, reply) => {
-    if (err instanceof ZodError) {
-      return reply.code(400).send({ error: "Validation failed", code: "validation-failed", issues: err.issues });
-    }
-    // Fastify's own client faults — empty JSON body (FST_ERR_CTP_*) and
-    // malformed JSON (a SyntaxError stamped with statusCode 400) — are 4xx,
-    // not the 500 they used to fall through to. Domain errors never carry a
-    // statusCode (they're mapped per route), so this only catches framework
-    // request-parsing failures.
-    const fastifyCode = (err as { code?: unknown }).code;
-    const statusCode = (err as { statusCode?: unknown }).statusCode;
-    if (
-      (typeof fastifyCode === "string" && fastifyCode.startsWith("FST_ERR_CTP_")) ||
-      (typeof statusCode === "number" && statusCode >= 400 && statusCode < 500)
-    ) {
-      return reply
-        .code(typeof statusCode === "number" ? statusCode : 400)
-        .send({ error: err instanceof Error ? err.message : "Invalid request", code: "invalid-request-body" });
-    }
-    // Databasspärren (migration 0095): a write against booked
-    // räkenskapsinformation that slipped past the services' own guards.
-    if (isBookkeepingLockViolation(err)) {
-      app.log.error(err);
-      // The closed-year triggers (migration 0105): the fix is Öppna igen
-      // under Bokslut, not an omföring.
-      if (isClosedFiscalYearViolation(err)) {
-        return reply.code(409).send({
-          error: "Räkenskapsåret är stängt — öppna det igen under Bokslut",
-          code: "fiscal-year-closed",
-        });
-      }
-      return reply.code(409).send({
-        error: "Bokförd räkenskapsinformation kan inte ändras eller raderas",
-        code: "bookkeeping-record-locked",
-      });
-    }
-    // A chosen stock location that does not exist, from any stock writer
-    // (resolveStockLocation) — inleverans, utleverans, Förbruka, justering:
-    // the client's mistake, mapped once here rather than in every route.
-    if (err instanceof StockLocationNotFoundError) return reply.code(404).send(errorBody(err));
-    // Batch (#8): the batch errors of every batch-aware writer (inleverans,
-    // TO-rapport, justering, the article card, PATCH /settings) — mapped
-    // once here, the writers live in several modules.
-    // Serienummer (0215): the database guard behind the writers' rule
-    // (trigger stock_transactions_serial_unit, SQLSTATE NV003) — a serial
-    // number's balance would be something else than 0 or 1. Only a writer
-    // that forgot the rule gets here.
-    if (isSerialBalanceViolation(err)) {
-      app.log.error(err);
-      return reply.code(409).send({ error: SERIAL_BALANCE_VIOLATED.message, code: SERIAL_BALANCE_VIOLATED.code });
-    }
-    const batchStatus = batchErrorStatus(err);
-    if (batchStatus !== null) return reply.code(batchStatus).send(errorBody(err as Error));
-    // Bakdaterade lagerrörelser (#19): Lagerjustering and inleverans (two
-    // modules) refuse a later day (400) or a day that is locked or counted
-    // since (409) — mapped once, like the batch errors.
-    const backdateStatus = backdateErrorStatus(err);
-    if (backdateStatus !== null) return reply.code(backdateStatus).send(errorBody(err as Error));
-    // Flera lager off: a second warehouse in use (stock, the saldoimport,
-    // the exempeldata) or switching the setting off with several in use
-    // (PATCH /settings) — mapped once.
-    const warehouseModeStatus = warehouseModeErrorStatus(err);
-    if (warehouseModeStatus !== null) return reply.code(warehouseModeStatus).send(errorBody(err as Error));
-    // A document series whose next number is already taken (Nummerserier
-    // refuses that; an import or a hand edit can still get there): the
-    // create rolled back with its number, from any module — 409 with a
-    // named code, mapped once here rather than in every create route.
-    const numberTaken = documentNumberTakenError(err);
-    if (numberTaken) {
-      app.log.error(err);
-      return reply.code(409).send(errorBody(numberTaken));
-    }
-    // …or has outgrown its column (9999 → 10000 with a long prefix).
-    if (err instanceof DocumentNumberTooLongError) {
-      app.log.error(err);
-      return reply.code(409).send({ ...errorBody(err), number: err.number });
-    }
-    // GDPR (#2): the anonymized-employee guard (migration 0170).
-    if (isEmployeeAnonymizedViolation(err)) {
-      return reply.code(409).send({
-        error: "The employee is anonymized and cannot change",
-        code: "employee-anonymized",
-      });
-    }
-    // A number too large for its column (Postgres 22003) from any write the
-    // schemas' own .max() did not stop — the client's value, not a server
-    // fault. Logged: a hit means a schema is missing its bound.
-    if (isNumberOutOfRange(err)) {
-      app.log.error(err);
-      return reply.code(400).send({ error: "A number is too large for its field", code: "number-out-of-range" });
-    }
-    // Stopped by Postgres in a deadlock: nothing was written, try again.
-    // Logged: a pair that comes back is a lock order to look at.
-    if (isDeadlock(err)) {
-      app.log.error(err);
-      return reply.code(409).send({ error: "The same data was changed at the same time", code: "concurrent-update" });
-    }
-    app.log.error(err);
-    return reply.code(500).send({ error: "Internal server error", code: "internal-server-error" });
+    const { status, body } = errorAnswer(err, (e) => app.log.error(e));
+    return reply.code(status).send(body);
   });
 
   // Dev-only fallback, same pattern as @navet/db's local DATABASE_URL default —
@@ -406,7 +308,17 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
   // same module later. Admin-only routes.
   // Each file runs as one transaction with its changes and its log row
   // (import-run.ts); the batch preview's is always rolled back.
-  const importService = createImportService(createImportRepository(database), createImportRunners(database));
+  const importService = createImportService(createImportRepository(database), {
+    ...createImportRunners(database),
+    roundRows: options.importRoundRows,
+  });
+  // The page's review and import, run in the background. Closing the server
+  // ends what is under way between two parts and waits for it.
+  const importRuns = createImportRuns(importService, {
+    answerOf: (err) => importRunErrorAnswer(err, (e) => errorAnswer(e, (logged) => app.log.error(logged)).body),
+  });
+  app.decorate("importRuns", importRuns);
+  app.addHook("onClose", () => importRuns.close());
   // Importloggen; purgeOldChanges is started from server.ts, never here.
   const importLogService = createImportLogService(database);
   app.decorate("importLog", importLogService);
@@ -1256,6 +1168,7 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
         await registerModule(protectedRoutes, materialRoutes, { service: materialService }, { read: office, write: ["artiklar"] });
         await registerModule(protectedRoutes, priceAdjustmentRoutes, { service: priceAdjustmentService }, { read: office, write: PRICE_ADJUSTMENT_WRITE });
         await registerModule(protectedRoutes, importRoutes, { service: importService }, adminOnly);
+        await registerModule(protectedRoutes, importRunRoutes, { runs: importRuns }, adminOnly);
         await registerModule(protectedRoutes, importExportRoutes, { service: importExportService }, adminOnly);
         await registerModule(protectedRoutes, importLogRoutes, { service: importLogService }, adminOnly);
         await registerModule(

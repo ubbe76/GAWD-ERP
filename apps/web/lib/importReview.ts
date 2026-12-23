@@ -98,6 +98,28 @@ export const QUIET_FILES_FROM = 3;
 // The most files one review takes (importBatchPreviewSchema).
 export const IMPORT_MAX_FILES = 60;
 
+// …and the most text: all files go to the server together (the API's
+// MAX_IMPORT_TEXT_BYTES, counted the same way).
+export const IMPORT_MAX_TEXT_BYTES = 48 * 1024 * 1024;
+
+export function textBytes(tables: { headers: string[]; rows: string[][] }[]): number {
+  let bytes = 0;
+  const count = (cell: string) => {
+    bytes += cell.length + 3;
+    // As UTF-8: å is two bytes, € three, an emoji four (two for each half).
+    for (let i = 0; i < cell.length; i++) {
+      const code = cell.charCodeAt(i);
+      const half = code >= 0xd800 && code <= 0xdfff;
+      if (code > 0x7f) bytes += code > 0x7ff && !half ? 2 : 1;
+    }
+  };
+  for (const table of tables) {
+    table.headers.forEach(count);
+    for (const row of table.rows) row.forEach(count);
+  }
+  return bytes;
+}
+
 export interface DroppedFile {
   name: string;
   /** The upload it came from (a workbook's sheets and a .zip's files share one), and how many came from it. */
@@ -171,12 +193,20 @@ export const DONE_FILTER_LABELS: Record<ReviewFilter, string> = {
 
 const FILTER_ORDER: ReviewFilter[] = ["error", "changed", "created", "removed", "warning", "skipped"];
 
-export function reviewCounts(rows: ReviewRow[], summary: ChangeSummary | null): Record<ReviewFilter, number> {
+// How many rows there are of each in the whole file: a big file's review
+// lists only the first of them.
+export interface ReviewRowCounts {
+  error: number;
+  warning: number;
+  skipped: number;
+}
+
+export function reviewCounts(rows: ReviewRow[], summary: ChangeSummary | null, inFile?: ReviewRowCounts): Record<ReviewFilter, number> {
+  const records = { changed: summary?.changed ?? 0, created: summary?.created ?? 0, removed: summary?.removed ?? 0 };
+  if (inFile) return { ...records, ...inFile };
   return {
     error: rows.filter((row) => row.errors.length > 0).length,
-    changed: summary?.changed ?? 0,
-    created: summary?.created ?? 0,
-    removed: summary?.removed ?? 0,
+    ...records,
     warning: rows.filter((row) => row.errors.length === 0 && row.warnings.length > 0).length,
     skipped: rows.filter((row) => row.action === "skip").length,
   };

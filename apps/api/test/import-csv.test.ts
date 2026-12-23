@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { importCommitSchema, importEntitySchema } from "@navet/shared";
+import { IMPORT_MAX_ROWS, importCommitSchema, importEntitySchema } from "@navet/shared";
 import {
   CsvRowLimitError,
   EmptyCsvError,
@@ -172,8 +172,8 @@ describe("parseCsvBuffer — delimiter, quoting, encoding", () => {
     expect(normalizeDecimal(parsed.rows[0]![2]!)).toBe(16617.44);
   });
 
-  it("throws CsvRowLimitError above 10 000 data rows", () => {
-    const body = Array.from({ length: 10001 }, (_, i) => `A-${i}`).join("\n");
+  it("throws CsvRowLimitError above the most rows the page takes", () => {
+    const body = Array.from({ length: IMPORT_MAX_ROWS + 1 }, (_, i) => `A-${i}`).join("\n");
     expect(() => parseCsvBuffer(Buffer.from(`Artikelnummer\n${body}\n`))).toThrow(CsvRowLimitError);
   });
 

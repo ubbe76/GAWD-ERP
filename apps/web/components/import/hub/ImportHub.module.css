@@ -175,6 +175,8 @@
 .footer {
   position: sticky;
   bottom: 0;
+  /* Over the tables' pinned first column (Table.module.css). */
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -183,16 +185,18 @@
   background: var(--color-bg);
 }
 
-/* The groups side by side where they fit; the cards' own top margin is the
-   gap's. */
+/* Two columns filled from the top, each group whole: the groups are of very
+   different length, and in a grid the shorter one of a row left a hole. */
 .catalog {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
-  gap: var(--space-4);
-  align-items: start;
+  columns: 430px 2;
+  column-gap: var(--space-4);
 }
 .catalog > section {
-  margin-top: 0;
+  break-inside: avoid;
+  margin: 0 0 var(--space-4);
+}
+.catalog > section:last-child {
+  margin-bottom: 0;
 }
 
 /* What the marked types are exported as — in sight while they are marked. */
@@ -212,6 +216,10 @@
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 12px 16px;
+}
+/* Nothing marked: a line of text and a button, no fields with labels. */
+.exportRow[data-empty] {
+  align-items: center;
 }
 .exportRow > .choice,
 .exportRow > button {
@@ -302,4 +310,37 @@
     grid-column: 2;
     justify-self: start;
   }
+}
+
+/* An import under way: how far it has come, and each file's own line. */
+.progress {
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  border: none;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--color-track);
+}
+.progress::-webkit-progress-bar {
+  background: var(--color-track);
+}
+.progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.progress::-moz-progress-bar {
+  background: var(--accent);
+}
+.runFiles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.runFiles li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 14px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
 }

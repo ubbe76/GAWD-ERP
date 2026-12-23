@@ -15,7 +15,6 @@
 //
 // Upsert by (article, unit): an existing alternative unit gets its factor
 // updated, with skipExisting it is left alone instead.
-import type { ImportCommitInput } from "@navet/shared";
 import { normalizeDecimal } from "./csv.js";
 import type { ExistingArticle } from "./articles.js";
 import {
@@ -27,6 +26,7 @@ import {
   type ImportSummary,
 } from "./import.service.js";
 import { roundToDecimals } from "@navet/shared";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 // Mappable target fields, in the order the wizard lists them.
 export const ARTICLE_UNIT_IMPORT_FIELDS = [
@@ -135,7 +135,7 @@ function invertFactor(factor: number): number {
 // The SAME builder runs for preview and commit — commit never trusts the
 // preview round-trip and re-plans from scratch.
 export async function planArticleUnitImport(
-  input: ImportCommitInput,
+  input: ImportPlanInput,
   deps: ArticleUnitImportDeps
 ): Promise<ArticleUnitImportPlan> {
   const columns = resolveColumns(input.mapping, [...ARTICLE_UNIT_IMPORT_FIELDS], REQUIRED_FIELDS);
@@ -163,7 +163,7 @@ export async function planArticleUnitImport(
   const seen = new Set<string>();
 
   records.forEach((record, index) => {
-    const rowNumber = index + 2;
+    const rowNumber = rowNumberOf(input, index);
     const errors: string[] = [];
     const warnings: string[] = [];
     const values: Record<string, unknown> = {};

@@ -13,7 +13,7 @@
 // A list's currency never changes through the file (its prices are in it):
 // another currency on an existing list is a row error, another name only a
 // warning.
-import { numericMax, numericStep, round4, type ImportCommitInput } from "@navet/shared";
+import { numericMax, numericStep, round4 } from "@navet/shared";
 import { normalizeDecimal } from "./csv.js";
 import type { ExistingArticle } from "./articles.js";
 import {
@@ -24,6 +24,7 @@ import {
   type ImportRowResult,
   type ImportSummary,
 } from "./import.service.js";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 export const PRICE_LIST_PRICE_IMPORT_FIELDS = ["priceListCode", "priceListName", "currency", "articleNumber", "fromQuantity", "price"] as const;
 export type PriceListPriceImportField = (typeof PRICE_LIST_PRICE_IMPORT_FIELDS)[number];
@@ -102,7 +103,7 @@ export interface PriceListPriceImportPlan {
   hasErrors: boolean;
 }
 
-export async function planPriceListPriceImport(input: ImportCommitInput, deps: PriceListPriceImportDeps): Promise<PriceListPriceImportPlan> {
+export async function planPriceListPriceImport(input: ImportPlanInput, deps: PriceListPriceImportDeps): Promise<PriceListPriceImportPlan> {
   const columns = resolveColumns(input.mapping, [...PRICE_LIST_PRICE_IMPORT_FIELDS], REQUIRED_FIELDS);
   const records = input.rows.map((row) => {
     const record: Record<string, string> = {};
@@ -293,7 +294,7 @@ export async function planPriceListPriceImport(input: ImportCommitInput, deps: P
   }
 
   const rows: ImportRowResult[] = pending.map((p) => {
-    const rowNumber = p.index + 2;
+    const rowNumber = rowNumberOf(input, p.index);
     const result = p.pair ? outcome.get(p.pair)! : "failed";
     const label = p.pair ? `${p.pair.article.articleNumber} i prislistan ${p.pair.list.code}` : "";
     if (p.errors.length === 0 && result === "skip-existing") return skippedRow(rowNumber, `Artikeln ${label} har redan priser`, p.values);

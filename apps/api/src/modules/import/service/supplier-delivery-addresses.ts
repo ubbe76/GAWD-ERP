@@ -2,7 +2,6 @@
 // Sibling of supplier-contacts.ts: create-only, no update path — a row whose
 // address matches something already on record (the supplier's own address
 // or an existing delivery address) is skipped, never merged.
-import type { ImportCommitInput } from "@navet/shared";
 import {
   resolveColumns,
   suggestMapping,
@@ -11,6 +10,7 @@ import {
   type ImportRowResult,
   type ImportSummary,
 } from "./import.service.js";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 // Mappable target fields, in the order the wizard lists them. address2/
 // address3 are folded into `address` at plan time (same join as the
@@ -149,7 +149,7 @@ function addressKey(address: string, postalCode: string, city: string): string {
 // preview round-trip and re-plans from scratch (same shape as
 // planSupplierImport).
 export async function planSupplierDeliveryAddressImport(
-  input: ImportCommitInput,
+  input: ImportPlanInput,
   deps: SupplierDeliveryAddressImportDeps
 ): Promise<SupplierDeliveryAddressImportPlan> {
   const columns = resolveColumns(
@@ -195,7 +195,7 @@ export async function planSupplierDeliveryAddressImport(
   records.forEach((record, index) => {
     // 1-based data rows, +1 for the header line — matches what the user sees
     // when the file is open in Excel.
-    const rowNumber = index + 2;
+    const rowNumber = rowNumberOf(input, index);
     const errors: string[] = [];
     const warnings: string[] = [];
     const values: Record<string, unknown> = {};

@@ -2,7 +2,6 @@
 // legoresurs is a work center of type "subcontract" whose default supplier
 // is resolved from Monitor's "Leverantör" column (the supplier NUMBER) —
 // suppliers must be imported first, same rule as the contact imports.
-import type { ImportCommitInput } from "@navet/shared";
 import {
   resolveColumns,
   suggestMapping,
@@ -12,6 +11,7 @@ import {
   type ImportSummary,
 } from "./import.service.js";
 import { padWorkCenterCode, parseNumberCell, type ExistingWorkCenter } from "./work-centers.js";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 export const LEGO_WORK_CENTER_IMPORT_FIELDS = [
   "code",
@@ -98,7 +98,7 @@ export interface LegoWorkCenterImportPlan {
 const NUMERIC_FIELDS = ["leadTimeDays", "queueTimeDays", "orderLeadTimeDays"] as const;
 
 export async function planLegoWorkCenterImport(
-  input: ImportCommitInput,
+  input: ImportPlanInput,
   deps: LegoWorkCenterImportDeps
 ): Promise<LegoWorkCenterImportPlan> {
   const columns = resolveColumns(input.mapping, [...LEGO_WORK_CENTER_IMPORT_FIELDS], ["code"]);
@@ -122,7 +122,7 @@ export async function planLegoWorkCenterImport(
   const seenCodes = new Set<string>();
 
   records.forEach((record, index) => {
-    const rowNumber = index + 2;
+    const rowNumber = rowNumberOf(input, index);
     const errors: string[] = [];
     const warnings: string[] = [];
     const values: Record<string, unknown> = {};

@@ -11,7 +11,7 @@
 // are their own entities (supplier-contacts.ts/
 // supplier-delivery-addresses.ts); this planner handles the supplier row.
 import { z } from "zod";
-import { parseDocumentLanguageCell, type DocumentLanguage, type ImportCommitInput } from "@navet/shared";
+import { parseDocumentLanguageCell, type DocumentLanguage } from "@navet/shared";
 import {
   normalizeHeader,
   resolveColumns,
@@ -21,6 +21,7 @@ import {
   type ImportRowResult,
   type ImportSummary,
 } from "./import.service.js";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 // Mappable target fields, in the order the wizard lists them.
 export const SUPPLIER_IMPORT_FIELDS = [
@@ -371,7 +372,7 @@ function resolveRegisterCell(
 // preview round-trip and re-plans from scratch (same shape as
 // planArticleImport).
 export async function planSupplierImport(
-  input: ImportCommitInput,
+  input: ImportPlanInput,
   deps: SupplierImportDeps
 ): Promise<SupplierImportPlan> {
   const columns = resolveColumns(input.mapping, [...SUPPLIER_IMPORT_FIELDS], ["supplierNumber"]);
@@ -416,7 +417,7 @@ export async function planSupplierImport(
   records.forEach((record, index) => {
     // 1-based data rows, +1 for the header line — matches what the user sees
     // when the file is open in Excel.
-    const rowNumber = index + 2;
+    const rowNumber = rowNumberOf(input, index);
     const errors: string[] = [];
     const warnings: string[] = [];
     const values: Record<string, unknown> = {};

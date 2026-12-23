@@ -37,7 +37,7 @@
 // from there. A number once per file, never Batch and Serienummer on one
 // row, and the column on any other article is a row error. Without it the
 // row is the whole place as before (an increase lands in Okänd).
-import { UNKNOWN_BATCH_LABEL, type ImportCommitInput } from "@navet/shared";
+import { UNKNOWN_BATCH_LABEL } from "@navet/shared";
 import { normalizeDay, normalizeDecimal } from "./csv.js";
 import { stockTrackingOf } from "../../stock/service/article-tracking.js";
 import type { ExistingArticle } from "./articles.js";
@@ -51,6 +51,7 @@ import {
   type ImportSummary,
 } from "./import.service.js";
 import { round4 } from "@navet/shared";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 // Mappable target fields, in the order the wizard lists them.
 export const STOCK_BALANCE_IMPORT_FIELDS = ["articleNumber", "warehouseName", "locationName", "quantity", "unitCost", "batchNumber", "serialNumber", "batchDate", "expiresOn"] as const;
@@ -193,7 +194,7 @@ function formatQuantity(value: number): string {
 // preview round-trip and re-plans from scratch (and the repository reads the
 // balance once more inside its transaction).
 export async function planStockBalanceImport(
-  input: ImportCommitInput,
+  input: ImportPlanInput,
   deps: StockBalanceImportDeps
 ): Promise<StockBalanceImportPlan> {
   const columns = resolveColumns(input.mapping, [...STOCK_BALANCE_IMPORT_FIELDS], REQUIRED_FIELDS);
@@ -257,7 +258,7 @@ export async function planStockBalanceImport(
   const placeModes = new Map<string, "cell" | "place">();
 
   records.forEach((record, index) => {
-    const rowNumber = index + 2;
+    const rowNumber = rowNumberOf(input, index);
     const errors: string[] = [];
     const warnings: string[] = [];
     const values: Record<string, unknown> = { ...record };

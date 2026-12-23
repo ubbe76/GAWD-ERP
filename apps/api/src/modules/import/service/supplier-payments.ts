@@ -25,7 +25,6 @@ import {
   type ChargeBearer,
   type ImportApproval,
   type ImportChangeField,
-  type ImportCommitInput,
   type SupplierPaymentDetails,
   type SupplierPaymentMethod,
 } from "@navet/shared";
@@ -43,6 +42,7 @@ import {
   type ImportRowResult,
   type ImportSummary,
 } from "./import.service.js";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 export const SUPPLIER_PAYMENT_IMPORT_FIELDS = ["supplierNumber", "name", ...SUPPLIER_PAYMENT_DETAIL_KEYS] as const;
 
@@ -200,7 +200,7 @@ function impliedMethod(patch: SupplierPaymentPatch): SupplierPaymentMethod | nul
 }
 
 export async function planSupplierPaymentImport(
-  input: ImportCommitInput,
+  input: ImportPlanInput,
   deps: SupplierPaymentImportDeps
 ): Promise<SupplierPaymentImportPlan> {
   const columns = resolveColumns(input.mapping, [...SUPPLIER_PAYMENT_IMPORT_FIELDS], ["supplierNumber"]);
@@ -216,7 +216,7 @@ export async function planSupplierPaymentImport(
   const updates: SupplierPaymentUpdatePlan[] = [];
   const firstRow = new Map<string, number>();
   const rows = records.map((record, index): ImportRowResult => {
-    const rowNumber = index + 2;
+    const rowNumber = rowNumberOf(input, index);
     const errors: string[] = [];
     const warnings: string[] = [];
     const values: Record<string, unknown> = Object.fromEntries(Object.entries(record).filter(([, value]) => value !== ""));

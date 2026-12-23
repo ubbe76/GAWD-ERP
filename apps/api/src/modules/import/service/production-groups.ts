@@ -4,7 +4,6 @@
 // each avdelning many times — the first occurrence wins, the rest are
 // skipped. "Produktionsgrupp" is deliberately NOT an alias for the code:
 // in Monitor that column is the resource number (see work-centers.ts).
-import type { ImportCommitInput } from "@navet/shared";
 import {
   normalizeHeader,
   resolveColumns,
@@ -14,6 +13,7 @@ import {
   type ImportRowResult,
   type ImportSummary,
 } from "./import.service.js";
+import { rowNumberOf, type ImportPlanInput } from "./plan-input.js";
 
 export const PRODUCTION_GROUP_IMPORT_FIELDS = ["code", "name", "description"] as const;
 export type ProductionGroupImportField = (typeof PRODUCTION_GROUP_IMPORT_FIELDS)[number];
@@ -77,7 +77,7 @@ export interface ProductionGroupImportPlan {
 }
 
 export async function planProductionGroupImport(
-  input: ImportCommitInput,
+  input: ImportPlanInput,
   deps: ProductionGroupImportDeps
 ): Promise<ProductionGroupImportPlan> {
   const columns = resolveColumns(input.mapping, [...PRODUCTION_GROUP_IMPORT_FIELDS], ["code"]);
@@ -98,7 +98,7 @@ export async function planProductionGroupImport(
   const seenCodes = new Set<string>();
 
   records.forEach((record, index) => {
-    const rowNumber = index + 2;
+    const rowNumber = rowNumberOf(input, index);
     const errors: string[] = [];
     const values: Record<string, unknown> = {};
 

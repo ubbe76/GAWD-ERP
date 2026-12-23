@@ -54,10 +54,60 @@ const rowColumns = {
   hasChanges: sql<boolean>`${importLog.changes} IS NOT NULL`,
 };
 
+// Where a file run in rounds has come (import-rounds.ts), kept in the row's
+// `options.round`: fewer parts done than there are = the import stopped.
+export interface ImportLogRound {
+  done: number;
+  total: number;
+  /** The rows saved so far, and the file's. */
+  rows: number;
+  fileRows: number;
+}
+// What the parts so far have done together.
+export type ImportLogTotal = Pick<ImportLogEntry, "skipped" | "changeSummary" | "changes">;
+
+const countColumns = ({ skipped, changeSummary, changes }: ImportLogTotal) => ({
+  createdCount: changeSummary.created,
+  changedCount: changeSummary.changed,
+  removedCount: changeSummary.removed,
+  unchangedCount: changeSummary.unchanged,
+  skippedCount: skipped,
+  changes,
+});
+
 // The log row and the händelselogg row. The event carries the counts only —
 // the changed values (which may be personal data) live in import_log alone,
 // where the retention job removes them.
 export async function insertImportLog(tx: Db | Tx, entry: ImportLogEntry): Promise<string> {
+  const id = await insertLogRow(tx, entry);
+  await insertImportEvent(tx, id, entry);
+  return id;
+}
+
+// One part of a big file, in the part's own transaction: ONE log row per
+// file, which says how far it came. The event is the part's own.
+export async function writeImportLogRound(
+  tx: Db | Tx,
+  logId: string | null,
+  part: ImportLogEntry,
+  round: ImportLogRound,
+  total: ImportLogTotal
+): Promise<string> {
+  const options = { ...part.options, round };
+  let id = logId;
+  if (id === null) {
+    id = await insertLogRow(tx, { ...part, ...total, rowCount: round.rows, options });
+  } else {
+    await tx
+      .update(importLog)
+      .set({ ...countColumns(total), rowCount: round.rows, options })
+      .where(eq(importLog.id, id));
+  }
+  await insertImportEvent(tx, id, part, `${round.done}/${round.total}`);
+  return id;
+}
+
+async function insertLogRow(tx: Db | Tx, entry: ImportLogEntry): Promise<string> {
   const [row] = await tx
     .insert(importLog)
     .values({
@@ -65,16 +115,14 @@ export async function insertImportLog(tx: Db | Tx, entry: ImportLogEntry): Promi
       entity: entry.entity,
       fileName: entry.fileName,
       rowCount: entry.rowCount,
-      createdCount: entry.changeSummary.created,
-      changedCount: entry.changeSummary.changed,
-      removedCount: entry.changeSummary.removed,
-      unchangedCount: entry.changeSummary.unchanged,
-      skippedCount: entry.skipped,
       options: entry.options,
-      changes: entry.changes,
+      ...countColumns(entry),
     })
     .returning({ id: importLog.id });
-  const id = row!.id;
+  return row!.id;
+}
+
+async function insertImportEvent(tx: Db | Tx, id: string, entry: ImportLogEntry, part?: string): Promise<void> {
   await tx.insert(auditLog).values({
     entityType: "import",
     entityId: id,
@@ -85,10 +133,10 @@ export async function insertImportLog(tx: Db | Tx, entry: ImportLogEntry): Promi
       rowCount: entry.rowCount,
       ...entry.changeSummary,
       skipped: entry.skipped,
+      ...(part !== undefined ? { part } : {}),
     },
     userId: entry.userId,
   });
-  return id;
 }
 
 export async function listImportLog(db: Db | Tx, query: ImportLogListQuery): Promise<{ rows: ImportLogRow[]; total: number }> {
