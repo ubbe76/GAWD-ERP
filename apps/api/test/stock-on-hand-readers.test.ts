@@ -32,8 +32,16 @@ const READS = [
 const ALLOWED: Record<string, { reads: number; why: string }> = {
   "modules/stock/repository/on-hand.ts": { reads: 1, why: "THE usable reader (onHandByArticle)" },
   "modules/stock/repository/stock.repository.ts": {
-    reads: 8,
-    why: "physical: countArticlesInStock (Översiktens artiklar i lager, over every place incl. blocked), getBalances (rows + count, with locationBlocked), balancesForArticles (with blocked), the transfer's overdraw check on one place, the log's running balance, the block response's articles with stock on the place, the lagerplatsregister's sums per place and unit",
+    reads: 7,
+    why: "physical: countArticlesInStock (Översiktens artiklar i lager, over every place incl. blocked), getBalances (rows + count, with locationBlocked), balancesForArticles (with blocked), the transfer's overdraw check on one place, the log's running balance, the lagerplatsregister's sums per place and unit",
+  },
+  "modules/stock/repository/location-block.ts": {
+    reads: 1,
+    why: "physical: the block response's (and the audit row's) articles with stock on the place — shared by the register and the lagerplatsimport",
+  },
+  "modules/import/repository/stock-register.ts": {
+    reads: 1,
+    why: "physical per place: the lagerplatsimport's 'a place with stock is never inactivated' (as locationHoldsStock, for many places at once)",
   },
   "modules/stock/repository/batch-trace.repository.ts": {
     reads: 6,
@@ -81,7 +89,10 @@ const ALLOWED: Record<string, { reads: number; why: string }> = {
     reads: 2,
     why: "log reader: net material drawn per TO, not a stock balance",
   },
-  "modules/import/repository/stock-balances.ts": { reads: 2, why: "physical per place: the saldoimport's 'saldot efter'" },
+  "modules/import/repository/stock-balances.ts": {
+    reads: 3,
+    why: "physical per place: the saldoimport's 'saldot efter' — the planner's read, and at commit a tracked article's row and the untracked rows as a set",
+  },
   "modules/scan/repository/scan.repository.ts": {
     reads: 1,
     why: "physical per place: Skanna's batch/serial hit shows the batch's balance on every place, blocked ones flagged",

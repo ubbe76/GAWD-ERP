@@ -46,6 +46,8 @@ export const SUPPLIER_IMPORT_FIELDS = [
   "carrier",
   "carrierCustomerNumber",
   "freightPaidByUsDefault",
+  // Aktiv (Ja/Nej): empty = untouched / Ja on a new supplier.
+  "active",
 ] as const;
 export type SupplierImportField = (typeof SUPPLIER_IMPORT_FIELDS)[number];
 
@@ -97,6 +99,7 @@ const FIELD_LABELS: Record<SupplierImportField, string> = {
   carrier: "Leveranssätt/speditör",
   carrierCustomerNumber: "Kundnummer hos speditör",
   freightPaidByUsDefault: "Frakt på vårt konto",
+  active: "Aktiv",
 };
 
 // E-mail policy: an invalid address never blocks the row — the value is
@@ -127,6 +130,7 @@ const SPECIAL_FIELDS: ReadonlySet<SupplierImportField> = new Set<SupplierImportF
   "deliveryTerm",
   "carrier",
   "freightPaidByUsDefault",
+  "active",
 ]);
 
 // Normalized header -> target field (see import.service.ts's
@@ -189,6 +193,7 @@ export const SUPPLIER_HEADER_ALIASES: Record<string, string> = {
   speditor: "carrier",
   kundnummerhosspeditor: "carrierCustomerNumber",
   fraktpavartkonto: "freightPaidByUsDefault",
+  aktiv: "active",
 };
 
 // Applied in a first pass, before the general alias contest — a specific
@@ -289,6 +294,8 @@ export interface SupplierCreatePlan {
   carrierCustomerNumber?: string;
   // Frakt på vårt konto (förval); omitted = the column's DB default false.
   freightPaidByUsDefault?: boolean;
+  // Aktiv; omitted = the column's default (true) / untouched.
+  active?: boolean;
 }
 
 export interface SupplierUpdatePlan {
@@ -511,6 +518,18 @@ export async function planSupplierImport(
       const flag = parseYesNoCell(freightCell);
       if (flag === null) errors.push(`Ogiltigt värde '${freightCell}' för Frakt på vårt konto — ange Ja eller Nej`);
       else patch.freightPaidByUsDefault = flag;
+    }
+
+    // Aktiv — Ja/Nej (1/0). Empty cell: active on create (the column
+    // default), untouched on update. The supplier card has no rule of its
+    // own for an inactivation (an inactive supplier is refused on NEW
+    // orders, where it is chosen), so neither has the import.
+    const activeCell = record["active"] ?? "";
+    if (activeCell !== "") {
+      values["active"] = activeCell;
+      const flag = parseYesNoCell(activeCell);
+      if (flag === null) errors.push(`Ogiltigt värde '${activeCell}' för Aktiv — ange Ja eller Nej`);
+      else patch.active = flag;
     }
 
     // The three register lookups: id on a hit, name (queued for creation)

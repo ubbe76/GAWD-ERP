@@ -14,6 +14,10 @@ export interface ArticleLocationFacts {
   blocked: boolean;
 }
 
+// "***" named as an alternative — also the import's row error, which meets
+// the name before any place is read.
+export const FALLBACK_NOT_ALTERNATIVE_MESSAGE = `Reservplatsen ${FALLBACK_LOCATION_NAME} kan inte vara en alternativ lagerplats — den används när ingen annan plats går.`;
+
 const label = (place: ArticleLocationFacts) => `${place.warehouseName} — ${place.name}`;
 
 // What the request says on its own, before any place is read: at most 20
@@ -50,7 +54,7 @@ export function articleLocationPlaceProblem(
   if (ids.some((id) => !places.has(id))) return "Lagerplatsen finns inte längre — ladda om sidan.";
 
   if (input.alternativeLocationIds.some((id) => places.get(id)!.name === FALLBACK_LOCATION_NAME)) {
-    return `Reservplatsen ${FALLBACK_LOCATION_NAME} kan inte vara en alternativ lagerplats — den används när ingen annan plats går.`;
+    return FALLBACK_NOT_ALTERNATIVE_MESSAGE;
   }
 
   if (input.primaryLocationId && input.primaryLocationId !== current.primaryLocationId) {

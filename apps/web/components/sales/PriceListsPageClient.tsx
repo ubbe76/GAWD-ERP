@@ -12,6 +12,7 @@ import { ListMore, useListRows, useListSort } from "../ui/ListRows";
 import { useListColumns } from "../ui/ListColumns";
 import { apiFetch } from "../../lib/api";
 import type { Paged, PriceList } from "../../lib/types";
+import buttonStyles from "../ui/Button.module.css";
 import shellStyles from "../../components/AppShell.module.css";
 import { HelpLink } from "../ui/HelpLink";
 import { Form, FormActions, FormError, FormHint } from "../ui/Form";
@@ -46,6 +47,11 @@ export function PriceListsPageClient({ priceLists, source, pageSize }: { priceLi
           <div className={shellStyles.meta}>{priceLists.total.toLocaleString("sv-SE")} prislistor</div>
         </div>
         <div className={shellStyles.topbarActions}>
+          {canWrite && (
+            <Link href="/system/import?typ=priceListPrices" className={`${buttonStyles.button} ${buttonStyles.ghost}`}>
+              Importera
+            </Link>
+          )}
           {canWrite && (
             <Button type="button" variant="primary" onClick={() => setModalOpen(true)}>
               + Ny prislista

@@ -12,6 +12,9 @@ describe("händelseloggens etiketter", () => {
     ["entity", "system"],
     ["entity", "api_client"],
     ["action", "demo_data_created"],
+    // Importloggen.
+    ["entity", "import"],
+    ["action", "committed"],
     ["action", "onboarding_number_series_reviewed"],
     ["action", "supplier_changed"],
     ["entity", "einvoice_settings"],
@@ -51,6 +54,7 @@ describe("händelseloggens etiketter", () => {
     ["entity", "supplier"],
     ["action", "copied_from_supplier"],
     ["action", "copied_from_customer"],
+    ["action", "payment_details_updated"],
     // Pegging (#9).
     ["action", "component_orders_created"],
     // Prognos (#10).

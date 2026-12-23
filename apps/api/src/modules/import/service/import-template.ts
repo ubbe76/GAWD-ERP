@@ -13,8 +13,8 @@ export interface ImportTemplateInfo {
   fileName: string;
   /** Section heading in the manual chapter and the workbook's own title. */
   title: string;
-  /** Where in the app the file is imported — the wizard page and its tab. */
-  guide: string;
+  /** What the page Importera och exportera calls the type (webbens importCatalog.ts). */
+  typeLabel: string;
   /** The hand-written manual section that describes the import. */
   chapterLink: string;
 }
@@ -26,113 +26,141 @@ export const IMPORT_TEMPLATES: ImportTemplateInfo[] = [
     entity: "articles",
     fileName: "importmall-artiklar.xlsx",
     title: "Artiklar",
-    guide: "**Artiklar & lager → Importera artiklar**, fliken **Artiklar**",
+    typeLabel: "Artiklar",
     chapterLink: "/hjalp/artiklar#importera-artiklar",
   },
   {
     entity: "articleUnits",
     fileName: "importmall-enheter.xlsx",
     title: "Alternativa enheter",
-    guide: "**Artiklar & lager → Importera artiklar**, fliken **Enheter**",
+    typeLabel: "Enheter",
     chapterLink: "/hjalp/artiklar#importera-alternativa-enheter",
   },
   {
     entity: "routing",
     fileName: "importmall-operationer.xlsx",
     title: "Operationer",
-    guide: "**Artiklar & lager → Importera artiklar**, fliken **Operationer**",
+    typeLabel: "Operationer",
     chapterLink: "/hjalp/artiklar#importera-operationer",
   },
   {
     entity: "bom",
     fileName: "importmall-struktur.xlsx",
     title: "Artikelstruktur",
-    guide: "**Artiklar & lager → Importera artiklar**, fliken **Struktur**",
+    typeLabel: "Struktur",
     chapterLink: "/hjalp/artiklar#importera-artikelstruktur",
   },
   {
     entity: "supplierPrices",
     fileName: "importmall-inkopspriser.xlsx",
     title: "Inköpspriser",
-    guide: "**Artiklar & lager → Importera artiklar**, fliken **Inköpspriser**",
+    typeLabel: "Inköpspriser",
     chapterLink: "/hjalp/inkop#importera-inkopspriser",
   },
   {
     entity: "customerPrices",
     fileName: "importmall-kundpriser.xlsx",
     title: "Kundpriser",
-    guide: "**Artiklar & lager → Importera artiklar**, fliken **Kundpriser**",
+    typeLabel: "Kundpriser",
     chapterLink: "/hjalp/forsaljning#importera-kundpriser",
   },
   {
     entity: "stockBalances",
     fileName: "importmall-lagersaldon.xlsx",
     title: "Lagersaldon",
-    guide: "**Artiklar & lager → Importera artiklar**, fliken **Lagersaldon**",
+    typeLabel: "Lagersaldon",
     chapterLink: "/hjalp/lager#importera-lagersaldon",
+  },
+  {
+    entity: "stockLocations",
+    fileName: "importmall-lagerplatser.xlsx",
+    title: "Lagerplatser",
+    typeLabel: "Lagerplatser",
+    chapterLink: "/hjalp/lager#importera-lagerplatser",
+  },
+  {
+    entity: "articleLocations",
+    fileName: "importmall-alternativaplatser.xlsx",
+    title: "Alternativa lagerplatser",
+    typeLabel: "Alternativa platser",
+    chapterLink: "/hjalp/lager#importera-alternativa-lagerplatser",
+  },
+  {
+    entity: "priceListPrices",
+    fileName: "importmall-prislistepriser.xlsx",
+    title: "Prislistepriser",
+    typeLabel: "Prislistepriser",
+    chapterLink: "/hjalp/forsaljning#importera-prislistepriser",
   },
   {
     entity: "customers",
     fileName: "importmall-kunder.xlsx",
     title: "Kunder",
-    guide: "**Försäljning → Kunder → Importera**, fliken **Kunder**",
+    typeLabel: "Kunder",
     chapterLink: "/hjalp/forsaljning#importera-kunder",
   },
   {
     entity: "customerContacts",
     fileName: "importmall-kundkontakter.xlsx",
     title: "Kundkontakter",
-    guide: "**Försäljning → Kunder → Importera**, fliken **Kontakter**",
-    chapterLink: "/hjalp/forsaljning#fliken-kontakter",
+    typeLabel: "Kundkontakter",
+    chapterLink: "/hjalp/forsaljning#kontaktfilen",
   },
   {
     entity: "customerDeliveryAddresses",
     fileName: "importmall-kundadresser.xlsx",
     title: "Kundernas leveransadresser",
-    guide: "**Försäljning → Kunder → Importera**, fliken **Leveransadresser**",
-    chapterLink: "/hjalp/forsaljning#fliken-leveransadresser",
+    typeLabel: "Kundernas leveransadresser",
+    chapterLink: "/hjalp/forsaljning#leveransadressfilen",
   },
   {
     entity: "suppliers",
     fileName: "importmall-leverantorer.xlsx",
     title: "Leverantörer",
-    guide: "**Inköp → Leverantörer → Importera**, fliken **Leverantörer**",
+    typeLabel: "Leverantörer",
     chapterLink: "/hjalp/inkop#importera-leverantorer",
   },
   {
     entity: "supplierContacts",
     fileName: "importmall-leverantorskontakter.xlsx",
     title: "Leverantörskontakter",
-    guide: "**Inköp → Leverantörer → Importera**, fliken **Kontakter**",
-    chapterLink: "/hjalp/inkop#fliken-kontakter",
+    typeLabel: "Leverantörskontakter",
+    chapterLink: "/hjalp/inkop#kontaktfilen",
   },
   {
     entity: "supplierDeliveryAddresses",
     fileName: "importmall-leverantorsadresser.xlsx",
     title: "Leverantörernas leveransadresser",
-    guide: "**Inköp → Leverantörer → Importera**, fliken **Leveransadresser**",
-    chapterLink: "/hjalp/inkop#fliken-leveransadresser",
+    typeLabel: "Leverantörernas adresser",
+    chapterLink: "/hjalp/inkop#leveransadressfilen",
+  },
+  {
+    entity: "supplierPayments",
+    fileName: "importmall-betaluppgifter.xlsx",
+    title: "Betaluppgifter",
+    typeLabel: "Betaluppgifter",
+    chapterLink: "/hjalp/inkop#importera-betaluppgifter",
   },
   {
     entity: "workCenters",
     fileName: "importmall-resurser.xlsx",
     title: "Resurser",
-    guide: "**Tillverkning → Resurser → Importera**, fliken **Resurser**",
-    chapterLink: "/hjalp/tillverkning#fliken-resurser",
+    typeLabel: "Resurser",
+    chapterLink: "/hjalp/tillverkning#resursfilen",
   },
   {
     entity: "legoWorkCenters",
     fileName: "importmall-legoresurser.xlsx",
     title: "Legoresurser",
-    guide: "**Tillverkning → Resurser → Importera**, fliken **Legoresurser**",
-    chapterLink: "/hjalp/tillverkning#fliken-legoresurser",
+    typeLabel: "Legoresurser",
+    chapterLink: "/hjalp/tillverkning#legoresursfilen",
   },
   {
     entity: "productionGroups",
     fileName: "importmall-produktionsgrupper.xlsx",
     title: "Produktionsgrupper",
-    guide: "**Tillverkning → Resurser → Importera**, fliken **Produktionsgrupper**",
-    chapterLink: "/hjalp/tillverkning#fliken-produktionsgrupper",
+    typeLabel: "Produktionsgrupper",
+    chapterLink: "/hjalp/tillverkning#produktionsgrupper-ur-filen",
   },
 ];
 
@@ -230,7 +258,7 @@ export function buildImportTemplateManual(): string {
   );
   lines.push("");
   lines.push(
-    "Varje import i gawd har en **Excelmall** att utgå från. Mallen laddas ned med **Ladda ned mall** i importguidens flik, eller här nedan. Den har två blad:"
+    "Varje import i gawd har en **Excelmall** att utgå från. Mallen laddas ned med **Ladda ned mall** under **System → Importera och exportera → Mallar och export**, eller här nedan. Hur filen läses in står i [Importera och exportera](/hjalp/importera). Den har två blad:"
   );
   lines.push("");
   lines.push(
@@ -243,7 +271,7 @@ export function buildImportTemplateManual(): string {
   lines.push("Att känna till:");
   lines.push("");
   lines.push("- Importen läser bara det **första bladet** i en arbetsbok. Låt **Import** ligga först.");
-  lines.push("- **Ta bort kolumner du inte använder.** Kolumnernas **ordning spelar ingen roll**: guiden känner igen rubrikerna och kopplar dem till rätt fält.");
+  lines.push("- **Ta bort kolumner du inte använder.** Kolumnernas **ordning spelar ingen roll**: rubrikerna känns igen och kopplas till rätt fält.");
   lines.push(
     `- En **tom cell** lämnar normalt värdet orört på en befintlig post, **utom** i kolumner där tomt betyder något: ${EMPTY_MEANS_SOMETHING}. Vad tomt betyder står vid varje kolumn nedan.`
   );
@@ -260,7 +288,7 @@ export function buildImportTemplateManual(): string {
   );
   lines.push("");
   lines.push(
-    "Förklaringarna nedan visas också i importguidens steg **Kolumner**, under det fält kolumnen är kopplad till, när **Visa förklaringar** är ikryssad (av på smala skärmar)."
+    "Förklaringarna nedan visas också under **Ändra kolumner** när filen kontrolleras, vid det fält kolumnen är kopplad till, när **Visa förklaringar** är ikryssad (av på smala skärmar)."
   );
   lines.push("");
   lines.push(
@@ -271,50 +299,53 @@ export function buildImportTemplateManual(): string {
   lines.push("## Exportera registren som importfiler");
   lines.push("");
   lines.push(
-    "Bredvid **Ladda ned mall** har varje importflik knappen **Exportera**. Den hämtar det som redan finns i registret som en fil med **mallens kolumner**, ifylld så att importen läser tillbaka samma värden. En export som läses in oförändrad ändrar ingenting."
+    "**Exportera markerade** under **System → Importera och exportera → Mallar och export** hämtar det som redan finns i registren. Du får en fil per typ med **mallens kolumner**, ifylld så att importen läser tillbaka samma värden. En export som läses in oförändrad ändrar ingenting."
   );
   lines.push("");
   lines.push("Så ändrar du många poster på en gång:");
   lines.push("");
-  lines.push("1. Klicka **Exportera** på fliken.");
+  lines.push("1. Kryssa för typen och klicka **Exportera markerade**.");
   lines.push("2. Ändra i filen i Excel.");
-  lines.push("3. Läs in filen igen på samma flik.");
+  lines.push("3. Släpp filen under **Importera**. Kontrollen visar vad som ändras.");
   lines.push("");
   lines.push(
-    "> **Exempel:** Alla hyllplan ska få ett nytt säkerhetslager. Exportera artiklarna med **Urval** och hyllplanens **Varugrupp**, ändra kolumnen **Säkerhetslager** i Excel och läs in filen på fliken **Artiklar**. Övriga kolumner har samma värden som i registret, så de ändras inte."
+    "> **Exempel:** Alla hyllplan ska få ett nytt säkerhetslager. Exportera artiklarna med **Urval** och hyllplanens **Varugrupp**, ändra kolumnen **Säkerhetslager** i Excel och läs in filen. Övriga kolumner har samma värden som i registret, så de ändras inte."
   );
   lines.push("");
   lines.push(
     "**Format** — **Excel (.xlsx)** eller **CSV**. I Excel-filen är tal riktiga tal, och nummer- och kodkolumnerna är textformaterade som i mallen."
   );
   lines.push("");
-  lines.push("**Urval** (flikarna på **Artiklar & lager → Importera artiklar**):");
+  lines.push("**Artiklar** väljer vilka artiklar som ska med. Valet gäller det som hör till artiklar:");
   lines.push("");
   lines.push("- **Alla artiklar**");
   lines.push("- **Kopierat** — din egen lista från artikelregistret");
   lines.push("- **Urval** med **Artikelnummer från**/**till**, **Varugrupp** och **Typ**.");
   lines.push("");
   lines.push(
-    "Strukturen följer den överordnade artikeln. **Bara aktiva** finns på alla flikar; kontakter och leveransadresser följer då sin kund eller leverantör."
+    "Strukturen följer den överordnade artikeln. **Bara aktiva** gäller alla typer; kontakter och leveransadresser följer då sin kund eller leverantör."
   );
   lines.push("");
   lines.push(
-    "**Fler än 10 000 rader** delas upp i flera filer (…-del-1, …-del-2) i en zip-fil, eftersom en importfil rymmer högst 10 000 rader. Packa upp zip-filen och läs in filerna en i taget, eller alla på en gång på fliken **Alla filer**. En artikels operationer, strukturrader och priser hamnar alltid i samma fil."
+    "**Fler än 10 000 rader** delas upp i flera filer (…-del-1, …-del-2) i en zip-fil, eftersom en importfil rymmer högst 10 000 rader. Packa upp zip-filen och släpp alla filerna på en gång. En artikels operationer, strukturrader och priser hamnar alltid i samma fil."
   );
   lines.push("");
   lines.push("**Rader som redan finns:**");
   lines.push("");
   lines.push(
-    "- **Operationer** och **Struktur** lägger normalt bara till. Kryssa i **Uppdatera befintliga operationer** respektive **Uppdatera befintliga strukturrader** när en ändrad export läses in, annars är varje rad som redan finns ett fel."
+    "- **Operationer** och **Struktur** uppdateras, eftersom **Uppdatera befintliga operationer** respektive **Uppdatera befintliga strukturrader** är ikryssat från början under **Val för filen**. Utan kryss är varje rad som redan finns ett fel."
   );
   lines.push(
     "- **Kontakter** och **leveransadresser** som redan finns hoppas alltid över. Bara nya rader i filen läggs till."
   );
   lines.push(
+    "- **Betaluppgifter** sparas bara för de leverantörer du godkänner."
+  );
+  lines.push(
     "- Allt annat som redan finns — artiklar, kunder, leverantörer, enheter, priser och lagersaldon — uppdateras med filens värden."
   );
   lines.push(
-    "- **Hoppa över rader som redan finns** i steget **Kolumner** lämnar i stället allt som redan finns orört och listar raderna som överhoppade i resultatet. Operationer och strukturrader som redan finns blir då inget fel. Rutan går inte att kombinera med **Uppdatera befintliga operationer** eller **Uppdatera befintliga strukturrader**."
+    "- **Hoppa över rader som redan finns** under **Val för filen** lämnar i stället allt som redan finns orört och listar raderna som överhoppade i resultatet. Operationer och strukturrader som redan finns blir då inget fel. Rutan går inte att kombinera med **Uppdatera befintliga operationer** eller **Uppdatera befintliga strukturrader**."
   );
   lines.push("");
   lines.push(
@@ -346,7 +377,7 @@ export function buildImportTemplateManual(): string {
     lines.push(`## ${info.title}`);
     lines.push("");
     lines.push(
-      `[Ladda ned mallen](${IMPORT_TEMPLATE_URL_PREFIX}${info.fileName}) — importeras på ${info.guide}. Reglerna beskrivs i [${chapterTitle(info.chapterLink)}](${info.chapterLink}).`
+      `[Ladda ned mallen](${IMPORT_TEMPLATE_URL_PREFIX}${info.fileName}) — filtypen **${info.typeLabel}**. Reglerna beskrivs i [${chapterTitle(info.chapterLink)}](${info.chapterLink}).`
     );
     lines.push("");
     lines.push("| Kolumn | Obligatorisk | Förklaring | Exempel |");

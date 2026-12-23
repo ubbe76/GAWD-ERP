@@ -1,5 +1,5 @@
 // Recognises WHICH Monitor G5 article, customer or supplier export a file is from its header row,
-// for the multi-file import ("Alla filer"): the user drops every export at
+// for the page Importera och exportera: the user drops every export at
 // once and the wizard sorts them into entities and dependency order. Pure —
 // headers in, entity out — so the whole signature table is unit-tested
 // against the real exports' header rows.
@@ -12,8 +12,10 @@ import type { ImportEntity } from "@navet/shared";
 import { normalizeHeader } from "./import.service.js";
 import { isCustomerListaFile, suggestCustomerMapping } from "./customers.js";
 import { isSupplierListaFile, suggestSupplierMapping } from "./suppliers.js";
+import { SUPPLIER_ACCOUNT_HEADINGS } from "./supplier-payments.js";
 import { LEGO_WORK_CENTER_HEADER_ALIASES } from "./lego-work-centers.js";
 import { suggestArticleMapping } from "./articles.js";
+import { detectResourceFile } from "./detect-resources.js";
 
 interface Signature {
   entity: ImportEntity;
@@ -38,6 +40,8 @@ export const IMPORT_ENTITY_SIGNATURES: Signature[] = [
   { entity: "articleUnits", all: ["artikelnummer", "enhet", "omrakningsfaktor"] },
   { entity: "supplierPrices", all: ["artikelnummer", "leverantorsnummer", "pris"] },
   { entity: "customerPrices", all: ["artikelnummer", "kundnummer", "pris"] },
+  // Alternativa platser: the article on its alternative place.
+  { entity: "articleLocations", all: ["artikelnummer"], any: ["alternativlagerplats", "alternativplats"] },
   // Operationslista, Lego: no times, but the lego prices. Without this rule
   // the file fell through to the article list, whose alias "namn" took the
   // resource name as every article's Benämning.
@@ -50,6 +54,10 @@ export const IMPORT_ENTITY_SIGNATURES: Signature[] = [
   { entity: "supplierPrices", all: ["artikelnummer", "leverantor", "pris"] },
   // Prislista Försäljning: customer + price.
   { entity: "customerPrices", all: ["artikelnummer", "kund", "pris"] },
+  // Prislistepriser: a price list + price, AFTER the customer's and the
+  // supplier's price files — a file that names a customer or a supplier is
+  // theirs, whatever else it carries.
+  { entity: "priceListPrices", all: ["artikelnummer", "prislista", "pris"] },
   // Lagersaldon: the article on a place with a quantity — the template's
   // headings and a stock list's (Lagerställe, Saldo). Ahead of the article
   // list, which a "Lagerplats" column would otherwise fall into.
@@ -79,6 +87,9 @@ export const IMPORT_ENTITY_SIGNATURES: Signature[] = [
       "varugrupp",
       "varugruppkod",
       "aktiv",
+      "forsaljningspris",
+      "huvudplats",
+      "lagerplats",
     ],
   },
 ];
@@ -178,7 +189,25 @@ function detectSupplierFile(present: Set<string>, headers: string[]): ImportEnti
   // unrecognised.
   const mapped = Object.values(suggestSupplierMapping(headers));
   if (isBareAddressFile(present, mapped, "supplierNumber")) return "supplierDeliveryAddresses";
+  // Betaluppgifter: an account beside the supplier's number and name, and
+  // nothing else a supplier file is read for. A supplier list that carries a
+  // bankgiro among its other columns stays a supplier file (the bankgiro is
+  // then listed as not read).
+  if (
+    [...SUPPLIER_ACCOUNT_HEADINGS].some((heading) => present.has(heading)) &&
+    mapped.every((field) => field === null || field === "supplierNumber" || field === "name")
+  ) {
+    return "supplierPayments";
+  }
   return mapped.some((field) => field !== null && field !== "supplierNumber") ? "suppliers" : null;
+}
+
+// Lagerplatser: the template and the register's own export (Lager →
+// Lagerplatser → Exportera) — a place without an article number. Asked
+// LAST, after every other rule, so no file that was something else becomes
+// a lagerplats file.
+function detectStockLocationFile(present: Set<string>): ImportEntity | null {
+  return present.has("lagerplats") && !present.has("artikelnummer") ? "stockLocations" : null;
 }
 
 function presentHeadings(headers: string[]): Set<string> {
@@ -196,7 +225,12 @@ export function detectImportEntity(headers: string[]): ImportEntity | null {
     if (signature.needsQuantity && !STOCK_QUANTITY_HEADINGS.some((heading) => present.has(heading))) continue;
     return signature.entity;
   }
-  return detectCustomerFile(present, headers) ?? detectSupplierFile(present, headers);
+  return (
+    detectCustomerFile(present, headers) ??
+    detectSupplierFile(present, headers) ??
+    detectStockLocationFile(present) ??
+    detectResourceFile(present, headers)
+  );
 }
 
 // Order WITHIN one entity in the multi-file import (lower first; the wizard

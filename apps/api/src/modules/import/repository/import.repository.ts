@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 import {
   articleCodes,
   articleGroups,
@@ -43,6 +43,7 @@ import { gtinForms, gtinKey } from "@navet/shared";
 import { isForeignKeyViolation } from "../../system/service/db-errors.js";
 import type { ArticleImportPlan, ExistingArticle } from "../service/articles.js";
 import { materialsByKey, type ImportMaterial } from "../service/article-profile-cells.js";
+import { changedRows } from "./changed-rows.js";
 import { applyImportedRevisions, type ImportedRevisions } from "./article-revisions.js";
 import { applyPrimarySupplierLeadTimes, applyPrimarySuppliers } from "./article-primary-suppliers.js";
 import {
@@ -80,6 +81,12 @@ import type { SupplierPriceImportPlan } from "../service/supplier-prices.js";
 import type { CustomerPriceImportPlan } from "../service/customer-prices.js";
 import { replacePriceBreaks } from "../../purchase/repository/price-breaks.js";
 import { createStockBalanceImportRepository } from "./stock-balances.js";
+import { createStockRegisterImportRepository } from "./stock-register.js";
+import { createPriceListPriceImportRepository } from "./price-list-prices.js";
+import { createSupplierPaymentImportRepository } from "./supplier-payments.js";
+import { createImportPlaceWriter } from "./stock-places.js";
+import { resolveImportedDefaultLocations, type ImportedDefaultLocation } from "./article-default-locations.js";
+import { assertWarehouseLimit, beginWarehouseWrite } from "../../stock/service/warehouse-mode.js";
 
 // Multi-row statements are chunked so a 10 000-row file never produces one
 // statement with tens of thousands of bind parameters.
@@ -220,6 +227,7 @@ const CUSTOMER_PASSTHROUGH_FIELDS = [
   "website",
   "currency",
   "language",
+  "active",
 ] as const satisfies readonly (keyof CustomerCreatePlan)[];
 
 type CustomerRegisterIds = {
@@ -294,6 +302,7 @@ const SUPPLIER_PASSTHROUGH_FIELDS = [
   "ourCustomerNumber",
   "carrierCustomerNumber",
   "freightPaidByUsDefault",
+  "active",
 ] as const satisfies readonly (keyof SupplierCreatePlan)[];
 
 // Suppliers have no price list — three registers, not four.
@@ -441,6 +450,11 @@ export function createImportRepository(db: Db | Tx) {
   return {
     // Lagersaldon (#3): the planner's lookups and executeStockBalancePlan.
     ...createStockBalanceImportRepository(db),
+    // Lagerplatser, Alternativa platser and Prislistepriser (import och
+    // export samlat, steg 1).
+    ...createStockRegisterImportRepository(db),
+    ...createSupplierPaymentImportRepository(db),
+    ...createPriceListPriceImportRepository(db),
     // Everything the plan builder needs about the numbers that occur in the
     // file. Chunked like the inserts — the file may hold 10 000 numbers.
     // Streckkod (#4): the GTIN (gtinKey — a UPC-A and the EAN-13 with a
@@ -479,6 +493,8 @@ export function createImportRepository(db: Db | Tx) {
             groupCode: articleGroups.code,
             articleCode: articleCodes.code,
             standardCost: articles.standardCost,
+            salesPrice: articles.salesPrice,
+            defaultLocationId: articles.defaultLocationId,
             tracking: articles.tracking,
             serialAssignedAt: articles.serialAssignedAt,
             shelfLifeDays: articles.shelfLifeDays,
@@ -589,20 +605,37 @@ export function createImportRepository(db: Db | Tx) {
         // flag ON then holds the setting's row FOR SHARE to the commit —
         // article first, then the setting, as updateArticle. Both rules are
         // re-checked here: the preview read them without locks.
+        //
+        // Huvudplats: an article whose huvudplats changes is locked in the
+        // SAME sorted pass (one order for both, so two imports never wait
+        // crosswise) — article first, then its place (stock.md); the
+        // huvudplats it has is read under the lock. A plan that creates
+        // places runs the Flera lager rule's begin before any of it.
+        const createsPlaces = (plan.willCreate.warehouses?.length ?? 0) > 0 || (plan.willCreate.stockLocations?.length ?? 0) > 0;
+        const singleWarehouse = createsPlaces ? await beginWarehouseWrite(tx) : false;
         const flagChanges = plan.updates.filter((u) => u.patch.tracking !== undefined);
         const switchedOn = new Set(flagChanges.filter((u) => u.patch.tracking !== "none").map((u) => u.id));
+        const placeChanges = plan.updates.filter((u) => u.defaultLocation !== undefined);
+        const lockedArticles = new Map<string, { articleNumber: string; defaultLocationId: string | null }>();
 
-        const flagIds = flagChanges.map((u) => u.id).sort();
+        const flagIds = [...new Set([...flagChanges, ...placeChanges].map((u) => u.id))].sort();
         for (const part of chunk(flagIds)) {
           if (part.length === 0) continue;
           const locked = await tx
-            .select({ id: articles.id, type: articles.type, isPhantom: articles.isPhantom })
+            .select({
+              id: articles.id,
+              type: articles.type,
+              isPhantom: articles.isPhantom,
+              articleNumber: articles.articleNumber,
+              defaultLocationId: articles.defaultLocationId,
+            })
             .from(articles)
             .where(inArray(articles.id, part))
             .orderBy(asc(articles.id))
             .for("update");
           for (const row of locked) {
             if (switchedOn.has(row.id) && !batchTrackableArticle(row)) throw new ArticleNotBatchTrackableError();
+            lockedArticles.set(row.id, row);
           }
         }
         if (switchedOn.size > 0 || plan.creates.some((c) => c.tracking !== undefined && c.tracking !== "none")) {
@@ -663,6 +696,21 @@ export function createImportRepository(db: Db | Tx) {
         const articleCodeRows = await tx.select({ id: articleCodes.id, code: articleCodes.code }).from(articleCodes);
         const articleCodeIds = new Map(articleCodeRows.map((row) => [row.code, row.id]));
 
+        // Huvudplats: the places created, locked and judged again
+        // (article-default-locations.ts) before any article is written.
+        const placeItems: ImportedDefaultLocation[] = [
+          ...plan.creates.flatMap((c) => (c.defaultLocation ? [{ articleNumber: c.articleNumber, currentLocationId: null, target: c.defaultLocation }] : [])),
+          ...placeChanges.flatMap((u) => {
+            const locked = lockedArticles.get(u.id);
+            return locked ? [{ articleNumber: locked.articleNumber, currentLocationId: locked.defaultLocationId, target: u.defaultLocation! }] : [];
+          }),
+        ];
+        const placeWriter = placeItems.length > 0 || createsPlaces ? await createImportPlaceWriter(tx, plan.willCreate.warehouses ?? []) : null;
+        const defaultLocationIds = placeWriter
+          ? await resolveImportedDefaultLocations(tx, placeItems, plan.fallbackLocationId, placeWriter)
+          : new Map<string, string>();
+        if (singleWarehouse) await assertWarehouseLimit(tx);
+
         // Revisioner, applied once every article exists (applyImportedRevisions).
         const revisionRows: ImportedRevisions[] = [];
         // Leverantörsnr, applied the same way (applyPrimarySuppliers).
@@ -689,6 +737,7 @@ export function createImportRepository(db: Db | Tx) {
                 groupId: create.groupCode ? groupIds.get(create.groupCode)! : null,
                 articleCodeId: create.articleCode ? articleCodeIds.get(create.articleCode)! : null,
                 standardCost: create.standardCost !== null ? String(create.standardCost) : undefined,
+                salesPrice: create.salesPrice !== undefined ? String(create.salesPrice) : undefined,
                 weight: create.weight !== null ? String(create.weight) : undefined,
                 surfaceTreatment: create.surfaceTreatment,
                 colour: create.colour,
@@ -696,7 +745,7 @@ export function createImportRepository(db: Db | Tx) {
                 nameEn: create.nameEn ?? null,
                 extraDescriptionEn: create.extraDescriptionEn ?? null,
                 barcode: create.barcode ?? null,
-                defaultLocationId: plan.fallbackLocationId,
+                defaultLocationId: defaultLocationIds.get(create.articleNumber) ?? plan.fallbackLocationId,
                 active: create.active,
                 // != null: the bom import's own article creates (and older
                 // callers) don't carry the planning fields at all.
@@ -742,8 +791,15 @@ export function createImportRepository(db: Db | Tx) {
         // value (re-importing the same file stages no patch at all), so a
         // present patch.standardCost always means a real change here — no
         // second read-and-compare needed.
+        //
+        // The other fields are staged whenever the cell is filled in, so a
+        // file read in again patches every article with what it already
+        // has: the rows are compared first (changedRows — in this
+        // transaction, never against the plan's read) and only those that
+        // differ are written and get a new updated_at.
         let updated = 0;
         const costHistoryRows: { articleId: string; cost: number }[] = [];
+        const articleWrites: { id: string; set: Partial<typeof articles.$inferInsert> }[] = [];
         for (const update of plan.updates) {
           updated++;
           if (update.revisions) revisionRows.push({ articleId: update.id, ...update.revisions });
@@ -751,13 +807,19 @@ export function createImportRepository(db: Db | Tx) {
           if (update.primarySupplierLeadTimeDays !== undefined) {
             supplierLeadTimes.push({ articleId: update.id, leadTimeDays: update.primarySupplierLeadTimeDays });
           }
-          if (Object.keys(update.patch).length === 0) continue;
+          const lockedArticle = update.defaultLocation ? lockedArticles.get(update.id) : undefined;
+          const defaultLocationId = lockedArticle ? defaultLocationIds.get(lockedArticle.articleNumber) : undefined;
+          // Unchanged under the lock (somebody set the same place meanwhile).
+          const writesPlace = defaultLocationId !== undefined && defaultLocationId !== lockedArticle!.defaultLocationId;
+          if (Object.keys(update.patch).length === 0 && !writesPlace) continue;
           if (update.patch.standardCost !== undefined) {
             costHistoryRows.push({ articleId: update.id, cost: update.patch.standardCost });
           }
-          await tx
-            .update(articles)
-            .set({
+          articleWrites.push({
+            id: update.id,
+            set: {
+              ...(writesPlace ? { defaultLocationId } : {}),
+              ...(update.patch.salesPrice !== undefined ? { salesPrice: String(update.patch.salesPrice) } : {}),
               ...(update.patch.name !== undefined ? { name: update.patch.name } : {}),
               ...(update.patch.groupCode !== undefined ? { groupId: groupIds.get(update.patch.groupCode)! } : {}),
               ...(update.patch.articleCode !== undefined
@@ -806,9 +868,20 @@ export function createImportRepository(db: Db | Tx) {
                       update.patch.quantityPerPackage === null ? null : String(update.patch.quantityPerPackage),
                   }
                 : {}),
-              updatedAt: new Date(),
-            })
-            .where(eq(articles.id, update.id));
+            },
+          });
+        }
+        const articleDiffers = await changedRows(
+          tx,
+          articles,
+          articleWrites.map((write) => ({ key: { id: write.id }, set: write.set }))
+        );
+        for (const [index, write] of articleWrites.entries()) {
+          if (!articleDiffers[index]) continue;
+          await tx
+            .update(articles)
+            .set({ ...write.set, updatedAt: new Date() })
+            .where(eq(articles.id, write.id));
         }
         for (const part of chunk(costHistoryRows)) {
           await recordStandardCostHistory(tx, part);
@@ -820,7 +893,14 @@ export function createImportRepository(db: Db | Tx) {
         return {
           created: plan.creates.length,
           updated,
-          registersCreated: { units: createdUnits, articleGroups: createdGroups, articleCodes: createdArticleCodes },
+          registersCreated: {
+            units: createdUnits,
+            articleGroups: createdGroups,
+            articleCodes: createdArticleCodes,
+            ...(placeWriter && (placeWriter.createdWarehouses.length > 0 || placeWriter.createdLocations.length > 0)
+              ? { warehouses: placeWriter.createdWarehouses, stockLocations: placeWriter.createdLocations }
+              : {}),
+          },
         };
       }
     },
@@ -935,12 +1015,18 @@ export function createImportRepository(db: Db | Tx) {
         // Updates run row by row (each patch differs); an empty resolved
         // patch still counts as "updated" so created+updated always equals
         // the number of clean rows the preview showed.
-        let updated = 0;
-        for (const update of plan.updates) {
-          updated++;
-          const set = buildCustomerPatchValues(update.patch, regs);
-          if (Object.keys(set).length === 0) continue;
-          await tx.update(customers).set(set).where(eq(customers.id, update.id));
+        // A row that already holds every value of its patch is not written
+        // (changedRows — compared in this transaction).
+        const updated = plan.updates.length;
+        const customerWrites = plan.updates.map((update) => ({ id: update.id, set: buildCustomerPatchValues(update.patch, regs) }));
+        const customerDiffers = await changedRows(
+          tx,
+          customers,
+          customerWrites.map((write) => ({ key: { id: write.id }, set: write.set }))
+        );
+        for (const [index, write] of customerWrites.entries()) {
+          if (!customerDiffers[index]) continue;
+          await tx.update(customers).set(write.set).where(eq(customers.id, write.id));
         }
 
         if (plan.maxNumericNumber !== null) {
@@ -1023,12 +1109,18 @@ export function createImportRepository(db: Db | Tx) {
         // Updates run row by row (each patch differs); an empty resolved
         // patch still counts as "updated" so created+updated always equals
         // the number of clean rows the preview showed.
-        let updated = 0;
-        for (const update of plan.updates) {
-          updated++;
-          const set = buildSupplierPatchValues(update.patch, regs);
-          if (Object.keys(set).length === 0) continue;
-          await tx.update(suppliers).set(set).where(eq(suppliers.id, update.id));
+        // A row that already holds every value of its patch is not written
+        // (changedRows — compared in this transaction).
+        const updated = plan.updates.length;
+        const supplierWrites = plan.updates.map((update) => ({ id: update.id, set: buildSupplierPatchValues(update.patch, regs) }));
+        const supplierDiffers = await changedRows(
+          tx,
+          suppliers,
+          supplierWrites.map((write) => ({ key: { id: write.id }, set: write.set }))
+        );
+        for (const [index, write] of supplierWrites.entries()) {
+          if (!supplierDiffers[index]) continue;
+          await tx.update(suppliers).set(write.set).where(eq(suppliers.id, write.id));
         }
 
         if (plan.maxNumericNumber !== null) {
@@ -1215,10 +1307,23 @@ export function createImportRepository(db: Db | Tx) {
             // join-less select unqualified, and inside the subquery "id"
             // would be the alternative's own.
             alternativeWorkCenterIds: sql<string[]>`coalesce((select array_agg(a.work_center_id::text order by a.rank) from routing_operation_alternatives a where a.routing_operation_id = "routing_operations"."id"), '{}')`,
-            linkedMaterialCount: sql<number>`(select count(*)::int from bom_components b where b.routing_operation_id = "routing_operations"."id" and not b.costing_only)`,
           })
           .from(routingOperations)
           .where(inArray(routingOperations.articleId, part));
+        // Counted in a query of its own, for the chunk's operations at once.
+        // bom_components has no index on routing_operation_id, so as a
+        // subquery per operation this read the whole structure table once
+        // for every operation: 8 s for 10 000 operations against 10 000
+        // structure rows, and both importers ask.
+        const linkedMaterialCounts = new Map<string, number>();
+        for (const ids of chunk(rows.map((row) => row.id), 5000)) {
+          const counts = await db
+            .select({ operationId: bomComponents.routingOperationId, count: sql<number>`count(*)::int` })
+            .from(bomComponents)
+            .where(and(inArray(bomComponents.routingOperationId, ids), eq(bomComponents.costingOnly, false)))
+            .groupBy(bomComponents.routingOperationId);
+          for (const row of counts) linkedMaterialCounts.set(row.operationId!, row.count);
+        }
         for (const row of rows) {
           const perArticle = map.get(row.articleId) ?? new Map<number, ExistingRoutingOperation>();
           perArticle.set(row.sequenceNo, {
@@ -1226,7 +1331,7 @@ export function createImportRepository(db: Db | Tx) {
             costingOnly: row.costingOnly,
             hasLegoFields: row.hasLegoFields,
             alternativeWorkCenterIds: row.alternativeWorkCenterIds,
-            linkedMaterialCount: row.linkedMaterialCount,
+            linkedMaterialCount: linkedMaterialCounts.get(row.id) ?? 0,
             comment: row.comment,
           });
           map.set(row.articleId, perArticle);
@@ -1288,7 +1393,18 @@ export function createImportRepository(db: Db | Tx) {
             }))
           );
         }
-        for (const update of plan.updates) {
+        // Only the factors that differ are written (changedRows — compared
+        // in this transaction): an export read in again lists every unit.
+        const factorDiffers = await changedRows(
+          tx,
+          articleUnits,
+          plan.updates.map((update) => ({
+            key: { articleId: update.articleId, unitId: update.unitId },
+            set: { quantityPerBase: String(update.quantityPerBase) },
+          }))
+        );
+        for (const [index, update] of plan.updates.entries()) {
+          if (!factorDiffers[index]) continue;
           await tx
             .update(articleUnits)
             .set({ quantityPerBase: String(update.quantityPerBase) })
@@ -1312,19 +1428,27 @@ export function createImportRepository(db: Db | Tx) {
             .set({ salesUnitId: null, updatedAt: new Date() })
             .where(and(inArray(articles.id, part), isNotNull(articles.salesUnitId)));
         }
-        for (const defaults of plan.articleDefaults) {
+        // The chosen units, again only where the article has another one.
+        const defaultWrites = plan.articleDefaults.flatMap((defaults) => {
           const { purchaseUnitCode, salesUnitCode } = defaults;
-          if (typeof purchaseUnitCode !== "string" && typeof salesUnitCode !== "string") continue;
+          if (typeof purchaseUnitCode !== "string" && typeof salesUnitCode !== "string") return [];
+          const set: { purchaseUnitId?: string; salesUnitId?: string } = {
+            ...(typeof purchaseUnitCode === "string" ? { purchaseUnitId: resolveNewUnitId(unitIds, purchaseUnitCode) } : {}),
+            ...(typeof salesUnitCode === "string" ? { salesUnitId: resolveNewUnitId(unitIds, salesUnitCode) } : {}),
+          };
+          return [{ id: defaults.articleId, set }];
+        });
+        const defaultDiffers = await changedRows(
+          tx,
+          articles,
+          defaultWrites.map((write) => ({ key: { id: write.id }, set: write.set }))
+        );
+        for (const [index, write] of defaultWrites.entries()) {
+          if (!defaultDiffers[index]) continue;
           await tx
             .update(articles)
-            .set({
-              ...(typeof purchaseUnitCode === "string"
-                ? { purchaseUnitId: resolveNewUnitId(unitIds, purchaseUnitCode) }
-                : {}),
-              ...(typeof salesUnitCode === "string" ? { salesUnitId: resolveNewUnitId(unitIds, salesUnitCode) } : {}),
-              updatedAt: new Date(),
-            })
-            .where(eq(articles.id, defaults.articleId));
+            .set({ ...write.set, updatedAt: new Date() })
+            .where(eq(articles.id, write.id));
         }
         return {
           created: plan.creates.length,
@@ -1366,12 +1490,31 @@ export function createImportRepository(db: Db | Tx) {
     // the whole staffel replaced per catalog row. ONE transaction.
     async executeSupplierPricePlan(plan: SupplierPriceImportPlan) {
       return db.transaction(async (tx) => {
+        // The rows this plan itself makes primary are left out: a row that
+        // already is the primary one would be demoted here and promoted
+        // again below — two writes of every catalogue row when a file is
+        // read in again. What stands after the plan is the same, and the
+        // index still meets a second primary of the article.
+        const staysPrimary = new Map<string, string[]>();
+        for (const update of plan.updates) {
+          if (update.patch.isPrimary !== true) continue;
+          const ids = staysPrimary.get(update.articleId);
+          if (ids) ids.push(update.id);
+          else staysPrimary.set(update.articleId, [update.id]);
+        }
         for (const part of chunk(plan.primaryArticleIds)) {
           if (part.length === 0) continue;
+          const keep = part.flatMap((articleId) => staysPrimary.get(articleId) ?? []);
           await tx
             .update(articleSuppliers)
             .set({ isPrimary: false })
-            .where(and(inArray(articleSuppliers.articleId, part), eq(articleSuppliers.isPrimary, true)));
+            .where(
+              and(
+                inArray(articleSuppliers.articleId, part),
+                eq(articleSuppliers.isPrimary, true),
+                keep.length > 0 ? notInArray(articleSuppliers.id, keep) : undefined
+              )
+            );
         }
 
         // A new catalog row takes the supplier's currency, as the catalog
@@ -1411,15 +1554,24 @@ export function createImportRepository(db: Db | Tx) {
           }
         }
 
-        for (const update of plan.updates) {
+        // Only the catalogue rows that differ are written (changedRows —
+        // compared in this transaction, after the demotion above).
+        const priceWrites = plan.updates.map((update) => {
           const set: { supplierArticleNumber?: string; price?: string; isPrimary?: boolean; leadTimeDays?: number | null } = {};
           if (update.patch.supplierArticleNumber !== undefined) set.supplierArticleNumber = update.patch.supplierArticleNumber;
           if (update.patch.price !== undefined) set.price = String(update.patch.price);
           if (update.patch.isPrimary !== undefined) set.isPrimary = update.patch.isPrimary;
           if (update.patch.leadTimeDays !== undefined) set.leadTimeDays = update.patch.leadTimeDays;
-          if (Object.keys(set).length > 0) {
-            await tx.update(articleSuppliers).set(set).where(eq(articleSuppliers.id, update.id));
-          }
+          return { id: update.id, set };
+        });
+        const priceDiffers = await changedRows(
+          tx,
+          articleSuppliers,
+          priceWrites.map((write) => ({ key: { id: write.id }, set: write.set }))
+        );
+        for (const [index, write] of priceWrites.entries()) {
+          if (!priceDiffers[index]) continue;
+          await tx.update(articleSuppliers).set(write.set).where(eq(articleSuppliers.id, write.id));
         }
 
         if (plan.breaksMapped) {
@@ -1542,17 +1694,26 @@ export function createImportRepository(db: Db | Tx) {
             }))
           );
         }
-        for (const update of plan.updates) {
-          await tx
-            .update(customerPrices)
-            .set({
-              unitPrice: String(update.unitPrice),
-              discountPercent: null,
-              ...(update.setupPrice !== undefined
-                ? { setupPrice: update.setupPrice === null ? null : String(update.setupPrice) }
-                : {}),
-            })
-            .where(eq(customerPrices.id, update.id));
+        // Only the rules that differ are written (changedRows — compared in
+        // this transaction).
+        const ruleWrites = plan.updates.map((update) => ({
+          id: update.id,
+          set: {
+            unitPrice: String(update.unitPrice),
+            discountPercent: null,
+            ...(update.setupPrice !== undefined
+              ? { setupPrice: update.setupPrice === null ? null : String(update.setupPrice) }
+              : {}),
+          },
+        }));
+        const ruleDiffers = await changedRows(
+          tx,
+          customerPrices,
+          ruleWrites.map((write) => ({ key: { id: write.id }, set: write.set }))
+        );
+        for (const [index, write] of ruleWrites.entries()) {
+          if (!ruleDiffers[index]) continue;
+          await tx.update(customerPrices).set(write.set).where(eq(customerPrices.id, write.id));
         }
         // Kundens artikelnummer, upserted on (customer, article).
         for (const part of chunk(plan.articleNumbers ?? [])) {
@@ -1625,12 +1786,14 @@ export function createImportRepository(db: Db | Tx) {
             }))
           );
         }
-        for (const update of plan.updates) {
+        // Only the operations that differ are written (changedRows —
+        // compared in this transaction).
+        const operationWrites = plan.updates.map((update) => {
           const { setupTime, runTimePerUnit, setupPrice, unitPrice, transportPrice, cycleTimePerUnit, ...rest } =
             update.patch;
-          await tx
-            .update(routingOperations)
-            .set({
+          return {
+            id: update.id,
+            set: {
               ...rest,
               setupTime: String(setupTime),
               runTimePerUnit: String(runTimePerUnit),
@@ -1642,8 +1805,17 @@ export function createImportRepository(db: Db | Tx) {
               ...(cycleTimePerUnit !== undefined
                 ? { cycleTimePerUnit: cycleTimePerUnit === null ? null : String(cycleTimePerUnit) }
                 : {}),
-            })
-            .where(eq(routingOperations.id, update.id));
+            },
+          };
+        });
+        const operationDiffers = await changedRows(
+          tx,
+          routingOperations,
+          operationWrites.map((write) => ({ key: { id: write.id }, set: write.set }))
+        );
+        for (const [index, write] of operationWrites.entries()) {
+          if (!operationDiffers[index]) continue;
+          await tx.update(routingOperations).set(write.set).where(eq(routingOperations.id, write.id));
         }
         return {
           created: plan.creates.length,
@@ -1734,12 +1906,23 @@ export function createImportRepository(db: Db | Tx) {
         }
         // 4. Uppdatera befintliga strukturrader (updateExisting) — `rest`
         //    carries the operation link, Pos. and Kalkyl when the file set them.
-        for (const update of plan.updates ?? []) {
+        //    Only the rows that differ are written (changedRows — compared
+        //    in this transaction).
+        const rowWrites = (plan.updates ?? []).map((update) => {
           const { quantity, unitFactor, ...rest } = update.patch;
-          await tx
-            .update(bomComponents)
-            .set({ ...rest, quantity: String(quantity), unitFactor: unitFactor === null ? null : String(unitFactor) })
-            .where(eq(bomComponents.id, update.id));
+          return {
+            id: update.id,
+            set: { ...rest, quantity: String(quantity), unitFactor: unitFactor === null ? null : String(unitFactor) },
+          };
+        });
+        const rowDiffers = await changedRows(
+          tx,
+          bomComponents,
+          rowWrites.map((write) => ({ key: { id: write.id }, set: write.set }))
+        );
+        for (const [index, write] of rowWrites.entries()) {
+          if (!rowDiffers[index]) continue;
+          await tx.update(bomComponents).set(write.set).where(eq(bomComponents.id, write.id));
         }
         return {
           // Structure rows only. Folding the new articles in here would turn

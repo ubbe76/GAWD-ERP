@@ -4,7 +4,6 @@ import { assertOrderTextWritten, orderTextAuditDetail } from "../../system/servi
 import {
   chargedVatRate,
   normalizeSupplierPaymentDetails,
-  DEFAULT_PAYMENT_REPORTING_CODE,
   type SupplierPaymentContext,
   roundUpToMultiple,
   supplierPaymentDetailsProblems,
@@ -15,7 +14,6 @@ import {
   toUnitPrice,
   toUnitQuantity,
   type ExtraDescriptionDocument,
-  type SupplierPaymentDetails,
   round4,
   PURCHASE_ORDER_OPEN_STATUSES,
   PURCHASE_ORDER_RECEIVABLE_STATUSES,
@@ -75,6 +73,7 @@ import {
   type SupplyOrdersWriteResult,
 } from "../repository/purchase.repository.js";
 import type { SupplierCopyRelated } from "../repository/partner-copy.js";
+import { paymentDetailsOf, SUPPLIER_PAYMENT_DETAIL_KEYS } from "../repository/supplier-payment-audit.js";
 import type { RegisterReferenceReader } from "../../register/service/register.service.js";
 import { RegisterEntryNotFoundError } from "../../register/service/register.service.js";
 import { mailSender, type MailService } from "../../mail/service/mail.service.js";
@@ -583,21 +582,6 @@ export class InvalidSupplierPaymentDetailsError extends Error {
   }
 }
 
-const SUPPLIER_PAYMENT_DETAIL_KEYS = [
-  "paymentMethod",
-  "bankgiro",
-  "plusgiro",
-  "bankClearing",
-  "bankAccountNumber",
-  "iban",
-  "bic",
-  "foreignAccountNumber",
-  "clearingSystem",
-  "clearingMemberId",
-  "bankName",
-  "chargeBearer",
-  "paymentReportingCode",
-] as const;
 // A payee abroad needs street, town and country (valuta steg 2), so a PATCH
 // of those is checked against the payment details too.
 const SUPPLIER_PAYMENT_CONTEXT_KEYS = ["country", "address", "city"] as const;
@@ -606,24 +590,6 @@ const SUPPLIER_PAYMENT_METHOD_CHECK = "suppliers_payment_method_details";
 const SUPPLIER_CLEARING_PAIR_CHECK = "suppliers_clearing_pair";
 const PAYMENT_DETAILS_CHANGED_CONCURRENTLY =
   "Betalningsuppgifterna ändrades samtidigt av någon annan — ladda om leverantören och försök igen";
-
-function paymentDetailsOf(row: Partial<SupplierPaymentDetails>): SupplierPaymentDetails {
-  return {
-    paymentMethod: row.paymentMethod ?? null,
-    bankgiro: row.bankgiro ?? null,
-    plusgiro: row.plusgiro ?? null,
-    bankClearing: row.bankClearing ?? null,
-    bankAccountNumber: row.bankAccountNumber ?? null,
-    iban: row.iban ?? null,
-    bic: row.bic ?? null,
-    foreignAccountNumber: row.foreignAccountNumber ?? null,
-    clearingSystem: row.clearingSystem ?? null,
-    clearingMemberId: row.clearingMemberId ?? null,
-    bankName: row.bankName ?? null,
-    chargeBearer: row.chargeBearer ?? "SHAR",
-    paymentReportingCode: row.paymentReportingCode ?? DEFAULT_PAYMENT_REPORTING_CODE,
-  };
-}
 
 function paymentContextOf(row: { country?: string | null; address?: string | null; city?: string | null }): SupplierPaymentContext {
   return { country: row.country ?? "SE", address: row.address ?? null, city: row.city ?? null };
@@ -1248,7 +1214,7 @@ export function createPurchaseService(
 
   // POST /suppliers and Kopiera till leverantör (`related` = the copied
   // contacts and delivery addresses, in the supplier's transaction).
-  async function insertSupplier(input: CreateSupplierInput, related?: SupplierCopyRelated) {
+  async function insertSupplier(input: CreateSupplierInput, related?: SupplierCopyRelated, userId: string | null = null) {
     await validateRegisterRefs(input);
     const book = await repo.vatCodeBook();
     await validateDefaultVatCode(input.defaultVatCodeId, book);
@@ -1258,7 +1224,7 @@ export function createPurchaseService(
     const problems = supplierPaymentDetailsProblems(paymentDetailsOf(normalized), paymentContextOf(normalized));
     if (Object.keys(problems).length > 0) throw new InvalidSupplierPaymentDetailsError(problems);
     try {
-      return withDefaultVatCode(await repo.createSupplier(normalized, related), book);
+      return withDefaultVatCode(await repo.createSupplier(normalized, related, userId), book);
     } catch (err) {
       // suppliers' only unique constraint is supplier_number (the copied
       // contacts and addresses have at most one primary/default), so a
@@ -1269,8 +1235,10 @@ export function createPurchaseService(
   }
 
   return {
-    async createSupplier(input: CreateSupplierInput) {
-      return insertSupplier(input);
+    // userId: who is named in händelseloggen when the supplier is created
+    // with betaluppgifter (supplier / payment_details_updated).
+    async createSupplier(input: CreateSupplierInput, userId: string | null = null) {
+      return insertSupplier(input, undefined, userId);
     },
 
     // Kopiera till leverantör (partner-copy.ts): a NEW supplier from the
@@ -1283,7 +1251,7 @@ export function createPurchaseService(
       const source = await customers.customerCopySource(input.customerId);
       if (!source) throw new CustomerNotFoundError(input.customerId);
       const supplier = createSupplierSchema.parse({ ...partnerCopyFields(source), supplierNumber: input.supplierNumber });
-      const created = await insertSupplier(supplier, { contacts: source.contacts, deliveryAddresses: source.deliveryAddresses });
+      const created = await insertSupplier(supplier, { contacts: source.contacts, deliveryAddresses: source.deliveryAddresses }, userId);
       await audit.log({
         entityType: "supplier",
         entityId: created.id,
@@ -1300,7 +1268,9 @@ export function createPurchaseService(
       return repo.supplierCopySource(id);
     },
 
-    async updateSupplier(id: string, input: UpdateSupplierInput) {
+    // userId: named in händelseloggen when the PATCH changes the
+    // betaluppgifter (the repository logs under the row lock).
+    async updateSupplier(id: string, input: UpdateSupplierInput, userId: string | null = null) {
       await validateRegisterRefs(input);
       // Kostnadsställe (förval): a new choice must be active; the kept one may stay.
       if (input.defaultCostCenterId !== undefined) {
@@ -1336,7 +1306,7 @@ export function createPurchaseService(
       }
       let row;
       try {
-        row = await repo.updateSupplier(id, normalized);
+        row = await repo.updateSupplier(id, normalized, userId);
       } catch (err) {
         if (isUniqueViolation(err)) throw new DuplicateSupplierNumberError(input.supplierNumber ?? "");
         // The merged pre-check above ran on an unlocked read: a concurrent

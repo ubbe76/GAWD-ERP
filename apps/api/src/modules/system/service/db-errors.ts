@@ -136,6 +136,18 @@ export function isNumberOutOfRange(err: unknown): boolean {
   return code === "22003" || (typeof cause === "object" && cause !== null && (cause as { code?: string }).code === "22003");
 }
 
+// Postgres deadlock (40P01): two transactions waited for each other's locks
+// and Postgres stopped this one. Nothing of it was written, so the same
+// request can be sent again — the global error handler answers 409
+// concurrent-update instead of 500. The known pair that no lock order rules
+// out is the import's review (/imports/batch-preview runs its files in one
+// transaction, places before articles) against a withdrawal.
+export function isDeadlock(err: unknown): boolean {
+  if (typeof err !== "object" || err === null) return false;
+  const { code, cause } = err as { code?: string; cause?: unknown };
+  return code === "40P01" || (typeof cause === "object" && cause !== null && (cause as { code?: string }).code === "40P01");
+}
+
 // Postgres serialization failure (40001) — a repeatable-read transaction
 // locking or changing a row another transaction changed or deleted after
 // its snapshot. Same two-level code/cause check as above.

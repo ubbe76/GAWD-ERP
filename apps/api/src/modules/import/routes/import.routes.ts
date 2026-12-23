@@ -124,7 +124,7 @@ export async function importRoutes(app: FastifyInstance, opts: { service: Import
     }
   );
 
-  // The multi-file wizard's preview ("Alla filer"): all files in commit
+  // The page Importera och exportera's step Kontrollera: all files in commit
   // order, previewed one after the other in a rolled-back transaction — see
   // ImportService.previewBatch. Always 200: each file carries its own
   // status (previewed / failed / blocked).

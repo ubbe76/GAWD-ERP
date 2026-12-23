@@ -49,6 +49,11 @@ export default async function StockPage(props: { searchParams: Promise<PageSearc
             + Justering
           </Link>
           {user?.role === "admin" && (
+            <Link href="/system/import?typ=stockBalances" className={`${buttonStyles.button} ${buttonStyles.ghost}`}>
+              Importera
+            </Link>
+          )}
+          {user?.role === "admin" && (
             <Link href="/lager/inventering" className={`${buttonStyles.button} ${buttonStyles.primary}`}>
               Inventering
             </Link>

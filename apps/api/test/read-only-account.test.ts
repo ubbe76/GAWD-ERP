@@ -433,6 +433,8 @@ describe("Endast läsning — the allowlist", () => {
     expect(marked).toEqual(
       [
         "POST /api/v1/delivery-time-check",
+        // Importen: the file with its row errors — built from the request, nothing written.
+        "POST /api/v1/imports/error-file",
         "POST /api/v1/articles/:id/cost-calculations/pre-calculate",
         "POST /api/v1/manufacturing-orders/:id/cost-calculations/post-calculate",
         "POST /api/v1/articles/:id/configurator/variants/preview",

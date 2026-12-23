@@ -279,7 +279,7 @@ export async function planWorkCenterImport(
     const typeCell = record["type"] ?? "";
     const parsedType = parseWorkCenterType(typeCell);
     if (parsedType === "subcontract") {
-      rows.push(skippedRow(rowNumber, "Legoresurs — importeras på fliken Legoresurser", { ...record }));
+      rows.push(skippedRow(rowNumber, "Legoresurs — importeras med filtypen Legoresurser", { ...record }));
       return;
     }
 
@@ -293,7 +293,7 @@ export async function planWorkCenterImport(
 
     const existing = existingByCode.get(code);
     if (existing?.type === "subcontract") {
-      errors.push(`Numret ${code} används av en legoresurs — importera den på fliken Legoresurser`);
+      errors.push(`Numret ${code} används av en legoresurs — importera den med filtypen Legoresurser`);
     }
     if (existing && input.skipExisting) {
       rows.push(skippedRow(rowNumber, `Resursen ${code} finns redan i registret`, { ...record }));

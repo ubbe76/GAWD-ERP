@@ -1,12 +1,14 @@
 import { headers } from "next/headers";
+import Link from "next/link";
 import { AppShell } from "../../../components/AppShell";
 import { WarehousesSection } from "../../../components/stock/WarehousesSection";
 import { LocationsSection } from "../../../components/stock/LocationsSection";
-import { apiGet } from "../../../lib/api";
+import { apiGet, getCurrentUser } from "../../../lib/api";
 import type { PageSearchParams } from "../../../lib/listQuery";
 import { listRequest } from "../../../lib/listPageSize";
 import type { Paged, StockLocationRegisterRow, Warehouse } from "../../../lib/types";
 import shellStyles from "../../../components/AppShell.module.css";
+import buttonStyles from "../../../components/ui/Button.module.css";
 import { HelpLink } from "../../../components/ui/HelpLink";
 import { loadMultipleWarehouses } from "../../../lib/warehouseMode";
 
@@ -14,12 +16,13 @@ export default async function StockPlacesPage(props: { searchParams: Promise<Pag
   const searchParams = await props.searchParams;
   const cookieHeader = (await headers()).get("cookie") ?? undefined;
   const { source, pageSize } = await listRequest("/lager/platser", "/api/v1/stock/locations/register", searchParams, ["warehouseId", "status", "blocked"]);
-  const [warehouses, locationsPage, multipleWarehouses] = await Promise.all([
+  const [warehouses, locationsPage, multipleWarehouses, user] = await Promise.all([
     apiGet<Warehouse[]>("/api/v1/stock/warehouses", cookieHeader),
     // The register is the one place that shows deactivated locations (status
     // filter) — a location emptied by a move or a delivery is deactivated.
     apiGet<Paged<StockLocationRegisterRow>>(source, cookieHeader),
     loadMultipleWarehouses(cookieHeader),
+    getCurrentUser(cookieHeader),
   ]);
 
   return (
@@ -28,7 +31,14 @@ export default async function StockPlacesPage(props: { searchParams: Promise<Pag
         <div>
           <div className={shellStyles.title}>Lagerplatser</div>
         </div>
-        <HelpLink chapter="lager" anchor="lagerplatser" label="Hjälp om lagerplatser" />
+        <div className={shellStyles.topbarActions}>
+          {user?.role === "admin" && (
+            <Link href="/system/import?typ=stockLocations" className={`${buttonStyles.button} ${buttonStyles.ghost}`}>
+              Importera
+            </Link>
+          )}
+          <HelpLink chapter="lager" anchor="lagerplatser" label="Hjälp om lagerplatser" />
+        </div>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>

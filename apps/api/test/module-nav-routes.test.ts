@@ -50,13 +50,12 @@ const NOT_IN_NAV = new Set([
   "/login",
   "/register",
   // Reached from within a routine, not from the module menu.
-  "/kunder/import", // "Importera" on the customer list
-  "/leverantorer/import", // ditto, supplier list
+  "/system/import/mallar", // the tab "Mallar och export" on Importera och exportera
+  "/system/import/logg", // ditto, "Logg"
   "/lager/inventering/ny", // "+ Ny inventering" on the count list
   "/system/teman/ny", // "Nytt tema" on the themes list
   "/artiklar/prisjustering/ny", // "+ Ny prisjustering" on the log and "Ny med samma urval" on a card
   "/kvalitet/avvikelser/ny", // "+ Ny avvikelse" on the list and "Ny reklamation"/"Ny avvikelse" on the documents
-  "/tillverkning/resurser/import", // "Importera" on the resource, lego resource and production group lists
   "/tillverkning/dagplan/mote", // "Mötesläge" on Dagplan (no AppShell)
   "/oversikt", // Översiktsfönstret: "Översiktsfönster" on Dagplan, Inköpsförslag and Tillverkningsförslag, "Eget fönster" in the overview panel (a window of its own, no AppShell)
   "/tillverkning/struktur", // "Visa strukturen" on the TO card, the kundorder card and in Beläggning (one order's tree — no start page)

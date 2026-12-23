@@ -2,7 +2,7 @@
 
 <!-- Genererad av `npm run generate:import-templates -w apps/api` ur apps/api/src/modules/import/service/field-help.ts — redigera inte för hand. -->
 
-Varje import i gawd har en **Excelmall** att utgå från. Mallen laddas ned med **Ladda ned mall** i importguidens flik, eller här nedan. Den har två blad:
+Varje import i gawd har en **Excelmall** att utgå från. Mallen laddas ned med **Ladda ned mall** under **System → Importera och exportera → Mallar och export**, eller här nedan. Hur filen läses in står i [Importera och exportera](/hjalp/importera). Den har två blad:
 
 - **Import** — en rad med kolumnrubriker, i fetstil. Fyll i dina rader under rubrikerna. Varje rubrik har en kommentar som förklarar kolumnen (håll muspekaren över cellen). Kommentaren börjar med *Obligatorisk.* när kolumnen måste finnas med.
 - **Instruktioner** — samma förklaringar i en tabell, med ett exempelvärde per kolumn. Bladet läses aldrig in.
@@ -10,7 +10,7 @@ Varje import i gawd har en **Excelmall** att utgå från. Mallen laddas ned med 
 Att känna till:
 
 - Importen läser bara det **första bladet** i en arbetsbok. Låt **Import** ligga först.
-- **Ta bort kolumner du inte använder.** Kolumnernas **ordning spelar ingen roll**: guiden känner igen rubrikerna och kopplar dem till rätt fält.
+- **Ta bort kolumner du inte använder.** Kolumnernas **ordning spelar ingen roll**: rubrikerna känns igen och kopplas till rätt fält.
 - En **tom cell** lämnar normalt värdet orört på en befintlig post, **utom** i kolumner där tomt betyder något: Huvudleverantör och Staffel: från antal/Staffel: pris (Inköpspriser), Partiformningsregel (Artiklar) samt Kalkyl och Tidsenhet med Uppdatera befintliga operationer (Operationer). Vad tomt betyder står vid varje kolumn nedan.
 - Tal skrivs med **decimalkomma eller punkt** (1 250,50 eller 1250.50).
 - Ja/Nej-kolumner förstår **Ja/Nej**, **1/0** och **true/false** (de flesta även **X** för Ja). Exakt vilka ord som gäller står vid kolumnen.
@@ -18,40 +18,41 @@ Att känna till:
 
 > **Exempel:** Tre befintliga artiklar ska få nya benämningar. Ladda ned artikelmallen, behåll kolumnerna **Artikelnummer** och **Benämning**, ta bort resten och fyll i tre rader. Efter importen har artiklarna de nya benämningarna, och inget annat på artikelkorten har ändrats.
 
-Förklaringarna nedan visas också i importguidens steg **Kolumner**, under det fält kolumnen är kopplad till, när **Visa förklaringar** är ikryssad (av på smala skärmar).
+Förklaringarna nedan visas också under **Ändra kolumner** när filen kontrolleras, vid det fält kolumnen är kopplad till, när **Visa förklaringar** är ikryssad (av på smala skärmar).
 
 Reglerna för själva importen — vad som skapas, uppdateras eller hoppas över — står i respektive kapitel, länkat från varje avsnitt.
 
 ## Exportera registren som importfiler
 
-Bredvid **Ladda ned mall** har varje importflik knappen **Exportera**. Den hämtar det som redan finns i registret som en fil med **mallens kolumner**, ifylld så att importen läser tillbaka samma värden. En export som läses in oförändrad ändrar ingenting.
+**Exportera markerade** under **System → Importera och exportera → Mallar och export** hämtar det som redan finns i registren. Du får en fil per typ med **mallens kolumner**, ifylld så att importen läser tillbaka samma värden. En export som läses in oförändrad ändrar ingenting.
 
 Så ändrar du många poster på en gång:
 
-1. Klicka **Exportera** på fliken.
+1. Kryssa för typen och klicka **Exportera markerade**.
 2. Ändra i filen i Excel.
-3. Läs in filen igen på samma flik.
+3. Släpp filen under **Importera**. Kontrollen visar vad som ändras.
 
-> **Exempel:** Alla hyllplan ska få ett nytt säkerhetslager. Exportera artiklarna med **Urval** och hyllplanens **Varugrupp**, ändra kolumnen **Säkerhetslager** i Excel och läs in filen på fliken **Artiklar**. Övriga kolumner har samma värden som i registret, så de ändras inte.
+> **Exempel:** Alla hyllplan ska få ett nytt säkerhetslager. Exportera artiklarna med **Urval** och hyllplanens **Varugrupp**, ändra kolumnen **Säkerhetslager** i Excel och läs in filen. Övriga kolumner har samma värden som i registret, så de ändras inte.
 
 **Format** — **Excel (.xlsx)** eller **CSV**. I Excel-filen är tal riktiga tal, och nummer- och kodkolumnerna är textformaterade som i mallen.
 
-**Urval** (flikarna på **Artiklar & lager → Importera artiklar**):
+**Artiklar** väljer vilka artiklar som ska med. Valet gäller det som hör till artiklar:
 
 - **Alla artiklar**
 - **Kopierat** — din egen lista från artikelregistret
 - **Urval** med **Artikelnummer från**/**till**, **Varugrupp** och **Typ**.
 
-Strukturen följer den överordnade artikeln. **Bara aktiva** finns på alla flikar; kontakter och leveransadresser följer då sin kund eller leverantör.
+Strukturen följer den överordnade artikeln. **Bara aktiva** gäller alla typer; kontakter och leveransadresser följer då sin kund eller leverantör.
 
-**Fler än 10 000 rader** delas upp i flera filer (…-del-1, …-del-2) i en zip-fil, eftersom en importfil rymmer högst 10 000 rader. Packa upp zip-filen och läs in filerna en i taget, eller alla på en gång på fliken **Alla filer**. En artikels operationer, strukturrader och priser hamnar alltid i samma fil.
+**Fler än 10 000 rader** delas upp i flera filer (…-del-1, …-del-2) i en zip-fil, eftersom en importfil rymmer högst 10 000 rader. Packa upp zip-filen och släpp alla filerna på en gång. En artikels operationer, strukturrader och priser hamnar alltid i samma fil.
 
 **Rader som redan finns:**
 
-- **Operationer** och **Struktur** lägger normalt bara till. Kryssa i **Uppdatera befintliga operationer** respektive **Uppdatera befintliga strukturrader** när en ändrad export läses in, annars är varje rad som redan finns ett fel.
+- **Operationer** och **Struktur** uppdateras, eftersom **Uppdatera befintliga operationer** respektive **Uppdatera befintliga strukturrader** är ikryssat från början under **Val för filen**. Utan kryss är varje rad som redan finns ett fel.
 - **Kontakter** och **leveransadresser** som redan finns hoppas alltid över. Bara nya rader i filen läggs till.
+- **Betaluppgifter** sparas bara för de leverantörer du godkänner.
 - Allt annat som redan finns — artiklar, kunder, leverantörer, enheter, priser och lagersaldon — uppdateras med filens värden.
-- **Hoppa över rader som redan finns** i steget **Kolumner** lämnar i stället allt som redan finns orört och listar raderna som överhoppade i resultatet. Operationer och strukturrader som redan finns blir då inget fel. Rutan går inte att kombinera med **Uppdatera befintliga operationer** eller **Uppdatera befintliga strukturrader**.
+- **Hoppa över rader som redan finns** under **Val för filen** lämnar i stället allt som redan finns orört och listar raderna som överhoppade i resultatet. Operationer och strukturrader som redan finns blir då inget fel. Rutan går inte att kombinera med **Uppdatera befintliga operationer** eller **Uppdatera befintliga strukturrader**.
 
 > **Exempel:** Du läser in en artikelexport från ett annat gawd, och hälften av artiklarna finns redan hos dig med egna priser och benämningar. Med **Hoppa över rader som redan finns** skapas bara de nya artiklarna, och dina befintliga behåller sina värden.
 
@@ -77,17 +78,18 @@ Exporten kräver, som importen, en administratör.
 
 ## Artiklar
 
-[Ladda ned mallen](/importmallar/importmall-artiklar.xlsx) — importeras på **Artiklar & lager → Importera artiklar**, fliken **Artiklar**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-artiklar).
+[Ladda ned mallen](/importmallar/importmall-artiklar.xlsx) — filtypen **Artiklar**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-artiklar).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
 | **Artikelnummer** | Ja | Artikelns unika nummer, max 50 tecken. Finns numret redan uppdateras artikeln, annars skapas en ny. Mallens kolumn är textformaterad så att inledande nollor behålls. | SB-1200 |
 | **Benämning** | Nej | Artikelns namn, max 255 tecken. Krävs för nya artiklar. Tom cell lämnar fältet orört på en befintlig post. | Diskbänk 1200 mm, rostfri |
-| **Artikeltyp** | Nej | Tillverkad (även M), Köpt (även P eller K), Tjänst (även Lego) eller Fiktiv (även F) — Fiktiv ger en tillverkad fantomartikel. Tom cell ger guidens Standardtyp för nya artiklar. Typen och fantomflaggan ändras aldrig på befintliga artiklar — en avvikelse ger en varning. | Tillverkad |
+| **Artikeltyp** | Nej | Tillverkad (även M), Köpt (även P eller K), Tjänst (även Lego) eller Fiktiv (även F) — Fiktiv ger en tillverkad fantomartikel. Tom cell ger valet Standardtyp för nya artiklar. Typen och fantomflaggan ändras aldrig på befintliga artiklar — en avvikelse ger en varning. | Tillverkad |
 | **Enhet** | Nej | Grundenhetens kod, max 20 tecken (t.ex. st, kg, m). En okänd kod skapas i enhetsregistret med koden som namn; tom cell ger st för nya artiklar. Grundenheten ändras aldrig på befintliga artiklar. | st |
 | **Varugrupp (kod)** | Nej | Varugruppens kod, 1–4 siffror. Varugruppen styr artikelns kontering och momssats. En kod som saknas i registret skapas med koden som namn och 25 % moms. Tom cell lämnar fältet orört på en befintlig post. | 1 |
 | **Artikelkod** | Nej | Artikelkodens kod, max 20 tecken — ett urvals- och grupperingsbegrepp i listorna (Grunddata → Artikelkoder). En kod som saknas i registret skapas med koden som namn. Tom cell lämnar fältet orört på en befintlig post. | 100 |
 | **Standardpris** | Nej | Standardkostnad per grundenhet i SEK, decimalkomma eller punkt, aldrig negativ (t.ex. 1 250,50). Tom cell lämnar fältet orört; ett annat värde än det sparade uppdaterar artikeln. | 1250,50 |
+| **Försäljningspris** | Nej | Försäljningspris per grundenhet i SEK, decimalkomma eller punkt, 0 eller mer — fler än fyra decimaler avrundas med en varning. Tom cell lämnar priset orört; 0 är priset 0 kr. Ett annat pris än det sparade uppdaterar artikeln och syns i prishistoriken på Försäljning-fliken; samma pris ändrar inget. | 2490 |
 | **Vikt (kg)** | Nej | Vikt i kilogram per grundenhet, decimalkomma eller punkt, aldrig negativ. Tom cell lämnar fältet orört på en befintlig post. | 18,5 |
 | **Vikt per meter (kg/m)** | Nej | Vikt i kilogram per meter ur tabell — balkens eller standardprofilens vikt, och på andra former den teoretiska vikten i stället för den som räknas ur formen och materialets handelsdensitet, decimalkomma eller punkt, aldrig negativ, högst 4 decimaler (fler avrundas med en varning). 0 tömmer fältet. Tom cell lämnar fältet orört på en befintlig post. | 42,3 |
 | **Material** | Nej | Materialets benämning, materialnummer eller en av dess andra beteckningar (som SS 2333, SS2333 eller 2333) ur registret Artiklar & lager → Material (stora och små bokstäver spelar ingen roll). Materialet måste finnas och vara aktivt — importen skapar inga material — och cellen måste peka ut exakt ett; ange materialnumret när flera material har samma benämning. Tom cell lämnar fältet orört på en befintlig post. | S235JR |
@@ -122,15 +124,17 @@ Exporten kräver, som importen, en administratör.
 | **Spårning** | Nej | Ingen, Batch eller Serienummer. Batch gör att artikelns lager förs per batchnummer, Serienummer att varje styck får ett eget nummer. Kräver att inställningen Använd batch- och serienummer är på (annars radfel) och går inte att sätta på en tjänst eller fantomartikel; Ingen går alltid. En äldre fil med kolumnen Batchstyrd (Ja/Nej) läses också: Ja är Batch, Nej är Ingen. En ny artikel utan värde blir Ingen. Tom cell lämnar fältet orört på en befintlig post. | Ingen |
 | **Hållbarhet (dagar)** | Nej | Hela dagar, 1–36500. En tillverkad batch får utgångsdatum = inleveransdagen + hållbarheten. 0 tömmer fältet. Tom cell lämnar fältet orört på en befintlig post. | 365 |
 | **Ledtid (dagar)** | Nej | Hela dagar, aldrig negativt. En tillverkad artikel får värdet som Ledtid (dagar) på Lager-flikens planering; en köpt artikel får det som huvudleverantörens ledtid på Inköp-fliken (saknar artikeln huvudleverantör, i registret eller i kolumnen Leverantörsnummer, blir det en varning). En tjänst får ingen ledtid. 0 tömmer fältet. Tom cell lämnar fältet orört på en befintlig post. | 15 |
-| **Artikelrevision** | Nej | Artikelns aktiva revision, max 20 tecken. Saknar artikeln revisionen läggs den till; den blir aktiv och den tidigare aktiva ligger kvar som inaktiv (förhandsgranskningen varnar när den aktiva byts). Importen tar aldrig bort en revision. Tom cell lämnar revisionerna orörda. | B |
+| **Artikelrevision** | Nej | Artikelns aktiva revision, max 20 tecken. Saknar artikeln revisionen läggs den till; den blir aktiv och den tidigare aktiva ligger kvar som inaktiv (kontrollen varnar när den aktiva byts). Importen tar aldrig bort en revision. Tom cell lämnar revisionerna orörda. | B |
 | **Ritningsnummer** | Nej | Ett ritningsnummer på artikeln, max 50 tecken. Saknar artikeln numret läggs det till — artikelns andra ritningsnummer ligger kvar, importen tar aldrig bort något. Varje rad ger ett ritningsnummer, och ett artikelnummer får bara förekomma en gång per fil — har en artikel flera ritningar importeras de övriga i en ny körning. Tom cell lämnar ritningarna orörda. | R-63010 |
 | **Ritningsrevision** | Nej | Den aktiva revisionen för ritningsnumret på samma rad, max 20 tecken — kräver Ritningsnummer på raden. Saknas revisionen läggs den till; den blir aktiv och den tidigare aktiva ligger kvar som inaktiv. Tom cell lämnar ritningens revisioner orörda. | C |
 | **Antal per förpackning** | Nej | Hur många av artikelns grundenhet som ryms i en förpackning (Inköp-fliken). Decimalkomma eller punkt, högst 4 decimaler — fler avrundas med en varning. 0 tömmer fältet. Tom cell lämnar fältet orört på en befintlig post. | 25 |
 | **Leverantörsnummer** | Nej | Artikelns förvalda leverantör på Inköp-fliken. Leverantören måste finnas i leverantörsregistret — importera leverantörerna först. Har artikeln ingen rad för leverantören läggs en till utan pris (priserna kommer med inköpsprislistan); den tidigare förvalda leverantören blir kvar men inte förvald. Tom cell lämnar leverantörerna orörda. | 20015 |
+| **Huvudplats: lager** | Nej | Lagret som huvudplatsen ligger i, max 100 tecken. Behövs bara när platsnamnet finns i flera lager; kräver Huvudplats. Ett lager som saknas skapas. När Flera lager är avstängt (System → Inställningar) kan kolumnen lämnas tom — ett annat lagernamn än det enda lagret är ett radfel. | Huvudlager |
+| **Huvudplats** | Nej | Artikelns huvudplats (Lagerplats på Lager-fliken): lagerplatsens namn, max 100 tecken. En plats som saknas skapas som en fast lagerplats; utan Huvudplats: lager måste namnet finnas och vara unikt — när Flera lager är avstängt skapas en plats som saknas i det enda lagret. En plats som är inaktiv eller spärrad kan inte bli huvudplats, men den som redan är artikelns huvudplats får stå kvar. *** betyder ingen huvudplats. Tom cell lämnar huvudplatsen orörd; en ny artikel får då ingen. Även rubriken Lagerplats läses hit. | A1-03 |
 
 ## Alternativa enheter
 
-[Ladda ned mallen](/importmallar/importmall-enheter.xlsx) — importeras på **Artiklar & lager → Importera artiklar**, fliken **Enheter**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-alternativa-enheter).
+[Ladda ned mallen](/importmallar/importmall-enheter.xlsx) — filtypen **Enheter**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-alternativa-enheter).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -142,7 +146,7 @@ Exporten kräver, som importen, en administratör.
 
 ## Operationer
 
-[Ladda ned mallen](/importmallar/importmall-operationer.xlsx) — importeras på **Artiklar & lager → Importera artiklar**, fliken **Operationer**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-operationer).
+[Ladda ned mallen](/importmallar/importmall-operationer.xlsx) — filtypen **Operationer**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-operationer).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -153,7 +157,7 @@ Exporten kräver, som importen, en administratör.
 | **Stycktid** | Nej | Tid per styck i den enhet Tidsenhet anger — minuter per styck när den kolumnen saknas; vid antal/timme är värdet i stället antal styck per timme (360 blir 0,1667 min/st). Decimalkomma eller punkt, aldrig negativ. Skriv 0 när momentet saknar stycktid — en rad på en vanlig resurs utan stycktid blir ett radfel. På en legoresurs sparas alltid 0, och kolumnen behövs inte. | 2,5 |
 | **Tidsenhet** | Nej | Enheten för Ställtid och Stycktid på raden: minuter/enhet (även min), antal/timme (även st/h — ställtiden då i timmar), timmar/enhet (även tim eller h) eller sekunder/enhet (även sek eller s). Tom cell betyder minuter — även med Uppdatera befintliga operationer, där en befintlig operation då får tidsenheten minuter. Ett okänt ord ger ett fel. Lagringen är alltid minuter; antal/timme sparas med visningsenheten st/h och sekunder/enhet med sek/st. | minuter/enhet |
 | **Kalkyl** | Nej | Ja/Nej, 1/0, X eller true/false; tom cell betyder Nej — även med Uppdatera befintliga operationer, där en befintlig kalkyloperation då blir en vanlig operation. Ja gör operationen till en kalkyloperation som bara räknas i förkalkylen och aldrig frisläpps eller rapporteras. | Nej |
-| **Kommentar** | Nej | Operationens instruktionstext, max 1 000 tecken. Kryssrutan Skriv ut kommentaren på arbetskortet i guiden avgör om den skrivs ut på TO-utskriften. Tom cell lämnar en befintlig kommentar orörd vid uppdatering, och en kommentar som är densamma som den sparade behåller sin utskriftsinställning. | Kontrollera måtten mot ritningen före kantpressning |
+| **Kommentar** | Nej | Operationens instruktionstext, max 1 000 tecken. Kryssrutan Skriv ut kommentaren på arbetskortet under Val för filen avgör om den skrivs ut på TO-utskriften. Tom cell lämnar en befintlig kommentar orörd vid uppdatering, och en kommentar som är densamma som den sparade behåller sin utskriftsinställning. | Kontrollera måtten mot ritningen före kantpressning |
 | **Beskrivning** | Nej | Operationens namn, max 255 tecken (t.ex. Kantpressning). Tom cell lämnar ett befintligt namn orört vid uppdatering. | Laserskärning |
 | **Packinstruktion** | Nej | Packinstruktion för operationen, max 1 000 tecken. Tom cell lämnar en befintlig orörd vid uppdatering. | Mellanlägg av papp mellan varje enhet |
 | **Leverantör** | Nej | Bara för operationer på en legoresurs: leverantören som utför arbetet. Måste finnas i leverantörsregistret. Tom cell ger legoresursens egen leverantör på en ny operation och lämnar en befintlig orörd. På en vanlig resurs ignoreras kolumnen med en varning. | 20015 |
@@ -164,7 +168,7 @@ Exporten kräver, som importen, en administratör.
 
 ## Artikelstruktur
 
-[Ladda ned mallen](/importmallar/importmall-struktur.xlsx) — importeras på **Artiklar & lager → Importera artiklar**, fliken **Struktur**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-artikelstruktur).
+[Ladda ned mallen](/importmallar/importmall-struktur.xlsx) — filtypen **Struktur**. Reglerna beskrivs i [Artiklar](/hjalp/artiklar#importera-artikelstruktur).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -176,12 +180,12 @@ Exporten kräver, som importen, en administratör.
 | **Pos.** | Nej | Radens position på ritningen, max 20 tecken (siffror eller text). Visas i strukturen på artikelkortets Beredning-flik. Med Uppdatera befintliga strukturrader lämnar en tom cell det sparade värdet orört. | 3 |
 | **Kalkyl** | Nej | Ja/Nej, 1/0, X eller true/false; tom cell betyder Nej på en ny rad och lämnar värdet orört med Uppdatera befintliga strukturrader. Ja gör raden till en kalkylrad (kolumnen End. kal. i en materiallista): materialet räknas med i förkalkylen men hamnar aldrig på en tillverkningsorder — det dras inte ur lagret, ger ingen materialbrist och inget behov i inköps- och tillverkningsförslagen. En fantomartikel på en kalkylrad räknas med hela sin struktur i kalkylen men ger inget behov. | Nej |
 | **Komponentbenämning** | Nej | Läses bara för komponenter som saknas i registret när Skapa saknade artiklar är ikryssat — då obligatorisk, max 255 tecken. Befintliga artiklar ändras aldrig av strukturimporten. | Plåt 2 mm 1500×3000 |
-| **Komponenttyp** | Nej | Artikeltyp för en komponent som skapas: Tillverkad (även M), Köpt (även P eller K), Tjänst (även Lego) eller Fiktiv (även F) — Fiktiv ger en tillverkad fantomartikel. Tom cell ger guidens Standardtyp, annars Köpt. Läses bara med Skapa saknade artiklar. | Köpt |
+| **Komponenttyp** | Nej | Artikeltyp för en komponent som skapas: Tillverkad (även M), Köpt (även P eller K), Tjänst (även Lego) eller Fiktiv (även F) — Fiktiv ger en tillverkad fantomartikel. Tom cell ger valet Standardtyp, annars Köpt. Läses bara med Skapa saknade artiklar. | Köpt |
 | **Komponentens standardpris** | Nej | Standardkostnad per grundenhet för en komponent som skapas, decimalkomma eller punkt, aldrig negativ. Läses bara med Skapa saknade artiklar. | 890 |
 
 ## Inköpspriser
 
-[Ladda ned mallen](/importmallar/importmall-inkopspriser.xlsx) — importeras på **Artiklar & lager → Importera artiklar**, fliken **Inköpspriser**. Reglerna beskrivs i [Inköp](/hjalp/inkop#importera-inkopspriser).
+[Ladda ned mallen](/importmallar/importmall-inkopspriser.xlsx) — filtypen **Inköpspriser**. Reglerna beskrivs i [Inköp](/hjalp/inkop#importera-inkopspriser).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -197,7 +201,7 @@ Exporten kräver, som importen, en administratör.
 
 ## Kundpriser
 
-[Ladda ned mallen](/importmallar/importmall-kundpriser.xlsx) — importeras på **Artiklar & lager → Importera artiklar**, fliken **Kundpriser**. Reglerna beskrivs i [Försäljning](/hjalp/forsaljning#importera-kundpriser).
+[Ladda ned mallen](/importmallar/importmall-kundpriser.xlsx) — filtypen **Kundpriser**. Reglerna beskrivs i [Försäljning](/hjalp/forsaljning#importera-kundpriser).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -212,7 +216,7 @@ Exporten kräver, som importen, en administratör.
 
 ## Lagersaldon
 
-[Ladda ned mallen](/importmallar/importmall-lagersaldon.xlsx) — importeras på **Artiklar & lager → Importera artiklar**, fliken **Lagersaldon**. Reglerna beskrivs i [Lager](/hjalp/lager#importera-lagersaldon).
+[Ladda ned mallen](/importmallar/importmall-lagersaldon.xlsx) — filtypen **Lagersaldon**. Reglerna beskrivs i [Lager](/hjalp/lager#importera-lagersaldon).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -226,9 +230,45 @@ Exporten kräver, som importen, en administratör.
 | **Batchdatum** | Nej | Bara på en rad med ett batchnummer i Batch: batchens ålder som datum (ÅÅÅÅ-MM-DD) — den äldsta batchen tas ut först. Sätts när importen skapar batchen eller batchen saknar datum; har batchen redan ett annat datum står det kvar och raden får en varning. Samma batch på flera rader ska ha samma datum. Tom cell: batchens ålder är dagen den skapades. | 2026-03-01 |
 | **Utgångsdatum** | Nej | Bara på en rad med ett batchnummer i Batch: batchens sista användbara dag (ÅÅÅÅ-MM-DD). Batcher med kortast utgångsdatum tas ut först, och en utgången batch tas inte av Automatiskt. Sätts när importen skapar batchen eller batchen saknar datum; har batchen redan ett annat datum står det kvar och raden får en varning. Tom cell: inget utgångsdatum. | 2027-03-01 |
 
+## Lagerplatser
+
+[Ladda ned mallen](/importmallar/importmall-lagerplatser.xlsx) — filtypen **Lagerplatser**. Reglerna beskrivs i [Lager](/hjalp/lager#importera-lagerplatser).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Lager** | Nej | Lagrets namn, max 100 tecken. Ett lager som saknas skapas. Utan Lager måste lagerplatsen finnas och vara unik bland lagren. När Flera lager är avstängt (System → Inställningar) kan kolumnen lämnas tom: gawd har då ett lager, en plats som saknas skapas i det, och ett annat lagernamn är ett radfel. | Huvudlager |
+| **Lagerplats** | Ja | Lagerplatsens namn i lagret, max 100 tecken. Lager och Lagerplats är nyckeln: en plats som saknas skapas, en som finns uppdateras, och samma plats får bara stå en gång i filen. En lagerplats kan inte byta namn genom filen — ett annat namn är en annan plats; byt namn under Lager → Lagerplatser. Reservplatsen *** sköts av gawd och får inte stå i filen. | K1 |
+| **Fast** | Nej | Ja eller Nej (även 1/0). En fast plats finns kvar när den blir tom; en tillfällig (Nej) inaktiveras när saldot på den tar slut. En ny plats utan värde blir fast. Tom cell lämnar fältet orört på en befintlig post. | Ja |
+| **Aktiv** | Nej | Ja eller Nej (även 1/0, eller Aktiv/Inaktiv som i exporten från Lager → Lagerplatser, kolumnen Status). En plats med saldo kan inte inaktiveras — flytta eller nolla saldot först. En ny plats utan värde blir aktiv. Tom cell lämnar fältet orört på en befintlig post. | Ja |
+| **Spärrad** | Nej | Ja eller Nej (även 1/0). Ja spärrar platsen och Nej släpper spärren, på samma sätt som Spärra och Släpp spärr under Lager → Lagerplatser — ändringen syns i händelseloggen. En ny plats utan värde blir ospärrad. Tom cell lämnar fältet orört på en befintlig post. | Ja |
+| **Spärranteckning** | Nej | Varför platsen är spärrad, max 200 tecken. Får bara stå på en plats som är eller blir spärrad — en anteckning på en ospärrad plats är ett radfel. Tom cell lämnar en befintlig anteckning orörd. | Väntar på kontroll |
+
+## Alternativa lagerplatser
+
+[Ladda ned mallen](/importmallar/importmall-alternativaplatser.xlsx) — filtypen **Alternativa platser**. Reglerna beskrivs i [Lager](/hjalp/lager#importera-alternativa-lagerplatser).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Artikelnummer** | Ja | Numret på en artikel som redan finns i artikelregistret. Artikelns rader i filen är hela dess uppsättning alternativa lagerplatser, i filens ordning — de platser artikeln hade förut ersätts. Artiklar som inte står i filen rörs inte. | RS-12 |
+| **Alternativ plats: lager** | Nej | Lagrets namn, max 100 tecken. Ett lager som saknas skapas. Kräver Alternativ lagerplats. Utan lager måste lagerplatsen finnas och vara unik bland lagren; när Flera lager är avstängt (System → Inställningar) kan kolumnen lämnas tom. | Huvudlager |
+| **Alternativ lagerplats** | Nej | Lagerplatsens namn, max 100 tecken. En plats som saknas skapas. Högst 20 per artikel, varje plats en gång, och aldrig artikelns huvudplats eller reservplatsen ***. En inaktiv eller spärrad plats får stå kvar om artikeln redan har den, men kan inte läggas till. En rad utan lagerplats (och utan lager) tömmer artikelns alternativa platser och ska då vara artikelns enda rad. | B2-01 |
+
+## Prislistepriser
+
+[Ladda ned mallen](/importmallar/importmall-prislistepriser.xlsx) — filtypen **Prislistepriser**. Reglerna beskrivs i [Försäljning](/hjalp/forsaljning#importera-prislistepriser).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Prislista** | Ja | Prislistans kod, max 20 tecken — hittas ingen kod prövas prislistans namn. En prislista som saknas skapas med koden. | STD |
+| **Prislistans namn** | Nej | Namnet på en prislista som skapas, max 100 tecken; tomt ger koden som namn. På en prislista som redan finns ändras namnet inte — ett annat namn ger en varning. | Standardprislista |
+| **Valuta** | Nej | Valutakod med tre bokstäver för en prislista som skapas; tomt ger SEK. En befintlig prislistas valuta ändras inte av importen — en annan valuta än prislistans är ett radfel. | SEK |
+| **Artikelnummer** | Ja | Numret på en artikel som redan finns i artikelregistret. Artikelns rader i prislistan ersätts av filens rader för samma prislista och artikel; artiklar som inte står i filen behåller sina priser. | SB-1200 |
+| **Från antal** | Nej | Antalet som priset gäller från, i artikelns grundenhet, större än 0, decimalkomma eller punkt. Tom cell betyder 1 — det vanliga priset. Flera rader med olika Från antal ger en staffel; samma prislista, artikel och Från antal får bara stå en gång. | 1 |
+| **Pris** | Ja | Pris per grundenhet i prislistans valuta, 0 eller mer, decimalkomma eller punkt. Fler än fyra decimaler avrundas med en varning. | 1250 |
+
 ## Kunder
 
-[Ladda ned mallen](/importmallar/importmall-kunder.xlsx) — importeras på **Försäljning → Kunder → Importera**, fliken **Kunder**. Reglerna beskrivs i [Försäljning](/hjalp/forsaljning#importera-kunder).
+[Ladda ned mallen](/importmallar/importmall-kunder.xlsx) — filtypen **Kunder**. Reglerna beskrivs i [Försäljning](/hjalp/forsaljning#importera-kunder).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -267,10 +307,11 @@ Exporten kräver, som importen, en administratör.
 | **Webbsida** | Nej | Max 255 tecken. Tom cell lämnar fältet orört på en befintlig post. | https://www.example.com |
 | **Valuta** | Nej | Valutakod med tre bokstäver (SEK, EUR, NOK …); små bokstäver godtas, annat ger ett fel. Nya offerter och kundordrar får kundens valuta och dagens kurs, och kundens kundpriser gäller i den valutan; befintliga ordrar behåller sin. Tom cell ger SEK för nya kunder och lämnar befintliga orörda. | SEK |
 | **Språk** | Nej | Svenska eller Engelska (även sv/en, stora och små bokstäver går bra); annat ger ett fel. Styr språket på kundens offerter, orderbekräftelser, följesedlar och fakturor. Tom cell ger Svenska för nya kunder och lämnar befintliga orörda. | Svenska |
+| **Aktiv** | Nej | Ja eller Nej (även 1/0). Nej gör kunden inaktiv: den går inte att välja på nya offerter och kundordrar, medan det som redan finns ligger kvar. En ny kund utan värde blir aktiv. Tom cell lämnar fältet orört på en befintlig post. | Ja |
 
 ## Kundkontakter
 
-[Ladda ned mallen](/importmallar/importmall-kundkontakter.xlsx) — importeras på **Försäljning → Kunder → Importera**, fliken **Kontakter**. Reglerna beskrivs i [Försäljning](/hjalp/forsaljning#fliken-kontakter).
+[Ladda ned mallen](/importmallar/importmall-kundkontakter.xlsx) — filtypen **Kundkontakter**. Reglerna beskrivs i [Försäljning](/hjalp/forsaljning#kontaktfilen).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -285,7 +326,7 @@ Exporten kräver, som importen, en administratör.
 
 ## Kundernas leveransadresser
 
-[Ladda ned mallen](/importmallar/importmall-kundadresser.xlsx) — importeras på **Försäljning → Kunder → Importera**, fliken **Leveransadresser**. Reglerna beskrivs i [Försäljning](/hjalp/forsaljning#fliken-leveransadresser).
+[Ladda ned mallen](/importmallar/importmall-kundadresser.xlsx) — filtypen **Kundernas leveransadresser**. Reglerna beskrivs i [Försäljning](/hjalp/forsaljning#leveransadressfilen).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -301,7 +342,7 @@ Exporten kräver, som importen, en administratör.
 
 ## Leverantörer
 
-[Ladda ned mallen](/importmallar/importmall-leverantorer.xlsx) — importeras på **Inköp → Leverantörer → Importera**, fliken **Leverantörer**. Reglerna beskrivs i [Inköp](/hjalp/inkop#importera-leverantorer).
+[Ladda ned mallen](/importmallar/importmall-leverantorer.xlsx) — filtypen **Leverantörer**. Reglerna beskrivs i [Inköp](/hjalp/inkop#importera-leverantorer).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -327,10 +368,11 @@ Exporten kräver, som importen, en administratör.
 | **Leveranssätt/speditör** | Nej | Speditörens kod eller namn i registret (skiftlägesokänsligt), max 100 tecken. Ett okänt värde skapas som ny speditör. | Exempelfrakt |
 | **Kundnummer hos speditör** | Nej | Vårt kundnummer hos leverantörens speditör, max 50 tecken. Tom cell lämnar fältet orört på en befintlig post. | F-98765 |
 | **Frakt på vårt konto** | Nej | Ja eller Nej (även 1/0). Ja gör att nya förfrågningar och inköpsordrar till leverantören får Frakt på vårt konto ifyllt. En ny leverantör utan värde blir Nej. Tom cell lämnar fältet orört på en befintlig post. | Ja |
+| **Aktiv** | Nej | Ja eller Nej (även 1/0). Nej gör leverantören inaktiv: den går inte att välja på nya förfrågningar och inköpsordrar, medan det som redan finns ligger kvar. En ny leverantör utan värde blir aktiv. Tom cell lämnar fältet orört på en befintlig post. | Ja |
 
 ## Leverantörskontakter
 
-[Ladda ned mallen](/importmallar/importmall-leverantorskontakter.xlsx) — importeras på **Inköp → Leverantörer → Importera**, fliken **Kontakter**. Reglerna beskrivs i [Inköp](/hjalp/inkop#fliken-kontakter).
+[Ladda ned mallen](/importmallar/importmall-leverantorskontakter.xlsx) — filtypen **Leverantörskontakter**. Reglerna beskrivs i [Inköp](/hjalp/inkop#kontaktfilen).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -345,7 +387,7 @@ Exporten kräver, som importen, en administratör.
 
 ## Leverantörernas leveransadresser
 
-[Ladda ned mallen](/importmallar/importmall-leverantorsadresser.xlsx) — importeras på **Inköp → Leverantörer → Importera**, fliken **Leveransadresser**. Reglerna beskrivs i [Inköp](/hjalp/inkop#fliken-leveransadresser).
+[Ladda ned mallen](/importmallar/importmall-leverantorsadresser.xlsx) — filtypen **Leverantörernas adresser**. Reglerna beskrivs i [Inköp](/hjalp/inkop#leveransadressfilen).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -357,15 +399,37 @@ Exporten kräver, som importen, en administratör.
 | **Postnummer** | Nej | Max 20 tecken. | 234 56 |
 | **Stad** | Nej | Max 100 tecken. | Exempelstad |
 
-## Resurser
+## Betaluppgifter
 
-[Ladda ned mallen](/importmallar/importmall-resurser.xlsx) — importeras på **Tillverkning → Resurser → Importera**, fliken **Resurser**. Reglerna beskrivs i [Tillverkning](/hjalp/tillverkning#fliken-resurser).
+[Ladda ned mallen](/importmallar/importmall-betaluppgifter.xlsx) — filtypen **Betaluppgifter**. Reglerna beskrivs i [Inköp](/hjalp/inkop#importera-betaluppgifter).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
-| **Nummer** | Ja | Resursens nummer, tre siffror. 1–2 siffror fylls ut med nollor (7 blir 007). Finns numret redan uppdateras resursen; används det av en legoresurs blir raden ett fel — den importeras på fliken Legoresurser. | 110 |
+| **Leverantörsnummer** | Ja | Numret på en leverantör som redan finns i leverantörsregistret — importera leverantörerna först. En rad per leverantör. | 2001 |
+| **Namn** | Nej | Läses bara som kontroll: ett annat namn än leverantörens i gawd ger en varning i granskningen. Namnet ändras aldrig härifrån. | Stålgrossisten AB |
+| **Betalningssätt** | Nej | Bankgiro, Plusgiro, Bankkonto, IBAN eller Utländskt kontonummer. Har leverantören inget betalningssätt och raden anger ett enda konto väljs det kontots betalningssätt av sig självt. Tom cell lämnar fältet orört. | Bankgiro |
+| **Bankgiro** | Nej | 7–8 siffror, med eller utan bindestreck. Kontrollsiffran prövas. Tom cell lämnar fältet orört. | 5050-1055 |
+| **Plusgiro** | Nej | 2–8 siffror, med eller utan bindestreck. Kontrollsiffran prövas. Tom cell lämnar fältet orört. | 489216-2 |
+| **Clearingnummer** | Nej | 4 siffror, eller 5 för Swedbanks 8-serie. Krävs tillsammans med Kontonummer när betalningssättet är Bankkonto. Tom cell lämnar fältet orört. | 8327-9 |
+| **Kontonummer** | Nej | Svenskt kontonummer utan clearingnummer, högst 15 siffror. Tom cell lämnar fältet orört. | 123 456 789-0 |
+| **IBAN** | Nej | Med eller utan mellanslag. Kontrollsiffrorna prövas. Tom cell lämnar fältet orört. | SE45 5000 0000 0583 9825 7466 |
+| **BIC** | Nej | 8 eller 11 tecken. Krävs för IBAN utanför SEPA-området. Tom cell lämnar fältet orört. | ESSESESS |
+| **Utländskt kontonummer** | Nej | Konto utan IBAN, för länder utanför SEPA-området. Kräver BIC eller Bank-id, och att leverantören har land, gatuadress och ort. Tom cell lämnar fältet orört. | 123456789 |
+| **Bank-id (typ)** | Nej | Koden för bankens nationella nummer, t.ex. USABA för USA. Anges tillsammans med Bank-id. Tom cell lämnar fältet orört. | USABA |
+| **Bank-id** | Nej | Bankens nationella nummer, t.ex. ABA routing number. Formatet prövas mot typen. Tom cell lämnar fältet orört. | 021000021 |
+| **Bankens namn** | Nej | Max 70 tecken. Behövs hos vissa banker när bara Bank-id anges. Tom cell lämnar fältet orört. | First Example Bank |
+| **Avgiftsfördelning** | Nej | SHA (delade avgifter, det som gäller från början) eller OUR (vi betalar alla avgifter). Gäller utlandsbetalningar utanför SEPA. Tom cell lämnar fältet orört. | SHA |
+| **Betalningskod** | Nej | Skatteverkets betalningskod, tre siffror. 101 (varuexport/varuimport) gäller från början. Tom cell lämnar fältet orört. | 101 |
+
+## Resurser
+
+[Ladda ned mallen](/importmallar/importmall-resurser.xlsx) — filtypen **Resurser**. Reglerna beskrivs i [Tillverkning](/hjalp/tillverkning#resursfilen).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Nummer** | Ja | Resursens nummer, tre siffror. 1–2 siffror fylls ut med nollor (7 blir 007). Finns numret redan uppdateras resursen; används det av en legoresurs blir raden ett fel — den importeras med filtypen Legoresurser. | 110 |
 | **Namn** | Nej | Resursens namn, max 100 tecken. Krävs för nya resurser. Tom cell lämnar fältet orört på en befintlig post. | Laserskärning |
-| **Typ** | Nej | Maskin eller Personal (även Manuellt arbete). Lego, Underleverantör eller Extern hoppar över raden med hänvisning till fliken Legoresurser. Ett okänt ord ger Maskin för nya resurser och lämnar befintliga orörda, med en varning; tom cell likaså utan varning. | Maskin |
+| **Typ** | Nej | Maskin eller Personal (även Manuellt arbete). Lego, Underleverantör eller Extern hoppar över raden med hänvisning till filtypen Legoresurser. Ett okänt ord ger Maskin för nya resurser och lämnar befintliga orörda, med en varning; tom cell likaså utan varning. | Maskin |
 | **Avdelning** | Nej | Koden på den produktionsgrupp resursen tillhör, max 20 tecken (skiftlägesokänsligt). En okänd kod skapas som ny produktionsgrupp, med Avdelningens namn eller koden som namn. Tom cell lämnar fältet orört. | PV |
 | **Avdelningens namn** | Nej | Produktionsgruppens namn, max 100 tecken — används bara när gruppen skapas av importen; en befintlig grupp byter inte namn. | Plåtverkstad |
 | **Timkostnad** | Nej | Resursens kostnad per timme i SEK, decimalkomma eller punkt, aldrig negativ — används i för- och efterkalkylen. Tom cell lämnar fältet orört på en befintlig post. | 950 |
@@ -379,7 +443,7 @@ Exporten kräver, som importen, en administratör.
 
 ## Legoresurser
 
-[Ladda ned mallen](/importmallar/importmall-legoresurser.xlsx) — importeras på **Tillverkning → Resurser → Importera**, fliken **Legoresurser**. Reglerna beskrivs i [Tillverkning](/hjalp/tillverkning#fliken-legoresurser).
+[Ladda ned mallen](/importmallar/importmall-legoresurser.xlsx) — filtypen **Legoresurser**. Reglerna beskrivs i [Tillverkning](/hjalp/tillverkning#legoresursfilen).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |
@@ -392,7 +456,7 @@ Exporten kräver, som importen, en administratör.
 
 ## Produktionsgrupper
 
-[Ladda ned mallen](/importmallar/importmall-produktionsgrupper.xlsx) — importeras på **Tillverkning → Resurser → Importera**, fliken **Produktionsgrupper**. Reglerna beskrivs i [Tillverkning](/hjalp/tillverkning#fliken-produktionsgrupper).
+[Ladda ned mallen](/importmallar/importmall-produktionsgrupper.xlsx) — filtypen **Produktionsgrupper**. Reglerna beskrivs i [Tillverkning](/hjalp/tillverkning#produktionsgrupper-ur-filen).
 
 | Kolumn | Obligatorisk | Förklaring | Exempel |
 | --- | --- | --- | --- |

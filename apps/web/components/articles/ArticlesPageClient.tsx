@@ -431,7 +431,7 @@ export function ArticlesPageClient({
             </Button>
           )}
           {canImport && (
-            <Link href="/artiklar/import" className={`${buttonStyles.button} ${buttonStyles.ghost}`}>
+            <Link href="/system/import?typ=articles" className={`${buttonStyles.button} ${buttonStyles.ghost}`}>
               Importera
             </Link>
           )}

@@ -46,7 +46,7 @@ export function LegoWorkCentersPageClient({
           <TopbarLink href="/tillverkning/resurser">Resurser</TopbarLink>
           {/* The import page is admin-only (it says so to anyone else). */}
           {canImport && (
-            <Link href="/tillverkning/resurser/import" className={`${buttonStyles.button} ${buttonStyles.ghost}`}>
+            <Link href="/system/import?typ=legoWorkCenters" className={`${buttonStyles.button} ${buttonStyles.ghost}`}>
               Importera
             </Link>
           )}

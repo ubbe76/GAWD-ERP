@@ -4,7 +4,7 @@
 // the article register itself (ArticleSelectionReader — ArticleService's
 // selectArticleIds, the register's own where).
 import {
-  IMPORT_ENTITY_ORDER,
+  ARTICLE_BOUND_EXPORT_ENTITIES,
   IMPORT_EXPORT_MAX_ROWS,
   type ImportEntity,
   type ImportExportArticleSelection,
@@ -22,15 +22,21 @@ import {
   deliveryAddressExportBlocks,
   legoWorkCenterExportBlocks,
   productionGroupExportBlocks,
+  stockLocationExportBlocks,
+  articleLocationExportBlocks,
+  priceListPriceExportBlocks,
   renderImportExport,
   routingExportBlocks,
   stockBalanceExportBlocks,
   supplierExportBlocks,
+  supplierPaymentExportBlocks,
   supplierPriceExportBlocks,
   workCenterExportBlocks,
   type ImportExportBlock,
   type ImportExportFile,
 } from "./import-export.js";
+
+import { renderImportExportBundle } from "./import-export-bundle.js";
 
 export interface ArticleSelectionReader {
   // null = no selection (every article); otherwise the selected ids.
@@ -46,7 +52,7 @@ export interface ImportExportServiceOptions {
 // The entities whose rows belong to articles and follow the article
 // selection: the article page's seven tabs.
 export function isArticleBoundExport(entity: ImportEntity): boolean {
-  return IMPORT_ENTITY_ORDER.includes(entity);
+  return ARTICLE_BOUND_EXPORT_ENTITIES.includes(entity);
 }
 
 export function createImportExportService(
@@ -69,6 +75,17 @@ export function createImportExportService(
           userId
         )
       : null;
+    return readBlocks(entity, articleIds, activeOnly);
+  }
+
+  // The rows of an entity for a given article selection (null = every
+  // article; the other entities never read it). Also the read behind the
+  // import's gammalt → nytt (import-run.ts), which names the file's articles.
+  async function readBlocks(
+    entity: ImportEntity,
+    articleIds: readonly string[] | null,
+    activeOnly: boolean
+  ): Promise<ImportExportBlock[]> {
     switch (entity) {
       case "articles":
         return articleExportBlocks(await repo.articles(articleIds));
@@ -98,16 +115,34 @@ export function createImportExportService(
         return contactExportBlocks(await repo.supplierContacts(activeOnly), "supplierNumber");
       case "supplierDeliveryAddresses":
         return deliveryAddressExportBlocks(await repo.supplierDeliveryAddresses(activeOnly), "supplierNumber");
+      case "supplierPayments":
+        return supplierPaymentExportBlocks(await repo.supplierPayments(activeOnly));
       case "workCenters":
         return workCenterExportBlocks(await repo.workCenters(activeOnly));
       case "legoWorkCenters":
         return legoWorkCenterExportBlocks(await repo.legoWorkCenters(activeOnly));
       case "productionGroups":
         return productionGroupExportBlocks(await repo.productionGroups(activeOnly));
+      case "stockLocations":
+        return stockLocationExportBlocks(await repo.stockLocations(activeOnly));
+      case "articleLocations":
+        return articleLocationExportBlocks(await repo.articleLocations(articleIds));
+      case "priceListPrices":
+        return priceListPriceExportBlocks(await repo.priceListPrices(articleIds));
     }
   }
 
   return {
+    readBlocks,
+
+    // GET /imports/export: several entities at once — the one file when
+    // there is one entity, otherwise a .zip of every entity's file(s).
+    async exportFiles(entities: readonly ImportEntity[], query: ImportExportQuery, userId?: string): Promise<ImportExportFile> {
+      const items = [];
+      for (const entity of entities) items.push({ entity, blocks: await blocks(entity, query, userId) });
+      return renderImportExportBundle(items, query.format, stockholmToday(), options.maxRows ?? IMPORT_EXPORT_MAX_ROWS);
+    },
+
     // One file, or a .zip of files of at most maxRows rows each (never
     // splitting an article's rows) — see renderImportExport.
     async exportFile(entity: ImportEntity, query: ImportExportQuery, userId?: string): Promise<ImportExportFile> {

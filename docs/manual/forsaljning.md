@@ -293,69 +293,39 @@ Ibland ska fakturan gå till en annan kund än den som beställer — ett moderb
 
 ## Importera alla kundfiler
 
-Fliken **Alla filer** på **Försäljning → Kunder → Importera** (den första fliken) tar emot **alla kundexporter på en gång** i stället för en fil per flik. Guiden har fyra steg: **Filer**, **Kolumner**, **Förhandsgranska** och **Resultat**. Mallar och kolumnförklaringar finns under [Importera kunder](#importera-kunder).
+Kundexporten från ett annat system består av flera filer. Släpp alla på en gång under **System → Importera och exportera**; knappen **Importera** i kundregistret öppnar samma sida. Stegen **Filer**, **Kontrollera** och **Resultat** beskrivs i [Importera och exportera](/hjalp/importera).
 
-1. **Filer** — välj alla filer i filväljaren (flera kan markeras samtidigt). Varje fil läses in direkt och känns igen på sina kolumnrubriker:
-   - Lista, Övrigt, Postadress och Fakturaadress som **Kunder**.
-   - Referenser som **Kontakter**.
-   - Leveransadress och Alternativa leveransadresser som **Leveransadresser**. En mall eller egen fil med bara kundnumret och adresskolumner med rubrikerna **Adressrad 1** eller **Stad** räknas också som **Leveransadresser**, även när **Adressnamn** och **Förvald** är borttagna. Kundmallens egna rubriker är **Adress** och **Postort**.
-   - Besöksadress känns inte igen — gawd har ingen besöksadress — och visas som **Okänd fil – hoppas över**, liksom en artikelfil eller annan fil som inte hör till kundsidan.
+Så känns kundfilerna igen:
 
-   Listan visar radantal och igenkänd typ per fil. **Ta bort** plockar bort en fil.
-2. **Kolumner** — ett kort per fil, sorterat i importordning: kunderna först (Lista och Övrigt före Postadress och Fakturaadress, så att det juridiska namnet står kvar), sedan kontakter och sist leveransadresser.
-   - Typen kan ändras i fältet på kortet. Välj **Hoppa över filen** för att lämna en fil utanför.
-   - Kolumnmappningen ligger hopfälld under **Kolumner (…)**, och filtypens egna val — t.ex. **Hoppa över rader som redan finns** — finns under den.
-   - **Förhandsgranska alla** granskar alla filer i ett svep.
-3. **Förhandsgranska** — ett kort per fil med sammanfattningen (nya, uppdateras, hoppas över, fel, varningar).
-   - Varje fil visas som den kommer att se ut när de tidigare filerna har importerats. Kontakter och leveransadresser till kunder som Lista-filen skapar visas alltså som **Ny**, inte som fel.
-   - Inget sparas förrän du klickar **Importera alla**.
-   - En fil med fel stoppar förhandsgranskningen av filerna efter den. De visar "Förhandsgranskas när felen i filen ovan är rättade." tills felet är rättat.
-   - **Importera alla** är låst tills ingen fil har fel — rätta filen, ta bort den eller sätt den till Hoppa över filen.
-4. **Resultat** — filerna importeras i ovanstående ordning, varje fil som en egen import (allt eller inget per fil).
-   - Misslyckas en fil stoppas körningen där. De redan importerade filerna står kvar, den misslyckade visar raderna som stoppade den, och de efterföljande visas som **ej importerad – stoppad av felet ovan**.
-   - Rätta felet och kör de återstående filerna igen. Det som redan kommit in hoppas över eller uppdateras enligt filtypens regler.
-   - Överhoppade rader visas per fil med **Spara som fil** och **Skriv ut**.
+- Lista, Övrigt, Postadress och Fakturaadress som **Kunder**.
+- Referenser som **Kundkontakter**.
+- Leveransadress och Alternativa leveransadresser som **Kundernas leveransadresser**. En mall eller egen fil med bara kundnumret och adresskolumner med rubrikerna **Adressrad 1** eller **Stad** räknas också dit, även när **Adressnamn** och **Förvald** är borttagna. Kundmallens egna rubriker är **Adress** och **Postort**.
+- Besöksadress känns inte igen, eftersom gawd inte har någon besöksadress. Ta bort den ur listan.
 
-Guiderna varnar om du försöker lämna sidan eller byta flik medan en inläst fil väntar på import.
+Filerna läses in i rätt ordning hur de än släpps: kunderna först (Lista och Övrigt före Postadress och Fakturaadress, så att det juridiska namnet står kvar), sedan kontakterna och sist leveransadresserna.
 
-> **Exempel:** Du har sju exportfiler från det gamla systemet och markerar alla i filväljaren. Lista, Övrigt, Postadress och Fakturaadress känns igen som **Kunder**, Referenser som **Kontakter** och Leveransadress som **Leveransadresser**, medan Besöksadress visas som **Okänd fil – hoppas över**. I förhandsgranskningen står kontakterna till de nya kunderna som **Ny**, och **Importera alla** tar in allt i rätt ordning.
+> **Exempel:** Du har sju exportfiler från det gamla systemet och släpper alla på en gång. Lista, Övrigt, Postadress och Fakturaadress känns igen som **Kunder**, Referenser som **Kundkontakter** och Leveransadress som **Kundernas leveransadresser**. Besöksadress känns inte igen, så du tar bort den. Kontakterna till de nya kunderna står under **Nya** redan i kontrollen, fast kunderna inte är sparade än.
 
 ## Importera kunder
 
-**Försäljning → Kunder → Importera** öppnar en guide med fyra flikar:
-
-- **Alla filer** tar emot alla kundfiler på en gång, se [Importera alla kundfiler](#importera-alla-kundfiler).
-- **Kunder**, **Kontakter** och **Leveransadresser** tar en fil i taget och tar tillsammans in en fullständig kundexport.
-
-Endast administratörer har åtkomst. Filer läses som CSV (semikolon, komma och tabb känns alla igen — även teckenkodningen identifieras automatiskt) eller Excel (.xlsx, bara det första bladet läses).
-
-Mallen laddas ned med **Ladda ned mall** i fliken. Kolumnerna förklaras i [Importmallar](/hjalp/importmallar#kunder) (kontakter: [Kundkontakter](/hjalp/importmallar#kundkontakter), leveransadresser: [Kundernas leveransadresser](/hjalp/importmallar#kundernas-leveransadresser)). **Exportera** bredvid ger det som redan finns i registret i samma kolumner, se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
+Kunder, kontaktpersoner och leveransadresser är tre filtyper: **Kunder**, **Kundkontakter** och **Kundernas leveransadresser**. De läses in under **System → Importera och exportera**, se [Importera och exportera](/hjalp/importera). Mallarnas kolumner förklaras i [Importmallar](/hjalp/importmallar#kunder) (kontakter: [Kundkontakter](/hjalp/importmallar#kundkontakter), leveransadresser: [Kundernas leveransadresser](/hjalp/importmallar#kundernas-leveransadresser)).
 
 ### Filerna i kundexporten
 
-Kundexporten består av flera separata filer. **Fliken Kunder** körs en gång per fil, alltid i den här ordningen. Fliken **Alla filer** gör hela den här körningen av sig själv — se [Importera alla kundfiler](#importera-alla-kundfiler).
+Släpper du filerna på en gång läses de in i den här ordningen av sig själva. Tar du dem en i taget ska du hålla samma ordning.
 
 1. **Lista** — skapar kunderna (matchning på kundnummer; finns kunden redan uppdateras den i stället) med kortnamn, organisationsnummer och VAT-nummer — och med villkor, speditör, prislista och rabatt när de kolumnerna finns med i filen (se nedan).
-2. **Övrigt** — organisationsnummer, personnummer, VAT-nummer, **Samlingsfaktura**, **Faktura i vänteläge**, **Privatperson**, webbsida och vårt leverantörsnummer (kolumnerna känns igen som i Lista-filen, se nedan). Liksom Lista mappar filen det korta "Namn" och måste därför köras före Postadress — annars skrivs det juridiska namnet över av kortnamnet. Fliken **Alla filer** sköter ordningen åt dig.
+2. **Övrigt** — organisationsnummer, personnummer, VAT-nummer, **Samlingsfaktura**, **Faktura i vänteläge**, **Privatperson**, webbsida och vårt leverantörsnummer (kolumnerna känns igen som i Lista-filen, se nedan). Liksom Lista mappar filen det korta "Namn" och måste därför köras före Postadress — annars skrivs det juridiska namnet över av kortnamnet.
 3. **Postadress** — ersätter kortnamnet med det juridiska namnet ("Postadress – Namn") och fyller i besöksadress och land.
 4. **Fakturaadress** — uppdaterar fakturaadressen för de kunder som avviker från sin postadress.
 
 Att tänka på:
 
-- Kör filerna efter varandra genom samma flik, utan att kryssa i **Hoppa över rader som redan finns** mellan körningarna. Annars skrivs Postadress- och Fakturaadress-filernas fält aldrig in.
-- Kontakter och leveransadresser importeras efteråt, var för sig, på sina egna flikar. Det kräver att kunderna redan finns.
-- Körs Lista-filen (eller Övrigt) i stället *efter* Postadress skriver dess kortnamn över det juridiska namnet. Sätt då kolumnen "Namn" till **Importera inte** i steget **Kolumner**.
+- Kryssa inte i **Hoppa över rader som redan finns**. Då skrivs Postadress- och Fakturaadress-filernas fält aldrig in.
+- Kontakter och leveransadresser kräver att kunderna finns, eller finns med i samma import.
+- Körs Lista-filen (eller Övrigt) i stället *efter* Postadress skriver dess kortnamn över det juridiska namnet. Öppna då **Ändra kolumner** och sätt kolumnen "Namn" till **Importera inte**.
 
-### Guidens fyra steg
-
-Varje flik kör sin egen guide i fyra steg: **Fil**, **Kolumner**, **Förhandsgranska** och **Resultat**.
-
-1. **Fil** — välj filen med filväljaren, så läses den in direkt. Första raden ska innehålla kolumnrubriker. Max 10 000 rader per fil.
-2. **Kolumner** — varje kolumn i filen mappas mot ett fält. Kända rubriker föreslås automatiskt (se listorna nedan), och kolumner satta till **Importera inte** hoppas över. Kryssrutan **Hoppa över rader som redan finns** lämnar poster som redan finns helt orörda i stället för att uppdatera/skapa dem — se [Hoppa över befintliga rader](/hjalp/artiklar#hoppa-over-befintliga-rader). Klicka **Förhandsgranska** för att gå vidare.
-3. **Förhandsgranska** — varje rad visas som **Ny**, **Uppdateras** eller **Hoppas över** tillsammans med eventuella fel och varningar. En ruta ovanför tabellen listar de register som kommer att skapas automatiskt (se nedan). Knappen **Importera** är låst tills alla fel är åtgärdade — rätta filen och börja om från steget **Fil**.
-4. **Resultat** — visar hur många rader som skapades, uppdaterades och hoppades över, plus vilka register som skapades. De överhoppade listas i tabellen **Överhoppade rader**, som kan sparas som fil eller skrivas ut. **Klar** går tillbaka till kundregistret.
-
-### Fliken Kunder
+### Kundfilen
 
 Kolumner som känns igen automatiskt (exportfilens egna rubriker inom citattecken) och fältet de mappas mot:
 
@@ -400,7 +370,7 @@ Den kortare kolumnen "Namn" mappas automatiskt bara i Lista-filen. I Postadress-
 
 Regler att känna till:
 
-- **Allt eller inget.** Innehåller filen ett enda radfel importeras ingenting — det som förhandsgranskningen visar som fel måste rättas i filen först. Varningar stoppar däremot aldrig importen.
+- **Allt eller inget.** Har en rad fel läses ingenting ur filen in. Varningar stoppar aldrig importen.
 - **Tomma celler skriver aldrig över.** Vid uppdatering lämnas fält med tom cell orörda; vid ny kund lämnas de tomma.
 - **Ogiltig e-postadress stoppar inte raden.** Adressen hoppas över med varningen "Ogiltig e-postadress '…' — fältet lämnades tomt", och fältet behåller sitt tidigare värde vid uppdatering. Gäller både **E-post** och **E-post för faktura**.
 - Samma kundnummer två gånger i filen ger fel på den andra raden.
@@ -408,11 +378,13 @@ Regler att känna till:
 - **Valuta** versaliseras automatiskt ("eur" blir "EUR") och måste vara en kod på tre bokstäver — annars stoppas raden med felet "Ogiltig valutakod '…' — ange 3 bokstäver, t.ex. SEK". Tom valutakolumn ger **SEK** för nya kunder och rör inte befintliga. Nya offerter och kundordrar får kundens valuta (se [Försäljning i utländsk valuta](#forsaljning-i-utlandsk-valuta)); befintliga ordrar behåller sin.
 - **Land** och **Fakturaland** måste vara en landskod med två bokstäver (t.ex. "SE"). En tom cell blir "SE" för en ny kund och rörs inte vid uppdatering.
 - **Avviker från postadress = Nej** lämnar alla fakturafält orörda — kunden fortsätter använda sin postadress som fakturaadress. Är fältet **Ja** (eller kolumnen inte mappad) läses fakturaadressens övriga kolumner in.
-- **Betalningsvillkor, Leveransvillkor, Leveranssätt och Prislista skapas automatiskt** i respektive register om värdet i filen inte redan finns där (namnmatchning, skiftlägesokänsligt). Förhandsgranskningen visar vilka som kommer att skapas. Ett betalningsvillkor av typen "30 dagar netto" får koden **30**, vilket styr förfallodatumberäkningen (se [Leverantörsreskontra](/hjalp/inkop#leverantorsreskontra)); övriga skapade poster får koden av namnet versaliserat.
+- **Betalningsvillkor, Leveransvillkor, Leveranssätt och Prislista skapas automatiskt** i respektive register om värdet i filen inte redan finns där (namnmatchning, skiftlägesokänsligt). Kontrollen räknar upp dem efter **Skapas samtidigt**. Ett betalningsvillkor av typen "30 dagar netto" får koden **30**, vilket styr förfallodatumberäkningen (se [Leverantörsreskontra](/hjalp/inkop#leverantorsreskontra)); övriga skapade poster får koden av namnet versaliserat.
 
-> **Exempel:** Lista-filen har 300 kunder. En rad har valutan "eur" och blir EUR, men en annan har "euro" och får felet "Ogiltig valutakod 'euro' — ange 3 bokstäver, t.ex. SEK". Eftersom det är allt eller inget importeras ingen av de 300 förrän cellen är rättad i filen. Betalningsvillkoret "45 dagar netto", som inte fanns i registret, står i rutan ovanför tabellen och skapas med koden 45.
+> **Exempel:** Lista-filen har 300 kunder. En rad har valutan "eur" och blir EUR, men en annan har "euro" och får felet "Ogiltig valutakod 'euro' — ange 3 bokstäver, t.ex. SEK". Eftersom det är allt eller inget importeras ingen av de 300 förrän cellen är rättad i filen. Betalningsvillkoret "45 dagar netto", som inte fanns i registret, står efter **Skapas samtidigt** och skapas med koden 45.
 
-### Fliken Kontakter
+Kolumnen **Aktiv** (Ja/Nej) gör en kund aktiv eller inaktiv. Tom cell lämnar kunden som den är, och en ny kund utan värde blir aktiv. En inaktiv kund går inte att välja på nya offerter och kundordrar.
+
+### Kontaktfilen
 
 Läser exportens **Referenser**-fil. Mappningsbara fält (filens rubrik inom citattecken där den skiljer sig från fältnamnet):
 
@@ -422,26 +394,26 @@ Läser exportens **Referenser**-fil. Mappningsbara fält (filens rubrik inom cit
 
 Regler:
 
-- Kunden måste redan finnas i registret (importera fliken **Kunder** först) — annars blir raden ett radfel.
+- Kunden måste finnas i registret, eller finnas med i en kundfil i samma import. Annars blir raden ett fel.
 - En kontakt som redan finns hos kunden (samma namn, skiftlägesokänsligt) hoppas över. Kontakter uppdateras aldrig via import, bara skapas.
 - Förekommer samma namn två gånger på samma kund i filen hoppas den senare raden över ("Kontakten förekommer flera gånger i filen"). Den första raden vinner, även om raderna skiljer sig i telefon, e-post eller anmärkning.
 - Bara en kontakt per kund kan vara **Förvald**. Har kunden redan en huvudkontakt (eller har en tidigare rad i filen redan satt en) blir raden en varning i stället, och kontakten skapas som vanlig kontakt.
 
 > **Exempel:** Filen har två rader för kontakten Anna hos samma kund, med olika mobilnummer. Den första raden skapar kontakten och den andra hoppas över med "Kontakten förekommer flera gånger i filen". Vill du byta Annas nummer gör du det på kundkortet, eftersom importen aldrig uppdaterar kontakter.
 
-### Fliken Leveransadresser
+### Leveransadressfilen
 
 Läser exportens **Leveransadress**-fil och filen **Alternativa leveransadresser**. Filens rubriker "Leveransadress – …" känns igen automatiskt. Mappningsbara fält:
 
 - Kundnummer ("Kund").
 - Namn ("Leveransadress – Namn") — etiketten på adressen. Saknas den blir den "Leveransadress".
-- Adressrad 1–3 (slås ihop som på kundfliken), Postnummer, Stad, Land och **Förvald**.
+- Adressrad 1–3 (slås ihop som i kundfilen), Postnummer, Stad, Land och **Förvald**.
 
 I filen Alternativa leveransadresser heter två kolumner "Namn": den första är kundens namn och lämnas omappad, den andra (**Namn (2)** i kolumnväljaren) är adressens namn. Leveransvillkor, Leveranssätt, Kundgrupp och momsregistreringsnumret per adress har ingen motsvarighet och importeras inte.
 
 Regler:
 
-- Kunden måste redan finnas i registret.
+- Kunden måste finnas i registret, eller finnas med i en kundfil i samma import.
 - En rad utan adress hoppas över (exporten skriver en rad per kund även när ingen leveransadress är registrerad), liksom en adress som är identisk med kundens egen adress (postnummer, ort och land normaliserade).
 - En adress som redan finns registrerad på kunden hoppas också över.
 - Kryssrutan **Sätt som förvald leveransadress** gör att en kund som ännu saknar en förvald adress får sin första importerade adress som förvald — aldrig en till om kunden redan har en förvald sedan tidigare.
@@ -594,7 +566,7 @@ För att en order i EUR ska få egna priser i stället för omräknade SEK-prise
 
 ## Importera kundpriser
 
-Fliken **Kundpriser** på **Artiklar & lager → Importera** läser in kundernas artikelpriser (kundkortets flik **Priser**, se [Kundpriser](#kundpriser)) och kundernas egna artikelnummer (flik **Kundens artikelnummer**, se [Kundens artikelnummer](#kundens-artikelnummer)).
+Filtypen **Kundpriser** läser in kundernas artikelpriser (kundkortets flik **Priser**, se [Kundpriser](#kundpriser)) och kundernas egna artikelnummer (flik **Kundens artikelnummer**, se [Kundens artikelnummer](#kundens-artikelnummer)).
 
 Tre exporter från det tidigare affärssystemet känns igen automatiskt:
 
@@ -609,11 +581,11 @@ Kolumner:
 - En rad måste ha minst ett pris eller ett kundens artikelnummer. En rad kan alltså bära enbart kundens artikelnummer.
 - **Ställpris** kräver att raden har ett **Pris** eller ett staffelsteg, och anges i kundens valuta. **0** betyder inget ställpris, och en tom cell lämnar ett befintligt ställpris orört. Ställpriset läggs på ordern som en egen rad om en **Ställkostnadsartikel** är vald, se [Ställpris och ställkostnad](#stallpris-och-stallkostnad).
 
-Mallen laddas ned med **Ladda ned mall** i fliken; kolumnerna förklaras i [Importmallar](/hjalp/importmallar#kundpriser). **Exportera** bredvid ger det som redan finns i registret i samma kolumner, se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
+Filen läses in under **System → Importera och exportera**, se [Importera och exportera](/hjalp/importera). Mallens kolumner förklaras i [Importmallar](/hjalp/importmallar#kundpriser).
 
 Så läses raderna in:
 
-- Kunden (matchad på **kundnummer**) och artikeln måste redan finnas.
+- Kunden (matchad på **kundnummer**) och artikeln måste finnas, eller finnas med i samma import.
 - Rader utan kund (i exporten står **Kundkoppling saknas**) och rader med varken pris eller kundens artikelnummer hoppas över och listas som överhoppade.
 - Priset sparas som en **artikelregel med Specialpris (kr)** från antal 1. En rad utan **Pris** (och utan staffel) skapar ingen prisregel, och därmed inget ställpris heller.
 - **Rabatten räknas in i priset.** En prisregel är antingen ett pris eller en rabatt, så importen sparar nettopriset Pris × (1 − Rabatt/100) och varnar på raden att rabatten bakats in.
@@ -637,6 +609,22 @@ I den stafflade prislistan har varje staffelsteg en egen rad: kund och artikel u
 - Samma gränsvärde två gånger för samma kund och artikel, eller ett gränsvärde utan staffelpris, är ett fel.
 
 > **Exempel:** Filen har två rader för samma kund och hyllplanet 3008, båda med **Pris** 450: en med **Gränsvärde antal** 10 och **Pris (staffling)** 400, en med 50 och 350. Kundkortets flik **Priser** får då tre regler: från 1 → 450 kr, från 10 → 400 kr och från 50 → 350 kr. Ett tidigare steg från 25 som inte finns i filen tas bort.
+
+## Importera prislistepriser
+
+Filtypen **Prislistepriser** läser in prislistornas rader (se [Prislistor](#prislistor)). Filen läses in under **System → Importera och exportera**, se [Importera och exportera](/hjalp/importera). Mallens kolumner förklaras i [Importmallar](/hjalp/importmallar#prislistepriser).
+
+Filen har en rad per prislista, artikel och från antal med kolumnerna **Prislista**, **Prislistans namn**, **Valuta**, **Artikelnummer**, **Från antal** och **Pris**.
+
+- **Prislista** är prislistans kod. Hittas ingen kod prövas namnet. En prislista som saknas skapas, med koden som namn och SEK som valuta när cellerna är tomma.
+- En befintlig prislistas valuta ändras inte. En annan valuta i filen är ett radfel, ett annat namn bara en varning.
+- **Från antal** tomt betyder 1. Flera rader med olika Från antal ger en staffel.
+- Artikelns rader i prislistan **ersätts** av filens rader för samma prislista och artikel. Artiklar som inte står i filen behåller sina priser.
+- Samma prislista, artikel och Från antal två gånger i filen är ett radfel.
+- Med **Hoppa över rader som redan finns** lämnas en artikel som redan har priser i prislistan orörd.
+
+> **Exempel:** Prislistan STD har diskbänken 3004 för 12 400 kr från antal 1 och 11 900 kr från antal 10. Filen har en enda rad för 3004 i STD: från antal 1, pris 12 600. Efter importen har 3004 bara priset 12 600 kr i STD — steget från 10 är borta. Övriga artiklar i STD är orörda.
+
 
 ## Offerter
 

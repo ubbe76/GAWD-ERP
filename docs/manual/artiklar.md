@@ -1600,30 +1600,9 @@ Samma panel visar också översikter över inköpsorder, kundorder och tillverkn
 
 ## Importera alla filer
 
-Fliken **Alla filer** på **Artiklar & lager → Importera** tar emot **alla exportfiler på en gång** i stället för en fil per flik. Guiden har fyra steg: **Filer**, **Kolumner**, **Förhandsgranska** och **Resultat**.
+Exportfilerna från ett annat system läses in på en gång under **System → Importera och exportera**. Knappen **Importera** i artikelregistret öppnar samma sida. Stegen **Filer**, **Kontrollera** och **Resultat** beskrivs i [Importera och exportera](/hjalp/importera).
 
-Mallar för varje fil laddas ned med **Ladda ned mall** i respektive flik; kolumnerna förklaras i [Importmallar](/hjalp/importmallar). Varje flik har också **Exportera**, som ger registret som en importfil — en export på fler än 10 000 rader kommer som flera filer i en zip-fil, som packas upp och läses in här; se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
-
-Importguiderna varnar innan du byter flik eller lämnar sidan medan en fil är inläst och importen inte är klar — ett flikbyte börjar annars om från början.
-
-1. **Filer** — välj alla filer i filväljaren (flera kan markeras samtidigt). Varje fil läses in direkt och känns igen på sina kolumnrubriker (se tabellen nedan). Listan visar radantal och igenkänd typ per fil; **Ta bort** plockar bort en fil. Fler filer kan läggas till innan du går vidare.
-2. **Kolumner** — ett kort per fil, sorterat i importordning.
-   - Typen kan ändras i fältet på kortet. Välj **Hoppa över filen** för att lämna en fil utanför.
-   - Kolumnmappningen ligger hopfälld under **Kolumner (…)** och fungerar som i enfilsguiden.
-   - Under den finns filtypens egna val — **Hoppa över rader som redan finns**, **Standardtyp**, **Skapa saknade artiklar**, **Uppdatera befintliga operationer** osv.
-   - **Förhandsgranska alla** granskar alla filer i ett svep.
-3. **Förhandsgranska** — ett kort per fil med sammanfattningen (nya, uppdateras, hoppas över, fel, varningar). Kortet fälls ut automatiskt när filen har fel.
-   - Varje fil visas som den kommer att se ut när de tidigare filerna har importerats — operationer, struktur och priser för artiklar som artikelfilen skapar är alltså inte längre fel.
-   - Inget sparas förrän du klickar **Importera alla**.
-   - En fil med fel stoppar förhandsgranskningen av filerna efter den, som visar "Förhandsgranskas när felen i filen ovan är rättade." tills felet är rättat.
-   - **Importera alla** är låst tills ingen fil har fel — rätta filen, ta bort den eller sätt den till Hoppa över filen.
-4. **Resultat** — filerna importeras i **beroendeordning**: artiklar → enheter → operationer → struktur → inköpspriser → kundpriser → lagersaldon. Bland artikelfilerna kommer först de som har en kolumn för benämning, eftersom bara de kan skapa nya artiklar — en delexport som Extra-fält kompletterar sedan.
-   - Varje fil importeras som en egen import (allt eller inget per fil, precis som i enfilsguiden).
-   - Misslyckas en fil stoppas körningen där. De redan importerade filerna står kvar, den misslyckade visar raderna som stoppade den, och de efterföljande visas som **ej importerad – stoppad av felet ovan**. Rätta felet och kör de återstående filerna igen.
-   - Operationer och struktur som redan finns ger radfel om du inte bockar i **Hoppa över rader som redan finns** eller **Uppdatera befintliga operationer**/**Uppdatera befintliga strukturrader**.
-   - Överhoppade rader visas per fil med **Spara som fil** och **Skriv ut**.
-
-Så känns filerna igen:
+Så känns artikelfilerna igen:
 
 | Fil | Känns igen som |
 |---|---|
@@ -1633,54 +1612,44 @@ Så känns filerna igen:
 | Materiallistan | **Struktur** |
 | Prislista Inköp (vanlig och stafflad) | **Inköpspriser** |
 | Prislista Försäljning (vanlig och stafflad) | **Kundpriser** |
+| En lista med artikelnummer, prislista och pris — utan kund eller leverantör | **Prislistepriser** |
+| En lista med artikelnummer och alternativ lagerplats | **Alternativa platser** |
+| En lista med lagerplatser utan artikelnummer, t.ex. exporten från Lager → Lagerplatser | **Lagerplatser** |
 | En lista med artikelnummer, lagerplats (eller lagerställe) och antal (eller saldo) | **Lagersaldon** |
-| En fil som inte känns igen (t.ex. Nivålistan) | **Okänd fil – hoppas över** |
 
-> **Exempel:** Du flyttar över från ett tidigare system och väljer artikellistan, Materiallistan och Operationslistan på en gång. Materiallistan innehåller stativet 2008, som bara finns i artikellistan. Förhandsgranskningen visar ändå inget fel för stativets strukturrader, eftersom artikelfilen importeras först och skapar stativet.
+Nivålistan känns inte igen. Ta bort den ur listan.
 
-Raderna med omräkningsfaktor 1 i Enheter-filen räknas som överhoppade — se [Importera alternativa enheter](#importera-alternativa-enheter).
+Artikelfilerna läses in i den här ordningen, hur de än släpps: lagerplatser → artiklar → enheter → alternativa platser → operationer → struktur → inköpspriser → prislistepriser → kundpriser → lagersaldon. Bland flera artikelfiler kommer de med en kolumn för benämning först, eftersom bara de kan skapa nya artiklar. En delexport som Extra-fält kompletterar sedan.
+
+> **Exempel:** Du flyttar över från ett tidigare system och släpper artikellistan, Materiallistan och Operationslistan på en gång. Materiallistan innehåller stativet 2008, som bara finns i artikellistan. Kontrollen visar ändå inget fel för stativets strukturrader, eftersom artikelfilen läses in först och skapar stativet.
 
 ## Importera artiklar
 
-**Artiklar & lager → Importera** läser in artiklar från fil, till exempel exporterade från ett tidigare affärssystem.
+Artikelfilen läses in under **System → Importera och exportera**, se [Importera och exportera](/hjalp/importera). Sidan visar vad som ändras innan något sparas. Mallens kolumner förklaras i [Importmallar](/hjalp/importmallar#artiklar).
 
-- Både **CSV** (semikolon, komma och tabb känns alla igen — även teckenkodningen identifieras automatiskt) och **Excel (.xlsx)** fungerar. Av en arbetsbok läses bara det **första bladet**.
-- Endast administratörer har åtkomst.
-- Guiden har fyra steg: **Fil**, **Kolumner**, **Förhandsgranska** och **Resultat**.
+**Artikelnummer** är obligatoriskt. Övriga kolumner:
 
-Mallen laddas ned med **Ladda ned mall** i fliken; kolumnerna förklaras i [Importmallar](/hjalp/importmallar#artiklar). **Exportera** bredvid ger det som redan finns i registret i samma kolumner, se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
+- **Benämning** (krävs för nya artiklar), **Artikeltyp**, **Enhet**, **Varugrupp (kod)**, **Artikelkod**, **Standardpris**, **Försäljningspris**, **Vikt (kg)**, **Ytbehandling**, **Färg**, **Extra benämning** och **Aktiv**
+- planeringsfälten **Beställningspunkt**, **Säkerhetslager**, **Styrning**, **Prognosstyrd**, **Spårning** (Ingen/Batch/Serienummer; kräver att [Använd batch- och serienummer](/hjalp/lager#batchnummer-och-sparbarhet) är på), **Ledtid (dagar)**, **Orderkvantitet**, **Avrundning** och **Partiformningsregel**
+- revisionsfälten **Artikelrevision**, **Ritningsnummer** och **Ritningsrevision** (se nedan)
+- inköpsfälten **Antal per förpackning** och **Leverantörsnr** (se nedan)
+- lagerfälten **Huvudplats: lager** och **Huvudplats** (se nedan).
 
-Sidan har åtta flikar — **Alla filer** (se [ovan](#importera-alla-filer)), **Artiklar**, **Enheter**, **Operationer**, **Struktur**, **Inköpspriser**, **Kundpriser** och **Lagersaldon**. Byter du flik börjar guiden om från steget **Fil**.
+Kända rubriker (t.ex. "Artikelnummer", "Artikelbenämning", "Art.nr") känns igen av sig själva. Valet **Standardtyp** (Köpt/Tillverkad/Tjänst) under **Val för filen** används för nya artiklar när kolumnen Artikeltyp saknas eller cellen är tom.
 
-Vid en migrering från ett annat system är ordningen **artiklar → enheter → operationer → struktur → inköpspriser → kundpriser → lagersaldon**:
+Det som saknas i registren skapas i samma import. Kontrollen räknar upp det efter **Skapas samtidigt**:
 
-- Strukturens kolumn **Operation** slår upp en operation som redan måste finnas. Saknas den importeras raden ändå, men utan koppling.
-- Prisfilerna kräver att artiklar, leverantörer respektive kunder redan finns.
-- Strukturimporten kan dessutom lägga upp de komponenter som inte kom med i artikelfilen — se [Importera artikelstruktur](#importera-artikelstruktur).
-
-Enheter beskrivs i [Importera alternativa enheter](#importera-alternativa-enheter), inköpspriser i [Inköp](/hjalp/inkop#importera-inkopspriser), kundpriser i [Försäljning](/hjalp/forsaljning#importera-kundpriser) och lagersaldon i [Lager](/hjalp/lager#importera-lagersaldon).
-
-1. **Fil** — välj filen med filväljaren, så läses den in direkt. Första raden ska innehålla kolumnrubriker. Max 10 000 rader per fil.
-2. **Kolumner** — varje kolumn i filen mappas mot ett fält. **Artikelnummer** är obligatoriskt (märkt *). Övriga fält:
-   - **Benämning** (krävs för nya artiklar), **Artikeltyp**, **Enhet**, **Varugrupp (kod)**, **Artikelkod**, **Standardpris**, **Vikt (kg)**, **Ytbehandling**, **Färg**, **Extra benämning** och **Aktiv**
-   - planeringsfälten **Beställningspunkt**, **Säkerhetslager**, **Styrning**, **Prognosstyrd**, **Spårning** (Ingen/Batch/Serienummer; kräver att [Använd batch- och serienummer](/hjalp/lager#batchnummer-och-sparbarhet) är på), **Ledtid (dagar)**, **Orderkvantitet**, **Avrundning** och **Partiformningsregel**
-   - revisionsfälten **Artikelrevision**, **Ritningsnummer** och **Ritningsrevision** (se nedan)
-   - inköpsfälten **Antal per förpackning** och **Leverantörsnr** (se nedan).
-
-   Kända rubriker (t.ex. "Artikelnummer", "Artikelbenämning", "Art.nr") föreslås automatiskt, och kolumner satta till **Importera inte** hoppas över. Valet **Standardtyp** (Köpt/Tillverkad/Tjänst) används för nya artiklar när kolumnen Artikeltyp inte är mappad eller cellen är tom. Här finns också kryssrutan **Hoppa över rader som redan finns** — se [Hoppa över befintliga rader](#hoppa-over-befintliga-rader). Klicka **Förhandsgranska** för att gå vidare.
-3. **Förhandsgranska** — varje rad visas som **Ny**, **Uppdateras** eller **Hoppas över** (matchning sker på artikelnummer) tillsammans med eventuella fel och varningar. Under **Skapas automatiskt** listas enheter, varugrupper och artikelkoder som inte finns i registren:
-   - Okända enheter skapas med koden som namn.
-   - Okända varugruppskoder skapas på samma sätt om de är 1–4 siffror, annars blir raden fel. En ny varugrupp får momssatsen 25 %.
-   - En okänd artikelkod skapas med koden som både kod och namn.
-   - Heter en annan varugrupp eller artikelkod redan så får den nya namnet med ett löpnummer efter, t.ex. **3 (2)** — byt namn i registret efteråt.
-
-   Knappen **Importera** är låst tills alla fel är åtgärdade — rätta filen och börja om från steget **Fil**.
-4. **Resultat** — visar hur många artiklar som skapades, uppdaterades och hoppades över samt vilka register som skapades. **Klar** går tillbaka till artikelregistret.
+- Okända enheter skapas med koden som namn.
+- Okända varugruppskoder skapas på samma sätt om de är 1–4 siffror, annars blir raden fel. En ny varugrupp får momssatsen 25 %.
+- En okänd artikelkod skapas med koden som både kod och namn.
+- Heter en annan varugrupp eller artikelkod redan så får den nya namnet med ett löpnummer efter, t.ex. **3 (2)** — byt namn i registret efteråt.
 
 Regler att känna till:
 
-- **Allt eller inget.** Innehåller filen ett enda radfel importeras ingenting — det som förhandsgranskningen visar som fel måste rättas i filen först. Varningar stoppar däremot aldrig importen.
+- **Allt eller inget.** Har en rad fel läses ingenting ur filen in. Varningar stoppar aldrig importen.
 - **Tomma celler skriver aldrig över.** Vid uppdatering lämnas fält med tom cell orörda; vid ny artikel lämnas de tomma/med standardvärde.
+- **Försäljningspris** är artikelns grundpris vid försäljning (kr per grundenhet). 0 är ett pris på 0 kr.
+- **Huvudplats: lager** och **Huvudplats** sätter artikelns huvudplats. En plats som saknas skapas, **`***`** betyder ingen huvudplats, och en inaktiv eller spärrad plats kan inte väljas som ny huvudplats.
 - **Artikeltypen tolkas ur flera stavningar.** Andra värden ger felet "Okänd artikeltyp".
   - "Tillverkad" och "M" ger Tillverkad.
   - "Köpt", "P" och "K" ger Köpt.
@@ -1693,13 +1662,13 @@ Regler att känna till:
 - Belopp och vikter tolkas med svenskt decimalkomma ("1 234,56"), och **Aktiv** förstår Ja/Nej, 1/0 och true/false.
 - Samma artikelnummer två gånger i filen ger fel på den andra raden.
 - **Revisioner och ritningar** (se [Revisioner](#revisioner)):
-  - **Artikelrevision** blir artikelns aktiva revision och läggs till om artikeln saknar den. Den tidigare aktiva ligger kvar som inaktiv, och förhandsgranskningen varnar med "Aktiv artikelrevision byts från A till B".
+  - **Artikelrevision** blir artikelns aktiva revision och läggs till om artikeln saknar den. Den tidigare aktiva ligger kvar som inaktiv, och kontrollen varnar med "Aktiv artikelrevision byts från A till B".
   - **Ritningsnummer** läggs till om artikeln saknar det; artikelns andra ritningsnummer ligger kvar.
   - **Ritningsrevision** blir den aktiva revisionen för ritningsnumret på samma rad och läggs till om den saknas. Utan ritningsnummer på raden blir det felet "Ritningsrevision kräver ett ritningsnummer på samma rad".
   - Importen tar aldrig bort en revision eller ett ritningsnummer, och samma fil en gång till ändrar ingenting.
   - Eftersom ett artikelnummer bara får förekomma en gång per fil importeras en artikels övriga ritningar i en ny körning.
 - **Textformatera nummerkolumner i Excel.** Ett artikelnummer som `0042` lagras annars som talet 42 och importeras med den stavningen.
-- **Delexporter av artikellistan** (utan benämningskolumn) importeras med samma flik som rena uppdateringar: matchningen sker på artikelnummer och bara de mappade kolumnerna skrivs.
+- **Delexporter av artikellistan** (utan benämningskolumn) läses in som rena uppdateringar: matchningen sker på artikelnummer och bara filens kolumner skrivs.
   - **Planering** (rubrikerna **Nettovikt**, **Beställningspunkt**, **Säkerhetslager**, **Orderkvantitet**, **Avrundningsantal**, **Styrning**, **Partiformningsregel** och **Ledtid** känns igen): vikten går till **Vikt (kg)** och planeringsfälten till Lager-flikens [Planering](#lager).
     - **Styrning** läses som **Lagerstyrd** eller **Orderstyrd**.
     - Ett **0** i filen betyder "ingen" och tömmer fältet.
@@ -1718,11 +1687,11 @@ Regler att känna till:
 
 ## Importera alternativa enheter
 
-Fliken **Enheter** läser exporten **Artikellista, Enheter** — en rad per artikel och enhet, med rubrikerna **Enh.**, **Omr.faktor**, **Inköpsorder** och **Kundorder**. De känns igen automatiskt. Förvald, Materialuttag, Rapportera inleverans, Packa för leverans, Rapportera utleverans, Lagerrapportering och Statistik importeras inte.
+Filtypen **Enheter** läser exporten **Artikellista, Enheter** — en rad per artikel och enhet, med rubrikerna **Enh.**, **Omr.faktor**, **Inköpsorder** och **Kundorder**. De känns igen automatiskt. Förvald, Materialuttag, Rapportera inleverans, Packa för leverans, Rapportera utleverans, Lagerrapportering och Statistik importeras inte.
 
 Kolumner: **Artikelnummer**, **Enhet** och **Omräkningsfaktor** är obligatoriska; **Inköpsenhet (Inköpsorder)** och **Försäljningsenhet (Kundorder)** är valfria.
 
-Mallen laddas ned med **Ladda ned mall** i fliken; kolumnerna förklaras i [Importmallar](/hjalp/importmallar#alternativa-enheter). **Exportera** bredvid ger det som redan finns i registret i samma kolumner, se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
+Filen läses in under **System → Importera och exportera**, se [Importera och exportera](/hjalp/importera). Mallens kolumner förklaras i [Importmallar](/hjalp/importmallar#alternativa-enheter).
 
 - **Raden med omräkningsfaktor 1 är artikelns grundenhet** och hoppas över — bara alternativa enheter importeras (de ligger på artikelkortets Allmänt-flik under **Enheter**).
   - Avviker den radens enhet från artikelns grundenhet visas en varning; grundenheten ändras aldrig av importen.
@@ -1734,45 +1703,40 @@ Mallen laddas ned med **Ladda ned mall** i fliken; kolumnerna förklaras i [Impo
 
 > **Exempel:** Rundstål Ø12 har grundenhet kg. Filens rad `m` säger 0,89, alltså 0,89 kg per meter. gawd lagrar det omvända: 1 kg = 1 / 0,89 = 1,123596 m.
 
-Raderna med faktor 1 (en per artikel) listas som **Hoppas över** i förhandsgranskningen och resultatet — det är väntat och ingen brist i filen.
+Raderna med faktor 1 (en per artikel) står under **Hoppas över** i kontrollen och resultatet. Det är väntat och ingen brist i filen.
 
 ## Hoppa över befintliga rader
 
-Kryssrutan **Hoppa över rader som redan finns** i steget **Kolumner** finns på alla importer — artiklar, enheter, inköps- och kundpriser, struktur och operationer, liksom kund- och leverantörsimporten. Den gör att rader vars post redan finns lämnas helt orörda:
+**Hoppa över rader som redan finns** står under **Val för filen** för varje filtyp. Med rutan ikryssad lämnas det som redan finns helt orört, och bara det nya läggs till. Utan kryss skrivs filens värden in på det som finns.
 
-- **Artiklar, enheter, priser, kunder och leverantörer** uppdateras inte. Utan kryss skrivs filens värden in på den befintliga posten; med kryss behålls posten precis som den är.
-- **Struktur och operationer** stoppar inte längre importen. Utan kryss blir en rad som redan finns ett fel, och eftersom importen är allt-eller-inget avbryts hela filen. Med kryss importeras de nya raderna och resten hoppas över.
+De överhoppade raderna visas under **Hoppas över** i steget **Kontrollera**, med en orsak. I steget **Resultat** står de i tabellen **Överhoppade rader**:
 
-I steget **Förhandsgranska** visas de överhoppade raderna med åtgärden **Hoppas över** och en orsak. I steget **Resultat** räknas de som **överhoppade** och listas i tabellen **Överhoppade rader**:
+- **Spara som fil** laddar ner hela listan som en CSV-fil (`overhoppade-…`).
+- **Skriv ut** öppnar listan i ett eget fönster och startar utskriften.
 
-- **Spara som fil** laddar ner hela listan som en CSV-fil (`overhoppade-…`) med alla mappade kolumner — öppna den i Excel för att se vad som inte kom in, rätta och importera om.
-- **Skriv ut** öppnar listan i ett eget fönster och startar utskriften (en HTML-sida, inte en PDF).
+Listan på skärmen visar högst 200 rader, men den sparade och den utskrivna innehåller alltid alla.
 
-Listan på skärmen visar högst 200 rader, men den sparade och den utskrivna listan innehåller alltid alla.
+> **Exempel:** Du har lagt till tre nya operationer i Operationslistan och vill inte att något på de gamla ändras. Med krysset kommer de tre nya in, och resten står under **Hoppas över**.
 
-> **Exempel:** Du har lagt till tre nya operationer i Operationslistan och läser in hela filen igen. Utan krysset blir de redan importerade operationerna fel och ingenting importeras. Med krysset kommer de tre nya in, och resten listas som **Hoppas över**.
+Krysset gäller bara det som redan finns i gawd.
 
-Krysset gäller bara poster som redan finns i databasen.
-
-- **Samma rad två gånger i filen är fortfarande ett fel** som avbryter importen — filen motsäger då sig själv och ska rättas. Undantag: finns raden dessutom redan i databasen hoppas båda förekomsterna över, eftersom ingen av dem skulle skapa något.
-- Strukturimporten är ett undantag: där får samma komponent förekomma flera gånger på en artikel, se [Importera artikelstruktur](#importera-artikelstruktur).
+- **Samma rad två gånger i filen är fortfarande ett fel**, eftersom filen då motsäger sig själv. Undantag: finns posten redan i gawd hoppas båda raderna över.
+- Strukturen är ett undantag: där får samma komponent förekomma flera gånger på en artikel, se [Importera artikelstruktur](#importera-artikelstruktur).
 
 ## Importera artikelstruktur
 
-Fliken **Struktur** på **Artiklar & lager → Importera** läser in strukturrader (BOM) — en rad per komponent. Guiden har samma fyra steg som artikelimporten.
-
-Mallen laddas ned med **Ladda ned mall** i fliken; kolumnerna förklaras i [Importmallar](/hjalp/importmallar#artikelstruktur). **Exportera** bredvid ger det som redan finns i registret i samma kolumner, se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
+Filtypen **Struktur** läser in strukturrader (BOM) — en rad per komponent. Filen läses in under **System → Importera och exportera**, se [Importera och exportera](/hjalp/importera). Mallens kolumner förklaras i [Importmallar](/hjalp/importmallar#artikelstruktur).
 
 Kolumner: **Artikelnummer** (den tillverkade artikeln), **Komponentnummer** och **Antal** är obligatoriska; **Enhet**, **Operation**, **Pos.**, **Artikelbenämning (komponenten)**, **Komponentens artikeltyp** och **Komponentens standardpris** är valfria. De tre sista används bara tillsammans med **Skapa saknade artiklar**.
 
-- **Den överordnade artikeln måste alltid redan finnas.** Ett okänt nummer i kolumnen Artikelnummer blir ett fel — filen bär varken artikeltyp eller enhet för den överordnade artikeln, så den kan inte skapas automatiskt. Importera artiklarna först.
-- **Skapa saknade artiklar** är en kryssruta i steget **Kolumner**. Med den ikryssad lägger importen upp de **komponenter** som inte finns i artikelregistret i stället för att stoppa filen. Utan kryss är en okänd komponent fortfarande ett fel.
+- **Den överordnade artikeln måste finnas**, i artikelregistret eller i en artikelfil som släpps samtidigt. Ett okänt nummer i kolumnen Artikelnummer blir ett fel — filen bär varken artikeltyp eller enhet för den överordnade artikeln, så den kan inte skapas automatiskt.
+- **Skapa saknade artiklar** är en kryssruta under **Val för filen**. Med den ikryssad lägger importen upp de **komponenter** som inte finns i artikelregistret i stället för att stoppa filen. Utan kryss är en okänd komponent fortfarande ett fel.
   - Artikeln skapas ur radens egna kolumner: **Artikelbenämning (komponenten)** (obligatorisk när rutan är ikryssad), **Komponentens artikeltyp**, **Enhet** och **Komponentens standardpris**.
   - En fil med **en enda** benämningskolumn får den mappad automatiskt, oavsett om rubriken heter **Artikelbenämning**, **Benämning** eller **Komponentens benämning**.
   - Saknas typkolumnen eller är cellen tom används valet **Standardtyp**. "Fiktiv" ger en tillverkad artikel med fantomflaggan, precis som i artikelimporten.
   - Enheter som inte finns i enhetsregistret skapas med koden som namn, och den nya artikeln får lagerplatsen `***` — samma regler som i artikelimporten.
   - **Befintliga artiklar ändras aldrig** av strukturimporten: de tre kolumnerna läses bara för komponenter som saknas.
-  - De nya artiklarna listas under **Skapas automatiskt** i förhandsgranskningen och räknas upp i steget **Resultat**.
+  - Kontrollen räknar upp de nya artiklarna efter **Skapas samtidigt**.
 - **Första raden bestämmer.** Nämns samma nya komponent på flera rader skapas den en gång, med första radens uppgifter. Avviker benämning, artikeltyp eller standardpris på en senare rad visas en varning; avviker **enheten** blir raden ett fel — en ny artikel kan bara ha en grundenhet.
 - **Enhet** avser en av **komponentens** enheter.
   - Lämnas den tom används komponentens grundenhet.
@@ -1784,32 +1748,32 @@ Kolumner: **Artikelnummer** (den tillverkade artikeln), **Komponentnummer** och 
   - En [kalkyloperation](#kalkyloperationer) kan aldrig förbruka material och avvisas som **fel**, liksom ett värde som inte är ett heltal.
 - **Kalkyl** förstår Ja/Nej, 1/0 och true/false; tom cell betyder Nej på en ny rad. Ja gör raden till en [kalkylrad](#kalkylrader-i-strukturen). Kolumnen **End. kal.** i en materiallista känns igen. En rad som är kopplad till en kalkyloperation kräver Kalkyl = Ja, annars blir det ett fel.
 - **Pos.** är ritningspositionen på strukturraden, fri text på högst 20 tecken — en längre text blir ett radfel. Kolumnen **Pos.** i Materiallistan hamnar här automatiskt. Se artikelkortets [Beredning](#beredning).
-- **Bara nya rader importeras som standard.** Ligger komponenten redan i artikelns struktur blir raden ett fel med texten "finns redan i strukturen" — ta bort den ur filen och importera om, kryssa i **Hoppa över rader som redan finns** (se [Hoppa över befintliga rader](#hoppa-over-befintliga-rader)) eller kryssa i **Uppdatera befintliga strukturrader** (nedan).
+- **Rader som redan finns** uppdateras, eftersom **Uppdatera befintliga strukturrader** är ikryssat från början (nedan). Med **Hoppa över rader som redan finns** lämnas de orörda i stället, se [Hoppa över befintliga rader](#hoppa-over-befintliga-rader). Är inget av dem ikryssat blir raden ett fel med texten "finns redan i strukturen".
 - **Samma komponent flera gånger** på en artikel är tillåtet, t.ex. på två positioner (**Pos.**) eller till två operationer — varje filrad blir en egen strukturrad.
-  - Förhandsgranskningen varnar med "Komponenten K ingår N gånger i strukturen för A" på alla rader för den komponenten.
+  - Kontrollen varnar med "Komponenten K ingår N gånger i strukturen för A" på alla rader för den komponenten.
   - Finns komponenten redan i strukturen paras filens rader ihop med de befintliga: först rader med samma **Pos.**, därefter i tur och ordning. En ihopparad rad räknas som befintlig (fel, överhoppad eller uppdaterad enligt kryssrutorna ovan och nedan), och en filrad som blir över läggs till som ny rad.
   - Strukturen på artikelkortet står i filens radordning, så "i tur och ordning" är samma ordning som i filen den importerades från. Samma fil en gång till med **Hoppa över rader som redan finns** lägger därför inte till något.
-- **Uppdatera befintliga strukturrader** är kryssrutan i steget **Kolumner** som i stället skriver över en komponent som redan ligger i artikelns struktur. Den skriver:
+- **Uppdatera befintliga strukturrader** (under **Val för filen**) skriver över en komponent som redan ligger i artikelns struktur. Den skriver:
   - filens **antal och enhet**
   - **operationskopplingen** när kolumnen **Operation** är mappad — en tom cell tar då bort kopplingen
   - **Pos.** när cellen är ifylld — en tom Pos.-cell lämnar det sparade värdet orört
   - **Kalkyl** när kolumnen är mappad och cellen ifylld — en tom cell lämnar värdet orört.
 
-  Frisläppta tillverkningsordrar påverkas inte — de behåller sin kopia av strukturen från frisläppet. Förhandsgranskningen visar raderna som **Uppdateras**. Kryssrutan kan inte kombineras med **Hoppa över rader som redan finns**; kryssar du i den ena släcks den andra.
+  Frisläppta tillverkningsordrar påverkas inte — de behåller sin kopia av strukturen från frisläppet. Kontrollen visar vad som blir annorlunda under **Ändras**. Kryssrutan kan inte kombineras med **Hoppa över rader som redan finns**; kryssar du i den ena släcks den andra.
 - **Cirkulära strukturer stoppas.** En rad som skulle göra att en artikel innehåller sig själv, direkt eller via flera led, blir ett fel — även när cirkeln uppstår först av två rader i samma fil.
 
 > **Exempel:** Strukturen för stativet 2008 har benröret två gånger, på Pos. 3 och Pos. 4. Filen har tre rader för röret: Pos. 4, Pos. 3 och Pos. 5. Raderna med Pos. 3 och 4 paras ihop med de befintliga raderna och räknas som befintliga — fel, överhoppade eller uppdaterade enligt kryssrutorna. Raden med Pos. 5 blir över och läggs till som en ny strukturrad.
 
 ### Rapporten Materiallista
 
-Rapporten **Materiallista** kan importeras rakt av. Guiden känner igen kolumnerna automatiskt trots att filen använder samma rubrik två gånger:
+Rapporten **Materiallista** kan importeras rakt av. Kolumnerna känns igen av sig själva trots att filen använder samma rubrik två gånger:
 
 - **Huvudartikel** blir den överordnade artikeln.
 - Den **andra** kolumnen **Artikelnummer** blir komponenten, och den andra **Artikelbenämning** blir komponentens benämning.
 - **Artikeltyp**, **Till operation**, **Kvantitet**, **Enhet**, **Pos.** och **Standardpris** hamnar rätt av sig själva.
 - Kolumnerna **Pos.** och **End. kal.** hamnar på Pos. respektive Kalkyl av sig själva.
 
-Kontrollera ändå förslaget i steget **Kolumner**.
+Förslaget syns under **Ändra kolumner**.
 
 Övriga kolumner importeras inte och ska stå på **Importera inte**: **Pgrp**, **Inst.kvant.**, **Extra %**, **Status**, **A**, **Beredare**, **Spärrad (material)**, **Ersättningsartikel**, **Instruktion**, **Filer (material)**, **Villkor**, **Från och med** och **Till och med**.
 
@@ -1820,9 +1784,7 @@ Materiallistan bär allt som behövs för de komponenter som inte kom med i arti
 
 ## Importera operationer
 
-Fliken **Operationer** på **Artiklar & lager → Importera** läser in rutter — en rad per operation.
-
-Mallen laddas ned med **Ladda ned mall** i fliken; kolumnerna förklaras i [Importmallar](/hjalp/importmallar#operationer). **Exportera** bredvid ger det som redan finns i registret i samma kolumner, se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
+Filtypen **Operationer** läser in rutter — en rad per operation. Filen läses in under **System → Importera och exportera**, se [Importera och exportera](/hjalp/importera). Mallens kolumner förklaras i [Importmallar](/hjalp/importmallar#operationer).
 
 Kolumner:
 
@@ -1834,9 +1796,9 @@ Regler per kolumn:
 
 - **Artikeln måste redan finnas.** Är den inte tillverkad importeras operationen ändå, men med en varning — den används inte vid tillverkning.
 - **Resurs** är resursens tresiffriga kod (se **Tillverkning → Resurser**). Resursen måste finnas i registret. Excel gör gärna om `007` till `7`; importen fyller på med nollor igen, men textformatera kolumnen om du vill vara säker.
-- Rapporten **Operationslista** känns igen automatiskt: **Produktionsgrupp** blir Resurs, **Op.** blir Sekvensnr, **Operationens benämning** blir Beskrivning, **Instruktion** blir Kommentar, **Enhet** blir Tidsenhet, och **Ställtid**, **Stycktid** och **Endast kalkyl** hamnar rätt. (**Artikelbenämning** importeras däremot inte — det är artikelns namn, inte operationens.) Lägg upp resurserna under **Tillverkning → Resurser** först — importen skapar dem inte.
+- Rapporten **Operationslista** känns igen automatiskt: **Produktionsgrupp** blir Resurs, **Op.** blir Sekvensnr, **Operationens benämning** blir Beskrivning, **Instruktion** blir Kommentar, **Enhet** blir Tidsenhet, och **Ställtid**, **Stycktid** och **Endast kalkyl** hamnar rätt. (**Artikelbenämning** importeras däremot inte — det är artikelns namn, inte operationens.) Resurserna måste finnas, eller finnas med i en resursfil i samma import. Operationsfilen skapar dem inte.
 - **Ställtid** och **Stycktid** krävs för operationer på en vanlig resurs: en sådan rad utan någon av tiderna — kolumnen omappad eller cellen tom — blir ett radfel. Saknar momentet ställtid skriver du `0`, eftersom ett gissat värde skulle slå igenom i förkalkylen utan att synas. Legooperationer har inga tider, så filen behöver inte tidskolumnerna för dem.
-- **Lego-operationslistan** (exporten **Operationslista, Lego**) känns igen automatiskt och läses med samma flik. Kolumnerna blir samma fält som i operationsdialogen för legoresurser (där heter legoleverantören **Leverantör**, se [Lego-operationer](#lego-operationer)):
+- **Lego-operationslistan** (exporten **Operationslista, Lego**) känns också igen automatiskt som **Operationer**. Kolumnerna blir samma fält som i operationsdialogen för legoresurser (där heter legoleverantören **Leverantör**, se [Lego-operationer](#lego-operationer)):
   - **Produktionsgrupp** blir Resurs (en legoresurs)
   - **Leverantör** blir **Legoleverantör**
   - **Ställkostnad** blir **Ställpris**
@@ -1866,16 +1828,16 @@ Regler per kolumn:
 - **Beskrivning** är operationens namn (operationslistans **Operationens benämning**), max 255 tecken — en längre text blir ett radfel. En kolumn med rubriken **Beskrivning** hamnar här, inte i Kommentar. Se [Beskrivning på operationen](#beskrivning-pa-operationen).
 - **Kalkyl** förstår Ja/Nej, 1/0 och true/false; tom cell betyder Nej. Se [Kalkyloperationer](#kalkyloperationer).
 - **Kommentar** är operationens fritext (operationslistans **Instruktion**), max 1000 tecken — en längre text blir ett radfel.
-  - Kryssrutan **Skriv ut kommentaren på arbetskortet** i steget **Kolumner** avgör om texterna skrivs ut på utskriften **Skriv ut TO**. Filen bär ingen egen kolumn för valet, så det gäller alla rader som har en kommentar.
+  - Kryssrutan **Skriv ut kommentaren på arbetskortet** under **Val för filen** avgör om texterna skrivs ut på utskriften **Skriv ut TO**. Filen bär ingen egen kolumn för valet, så det gäller alla rader som har en kommentar.
   - Utan kryss sparas kommentaren men skrivs inte ut. Krysset kan sättas per operation efteråt på artikelkortet, se [Kommentar på operationen](#kommentar-pa-operationen).
 - **Packinstruktion**, max 1000 tecken — en längre text blir ett radfel, aldrig en tyst avkortning. Se [Packinstruktion på operationen](#packinstruktion-pa-operationen).
-- **Nya rader som standard.** Finns sekvensnumret redan på artikeln blir raden ett fel — ta bort den ur filen, eller kryssa i **Hoppa över rader som redan finns** (se [Hoppa över befintliga rader](#hoppa-over-befintliga-rader)). Operationer kan alltså läggas till på en artikel som redan har en rutt, så länge sekvensnumren är nya.
-- **Uppdatera befintliga operationer** är kryssrutan i steget **Kolumner** som i stället skriver över en operation som redan finns (samma artikel och sekvensnummer).
+- **Rader som redan finns** (samma artikel och sekvensnummer) uppdateras, eftersom **Uppdatera befintliga operationer** är ikryssat från början (nedan). Med **Hoppa över rader som redan finns** lämnas de orörda i stället, se [Hoppa över befintliga rader](#hoppa-over-befintliga-rader). Är inget av dem ikryssat blir raden ett fel.
+- **Uppdatera befintliga operationer** (under **Val för filen**) skriver över en operation som redan finns.
   - Den skriver filens **resurs, ställtid, stycktid, tidsenhet och Kalkyl**, samt **beskrivning, kommentar och packinstruktion** för de celler som är ifyllda. En tom textcell lämnar det sparade värdet orört.
   - Utskriftsvalet för kommentaren följer kryssrutan **Skriv ut kommentaren på arbetskortet** bara på rader som har en kommentar som skiljer sig från den sparade. En oförändrad kommentar, som i en export som läses in igen, behåller sitt utskriftsval.
-  - Det är så en rutt som importerats med fel tidsenhet rättas: kör om Operationslistan med kryssrutan i, så räknas tiderna om enligt **Enhet**-kolumnen.
+  - Det är så en rutt som importerats med fel tidsenhet rättas: läs in Operationslistan igen med kryssrutan i, så räknas tiderna om enligt **Enhet**-kolumnen.
   - En operation som har material kopplat till sig kan inte märkas Kalkyl — raden blir ett fel tills operationskopplingen tagits bort på strukturraden, precis som på artikelkortet.
-  - Förhandsgranskningen visar raderna som **Uppdateras**.
+  - Kontrollen visar vad som blir annorlunda under **Ändras**, med värdet före och efter.
   - Frisläppta tillverkningsordrar påverkas inte — de behåller sin kopia av operationerna från frisläppet.
   - Kryssrutan kan inte kombineras med **Hoppa över rader som redan finns**; kryssar du i den ena släcks den andra.
 

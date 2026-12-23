@@ -26,6 +26,8 @@ import {
   type ProfileDimensionKey,
 } from "./article-profile-cells.js";
 import { batchTrackableArticle } from "../../stock/service/batch-tracking.js";
+import { articleLocationPlaceProblem } from "../../stock/service/article-locations.js";
+import { createStockPlaceResolver, type ImportStockPlaces } from "./stock-place-cells.js";
 import { resolveTracking } from "../../stock/service/article-tracking.js";
 import {
   resolveColumns,
@@ -45,6 +47,8 @@ export const ARTICLE_IMPORT_FIELDS = [
   "groupCode",
   "articleCode",
   "standardCost",
+  // Försäljningspris (SEK per grundenhet): empty = untouched, 0 = 0 kr.
+  "salesPrice",
   "weight",
   // Material och form (0241/0242): Vikt per meter, the material (its
   // benämning or materialnummer) and the form — Form plus one column per
@@ -106,6 +110,11 @@ export const ARTICLE_IMPORT_FIELDS = [
   // price; prices come from the Prislista Inköp import.
   "quantityPerPackage",
   "primarySupplierNumber",
+  // Huvudplats (the Lager tab's Lagerplats): the place by its name, with its
+  // warehouse when the name is not unique. The saldoimport's place rules
+  // (stock-place-cells.ts): a missing place is created. "***" = none.
+  "defaultWarehouseName",
+  "defaultLocationName",
 ] as const;
 
 // Normalized header -> target field (see normalizeHeader: "Benämning" ->
@@ -151,6 +160,15 @@ export const ARTICLE_HEADER_ALIASES: Record<string, string> = {
   artikelgrupp: "groupCode",
   artikelgruppkod: "groupCode",
   artikelkod: "articleCode",
+  forsaljningspris: "salesPrice",
+  forsaljningsprissek: "salesPrice",
+  saljpris: "salesPrice",
+  // The template's "Huvudplats: lager" and "Huvudplats". A plain Lagerplats
+  // in an article list (no quantity beside it — that is the saldoimport's
+  // file, detect.ts) is the huvudplats too; a plain Lager is not read.
+  huvudplatslager: "defaultWarehouseName",
+  huvudplats: "defaultLocationName",
+  lagerplats: "defaultLocationName",
   standardpris: "standardCost",
   standardkostnad: "standardCost",
   kostnad: "standardCost",
@@ -250,6 +268,9 @@ export interface ExistingArticle {
   // Optional: only the article import reads it.
   articleCode?: string | null;
   standardCost: string | null;
+  // Optional: only the article import reads them (Försäljningspris, Huvudplats).
+  salesPrice?: string | null;
+  defaultLocationId?: string | null;
   // Optional: the saldoimport and the article import read it (Spårning, #8).
   tracking?: ArticleTracking;
   // Optional: only the saldoimport reads it (Serienummer skapas).
@@ -300,7 +321,18 @@ export interface ArticleImportDeps {
   // carry it (article-profile-cells.ts materialsByKey). Only asked when the
   // file has a Material cell.
   materialsByKey(): Promise<Map<string, ImportMaterial[]>>;
+  // Huvudplats: the warehouses and places (the saldoimport's lookup). Only
+  // asked when the file has a Huvudplats cell — optional so the fakes of
+  // tests without one need none.
+  stockPlaces?(): Promise<ImportStockPlaces>;
 }
+
+// Where the article's huvudplats goes: an existing place, one the commit
+// creates, or "***" (no huvudplats — only staged for an article that has one).
+export type ArticleDefaultLocationPlan =
+  | { kind: "location"; locationId: string }
+  | { kind: "new"; warehouseName: string; locationName: string }
+  | { kind: "fallback" };
 
 // The Revisioner tab's registers, set by one row: the article's active
 // revision, and a drawing number with (optionally) its active revision.
@@ -355,6 +387,10 @@ export interface ArticleCreatePlan {
   weightPerMeter?: number | null;
   materialId?: string | null;
   profile?: ArticleProfile | null;
+  // Försäljningspris and Huvudplats — optional for the same reason. Without
+  // a huvudplats the article gets "***" (fallbackLocationId), as always.
+  salesPrice?: number;
+  defaultLocation?: ArticleDefaultLocationPlan;
 }
 
 export interface ArticleUpdatePlan {
@@ -367,6 +403,8 @@ export interface ArticleUpdatePlan {
     groupCode?: string; // resolved to groupId inside the commit transaction
     articleCode?: string; // resolved to articleCodeId the same way
     standardCost?: number;
+    // Present only when the price really changes (the trigger writes history).
+    salesPrice?: number;
     weight?: number;
     surfaceTreatment?: string | null;
     colour?: string | null;
@@ -401,12 +439,17 @@ export interface ArticleUpdatePlan {
   // (the one primarySupplierId makes primary, else the existing one);
   // null clears it.
   primarySupplierLeadTimeDays?: number | null;
+  // Huvudplats: present only when it changes. The commit locks the article,
+  // then the place, and asks the card's rule again (article-locations.ts).
+  defaultLocation?: ArticleDefaultLocationPlan;
 }
 
 export interface ArticleImportPlan {
   rows: ImportRowResult[];
   summary: ImportSummary;
-  willCreate: { units: string[]; articleGroups: string[]; articleCodes: string[] };
+  // warehouses / stockLocations ("Lager / Plats"): what the Huvudplats cells
+  // of the written rows make the commit create.
+  willCreate: { units: string[]; articleGroups: string[]; articleCodes: string[]; warehouses?: string[]; stockLocations?: string[] };
   creates: ArticleCreatePlan[];
   updates: ArticleUpdatePlan[];
   fallbackUnitId: string;
@@ -417,6 +460,9 @@ export interface ArticleImportPlan {
 // Ledtid (dagar): whole days; the ceiling only keeps a typo out of the
 // integer columns.
 const LEAD_TIME_MAX_DAYS = 9999;
+
+// articles.sales_price numeric(14,4).
+const SALES_PRICE_MAX = numericMax(14, 4);
 
 // articles.weight_per_meter numeric(12,4).
 const WEIGHT_PER_METER_MAX = numericMax(12, 4);
@@ -516,6 +562,13 @@ export async function planArticleImport(
   const materialMap = records.some((r) => (r["material"] ?? "") !== "")
     ? await deps.materialsByKey()
     : new Map<string, ImportMaterial[]>();
+
+  // Huvudplats: the places are only read when some row names one.
+  const hasPlaceCells = records.some((r) => (r["defaultLocationName"] ?? "") !== "" || (r["defaultWarehouseName"] ?? "") !== "");
+  if (hasPlaceCells && !deps.stockPlaces) throw new Error("planArticleImport: stockPlaces is not wired");
+  const placeResolver = hasPlaceCells
+    ? createStockPlaceResolver(await deps.stockPlaces!(), { locationMissing: "Huvudplats saknas — ange lagerplatsen i lagret, eller lämna båda tomma" })
+    : null;
 
   const rows: ImportRowResult[] = [];
   const creates: ArticleCreatePlan[] = [];
@@ -633,6 +686,64 @@ export async function planArticleImport(
         standardCost = null;
       } else {
         values["standardCost"] = standardCost;
+      }
+    }
+
+    // Försäljningspris: SEK per grundenhet, numeric(14,4) — further decimals
+    // are rounded with a warning. Empty = untouched; 0 is a price of 0 kr.
+    const salesPriceCell = record["salesPrice"] ?? "";
+    let salesPrice: number | undefined;
+    if (salesPriceCell !== "") {
+      const parsed = normalizeDecimal(salesPriceCell);
+      if (parsed === null) errors.push(`Ogiltigt försäljningspris: "${salesPriceCell}"`);
+      else if (parsed < 0) errors.push("Försäljningspriset kan inte vara negativt");
+      else {
+        const rounded = round4(parsed);
+        if (rounded > SALES_PRICE_MAX) errors.push(`Försäljningspriset är för stort (max ${SALES_PRICE_MAX})`);
+        else {
+          if (rounded !== parsed) warnings.push(`Försäljningspriset ${salesPriceCell} avrundas till ${rounded} (högst 4 decimaler)`);
+          salesPrice = rounded;
+          values["salesPrice"] = salesPrice;
+        }
+      }
+    }
+
+    // Huvudplats (+ Huvudplats: lager) — the saldoimport's place rules. A
+    // place that is not the article's huvudplats today must be active and
+    // not blocked (the card's rule and text, articleLocationPlaceProblem);
+    // the current one may stay whatever its state. "***" = no huvudplats.
+    const placeWarehouseCell = record["defaultWarehouseName"] ?? "";
+    const placeCell = record["defaultLocationName"] ?? "";
+    let defaultLocation: ArticleDefaultLocationPlan | undefined;
+    if (placeResolver && (placeWarehouseCell !== "" || placeCell !== "")) {
+      const place = placeResolver.resolve(placeWarehouseCell, placeCell);
+      errors.push(...place.errors);
+      warnings.push(...place.warnings);
+      const currentId = existing?.defaultLocationId ?? null;
+      if (place.target?.kind === "fallback") {
+        values["defaultLocationName"] = placeCell;
+        // A new article gets "***" anyway; an existing one without a
+        // huvudplats (none, or "***" already) is left as it is.
+        if (existing && currentId !== null && currentId !== fallback.locationId) defaultLocation = { kind: "fallback" };
+      } else if (place.target?.kind === "location") {
+        const facts = placeResolver.location(place.target.locationId)!;
+        values["defaultLocationName"] = facts.name;
+        values["defaultWarehouseName"] = facts.warehouseName;
+        if (place.target.locationId !== currentId) {
+          const problem =
+            place.otherWarehouse ??
+            articleLocationPlaceProblem(
+              { primaryLocationId: facts.id, alternativeLocationIds: [] },
+              { primaryLocationId: currentId, alternativeLocationIds: [] },
+              new Map([[facts.id, { id: facts.id, name: facts.name, warehouseName: facts.warehouseName, active: facts.active ?? true, blocked: facts.blocked ?? false }]])
+            );
+          if (problem) errors.push(problem);
+          else defaultLocation = place.target;
+        }
+      } else if (place.target?.kind === "new") {
+        values["defaultLocationName"] = place.target.locationName;
+        values["defaultWarehouseName"] = place.target.warehouseName;
+        defaultLocation = place.target;
       }
     }
 
@@ -1105,6 +1216,8 @@ export async function planArticleImport(
         ...(weightPerMeter != null ? { weightPerMeter } : {}),
         ...(materialId !== null ? { materialId } : {}),
         ...(profile !== null ? { profile } : {}),
+        ...(salesPrice !== undefined ? { salesPrice } : {}),
+        ...(defaultLocation !== undefined ? { defaultLocation } : {}),
       });
     } else {
       // Empty cell on update = leave the existing value untouched (never
@@ -1126,6 +1239,12 @@ export async function planArticleImport(
         // already means the value is genuinely changing.
         const existingCost = existing.standardCost !== null ? Number(existing.standardCost) : null;
         if (existingCost === null || existingCost !== standardCost) patch.standardCost = standardCost;
+      }
+      // Försäljningspris: only a real change is staged — an unchanged price
+      // writes nothing and gets no history row.
+      if (salesPrice !== undefined) {
+        const stored = existing.salesPrice != null ? Number(existing.salesPrice) : null;
+        if (stored !== salesPrice) patch.salesPrice = salesPrice;
       }
       if (weight !== null) patch.weight = weight;
       if (surfaceTreatment !== null && surfaceTreatment !== existing.surfaceTreatment) {
@@ -1161,9 +1280,15 @@ export async function planArticleImport(
         ...(revisions ? { revisions } : {}),
         ...(primarySupplierId !== null ? { primarySupplierId } : {}),
         ...(primarySupplierLeadTimeDays !== undefined ? { primarySupplierLeadTimeDays } : {}),
+        ...(defaultLocation !== undefined ? { defaultLocation } : {}),
       });
     }
   });
+
+  // Huvudplats: only the places of the rows that are written are created.
+  const placesToCreate = placeResolver?.willCreate(
+    [...creates, ...updates].flatMap((item) => (item.defaultLocation?.kind === "new" ? [item.defaultLocation] : []))
+  );
 
   return {
     rows,
@@ -1172,6 +1297,7 @@ export async function planArticleImport(
       units: [...newUnits.values()],
       articleGroups: [...newGroups].sort(),
       articleCodes: [...newArticleCodes].sort(),
+      ...(placesToCreate && (placesToCreate.warehouses.length > 0 || placesToCreate.stockLocations.length > 0) ? placesToCreate : {}),
     },
     creates,
     updates,

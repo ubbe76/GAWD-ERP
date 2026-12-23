@@ -2977,17 +2977,27 @@ export function createSalesRepository(db: Db) {
     },
 
     // Valuta: requireNoRows makes the UPDATE conditional on a list without
-    // rows (a currency change) — "has_rows" when a row is there.
+    // rows (a currency change) — "has_rows" when a row is there. The list is
+    // locked FOR UPDATE in a statement of its own first: a row on its way in
+    // (the card's POST through the foreign key, the import's FOR SHARE) holds
+    // the list, and an UPDATE that only waited for that lock would go on with
+    // the rows it saw before the wait — prices written in the old currency
+    // in a list that changed to the new one.
     async updatePriceList(id: string, input: UpdatePriceListInput, opts: { requireNoRows?: boolean } = {}) {
-      const where = opts.requireNoRows
-        ? and(eq(priceLists.id, id), sql`not exists (select 1 from ${priceListRows} r where r.price_list_id = ${id})`)
-        : eq(priceLists.id, id);
-      const [row] = await db.update(priceLists).set(input).where(where).returning();
-      if (!row && opts.requireNoRows) {
-        const [exists] = await db.select({ id: priceLists.id }).from(priceLists).where(eq(priceLists.id, id));
-        if (exists) return "has_rows" as const;
+      if (!opts.requireNoRows) {
+        const [row] = await db.update(priceLists).set(input).where(eq(priceLists.id, id)).returning();
+        return row ?? null;
       }
-      return row ?? null;
+      return db.transaction(async (tx) => {
+        const [list] = await tx.select({ id: priceLists.id }).from(priceLists).where(eq(priceLists.id, id)).for("update");
+        if (!list) return null;
+        const [row] = await tx
+          .update(priceLists)
+          .set(input)
+          .where(and(eq(priceLists.id, id), sql`not exists (select 1 from ${priceListRows} r where r.price_list_id = ${id})`))
+          .returning();
+        return row ?? ("has_rows" as const);
+      });
     },
 
     // Pre-checks customers.price_list_id for a friendly 409 in the common

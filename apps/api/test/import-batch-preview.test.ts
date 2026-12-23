@@ -120,7 +120,7 @@ describe("ImportService.previewBatch", () => {
 
     expect(files.map((f) => f.status)).toEqual(["failed", "blocked", "blocked"]);
     const failed = files[0] as Extract<(typeof files)[number], { status: "failed" }>;
-    expect(failed.error).toBe("Filen har fel på 1 rad — rätta filen eller hoppa över den");
+    expect(failed.error).toBe("Filen har fel på 1 rad — rätta filen eller ta bort den");
     expect(failed.summary).toMatchObject({ create: 1, error: 1 });
     expect(failed.rows![1]!.errors).toEqual(["Kundnummer saknas"]);
 

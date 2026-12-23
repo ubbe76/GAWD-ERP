@@ -1,59 +1,88 @@
-// The article page's import entities — one config per Monitor G5 article
-// export — shared by the single-file tabs (ArticleImportTabs) and the
-// multi-file wizard ("Alla filer"). IMPORT_ENTITY_ORDER mirrors
-// packages/shared/src/import.ts (the web app cannot import @navet/shared):
-// the order the multi-file wizard commits in, each later entity depending
-// on the earlier ones (units/prices need the articles, the structure
-// resolves its Operation column against the routing).
+// Every import type's columns, options and hints, and the order the types
+// are committed in (IMPORT_COMMIT_ORDER mirrors packages/shared/src/import.ts
+// — the web app cannot import @navet/shared). What a type is called on the
+// page, and its group there, is importCatalog.ts.
 import type { ImportOptionConfig } from "../components/import/ImportOptionsPanel";
 import {
   ARTICLE_IMPORT_FIELDS,
+  ARTICLE_LOCATION_IMPORT_FIELDS,
   ARTICLE_UNIT_IMPORT_FIELDS,
   BOM_IMPORT_FIELDS,
   CUSTOMER_CONTACT_IMPORT_FIELDS,
   CUSTOMER_DELIVERY_ADDRESS_IMPORT_FIELDS,
   CUSTOMER_IMPORT_FIELDS,
   CUSTOMER_PRICE_IMPORT_FIELDS,
+  PRICE_LIST_PRICE_IMPORT_FIELDS,
   ROUTING_IMPORT_FIELDS,
   STOCK_BALANCE_IMPORT_FIELDS,
+  STOCK_LOCATION_IMPORT_FIELDS,
   SUPPLIER_CONTACT_IMPORT_FIELDS,
   SUPPLIER_DELIVERY_ADDRESS_IMPORT_FIELDS,
+  SUPPLIER_PAYMENT_IMPORT_FIELDS,
   SUPPLIER_IMPORT_FIELDS,
   SUPPLIER_PRICE_IMPORT_FIELDS,
+  LEGO_WORK_CENTER_IMPORT_FIELDS,
+  PRODUCTION_GROUP_IMPORT_FIELDS,
+  WORK_CENTER_IMPORT_FIELDS,
   type ImportFieldConfig,
 } from "./importFields";
 
 export interface ImportEntityConfig {
   entity: string;
-  /** Short name — the tab label and the multi-file wizard's badge. */
-  label: string;
-  title: string;
-  meta: string;
   // Manual chapter for the HelpLink — "artiklar" unless the entity is
   // documented in the purchase/sales chapter (the price imports).
-  chapter: "artiklar" | "inkop" | "forsaljning" | "lager";
+  chapter: "artiklar" | "inkop" | "forsaljning" | "lager" | "tillverkning";
   anchor: string;
   fields: ImportFieldConfig[];
   defaults?: Record<string, string>;
-  // Shown above the wizard on the entity's own tab AND on its card in the
-  // multi-file wizard ("Alla filer").
+  /** What is worth knowing about the file, under Val för filen. */
   notice?: string;
-  // Shown instead of `notice` on the entity's own single-file tab only — for
-  // advice that is about running the tabs in order, which Alla filer does by
-  // itself (the customer and supplier pages).
-  tabNotice?: string;
   skipExistingHint: string;
   extraOptions?: ImportOptionConfig[];
 }
 
-export const IMPORT_ENTITY_ORDER = ["articles", "articleUnits", "routing", "bom", "supplierPrices", "customerPrices", "stockBalances"];
+// Mirrors ARTICLE_BOUND_EXPORT_ENTITIES in packages/shared/src/import.ts: the
+// types whose export follows an article selection (Kopierat, Urval).
+export const ARTICLE_BOUND_EXPORT_ENTITIES = [
+  "articles",
+  "articleUnits",
+  "articleLocations",
+  "routing",
+  "bom",
+  "supplierPrices",
+  "priceListPrices",
+  "customerPrices",
+  "stockBalances",
+];
+
+// Mirrors IMPORT_COMMIT_ORDER in packages/shared/src/import.ts: the order
+// files of several pages are committed in, each type after the ones it needs.
+export const IMPORT_COMMIT_ORDER = [
+  "suppliers",
+  "supplierContacts",
+  "supplierDeliveryAddresses",
+  "supplierPayments",
+  "productionGroups",
+  "workCenters",
+  "legoWorkCenters",
+  "stockLocations",
+  "articles",
+  "articleUnits",
+  "articleLocations",
+  "routing",
+  "bom",
+  "supplierPrices",
+  "priceListPrices",
+  "customers",
+  "customerContacts",
+  "customerDeliveryAddresses",
+  "customerPrices",
+  "stockBalances",
+];
 
 export const IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
   articles: {
     entity: "articles",
-    label: "Artiklar",
-    title: "Importera artiklar",
-    meta: "CSV eller Excel (.xlsx)",
     chapter: "artiklar",
     anchor: "importera-artiklar",
     fields: ARTICLE_IMPORT_FIELDS,
@@ -63,9 +92,6 @@ export const IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
   },
   articleUnits: {
     entity: "articleUnits",
-    label: "Enheter",
-    title: "Importera alternativa enheter",
-    meta: "CSV eller Excel (.xlsx) — en rad per artikel och enhet",
     chapter: "artiklar",
     anchor: "importera-alternativa-enheter",
     fields: ARTICLE_UNIT_IMPORT_FIELDS,
@@ -76,9 +102,6 @@ export const IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
   },
   routing: {
     entity: "routing",
-    label: "Operationer",
-    title: "Importera operationer",
-    meta: "En rad per operation",
     chapter: "artiklar",
     anchor: "importera-operationer",
     fields: ROUTING_IMPORT_FIELDS,
@@ -102,9 +125,6 @@ export const IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
   },
   bom: {
     entity: "bom",
-    label: "Struktur",
-    title: "Importera artikelstruktur",
-    meta: "En rad per komponent",
     chapter: "artiklar",
     anchor: "importera-artikelstruktur",
     fields: BOM_IMPORT_FIELDS,
@@ -128,26 +148,20 @@ export const IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
       },
     ],
     notice:
-      "Importera operationerna först om strukturraderna ska kopplas till en operation — kolumnen Operation slår upp sekvensnumret på artikelns befintliga rutt. Saknas operationen importeras raden ändå, utan koppling, och materialet dras vid slutrapporteringen. Samma komponent får förekomma flera gånger på en artikel (t.ex. olika Pos.) — raderna importeras var för sig och förhandsgranskningen varnar.",
+      "Importera operationerna först om strukturraderna ska kopplas till en operation — kolumnen Operation slår upp sekvensnumret på artikelns befintliga rutt. Saknas operationen importeras raden ändå, utan koppling, och materialet dras vid slutrapporteringen. Samma komponent får förekomma flera gånger på en artikel (t.ex. olika Pos.) — raderna importeras var för sig och kontrollen varnar.",
   },
   supplierPrices: {
     entity: "supplierPrices",
-    label: "Inköpspriser",
-    title: "Importera inköpspriser",
-    meta: "CSV eller Excel (.xlsx) — vanlig prislista eller stafflad",
     chapter: "inkop",
     anchor: "importera-inkopspriser",
     fields: SUPPLIER_PRICE_IMPORT_FIELDS,
     notice:
-      "Två sorters prislistor läses med samma flik: den vanliga listan (med Förvald = huvudleverantör) och den stafflade listan (Gränsvärde antal + den andra Pris-kolumnen som staffelpris). Rabatt räknas in i priset. Ställpris och Prisdatum importeras inte.",
+      "Två sorters prislistor läses: den vanliga listan (med Förvald = huvudleverantör) och den stafflade listan (Gränsvärde antal + den andra Pris-kolumnen som staffelpris). Rabatt räknas in i priset. Ställpris och Prisdatum importeras inte.",
     skipExistingHint:
       "Leverantörer som redan finns i artikelns katalog lämnas orörda, staffel inräknad. Utan kryss uppdateras pris, artikelnummer och huvudleverantör med filens värden.",
   },
   customerPrices: {
     entity: "customerPrices",
-    label: "Kundpriser",
-    title: "Importera kundpriser",
-    meta: "CSV eller Excel (.xlsx) — vanlig prislista eller stafflad",
     chapter: "forsaljning",
     anchor: "importera-kundpriser",
     fields: CUSTOMER_PRICE_IMPORT_FIELDS,
@@ -156,11 +170,38 @@ export const IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
     skipExistingHint:
       "Kunder som redan har ett pris (staffel inräknad) eller ett artikelnummer på artikeln behåller det. Utan kryss uppdateras de med filens värden.",
   },
+  stockLocations: {
+    entity: "stockLocations",
+    chapter: "lager",
+    anchor: "importera-lagerplatser",
+    fields: STOCK_LOCATION_IMPORT_FIELDS,
+    notice:
+      "En rad per lagerplats, med Lager och Lagerplats som nyckel: en plats som saknas skapas (även lagret), en som finns får de celler filen fyller i. Tom cell lämnar fältet orört; en ny plats blir fast, aktiv och ospärrad. Exporten från Lager → Lagerplatser går att läsa in som den är. En plats med saldo kan inte inaktiveras, och en lagerplats kan inte byta namn genom filen — ett annat namn är en annan plats.",
+    skipExistingHint:
+      "Lagerplatser som redan finns lämnas precis som de är. Utan kryss uppdateras de med filens värden.",
+  },
+  articleLocations: {
+    entity: "articleLocations",
+    chapter: "lager",
+    anchor: "importera-alternativa-lagerplatser",
+    fields: ARTICLE_LOCATION_IMPORT_FIELDS,
+    notice:
+      "En rad per artikel och alternativ lagerplats; radernas ordning i filen blir platsernas ordning. Filen ersätter hela uppsättningen för varje artikel den nämner — artiklar som inte står i filen rörs inte. En rad utan lagerplats tömmer artikelns alternativa platser. Huvudplatsen sätts i artikelfilen.",
+    skipExistingHint:
+      "Artiklar som redan har alternativa lagerplatser behåller dem. Utan kryss ersätts de med filens.",
+  },
+  priceListPrices: {
+    entity: "priceListPrices",
+    chapter: "forsaljning",
+    anchor: "importera-prislistepriser",
+    fields: PRICE_LIST_PRICE_IMPORT_FIELDS,
+    notice:
+      "En rad per prislista, artikel och Från antal, med priset i prislistans valuta. En prislista som saknas skapas. Artikelns rader i prislistan ersätts av filens — artiklar som inte står i filen behåller sina priser. En prislistas valuta ändras inte av importen.",
+    skipExistingHint:
+      "Artiklar som redan har priser i prislistan behåller dem. Utan kryss ersätts de med filens.",
+  },
   stockBalances: {
     entity: "stockBalances",
-    label: "Lagersaldon",
-    title: "Importera lagersaldon",
-    meta: "CSV eller Excel (.xlsx) — en rad per artikel och lagerplats",
     chapter: "lager",
     anchor: "importera-lagersaldon",
     fields: STOCK_BALANCE_IMPORT_FIELDS,
@@ -169,51 +210,27 @@ export const IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
     skipExistingHint:
       "Lagerplatser där artikeln redan har ett saldo lämnas orörda och listas som överhoppade. Utan kryss sätts saldot till filens antal.",
   },
-};
-
-// Customer import page: the three entities, mirroring
-// CUSTOMER_IMPORT_ENTITY_ORDER in packages/shared/src/import.ts (the web app
-// cannot import @navet/shared). Customers first — contacts and delivery
-// addresses attach to them by customer number.
-export const CUSTOMER_IMPORT_ENTITY_ORDER = ["customers", "customerContacts", "customerDeliveryAddresses"];
-
-export const CUSTOMER_IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
   customers: {
     entity: "customers",
-    label: "Kunder",
-    title: "Importera kunder",
-    meta: "CSV eller Excel (.xlsx)",
     chapter: "forsaljning",
     anchor: "importera-kunder",
     fields: CUSTOMER_IMPORT_FIELDS,
-    tabNotice:
-      "Består kundexporten av flera filer, kör den här fliken en gång per fil, i ordningen Lista → Övrigt → Postadress → Fakturaadress: Lista-körningen skapar kunderna (matchning på kundnummer) med namn, organisationsnummer och VAT-nummer — och villkor, speditör, prislista och rabatt om de kolumnerna finns med i filen. Övrigt-körningen kompletterar kunderna och måste köras före Postadress, eftersom den liksom Lista mappar det korta namnet. Postadress-körningen ersätter sedan kortnamnet med det juridiska namnet och fyller i adressen, och Fakturaadress-körningen fakturaadressen. Kontakter och leveransadresser importeras efteråt på sina egna flikar. Fliken Alla filer gör allt detta av sig själv.",
     skipExistingHint:
       "Kunder som redan finns i registret uppdateras inte — de lämnas precis som de är och listas som överhoppade i resultatet. Utan kryss uppdateras de med filens värden. Lämna rutan avmarkerad för Övrigt-, Postadress- och Fakturaadress-filerna — de uppdaterar kunderna som Lista-filen skapar, och deras fält skrivs annars aldrig in.",
   },
   customerContacts: {
     entity: "customerContacts",
-    label: "Kontakter",
-    title: "Importera kontakter",
-    meta: "CSV eller Excel (.xlsx) — en rad per kontakt",
     chapter: "forsaljning",
     anchor: "importera-kunder",
     fields: CUSTOMER_CONTACT_IMPORT_FIELDS,
-    tabNotice:
-      "Importera kundfliken först — en kontakt kopplas till en befintlig kund via kundnumret och raden blir ett fel om kunden inte finns än.",
     skipExistingHint:
       "Kontakter som redan finns hos kunden (samma namn) hoppas alltid över och listas i resultatet, med eller utan kryss. Befintliga kontakter ändras aldrig — det finns ingen uppdatering, bara skapande.",
   },
   customerDeliveryAddresses: {
     entity: "customerDeliveryAddresses",
-    label: "Leveransadresser",
-    title: "Importera leveransadresser",
-    meta: "CSV eller Excel (.xlsx) — en rad per leveransadress",
     chapter: "forsaljning",
     anchor: "importera-kunder",
     fields: CUSTOMER_DELIVERY_ADDRESS_IMPORT_FIELDS,
-    tabNotice:
-      "Importera kundfliken först — en leveransadress kopplas till en befintlig kund via kundnumret. En adress som är identisk med kundens egen adress hoppas alltid över.",
     notice: "En adress som är identisk med kundens egen adress hoppas alltid över.",
     skipExistingHint:
       "Leveransadresser som redan finns på kunden (samma adress, postnummer, ort och land) hoppas alltid över och listas i resultatet, med eller utan kryss. Befintliga leveransadresser ändras aldrig.",
@@ -227,51 +244,27 @@ export const CUSTOMER_IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
       },
     ],
   },
-};
-
-// Supplier import page: the customer page's twin, mirroring
-// SUPPLIER_IMPORT_ENTITY_ORDER in packages/shared/src/import.ts. Monitor's
-// supplier export has no Fakturaadress file — suppliers have no invoice
-// address in Nav.
-export const SUPPLIER_IMPORT_ENTITY_ORDER = ["suppliers", "supplierContacts", "supplierDeliveryAddresses"];
-
-export const SUPPLIER_IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
   suppliers: {
     entity: "suppliers",
-    label: "Leverantörer",
-    title: "Importera leverantörer",
-    meta: "CSV eller Excel (.xlsx)",
     chapter: "inkop",
     anchor: "importera-leverantorer",
     fields: SUPPLIER_IMPORT_FIELDS,
-    tabNotice:
-      "Består leverantörsexporten av flera filer, kör den här fliken en gång per fil, i ordningen Villkor → Övrigt → Postadress (en äldre export har en enda Lista-fil i stället för Villkor och Övrigt): Villkor-körningen skapar leverantörerna (matchning på leverantörsnummer) med namn, betalningsvillkor, leveransvillkor och leveranssätt, Övrigt-körningen fyller i organisationsnummer, VAT-nummer och vårt kundnummer, och Postadress-körningen ersätter sedan kortnamnet med det juridiska namnet och fyller i adressen. Kontakter och leveransadresser importeras efteråt på sina egna flikar. Fliken Alla filer gör allt detta av sig själv.",
     skipExistingHint:
       "Leverantörer som redan finns i registret uppdateras inte — de lämnas precis som de är och listas som överhoppade i resultatet. Utan kryss uppdateras de med filens värden. Lämna rutan avmarkerad för Övrigt- och Postadress-filerna — de uppdaterar leverantörerna som den första filen skapar, och deras fält skrivs annars aldrig in.",
   },
   supplierContacts: {
     entity: "supplierContacts",
-    label: "Kontakter",
-    title: "Importera kontakter",
-    meta: "CSV eller Excel (.xlsx) — en rad per kontakt",
     chapter: "inkop",
     anchor: "importera-leverantorer",
     fields: SUPPLIER_CONTACT_IMPORT_FIELDS,
-    tabNotice:
-      "Importera leverantörsfliken först — en kontakt kopplas till en befintlig leverantör via leverantörsnumret och raden blir ett fel om leverantören inte finns än.",
     skipExistingHint:
       "Kontakter som redan finns hos leverantören (samma namn) hoppas alltid över och listas i resultatet, med eller utan kryss. Befintliga kontakter ändras aldrig — det finns ingen uppdatering, bara skapande.",
   },
   supplierDeliveryAddresses: {
     entity: "supplierDeliveryAddresses",
-    label: "Leveransadresser",
-    title: "Importera leveransadresser",
-    meta: "CSV eller Excel (.xlsx) — en rad per leveransadress",
     chapter: "inkop",
     anchor: "importera-leverantorer",
     fields: SUPPLIER_DELIVERY_ADDRESS_IMPORT_FIELDS,
-    tabNotice:
-      "Importera leverantörsfliken först — en leveransadress kopplas till en befintlig leverantör via leverantörsnumret. En adress som är identisk med leverantörens egen adress hoppas alltid över.",
     notice: "En adress som är identisk med leverantörens egen adress hoppas alltid över.",
     skipExistingHint:
       "Leveransadresser som redan finns på leverantören (samma adress, postnummer och ort) hoppas alltid över och listas i resultatet, med eller utan kryss. Befintliga leveransadresser ändras aldrig.",
@@ -284,6 +277,44 @@ export const SUPPLIER_IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
         defaultChecked: true,
       },
     ],
+  },
+  supplierPayments: {
+    entity: "supplierPayments",
+    chapter: "inkop",
+    anchor: "importera-betaluppgifter",
+    fields: SUPPLIER_PAYMENT_IMPORT_FIELDS,
+    notice:
+      "En rad per leverantör. Tom cell lämnar fältet orört. Bara de leverantörer du godkänner i listan sparas, och varje ändring står i händelseloggen.",
+    skipExistingHint: "Leverantörer som redan har betaluppgifter lämnas precis som de är.",
+  },
+  productionGroups: {
+    entity: "productionGroups",
+    chapter: "tillverkning",
+    anchor: "importera-resurser",
+    fields: PRODUCTION_GROUP_IMPORT_FIELDS,
+    notice:
+      "En avdelning i filen blir en produktionsgrupp. Har filen en rad per resurs importeras varje avdelning en gång.",
+    skipExistingHint:
+      "Produktionsgrupper som redan finns (samma kod) uppdateras inte. Utan kryss uppdateras namnet med filens värde.",
+  },
+  workCenters: {
+    entity: "workCenters",
+    chapter: "tillverkning",
+    anchor: "importera-resurser",
+    fields: WORK_CENTER_IMPORT_FIELDS,
+    notice:
+      "En resurs har ett tresiffrigt nummer. Har filen en kolumn Kostnadsrad importeras bara raden Ordinarie per resurs. Avdelningar som saknas skapas som produktionsgrupper.",
+    skipExistingHint:
+      "Resurser som redan finns (samma nummer) uppdateras inte. Utan kryss uppdateras de med filens ifyllda värden; tomma celler skriver aldrig över.",
+  },
+  legoWorkCenters: {
+    entity: "legoWorkCenters",
+    chapter: "tillverkning",
+    anchor: "importera-resurser",
+    fields: LEGO_WORK_CENTER_IMPORT_FIELDS,
+    notice: "Legoresursens leverantör måste finnas, eller finnas med i en leverantörsfil bland filerna.",
+    skipExistingHint:
+      "Legoresurser som redan finns (samma nummer) uppdateras inte. Utan kryss uppdateras de med filens ifyllda värden.",
   },
 };
 
@@ -298,12 +329,16 @@ export const IMPORT_TEMPLATE_FILES: Record<string, string> = {
   supplierPrices: "importmall-inkopspriser.xlsx",
   customerPrices: "importmall-kundpriser.xlsx",
   stockBalances: "importmall-lagersaldon.xlsx",
+  stockLocations: "importmall-lagerplatser.xlsx",
+  articleLocations: "importmall-alternativaplatser.xlsx",
+  priceListPrices: "importmall-prislistepriser.xlsx",
   customers: "importmall-kunder.xlsx",
   customerContacts: "importmall-kundkontakter.xlsx",
   customerDeliveryAddresses: "importmall-kundadresser.xlsx",
   suppliers: "importmall-leverantorer.xlsx",
   supplierContacts: "importmall-leverantorskontakter.xlsx",
   supplierDeliveryAddresses: "importmall-leverantorsadresser.xlsx",
+  supplierPayments: "importmall-betaluppgifter.xlsx",
   workCenters: "importmall-resurser.xlsx",
   legoWorkCenters: "importmall-legoresurser.xlsx",
   productionGroups: "importmall-produktionsgrupper.xlsx",

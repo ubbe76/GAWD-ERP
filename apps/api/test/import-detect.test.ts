@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { CUSTOMER_IMPORT_ENTITY_ORDER, IMPORT_ENTITY_ORDER, SUPPLIER_IMPORT_ENTITY_ORDER, importEntitySchema } from "@navet/shared";
+import {
+  ARTICLE_BOUND_EXPORT_ENTITIES,
+  IMPORT_COMMIT_ORDER,
+  importEntitySchema,
+  type ImportEntity,
+} from "@navet/shared";
 import { detectImportEntity, importFileRank } from "../src/modules/import/service/detect.js";
 import { IMPORT_FIELD_HELP } from "../src/modules/import/service/field-help.js";
 
@@ -55,11 +60,27 @@ describe("detectImportEntity", () => {
     expect(detectImportEntity(["Artikelnummer", "Op.", "Stycktid"])).toBe("routing");
   });
 
-  it("only orders entities the schema knows, articles first and prices last", () => {
-    for (const entity of IMPORT_ENTITY_ORDER) expect(importEntitySchema.options).toContain(entity);
-    expect(IMPORT_ENTITY_ORDER[0]).toBe("articles");
-    expect(IMPORT_ENTITY_ORDER.indexOf("routing")).toBeLessThan(IMPORT_ENTITY_ORDER.indexOf("bom"));
-    expect(IMPORT_ENTITY_ORDER.indexOf("articles")).toBeLessThan(IMPORT_ENTITY_ORDER.indexOf("supplierPrices"));
+  it("orders every type once, each after the ones it needs", () => {
+    // The commit order knows every type once, each after the ones it needs.
+    expect([...IMPORT_COMMIT_ORDER].sort()).toEqual([...importEntitySchema.options].sort());
+    const before = (a: ImportEntity, b: ImportEntity) => expect(IMPORT_COMMIT_ORDER.indexOf(a), `${a} before ${b}`).toBeLessThan(IMPORT_COMMIT_ORDER.indexOf(b));
+    before("suppliers", "supplierContacts");
+    before("suppliers", "supplierDeliveryAddresses");
+    before("suppliers", "supplierPayments");
+    before("suppliers", "supplierPrices");
+    before("workCenters", "routing");
+    // The article file's Huvudplats names a place.
+    before("stockLocations", "articles");
+    before("routing", "bom");
+    before("articles", "supplierPrices");
+    before("articles", "articleLocations");
+    before("supplierPrices", "priceListPrices");
+    before("priceListPrices", "customers");
+    before("customers", "customerContacts");
+    before("customers", "customerDeliveryAddresses");
+    before("customers", "customerPrices");
+    expect(IMPORT_COMMIT_ORDER.at(-1)).toBe("stockBalances");
+    expect(ARTICLE_BOUND_EXPORT_ENTITIES).not.toContain("stockLocations");
   });
 });
 
@@ -118,11 +139,6 @@ describe("detectImportEntity — customer exports", () => {
     // Inköp file (Leverantörsnr) sets — so it runs after that file.
     expect(importFileRank("articles", ["Artikelnummer", "Artikelbenämning", "Leverantörsnr", "Antal/kolli (Inköp)"])).toBe(0);
   });
-
-  it("orders the customers before what hangs on them", () => {
-    for (const entity of CUSTOMER_IMPORT_ENTITY_ORDER) expect(importEntitySchema.options).toContain(entity);
-    expect(CUSTOMER_IMPORT_ENTITY_ORDER[0]).toBe("customers");
-  });
 });
 
 // The header rows of Monitor G5's supplier exports (Leverantörslista, 2026-10)
@@ -149,10 +165,10 @@ describe("detectImportEntity — supplier exports", () => {
     expect(detectImportEntity(SUPPLIER_HEADERS.referenser)).toBe("supplierContacts");
   });
 
-  it("leaves Besöksadress and the lego resource list unrecognised", () => {
+  it("leaves Besöksadress unrecognised, and never takes the lego resource list for a supplier file", () => {
     expect(detectImportEntity(SUPPLIER_HEADERS.besoksadress)).toBeNull();
-    expect(detectImportEntity(SUPPLIER_HEADERS.legoResurser)).toBeNull();
-    expect(detectImportEntity(IMPORT_FIELD_HELP.legoWorkCenters.map((f) => f.header))).toBeNull();
+    expect(detectImportEntity(SUPPLIER_HEADERS.legoResurser)).toBe("legoWorkCenters");
+    expect(detectImportEntity(IMPORT_FIELD_HELP.legoWorkCenters.map((f) => f.header))).toBe("legoWorkCenters");
     expect(detectImportEntity(["Leverantör", "Namn"])).toBeNull();
   });
 
@@ -176,9 +192,57 @@ describe("detectImportEntity — supplier exports", () => {
     expect(importFileRank("suppliers", SUPPLIER_HEADERS.postadress)).toBe(1);
     expect(importFileRank("supplierContacts", SUPPLIER_HEADERS.referenser)).toBe(0);
   });
+});
 
-  it("orders the suppliers before what hangs on them", () => {
-    for (const entity of SUPPLIER_IMPORT_ENTITY_ORDER) expect(importEntitySchema.options).toContain(entity);
-    expect(SUPPLIER_IMPORT_ENTITY_ORDER[0]).toBe("suppliers");
+// The resource page's exports (Produktionsgruppslista: Kostnader, Lista,
+// Lego) and its three templates.
+const RESOURCE_HEADERS = {
+  kostnader: ["Prod.grupp", "Namn", "Typ", "Avdelning", "Benämning", "Namn (2)", "Typ (2)", "Förv. ställ", "Förv. styck", "Aktuell, STD", "Aktuell, K.pris 1", "Aktuell, K.pris 2", "Kommande, STD", "Kommande, K.pris 1", "Kommande, K.pris 2"],
+  lista: ["Prod.grupp", "Namn", "Typ", "Op. benämning", "Avdelning", "Lagerställe", "Planerare namn", "Kategori", "Tidshorisont", "Förvald ställtid", "Förvald fördelningstid", "Med i LTK"],
+  lego: ["Prod.grupp", "Namn", "Leverantör", "Namn (2)", "Namn (3)", "Ledtid beställning", "Kötid", "Ledtid", "Skapa inte fakturaunderlag", "Skapa I-order"],
+};
+
+describe("detectImportEntity — resources, lego resources and production groups", () => {
+  it("recognises the three resource exports", () => {
+    expect(detectImportEntity(RESOURCE_HEADERS.kostnader)).toBe("workCenters");
+    expect(detectImportEntity(RESOURCE_HEADERS.lista)).toBe("workCenters");
+    expect(detectImportEntity(RESOURCE_HEADERS.lego)).toBe("legoWorkCenters");
+  });
+
+  it("recognises the three templates — and so the exports of the registers — by their own headings", () => {
+    for (const entity of ["workCenters", "legoWorkCenters", "productionGroups"] as const) {
+      expect(detectImportEntity(IMPORT_FIELD_HELP[entity].map((f) => f.header))).toBe(entity);
+    }
+  });
+
+  it("reads a lego file without the supplier column from its lead times", () => {
+    expect(detectImportEntity(["Nummer", "Namn", "Ledtid (dagar)", "Kötid (dagar)"])).toBe("legoWorkCenters");
+  });
+
+  it("reads the production groups from Avdelning with a name", () => {
+    expect(detectImportEntity(["Avdelning", "Benämning"])).toBe("productionGroups");
+    expect(detectImportEntity(["Avdelningskod", "Avdelningsnamn", "Beskrivning"])).toBe("productionGroups");
+  });
+
+  it("leaves a file with only a number or a code and a name unknown", () => {
+    expect(detectImportEntity(["Nummer", "Namn"])).toBeNull();
+    expect(detectImportEntity(["Kod", "Namn"])).toBeNull();
+    expect(detectImportEntity(["Prod.grupp"])).toBeNull();
+    expect(detectImportEntity(["Avdelning"])).toBeNull();
+  });
+
+  it("never takes a file with an article, customer or supplier number that nothing else wanted", () => {
+    // The lego operation list is a routing; an article list with a resource column stays what it was.
+    expect(detectImportEntity(HEADERS.operationslistaLego)).toBe("routing");
+    expect(detectImportEntity(["Artikelnummer", "Produktionsgrupp", "Typ"])).toBeNull();
+    expect(detectImportEntity(CUSTOMER_HEADERS.besoksadress)).toBeNull();
+    expect(detectImportEntity(["Kund", "Avdelning", "Benämning"])).toBeNull();
+    expect(detectImportEntity(["Leverantör", "Avdelning", "Benämning"])).toBeNull();
+  });
+
+  it("recognises every entity's template as that entity", () => {
+    for (const entity of importEntitySchema.options) {
+      expect(detectImportEntity(IMPORT_FIELD_HELP[entity].map((f) => f.header)), entity).toBe(entity);
+    }
   });
 });

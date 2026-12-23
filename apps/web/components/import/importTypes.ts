@@ -1,7 +1,5 @@
-// Types and small helpers shared by ImportWizard (one file, one entity) and
-// MultiFileImportWizard (every Monitor article export at once). Mirrors the
-// API's response shapes — the web app cannot import @navet/shared.
-import type { ImportFieldConfig } from "../../lib/importFields";
+// The import API's response shapes (the web app cannot import @navet/shared)
+// and small helpers for the import page.
 
 export interface ParseResponse {
   headers: string[];
@@ -65,12 +63,6 @@ export interface CommitResponse {
   skippedRows: SkippedRow[];
   registersCreated: Record<string, string[]>;
 }
-
-export const ACTION_LABELS: Record<PreviewRow["action"], string> = {
-  create: "Ny",
-  update: "Uppdateras",
-  skip: "Hoppas över",
-};
 
 // Labels for the auto-created register lists (willCreate/registersCreated
 // keys) — later entity imports add their own keys here.
@@ -155,36 +147,4 @@ export function buildInitialMapping(
   const initial: Record<string, string | null> = {};
   for (const header of headers) initial[header] = suggested[header] ?? null;
   return initial;
-}
-
-// Client-side check before /preview: every required field mapped, no field
-// mapped twice. Returns the message to show, or null when the mapping is fine.
-export function validateMapping(mapping: Record<string, string | null>, fields: ImportFieldConfig[]): string | null {
-  const mapped = Object.values(mapping).filter((field): field is string => field !== null);
-  for (const field of fields) {
-    if (field.required && !mapped.includes(field.field)) {
-      return `En kolumn måste mappas mot ${field.label}`;
-    }
-  }
-  const seen = new Set<string>();
-  for (const field of mapped) {
-    if (seen.has(field)) {
-      const label = fields.find((f) => f.field === field)?.label ?? field;
-      return `Fältet ${label} är mappat mot två kolumner`;
-    }
-    seen.add(field);
-  }
-  return null;
-}
-
-// Problem rows first so they are visible without scrolling; skipped rows
-// next, since they are the other thing the user came to look at.
-export function sortPreviewRows(rows: PreviewRow[]): PreviewRow[] {
-  return [...rows].sort(
-    (a, b) =>
-      Number(b.errors.length > 0) - Number(a.errors.length > 0) ||
-      Number(b.warnings.length > 0) - Number(a.warnings.length > 0) ||
-      Number(b.action === "skip") - Number(a.action === "skip") ||
-      a.rowNumber - b.rowNumber
-  );
 }

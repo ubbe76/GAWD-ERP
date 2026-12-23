@@ -162,12 +162,7 @@ Legoresurser har ingen produktionsgrupp, timkostnad eller veckoschema. De priss�
 
 ## Importera resurser
 
-**Tillverkning → Resurser → Importera** (`/tillverkning/resurser/import`) öppnar en guide med tre flikar — **Produktionsgrupper**, **Resurser** och **Legoresurser** — som tillsammans tar in en fullständig resursexport. Endast administratörer har åtkomst.
-
-- Filer läses som CSV eller Excel (.xlsx, bara det första bladet läses). I CSV känns semikolon, komma och tabb alla igen, och även teckenkodningen identifieras automatiskt.
-- Varje flik kör sin egen guide i fyra steg: **Fil**, **Kolumner**, **Förhandsgranska** och **Resultat**.
-- Mallen laddas ned med **Ladda ned mall** i fliken. Kolumnerna förklaras i [Importmallar](/hjalp/importmallar#resurser) (legoresurser: [Legoresurser](/hjalp/importmallar#legoresurser), produktionsgrupper: [Produktionsgrupper](/hjalp/importmallar#produktionsgrupper)).
-- **Exportera** bredvid ger det som redan finns i registret i samma kolumner, se [Exportera registren som importfiler](/hjalp/importmallar#exportera-registren-som-importfiler).
+Resurserna är tre filtyper: **Produktionsgrupper**, **Resurser** och **Legoresurser**. De läses in under **System → Importera och exportera**, se [Importera och exportera](/hjalp/importera). Knappen **Importera** i resursregistret öppnar samma sida. Mallarnas kolumner förklaras i [Importmallar](/hjalp/importmallar#resurser) (legoresurser: [Legoresurser](/hjalp/importmallar#legoresurser), produktionsgrupper: [Produktionsgrupper](/hjalp/importmallar#produktionsgrupper)).
 
 **Begreppen skiljer sig mellan exportfilerna och gawd:**
 
@@ -178,20 +173,14 @@ Legoresurser har ingen produktionsgrupp, timkostnad eller veckoschema. De priss�
 
 Håll isär de två när du läser rubrikerna nedan. En kolumn som heter "Prod.grupp" mappas alltså mot gawds fält **Nummer**, inte mot produktionsgrupp.
 
-Exporten **"Produktionsgruppslista"** består av tre filer — **Lista**, **Kostnader** och **Lego**. Kör flikarna i den här ordningen:
+Exporten **"Produktionsgruppslista"** består av tre filer:
 
-1. **Produktionsgrupper** (filen Kostnader) — skapar/uppdaterar produktionsgrupperna (filernas avdelningar).
-2. **Resurser** (filerna Kostnader och Lista) — skapar/uppdaterar maskiner och personal, och skapar automatiskt de produktionsgrupper som saknas.
-3. **Legoresurser** (filen Lego) — skapar/uppdaterar legoresurserna. Kräver att leverantörerna redan finns (se [Importera leverantörer](/hjalp/inkop#importera-leverantorer)).
+- **Lista** och **Kostnader** känns igen som **Resurser**. De skapar och uppdaterar maskiner och personal, och de produktionsgrupper som saknas.
+- **Lego** känns igen som **Legoresurser**. Leverantörerna måste finnas, eller finnas med i en leverantörsfil i samma import (se [Importera leverantörer](/hjalp/inkop#importera-leverantorer)).
 
-### Guidens fyra steg
+Nya produktionsgrupper får namn ur Kostnader-filens kolumn "Benämning". Ska grupper som redan finns få nya namn, läs in Kostnader-filen en gång till när importen är klar, och välj **Produktionsgrupper** i listan över vad filen innehåller.
 
-1. **Fil** — välj filen med filväljaren, så läses den in direkt. Första raden ska innehålla kolumnrubriker. Max 10 000 rader per fil.
-2. **Kolumner** — varje kolumn i filen mappas mot ett fält. Kända rubriker föreslås automatiskt (se listorna nedan), och kolumner satta till **Importera inte** hoppas över. Kryssrutan **Hoppa över rader som redan finns** lämnar poster som redan finns helt orörda i stället för att uppdatera/skapa dem — se [Hoppa över befintliga rader](/hjalp/artiklar#hoppa-over-befintliga-rader). Klicka **Förhandsgranska** för att gå vidare.
-3. **Förhandsgranska** — varje rad visas som **Ny**, **Uppdateras** eller **Hoppas över**, tillsammans med eventuella fel och varningar. En ruta ovanför tabellen listar de produktionsgrupper som kommer att skapas automatiskt (fliken Resurser). Knappen **Importera** är låst tills alla fel är åtgärdade — rätta filen och börja om från steget **Fil**.
-4. **Resultat** — visar hur många rader som skapades, uppdaterades och hoppades över. De överhoppade listas i tabellen **Överhoppade rader**, som kan sparas som fil eller skrivas ut. **Klar** går tillbaka till resursregistret.
-
-### Fliken Produktionsgrupper
+### Produktionsgrupper ur filen
 
 Läser exportens **Kostnader**-fil. Kolumner som känns igen automatiskt: "Avdelning" → Kod, "Benämning" → Namn.
 
@@ -201,20 +190,20 @@ Läser exportens **Kostnader**-fil. Kolumner som känns igen automatiskt: "Avdel
 
 > **Exempel:** Kostnader-filen har tre rader med avdelningen PLÅT, en för laserskärningen, en för kantpressen och en för stansen. Produktionsgruppen PLÅT skapas från den första raden, och de två andra listas som överhoppade med texten "Avdelningen förekommer flera gånger i filen".
 
-### Fliken Resurser
+### Resursfilen
 
 Läser exportens **Kostnader**- och **Lista**-fil. Kolumner som känns igen automatiskt:
 
 - "Prod.grupp" → **Nummer** — tre siffror. Ett nummer med en eller två siffror fylls ut med nollor (7 blir 007), eftersom Excel gör om 007 till talet 7 i en kolumn som inte är textformaterad.
 - "Namn" → **Namn**.
-- "Typ" → **Typ**: "Maskin" ger maskin, "Manuellt arbete" ger personal. Ett okänt värde ger maskin och en varning på raden. Ett värde som innehåller "lego" hoppas över med en hänvisning till fliken **Legoresurser**.
+- "Typ" → **Typ**: "Maskin" ger maskin, "Manuellt arbete" ger personal. Ett okänt värde ger maskin och en varning på raden. Ett värde som innehåller "lego" hoppas över med en hänvisning till **Legoresurser**.
 - "Avdelning" → **produktionsgrupp**. Finns produktionsgruppen inte skapas den automatiskt — med namn från "Benämning" när den kolumnen är mappad, annars koden.
 - "Aktuell, STD" → **Timkostnad**.
 - "Aktuell, K.pris 1" → **Kalkylpris 1** och "Aktuell, K.pris 2" → **Kalkylpris 2**.
 - "Förv. ställ" / "Förv. styck" → **Gäller ställ** / **Gäller styck**.
 - "Förvald ställtid" → **Förvald ställtid**.
 - "Op. benämning" → **Förvald operationsbenämning**.
-- Kostnader-filens andra "Namn"-kolumn → **Kostnadsrad**. Den visas som **"Namn (2)"** i kolumnväljaren, eftersom filen har två kolumner med samma rubrik.
+- Kostnader-filens andra "Namn"-kolumn → **Kostnadsrad**. Den heter **"Namn (2)"** under **Ändra kolumner**, eftersom filen har två kolumner med samma rubrik.
 
 Om **Kostnadsrad**: bara den rad per resurs vars Kostnadsrad börjar med **Ordinarie** importeras (även t.ex. "Ordinarie 1000"). Rader märkta **Undantag 1**/**Undantag 2** hoppas över. Saknar en resurs helt en Ordinarie-rad används dess första kostnadsrad, med en varning på raden.
 
@@ -223,27 +212,27 @@ Kolumner som medvetet lämnas omappade: Lagerställe, Planerare namn, Kategori, 
 - Ett nummer som redan används av en legoresurs stoppar raden som ett radfel.
 - Tomma celler skriver aldrig över befintliga värden vid uppdatering. En ny resurs måste ha ett namn.
 
-> **Exempel:** En rad i Lista-filen har Prod.grupp 7, Namn Laserskärning, Typ Maskin och Avdelning PLÅT. gawd lägger upp resursen 007 Laserskärning som maskin i produktionsgruppen PLÅT, och skapar gruppen om den saknas. En rad med Typ "Lego, ytbehandling" hoppas över med en hänvisning till fliken **Legoresurser**.
+> **Exempel:** En rad i Lista-filen har Prod.grupp 7, Namn Laserskärning, Typ Maskin och Avdelning PLÅT. gawd lägger upp resursen 007 Laserskärning som maskin i produktionsgruppen PLÅT, och skapar gruppen om den saknas. En rad med Typ "Lego, ytbehandling" hoppas över med en hänvisning till **Legoresurser**.
 
-### Fliken Legoresurser
+### Legoresursfilen
 
 Läser exportens **Lego**-fil. Kolumner som känns igen automatiskt:
 
-- "Prod.grupp" → **Nummer** — tre siffror. En eller två siffror fylls ut med nollor som på fliken Resurser.
+- "Prod.grupp" → **Nummer** — tre siffror. En eller två siffror fylls ut med nollor som i resursfilen.
 - "Namn" → **Namn**.
 - "Leverantör" → **Leverantörsnummer**.
 - "Ledtid" → **Ledtid (dagar)**, "Kötid" → **Kötid (dagar)** och "Ledtid beställning" → **Ledtid beställning (dagar)**.
 
 Leverantörens namn-/kontaktkolumner ("Namn (2)"/"Namn (3)") samt "Skapa inte fakturaunderlag" och "Skapa I-order" saknar motsvarighet och lämnas omappade.
 
-- Leverantören måste redan finnas i registret (importera fliken **Leverantörer** i inköpsmodulen först, se [Importera leverantörer](/hjalp/inkop#importera-leverantorer)). Annars blir raden ett radfel.
+- Leverantören måste finnas i registret, eller finnas med i en leverantörsfil i samma import. Annars blir raden ett fel.
 - Ett nummer som redan används av en maskin- eller personalresurs stoppar raden som ett radfel.
 
 ### Regler att känna till
 
-- **Allt eller inget.** Innehåller filen ett enda radfel importeras ingenting på den fliken. Det som förhandsgranskningen visar som fel måste rättas i filen först. Varningar stoppar däremot aldrig importen.
+- **Allt eller inget.** Har en rad fel läses ingenting ur filen in. Varningar stoppar aldrig importen.
 - **Ingen nummerserie för resurser.** Numret kommer från filen. Importen räknar inte upp någon nummerserie, till skillnad från kund-/leverantörsimporten.
-- **Rekommenderad ordning:** Produktionsgrupper → Resurser → Legoresurser, se ordningen ovan.
+- **Ordningen** är produktionsgrupper → resurser → legoresurser, hur filerna än släpps.
 
 ## Tillverkningsorder
 

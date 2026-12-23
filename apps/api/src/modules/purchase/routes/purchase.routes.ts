@@ -159,7 +159,7 @@ export async function purchaseRoutes(app: FastifyInstance, opts: { service: Purc
   app.post("/suppliers", async (req, reply) => {
     const input = createSupplierSchema.parse(req.body);
     try {
-      const supplier = await service.createSupplier(input);
+      const supplier = await service.createSupplier(input, req.user?.id ?? null);
       return reply.code(201).send(supplier);
     } catch (err) {
       if (err instanceof RegisterEntryNotFoundError || err instanceof CostCenterNotFoundError) return reply.code(404).send(errorBody(err));
@@ -195,7 +195,7 @@ export async function purchaseRoutes(app: FastifyInstance, opts: { service: Purc
   app.patch<{ Params: { id: string } }>("/suppliers/:id", async (req, reply) => {
     const input = updateSupplierSchema.parse(req.body);
     try {
-      return await service.updateSupplier(req.params.id, input);
+      return await service.updateSupplier(req.params.id, input, req.user?.id ?? null);
     } catch (err) {
       if (err instanceof SupplierNotFoundError) return reply.code(404).send(errorBody(err));
       if (err instanceof RegisterEntryNotFoundError || err instanceof CostCenterNotFoundError) return reply.code(404).send(errorBody(err));

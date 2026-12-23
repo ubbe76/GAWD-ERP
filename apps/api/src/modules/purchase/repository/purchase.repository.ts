@@ -26,6 +26,7 @@ import { loadSupplierOrderDefaults, resolveOrderDefaults } from "./supplier-orde
 import { changeOrderSupplier, loadSupplierChangeFacts } from "./supplier-change.js";
 import { draftTargetsForSuppliers, lockDraftTargetInTx } from "./supply-drafts.js";
 import { insertSupplierCopyRelated, supplierCopySource, type SupplierCopyRelated } from "./partner-copy.js";
+import { lockSupplierPaymentDetails, logSupplierPaymentDetailsChange, SUPPLIER_PAYMENT_DETAIL_KEYS } from "./supplier-payment-audit.js";
 import { loadDeliveryContext } from "../../system/repository/delivery-context.js";
 import {
   articleSupplierPriceBreaks,
@@ -568,7 +569,9 @@ export function createPurchaseRepository(db: Db, periods: PostingPeriodReader = 
     // Kopiera till leverantör: `related` = the contacts and delivery
     // addresses copied from a customer, written in the supplier's own
     // transaction.
-    async createSupplier(input: CreateSupplierInput, related?: SupplierCopyRelated) {
+    // Betaluppgifter given at creation are logged (supplier /
+    // payment_details_updated, from nothing) in the same transaction.
+    async createSupplier(input: CreateSupplierInput, related?: SupplierCopyRelated, userId: string | null = null) {
       // Tillägg: supplier.created commits with the supplier.
       const insert = (supplierNumber: string) =>
         db.transaction(async (tx) => {
@@ -576,6 +579,7 @@ export function createPurchaseRepository(db: Db, periods: PostingPeriodReader = 
             .insert(suppliers)
             .values({ ...input, supplierNumber })
             .returning();
+          await logSupplierPaymentDetailsChange(tx, row!, {}, row!, userId);
           if (related) await insertSupplierCopyRelated(tx, row!.id, related);
           await pluginEvents.emit(tx, { type: "supplier.created", entityId: row!.id, entityNumber: row!.supplierNumber });
           return row!;
@@ -591,9 +595,14 @@ export function createPurchaseRepository(db: Db, periods: PostingPeriodReader = 
       return supplierCopySource(db, id);
     },
 
-    async updateSupplier(id: string, input: UpdateSupplierInput) {
+    // A PATCH that carries any of the betaluppgifter locks the row first and
+    // logs what changed (supplier-payment-audit.ts): "before" is read under
+    // the lock, never from the service's unlocked pre-check.
+    async updateSupplier(id: string, input: UpdateSupplierInput, userId: string | null = null) {
       return db.transaction(async (tx) => {
+        const before = SUPPLIER_PAYMENT_DETAIL_KEYS.some((key) => input[key] !== undefined) ? await lockSupplierPaymentDetails(tx, id) : null;
         const [row] = await tx.update(suppliers).set(input).where(eq(suppliers.id, id)).returning();
+        if (row && before) await logSupplierPaymentDetailsChange(tx, row, before, row, userId);
         if (row) await pluginEvents.emit(tx, { type: "supplier.updated", entityId: row.id, entityNumber: row.supplierNumber });
         return row ?? null;
       });
