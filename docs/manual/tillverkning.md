@@ -572,6 +572,7 @@ Materiallistan och operationerna är en ögonblicksbild från frisläppet, men d
 
 - Rättigheten Tillverkning krävs. I läsläge finns inga knappar.
 - Ändringarna rör **bara den här tillverkningsordern** — artikelns struktur och rutt i beredningen påverkas inte.
+- Saknar artikeln struktur och operationer börjar ordern tom, och du bygger upp den här. Nästa tillverkningsorder på artikeln börjar tom igen.
 - En tillverkningsorder för en [beställningsvara](#tillverkningsorder-for-bestallningsvara) ändras på samma sätt. Förkalkylen på den står kvar.
 - En Planerad, Klar, Stängd eller Makulerad order kan inte ändras ("Material och operationer kan bara ändras när ordern är frisläppt eller pågår").
 

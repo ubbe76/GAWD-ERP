@@ -741,3 +741,31 @@ describe("changing the quantity", () => {
     expect(both.find((r) => r.status === "rejected")).toMatchObject({ reason: expect.any(MoQuantityChangedError) });
   });
 });
+
+// A TO with a structure and a route of its own (the user, 2026-12-23): the
+// article has neither, everything is added on the order.
+describe("an order for an article without structure and route", () => {
+  it("gets its own material and operations, is planned, reported and received — the article stays empty", async () => {
+    const w = await seedWorld();
+    const bare = await articleService.createArticle(parsed(createArticleSchema, { articleNumber: "U1", name: "Unik", type: "manufactured", defaultLocationId: w.location.id, active: true }));
+    const order = await mfgService.createManufacturingOrder({ articleId: bare.id, quantity: 4 }, w.user.id);
+    expect([await mfgService.listOperations(order.id), await materialRows(order.id)]).toEqual([[], []]);
+
+    const { operation } = await mfgService.addOperation(order.id, { sequenceNo: 10, workCenterId: w.r1.id, setupTime: 0, runTimePerUnit: 30, description: "Specialkap" }, w.user.id);
+    await mfgService.addMaterial(order.id, { componentArticleId: w.c1.id, quantity: 8, moOperationId: operation.id }, w.user.id);
+    expect((await planRows(operation.id)).reduce((sum, r) => sum + r.minutes, 0)).toBe(120);
+
+    // Its own rows follow the order's quantity like snapshotted ones.
+    await mfgService.changeQuantity(order.id, { quantity: 5, expectedQuantity: 4 }, w.user.id);
+    expect((await materialRows(order.id))[0]!.quantityPlanned).toBe("10.0000");
+    expect((await planRows(operation.id)).reduce((sum, r) => sum + r.minutes, 0)).toBe(150);
+
+    await mfgService.reportOperationQuantities(operation.id, { quantityOk: 5, quantityScrapped: 0, markDone: true, createdBy: w.user.id });
+    expect([await stockOf(w.c1.id), await stockOf(bare.id)]).toEqual([90, 5]);
+
+    // The register is untouched, and the next order starts empty again.
+    expect([await articleService.getBom(bare.id), await mfgService.listRoutingOperations(bare.id)]).toEqual([[], []]);
+    const next = await mfgService.createManufacturingOrder({ articleId: bare.id, quantity: 1 }, w.user.id);
+    expect([await mfgService.listOperations(next.id), await materialRows(next.id)]).toEqual([[], []]);
+  });
+});
