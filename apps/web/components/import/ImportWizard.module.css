@@ -23,13 +23,6 @@
   opacity: 0.65;
 }
 
-.stepBody {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  max-width: 860px;
-}
-
 .mappingTable {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control-sm);
@@ -71,72 +64,6 @@
 
 .defaultsRow {
   max-width: 340px;
-}
-
-.summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  font-weight: 600;
-  margin: 0;
-}
-.summary [data-tone="error"] {
-  color: var(--status-stopped-text);
-}
-.summary [data-tone="warning"] {
-  color: var(--status-delayed-text);
-}
-.summary [data-tone="skip"] {
-  color: var(--color-text-secondary);
-}
-
-.previewTable {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control-sm);
-  overflow-x: auto;
-}
-.previewHead,
-.previewRow {
-  display: grid;
-  grid-template-columns: 60px 110px 180px 1fr;
-  gap: 12px;
-  padding: 7px 12px;
-  min-width: 560px;
-}
-.previewHead {
-  border-bottom: 1px solid var(--color-divider);
-  color: var(--color-text-muted);
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.previewRow + .previewRow {
-  border-top: 1px solid var(--color-divider);
-}
-.previewRow[data-error="true"] {
-  background: var(--status-stopped-bg);
-}
-.previewRow[data-warning="true"] {
-  background: var(--status-delayed-bg);
-}
-/* Skipped rows are the expected outcome of the option, not a problem — a flat
-   dim instead of a colour that reads as a warning. */
-.previewRow[data-skip="true"] {
-  color: var(--color-text-secondary);
-}
-.messages {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.errorText {
-  color: var(--status-stopped-text);
-}
-.warningText {
-  color: var(--status-delayed-text);
-}
-.skipText {
-  color: var(--color-text-secondary);
 }
 
 .resultHeadline {

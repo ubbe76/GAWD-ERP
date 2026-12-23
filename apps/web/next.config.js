@@ -29,6 +29,11 @@ const nextConfig = {
     return [
       // Artikelgrupper was renamed Varugrupper — keep old bookmarks working.
       { source: "/artikelgrupper", destination: "/varugrupper", permanent: false },
+      // One page for every import and export (2026-12-23) — the four before it.
+      { source: "/artiklar/import", destination: "/system/import?typ=articles", permanent: false },
+      { source: "/kunder/import", destination: "/system/import?typ=customers", permanent: false },
+      { source: "/leverantorer/import", destination: "/system/import?typ=suppliers", permanent: false },
+      { source: "/tillverkning/resurser/import", destination: "/system/import?typ=workCenters", permanent: false },
       { source: "/tillverkning/maskiner", destination: "/tillverkning/resurser", permanent: true },
       // Personal & lön became its own main menu — keep old bookmarks working.
       { source: "/tillverkning/personal", destination: "/personal/anstallda", permanent: false },

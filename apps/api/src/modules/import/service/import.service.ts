@@ -649,7 +649,7 @@ export function createImportService(repo: ImportRepository, options: ImportServi
             const preview = { rows: plan.rows, summary: plan.summary, willCreate: plan.willCreate };
             if (plan.hasErrors) {
               const n = plan.summary.error;
-              const error = `Filen har fel på ${n} ${n === 1 ? "rad" : "rader"} — rätta filen eller hoppa över den`;
+              const error = `Filen har fel på ${n} ${n === 1 ? "rad" : "rader"} — rätta filen eller ta bort den`;
               out.push({ status: "failed", error, ...preview });
               blocked = true;
               continue;

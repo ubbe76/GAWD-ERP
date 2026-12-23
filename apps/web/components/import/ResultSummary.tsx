@@ -26,11 +26,13 @@ interface ResultSummaryProps {
   onError: (message: string) => void;
   /** Skip the "Importen är klar." headline (the multi-file wizard has one per file). */
   compact?: boolean;
+  /** Replaces the counted line ("3 nya · 12 ändras") where the caller has the changes themselves. */
+  headline?: string;
 }
 
 // The Resultat step's body: the counts, the auto-created registers and the
 // skipped-rows table with Spara som fil / Skriv ut. Shared by both wizards.
-export function ResultSummary({ entity, title, fields, mapping, result, onError, compact = false }: ResultSummaryProps) {
+export function ResultSummary({ entity, title, fields, mapping, result, onError, compact = false, headline }: ResultSummaryProps) {
   // Which of the entity's fields the skipped list shows. The saved file gets
   // every MAPPED field (so it can be corrected and re-imported); the screen
   // and the printout get only the identifying required ones — the customer
@@ -119,8 +121,8 @@ export function ResultSummary({ entity, title, fields, mapping, result, onError,
     <>
       {!compact && <p className={styles.resultHeadline}>Importen är klar.</p>}
       <p>
-        {result.created.toLocaleString("sv-SE")} skapade · {result.updated.toLocaleString("sv-SE")} uppdaterade ·{" "}
-        {result.skipped.toLocaleString("sv-SE")} överhoppade
+        {headline ??
+          `${result.created.toLocaleString("sv-SE")} skapade · ${result.updated.toLocaleString("sv-SE")} uppdaterade · ${result.skipped.toLocaleString("sv-SE")} överhoppade`}
       </p>
       {Object.entries(result.registersCreated)
         .filter(([, codes]) => codes.length > 0)

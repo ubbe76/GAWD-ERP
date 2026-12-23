@@ -59,7 +59,7 @@ export function SuppliersPageClient({ suppliers, source, pageSize }: { suppliers
         <div className={shellStyles.topbarActions}>
           <TopbarLink href="/inkop/ordrar">Inköpsordrar</TopbarLink>
           {canImport && (
-            <Link href="/leverantorer/import" className={`${buttonStyles.button} ${buttonStyles.ghost}`}>
+            <Link href="/system/import?typ=suppliers" className={`${buttonStyles.button} ${buttonStyles.ghost}`}>
               Importera
             </Link>
           )}

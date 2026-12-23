@@ -95,12 +95,6 @@ export const ARTIKLAR_SECTIONS: ModuleNavSection[] = [
         title: "Kopierat",
         description: "Din egen arbetslista med artiklar — se vad som ligger i den, lägg till och ta bort artiklar, töm den eller förkalkylera den.",
       },
-      {
-        href: "/artiklar/import",
-        title: "Importera artiklar",
-        description: "Läs in artiklar, strukturer, operationer och priser från CSV- eller Excel-filer.",
-        roles: ["admin"],
-      },
     ],
   },
   {
@@ -899,6 +893,11 @@ export const SYSTEM_SECTIONS: ModuleNavSection[] = [
         href: "/system/kom-igang",
         title: "Kom igång",
         description: "Checklistan för en ny installation — företag, användare, register, grunddata, ekonomi och e-post.",
+      },
+      {
+        href: "/system/import",
+        title: "Importera och exportera",
+        description: "Läs in artiklar, lager, kunder, leverantörer och priser från Excel, hämta mallar, exportera registren och se vad som har importerats.",
       },
       {
         href: "/system/foretagsinfo",

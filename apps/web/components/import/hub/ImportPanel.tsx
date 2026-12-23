@@ -1,0 +1,641 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
+import Link from "next/link";
+import { Button } from "../../ui/Button";
+import { Select } from "../../ui/Field";
+import { FormActions, FormError, FormHint, FormNotice } from "../../ui/Form";
+import { API_URL, ApiError, apiErrorFromBody, apiFetch } from "../../../lib/api";
+import { apiErrorMessage } from "../../../lib/errorMessages";
+import { saveResponse } from "../../../lib/downloadResponse";
+import { IMPORT_CATALOG, importConfig, importOrderOf, importTypeLabel, isImportType } from "../../../lib/importCatalog";
+import type { ImportEntityConfig } from "../../../lib/importEntities";
+import {
+  mappingProblem,
+  reviewCounts,
+  resultHeadline,
+  reviewHeadline,
+  rowCountText,
+  unreadColumns,
+  type ChangeSummary,
+  type RecordChange,
+  type ReviewRow,
+} from "../../../lib/importReview";
+import { useUnsavedGuard } from "../../../lib/unsavedGuard";
+import buttonStyles from "../../ui/Button.module.css";
+import wizardStyles from "../ImportWizard.module.css";
+import { ImportOptionsPanel, initialOptionValues, optionsRequestFields, type ImportOptionsState } from "../ImportOptionsPanel";
+import { MappingTable } from "../MappingTable";
+import { ResultSummary } from "../ResultSummary";
+import {
+  REGISTER_LABELS,
+  buildInitialMapping,
+  formatCodes,
+  isPreviewResponse,
+  type CommitResponse,
+  type DetectResponse,
+  type ParseResponse,
+} from "../importTypes";
+import { ReviewTable } from "./ReviewTable";
+import styles from "./ImportHub.module.css";
+
+const STEPS = ["Filer", "Kontrollera", "Resultat"] as const;
+type Step = (typeof STEPS)[number];
+
+interface Review {
+  rows: ReviewRow[];
+  changes: RecordChange[];
+  changeSummary: ChangeSummary | null;
+  willCreate: Record<string, string[]>;
+}
+
+// One file's answer from /imports/batch-preview.
+interface BatchResult {
+  status: "previewed" | "failed" | "blocked";
+  error?: string;
+  rows?: ReviewRow[];
+  willCreate?: Record<string, string[]>;
+  changes?: RecordChange[];
+  changeSummary?: ChangeSummary;
+}
+
+type HubCommitResponse = CommitResponse & { changeSummary?: ChangeSummary; changes?: RecordChange[] };
+
+interface HubFile {
+  id: string;
+  name: string;
+  // null = not recognised: a type must be chosen before anything is reviewed.
+  entity: string | null;
+  orderRank: number;
+  file: File;
+  parsed: ParseResponse;
+  mapping: Record<string, string | null>;
+  options: ImportOptionsState;
+  review: Review | null;
+  error: string | null;
+  // An earlier file has errors, so this one was not reviewed.
+  blocked: boolean;
+  outcome: "imported" | "failed" | "blocked" | null;
+  result: HubCommitResponse | null;
+}
+
+// Uppdatera is ticked from the start here for the types that otherwise stop
+// at what already exists (operations, structure): the review shows what it
+// changes before anything is written.
+function startOptions(config: ImportEntityConfig | null): ImportOptionsState {
+  const optionValues = initialOptionValues(config?.extraOptions);
+  if ("updateExisting" in optionValues) optionValues.updateExisting = true;
+  return { defaultValues: config?.defaults ?? {}, skipExisting: false, optionValues };
+}
+
+function sortFiles(files: HubFile[]): HubFile[] {
+  return [...files].sort(
+    (a, b) =>
+      importOrderOf(a.entity) - importOrderOf(b.entity) || a.orderRank - b.orderRank || a.name.localeCompare(b.name, "sv")
+  );
+}
+
+async function readFile<T>(path: string, file: File): Promise<T> {
+  const body = new FormData();
+  body.append("file", file);
+  // Multipart, so fetch and not apiFetch (which sends JSON).
+  const res = await fetch(`${API_URL}/api/v1/imports/${path}`, { method: "POST", credentials: "include", body });
+  if (!res.ok) throw apiErrorFromBody(res.status, await res.json().catch(() => ({})), "Filen kunde inte läsas");
+  return res.json() as Promise<T>;
+}
+
+function fileProblem(file: HubFile): string | null {
+  const config = importConfig(file.entity);
+  if (!config) return "Filen känns inte igen på sina rubriker. Välj vad den innehåller, eller ta bort den.";
+  return mappingProblem(file.mapping, config.fields);
+}
+
+function requestOf(file: HubFile) {
+  const config = importConfig(file.entity)!;
+  return {
+    mapping: file.mapping,
+    rows: file.parsed.rows,
+    ...optionsRequestFields(file.options, config.extraOptions),
+  };
+}
+
+// What a review depends on: when it changes, the files are reviewed again.
+function reviewKey(files: HubFile[]): string {
+  return JSON.stringify(files.map((file) => [file.id, file.entity, file.mapping, file.options]));
+}
+
+const keyFieldOf = (config: ImportEntityConfig) => config.fields.find((f) => f.required) ?? config.fields[0]!;
+
+export function ImportPanel({ typ }: { typ?: string }) {
+  const [step, setStep] = useState<Step>("Filer");
+  const [files, setFiles] = useState<HubFile[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
+  const [over, setOver] = useState(false);
+  const [importing, setImporting] = useState<string | null>(null);
+  // The review in progress and the last one done, as reviewKey.
+  const [reviewing, setReviewing] = useState(false);
+  const [reviewed, setReviewed] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const nextId = useRef(0);
+  useUnsavedGuard(files.length > 0 && step !== "Resultat");
+
+  const busy = reading || importing !== null;
+  const waiting = files.some((file) => fileProblem(file) !== null);
+  const key = reviewKey(files);
+  const fresh = reviewed === key && !reviewing;
+
+  const patch = useCallback((id: string, change: Partial<HubFile>) => {
+    setFiles((current) => current.map((file) => (file.id === id ? { ...file, ...change } : file)));
+  }, []);
+
+  async function addFiles(list: File[]) {
+    if (list.length === 0) return;
+    setError(null);
+    setReading(true);
+    const added: HubFile[] = [];
+    const problems: string[] = [];
+    for (const file of list) {
+      try {
+        const data = await readFile<DetectResponse>("detect", file);
+        const entity = isImportType(data.detectedEntity ?? undefined) ? data.detectedEntity : null;
+        added.push({
+          id: `fil-${nextId.current++}`,
+          name: file.name,
+          entity,
+          orderRank: entity ? (data.orderRank ?? 0) : 0,
+          file,
+          parsed: data,
+          mapping: buildInitialMapping(data.headers, data.suggestedMapping),
+          options: startOptions(importConfig(entity)),
+          review: null,
+          error: null,
+          blocked: false,
+          outcome: null,
+          result: null,
+        });
+      } catch (err) {
+        // One unreadable file does not drop the others.
+        problems.push(`${file.name}: ${apiErrorMessage(err, "filen kunde inte läsas")}`);
+      }
+    }
+    // A file with the same name replaces the one before it: the corrected
+    // file is dropped on the page again.
+    const names = new Set(added.map((file) => file.name));
+    setFiles((current) => sortFiles([...current.filter((file) => !names.has(file.name)), ...added]));
+    if (problems.length > 0) setError(problems.join(" · "));
+    setReading(false);
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  // Another type: the file is read again, for that type's suggested columns.
+  async function changeType(file: HubFile, entity: string) {
+    setError(null);
+    setReading(true);
+    try {
+      const data = await readFile<ParseResponse>(`${entity}/parse`, file.file);
+      setFiles((current) =>
+        sortFiles(
+          current.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  entity,
+                  orderRank: data.orderRank ?? 0,
+                  parsed: data,
+                  mapping: buildInitialMapping(data.headers, data.suggestedMapping),
+                  options: startOptions(importConfig(entity)),
+                  review: null,
+                  error: null,
+                }
+              : f
+          )
+        )
+      );
+    } catch (err) {
+      setError(apiErrorMessage(err, "Filen kunde inte läsas"));
+    } finally {
+      setReading(false);
+    }
+  }
+
+  // One request for all files: each is reviewed against what the files
+  // before it leave behind.
+  const review = useCallback(async (current: HubFile[], forKey: string) => {
+    setReviewing(true);
+    setError(null);
+    try {
+      const res = await apiFetch<{ files: BatchResult[] }>("/api/v1/imports/batch-preview", {
+        method: "POST",
+        body: JSON.stringify({ files: current.map((file) => ({ entity: file.entity, ...requestOf(file) })) }),
+      });
+      const byId = new Map(current.map((file, index) => [file.id, res.files[index]]));
+      setFiles((now) =>
+        now.map((file) => {
+          const result = byId.get(file.id);
+          if (!result) return file;
+          return {
+            ...file,
+            blocked: result.status === "blocked",
+            error: result.status === "failed" ? (result.error ?? "Filen kunde inte kontrolleras") : null,
+            review: result.rows
+              ? {
+                  rows: result.rows,
+                  changes: result.changes ?? [],
+                  changeSummary: result.changeSummary ?? null,
+                  willCreate: result.willCreate ?? {},
+                }
+              : null,
+          };
+        })
+      );
+    } catch (err) {
+      setFiles((now) => now.map((file) => ({ ...file, review: null, error: null, blocked: false })));
+      setError(apiErrorMessage(err, "Filerna kunde inte kontrolleras"));
+    } finally {
+      // Also after an error, so it is not repeated until something changes.
+      setReviewed(forKey);
+      setReviewing(false);
+    }
+  }, []);
+
+  // Reviews by itself when the step opens and when a type, a column or a
+  // choice changes. One at a time: a change during a review starts the next
+  // one when it is done (the server runs every review to its end).
+  useEffect(() => {
+    if (step !== "Kontrollera" || files.length === 0 || waiting || busy || reviewing || reviewed === key) return;
+    const timer = setTimeout(() => void review(files, key), 400);
+    return () => clearTimeout(timer);
+  }, [step, files, waiting, busy, reviewing, reviewed, key, review]);
+
+  async function downloadErrors(file: HubFile) {
+    setError(null);
+    try {
+      const res = await fetch(`${API_URL}/api/v1/imports/error-file`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fileName: file.name,
+          headers: file.parsed.headers,
+          rows: file.parsed.rows,
+          errors: (file.review?.rows ?? [])
+            .filter((row) => row.errors.length > 0)
+            .map((row) => ({ rowNumber: row.rowNumber, messages: row.errors })),
+        }),
+      });
+      if (!res.ok) throw apiErrorFromBody(res.status, await res.json().catch(() => ({})), "Filen kunde inte skapas");
+      await saveResponse(res, "fel");
+    } catch (err) {
+      setError(apiErrorMessage(err, "Filen kunde inte skapas"));
+    }
+  }
+
+  async function runImport() {
+    setError(null);
+    let failed = false;
+    for (const file of files) {
+      if (failed) {
+        patch(file.id, { outcome: "blocked", result: null });
+        continue;
+      }
+      setImporting(file.name);
+      try {
+        const result = await apiFetch<HubCommitResponse>(`/api/v1/imports/${file.entity}/commit`, {
+          method: "POST",
+          body: JSON.stringify({ ...requestOf(file), fileName: file.name }),
+        });
+        patch(file.id, { outcome: "imported", result, error: null });
+      } catch (err) {
+        failed = true;
+        // Errors on rows answer with the whole review: something changed
+        // since it was shown.
+        const body = err instanceof ApiError && isPreviewResponse(err.body) ? err.body : null;
+        patch(file.id, {
+          outcome: "failed",
+          result: null,
+          error: apiErrorMessage(err, "Importen misslyckades"),
+          review: body
+            ? { rows: body.rows, changes: [], changeSummary: null, willCreate: body.willCreate }
+            : file.review,
+        });
+      }
+    }
+    setImporting(null);
+    setStep("Resultat");
+  }
+
+  function restart() {
+    setFiles([]);
+    setReviewed(null);
+    setError(null);
+    setStep("Filer");
+  }
+
+  const hasErrors = files.some((file) => file.error !== null || file.blocked || (file.review?.rows ?? []).some((r) => r.errors.length > 0));
+  const canImport = files.length > 0 && !waiting && !busy && fresh && !hasErrors && files.every((file) => file.review !== null);
+
+  const dropZone = (
+    <div
+      className={styles.dropZone}
+      data-over={over}
+      onDragOver={(e: DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e: DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        setOver(false);
+        if (!busy) void addFiles(Array.from(e.dataTransfer.files));
+      }}
+    >
+      <div className={styles.dropText}>
+        <strong>Dra och släpp filerna här</strong>, eller välj dem. Excel (.xlsx) eller CSV, alla sorter på en gång.
+      </div>
+      <Button
+        type="button"
+        variant={files.length === 0 ? "primary" : "secondary"}
+        disabled={busy}
+        onClick={() => inputRef.current?.click()}
+      >
+        {reading ? "Läser…" : files.length === 0 ? "Välj filer" : "Lägg till filer"}
+      </Button>
+      <input
+        ref={inputRef}
+        className={styles.hiddenInput}
+        type="file"
+        multiple
+        accept=".csv,.txt,.xlsx"
+        aria-label="Välj filer"
+        onChange={(e) => void addFiles(Array.from(e.target.files ?? []))}
+      />
+    </div>
+  );
+
+  const typeSelect = (file: HubFile) => (
+    <Select
+      aria-label={`Vad ${file.name} innehåller`}
+      value={file.entity ?? ""}
+      disabled={busy}
+      onChange={(e) => void changeType(file, e.target.value)}
+    >
+      {file.entity === null && <option value="">Välj typ …</option>}
+      {IMPORT_CATALOG.map((group) => (
+        <optgroup key={group.title} label={group.title}>
+          {group.types.map((type) => (
+            <option key={type.entity} value={type.entity}>
+              {type.label}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </Select>
+  );
+
+  return (
+    <section aria-label="Importera" className={styles.body}>
+      <ol className={wizardStyles.steps} style={{ margin: 0 }}>
+        {STEPS.map((s, i) => (
+          <li key={s} data-active={s === step} data-done={STEPS.indexOf(step) > i} aria-current={s === step ? "step" : undefined}>
+            {s}
+          </li>
+        ))}
+      </ol>
+
+      <FormError>{error}</FormError>
+
+      {step === "Filer" && (
+        <>
+          {dropZone}
+          <FormHint>
+            {isImportType(typ) ? (
+              <>
+                Saknar du en fil för {importTypeLabel(typ).toLowerCase()}?{" "}
+                <Link href={`/system/import/mallar?typ=${typ}`}>Ladda ned mallen eller exportera det som finns</Link>.
+              </>
+            ) : (
+              <>
+                Mallar och färdiga filer med det som redan finns ligger under{" "}
+                <Link href="/system/import/mallar">Mallar och export</Link>.
+              </>
+            )}{" "}
+            Inget sparas förrän du har sett vad som ändras.
+          </FormHint>
+          {files.map((file) => (
+            <div key={file.id} className={styles.card} data-tone={file.entity ? "ok" : "ask"}>
+              <div className={styles.cardHead}>
+                <span className={styles.fileName}>{file.name}</span>
+                <span className={styles.meta}>
+                  {file.entity ? importTypeLabel(file.entity) : "Känns inte igen — välj typ i nästa steg"} ·{" "}
+                  {rowCountText(file.parsed.meta.rowCount)}
+                </span>
+                <span className={styles.headActions}>
+                  <Button
+                    type="button"
+                    size="small"
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => setFiles((current) => current.filter((f) => f.id !== file.id))}
+                  >
+                    Ta bort
+                  </Button>
+                </span>
+              </div>
+            </div>
+          ))}
+          {files.length > 0 && (
+            <FormActions>
+              <Button type="button" disabled={busy} onClick={() => setStep("Kontrollera")}>
+                Kontrollera
+              </Button>
+            </FormActions>
+          )}
+        </>
+      )}
+
+      {step === "Kontrollera" && (
+        <>
+          {files.map((file) => {
+            const config = importConfig(file.entity);
+            const problem = fileProblem(file);
+            const unread = unreadColumns(file.parsed.headers, file.mapping);
+            const rows = file.review?.rows ?? [];
+            const counts = reviewCounts(rows, file.review?.changeSummary ?? null);
+            const bad = file.error !== null || counts.error > 0;
+            const willCreate = Object.entries(file.review?.willCreate ?? {}).filter(([, codes]) => codes.length > 0);
+            const mappingTable = config && (
+              <MappingTable
+                entity={config.entity}
+                compact
+                parsed={file.parsed}
+                fields={config.fields}
+                mapping={file.mapping}
+                onChange={(header, field) => patch(file.id, { mapping: { ...file.mapping, [header]: field } })}
+              />
+            );
+            return (
+              <div
+                key={file.id}
+                className={styles.card}
+                data-tone={problem ? "ask" : bad ? "bad" : file.review && fresh ? "ok" : undefined}
+                aria-busy={reviewing}
+              >
+                <div className={styles.cardHead}>
+                  <span className={styles.fileName}>{file.name}</span>
+                  <span className={styles.meta}>{rowCountText(file.parsed.meta.rowCount)}</span>
+                  <span className={styles.headActions}>
+                    {typeSelect(file)}
+                    <Button
+                      type="button"
+                      size="small"
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => setFiles((current) => current.filter((f) => f.id !== file.id))}
+                    >
+                      Ta bort
+                    </Button>
+                  </span>
+                </div>
+
+                {problem ? (
+                  <>
+                    <FormNotice>{problem}</FormNotice>
+                    {mappingTable}
+                  </>
+                ) : (
+                  config && (
+                    <>
+                      {!file.review && !file.error && !file.blocked && <FormHint>Kontrollerar …</FormHint>}
+                      {file.blocked && <FormHint>Kontrolleras när felen i filen ovanför är rättade.</FormHint>}
+                      <FormError>{file.error}</FormError>
+                      {file.review && (
+                        <>
+                          <p className={styles.headline}>{reviewHeadline(counts, file.review.changeSummary)}</p>
+                          {counts.error > 0 && (
+                            <FormActions>
+                              <Button type="button" variant="secondary" onClick={() => void downloadErrors(file)}>
+                                Ladda ned filen med felen
+                              </Button>
+                              <FormHint>Rätta raderna och släpp filen här igen.</FormHint>
+                            </FormActions>
+                          )}
+                          {willCreate.length > 0 && (
+                            <FormHint>
+                              Skapas samtidigt:{" "}
+                              {willCreate.map(([k, codes]) => `${REGISTER_LABELS[k] ?? k} (${codes.length}): ${formatCodes(codes)}`).join(" · ")}
+                            </FormHint>
+                          )}
+                          <ReviewTable
+                            rows={rows}
+                            changes={file.review.changes}
+                            summary={file.review.changeSummary}
+                            keyField={keyFieldOf(config)}
+                          />
+                        </>
+                      )}
+                      {unread.length > 0 && <FormHint>Läses inte: {unread.join(", ")}.</FormHint>}
+                      <details className={styles.details}>
+                        <summary>Ändra kolumner</summary>
+                        {mappingTable}
+                      </details>
+                      <details className={styles.details}>
+                        <summary>Val för filen</summary>
+                        <div className={styles.detailsBody}>
+                          {config.notice && <FormNotice>{config.notice}</FormNotice>}
+                          <ImportOptionsPanel
+                            idPrefix={`${file.id}-`}
+                            state={file.options}
+                            onChange={(options) => patch(file.id, { options })}
+                            skipExistingHint={config.skipExistingHint}
+                            extraOptions={config.extraOptions}
+                          />
+                        </div>
+                      </details>
+                    </>
+                  )
+                )}
+              </div>
+            );
+          })}
+
+          {dropZone}
+
+          <div className={styles.footer}>
+            <Button type="button" disabled={!canImport} onClick={() => void runImport()}>
+              {importing ? `Importerar ${importing} …` : files.length > 1 ? `Importera ${files.length} filer` : "Importera"}
+            </Button>
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => setStep("Filer")}>
+              Tillbaka
+            </Button>
+            <span className={styles.meta} role="status">
+              {files.length === 0
+                ? "Inga filer kvar."
+                : waiting
+                  ? "En fil väntar på ditt val."
+                  : !fresh
+                    ? "Kontrollerar filerna …"
+                    : hasErrors
+                      ? "Rätta felen eller ta bort filen, så går det att importera."
+                      : "Inget är sparat än."}
+            </span>
+          </div>
+        </>
+      )}
+
+      {step === "Resultat" && (
+        <>
+          <p className={wizardStyles.resultHeadline}>
+            {files.every((file) => file.outcome === "imported")
+              ? "Importen är klar."
+              : "Importen stannade. Filerna före felet är importerade, resten är inte det."}
+          </p>
+          {files.map((file) => {
+            const config = importConfig(file.entity)!;
+            const summary = file.result?.changeSummary ?? null;
+            const rows = file.review?.rows ?? [];
+            return (
+              <div key={file.id} className={styles.card} data-tone={file.outcome === "imported" ? "ok" : file.outcome === "failed" ? "bad" : "ask"}>
+                <div className={styles.cardHead}>
+                  <span className={styles.fileName}>{file.name}</span>
+                  <span className={styles.meta}>
+                    {importTypeLabel(file.entity)} ·{" "}
+                    {file.outcome === "imported" ? "importerad" : file.outcome === "failed" ? "inte importerad" : "inte importerad, väntar på filen ovanför"}
+                  </span>
+                </div>
+                {file.outcome === "imported" && file.result && (
+                  <ResultSummary
+                    compact
+                    entity={config.entity}
+                    title={file.name}
+                    fields={config.fields}
+                    mapping={file.mapping}
+                    result={file.result}
+                    headline={summary ? resultHeadline(summary, file.result.skipped) : undefined}
+                    onError={setError}
+                  />
+                )}
+                {file.outcome === "failed" && (
+                  <>
+                    <FormError>{file.error}</FormError>
+                    {rows.some((row) => row.errors.length > 0) && (
+                      <ReviewTable rows={rows.filter((row) => row.errors.length > 0)} changes={[]} summary={null} keyField={keyFieldOf(config)} />
+                    )}
+                  </>
+                )}
+              </div>
+            );
+          })}
+          <FormActions>
+            <Button type="button" onClick={restart}>
+              Importera fler filer
+            </Button>
+            <Link href="/system/import/logg" className={`${buttonStyles.button} ${buttonStyles.secondary}`}>
+              Visa loggen
+            </Link>
+          </FormActions>
+        </>
+      )}
+    </section>
+  );
+}

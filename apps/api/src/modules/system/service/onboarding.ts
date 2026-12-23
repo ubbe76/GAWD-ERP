@@ -109,7 +109,7 @@ const STEPS: StepDefinition[] = [
     title: "Artiklar",
     description: "Artikelregistret med struktur och operationer — importera dina egna eller prova med exempeldata.",
     done: (f) => f.hasArticles,
-    links: [{ href: "/artiklar/import", label: "Importera artiklar" }],
+    links: [{ href: "/system/import?typ=articles", label: "Importera artiklar" }],
     register: true,
   },
   {
@@ -119,8 +119,8 @@ const STEPS: StepDefinition[] = [
     description: "Kund- och leverantörsregistren med adresser och villkor.",
     done: (f) => f.hasCustomers && f.hasSuppliers,
     links: [
-      { href: "/kunder/import", label: "Importera kunder" },
-      { href: "/leverantorer/import", label: "Importera leverantörer" },
+      { href: "/system/import?typ=customers", label: "Importera kunder" },
+      { href: "/system/import?typ=suppliers", label: "Importera leverantörer" },
     ],
     register: true,
   },

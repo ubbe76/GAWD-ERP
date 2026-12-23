@@ -158,7 +158,7 @@ export function WorkCentersPageClient({
           </Link>
           {/* The import page is admin-only (it says so to anyone else). */}
           {canImport && (
-            <Link href="/tillverkning/resurser/import" className={`${buttonStyles.button} ${buttonStyles.ghost}`}>
+            <Link href="/system/import?typ=workCenters" className={`${buttonStyles.button} ${buttonStyles.ghost}`}>
               Importera
             </Link>
           )}

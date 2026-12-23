@@ -57,7 +57,7 @@ export function ProductionGroupsPageClient({
         </div>
         <div className={shellStyles.topbarActions}>
           <TopbarLink href="/tillverkning/resurser">Resurser</TopbarLink>
-          <Link href="/tillverkning/resurser/import" className={`${buttonStyles.button} ${buttonStyles.ghost}`}>
+          <Link href="/system/import?typ=productionGroups" className={`${buttonStyles.button} ${buttonStyles.ghost}`}>
             Importera
           </Link>
           <Button type="button" variant="primary" onClick={() => setCreateOpen(true)}>

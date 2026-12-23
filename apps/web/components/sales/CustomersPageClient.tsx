@@ -46,7 +46,7 @@ export function CustomersPageClient({ customers, source, pageSize }: { customers
         <div className={shellStyles.topbarActions}>
           <TopbarLink href="/forsaljning/ordrar">Kundordrar</TopbarLink>
           {canImport && (
-            <Link href="/kunder/import" className={`${buttonStyles.button} ${buttonStyles.ghost}`}>
+            <Link href="/system/import?typ=customers" className={`${buttonStyles.button} ${buttonStyles.ghost}`}>
               Importera
             </Link>
           )}
