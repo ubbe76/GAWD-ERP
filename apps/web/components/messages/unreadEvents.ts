@@ -1,4 +1,4 @@
-import { isEmbedded } from "../../lib/documentTabs";
+import { appFrameWindow } from "../../lib/documentTabs";
 import type { UnreadSummary } from "../../lib/messages";
 
 // The envelope follows what the pages do without waiting for its next poll:
@@ -9,8 +9,7 @@ import type { UnreadSummary } from "../../lib/messages";
 const EVENT = "nav-messages-unread";
 
 export function announceUnread(summary: UnreadSummary | null): void {
-  const target = isEmbedded() ? window.parent : window;
-  target.dispatchEvent(new CustomEvent(EVENT, { detail: summary }));
+  appFrameWindow().dispatchEvent(new CustomEvent(EVENT, { detail: summary }));
 }
 
 export function onUnreadAnnounced(listener: (summary: UnreadSummary | null) => void): () => void {

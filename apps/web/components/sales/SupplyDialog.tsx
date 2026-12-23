@@ -30,7 +30,7 @@ interface Props {
   open: boolean;
   onClose: () => void;
   salesOrderId: string;
-  onCreated: () => void;
+  onCreated: (result: CreateSupplyResult) => void;
 }
 
 // Skapa det som saknas (KO → TO → inköp, etapp 1): what the kundorder still
@@ -102,7 +102,7 @@ function SupplyForm({ onClose, salesOrderId, onCreated }: Props) {
         body: JSON.stringify(supplyPayload(preview, { lockPlans, setDeliveryDate: setDate, refillArticles })),
       });
       setCreated(res);
-      onCreated();
+      onCreated(res);
     } catch (err) {
       // supply-changed: the 409 body carries the fresh preview — shown in
       // place of the old one, the choices reset.

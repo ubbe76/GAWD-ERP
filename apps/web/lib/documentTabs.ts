@@ -282,7 +282,8 @@ export function mergeSavedTabs(
 // Inside a tab's iframe the page drops the app frame (sidebar, toolbar,
 // status bar): <html data-embedded>, set before the first paint. Only for a
 // frame of Nav's own origin — reading the parent's origin throws otherwise.
-export const embeddedBootScript = `(function(){try{if(window.self!==window.top&&window.parent.location.origin===window.location.origin){document.documentElement.setAttribute("data-embedded","")}}catch(e){}})();`;
+// data-beside-frame: the frame is the right half of a delad vy (below).
+export const embeddedBootScript = `(function(){try{if(window.self!==window.top&&window.parent.location.origin===window.location.origin){var r=document.documentElement;r.setAttribute("data-embedded","");var f=window.frameElement;if(f&&f.hasAttribute("data-beside"))r.setAttribute("data-beside-frame","")}}catch(e){}})();`;
 
 // The frame check itself, never the attribute: when React client-renders the
 // root after a hydration error (a timestamp formatted in the server's zone, a
@@ -300,12 +301,33 @@ export function isEmbedded(): boolean {
   }
 }
 
+// Delad vy (lib/beside.ts): this page is the right half — a frame inside a
+// tab's page, whose parent is the kundorder and not the tabs' frame.
+export function isBesideFrame(): boolean {
+  if (!isEmbedded()) return false;
+  try {
+    return window.frameElement?.hasAttribute("data-beside") === true;
+  } catch {
+    return false;
+  }
+}
+
+// The window with the app frame (the menu, the envelope, the status bar):
+// the outermost one of Nav's own around this page, or the page's own.
+export function appFrameWindow(): Window {
+  if (!isEmbedded()) return window;
+  return isBesideFrame() ? window.parent.parent : window.parent;
+}
+
 // Called on mount by DocumentTabsProvider (a layout effect, so before the
 // first paint of a client-rendered root): the CSS that hides the app frame
 // keys on the attribute.
 export function reassertEmbedded(): void {
   if (isEmbedded() && !document.documentElement.hasAttribute("data-embedded")) {
     document.documentElement.setAttribute("data-embedded", "");
+  }
+  if (isBesideFrame() && !document.documentElement.hasAttribute("data-beside-frame")) {
+    document.documentElement.setAttribute("data-beside-frame", "");
   }
 }
 
@@ -314,7 +336,8 @@ export type TabMessage =
   // From the page: where it is now and what it is called.
   | { type: "nav-tab-state"; href: string; title: string }
   // From the page: open this page in its function's tab (own: a tab of its own).
-  | { type: "nav-tab-open"; href: string; title: string; own?: boolean }
+  // newTab: Ctrl/⌘-clicked — a tab even when a delad vy could show it.
+  | { type: "nav-tab-open"; href: string; title: string; own?: boolean; newTab?: boolean }
   // 1–9 pressed inside a tab: show tab n of the frame around it.
   | { type: "nav-tab-activate"; digit: number }
   // From the frame: go to this page (inside the tab, after the page's own
@@ -326,4 +349,11 @@ export type TabMessage =
   | { type: "nav-tab-stayed" }
   // From the page: Namn under ikonerna changed in it (Mina inställningar in
   // a tab) — the menu is the frame's, so the frame shows the new choice.
-  | { type: "nav-labels"; navLabels: string };
+  | { type: "nav-labels"; navLabels: string }
+  // Delad vy (lib/beside.ts). From the kundorder to the tabs' frame: it shows
+  // two cards and wants the menu panel's width while it is in view.
+  | { type: "nav-tab-wide"; wide: boolean }
+  // From the right half to the kundorder: something was saved in it.
+  | { type: "nav-beside-saved" }
+  // From the kundorder to the right half: read the page again.
+  | { type: "nav-beside-refresh" };

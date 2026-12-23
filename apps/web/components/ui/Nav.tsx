@@ -7,6 +7,7 @@ import { ChevronsLeft, Star } from "lucide-react";
 import { Modal } from "./Modal";
 import { useFavorites } from "../FavoritesProvider";
 import { FavoritesEditor } from "../FavoritesEditor";
+import { useDocumentTabs } from "../tabs/DocumentTabs";
 import { useUserPrefs } from "../UserPrefsProvider";
 import {
   BarChartIcon,
@@ -93,7 +94,18 @@ export function Nav({ role, permissions, modules }: NavProps) {
   const [open, setOpen] = useState(false);
   const [editingFavorites, setEditingFavorites] = useState(false);
   const { favorites, inSidebar } = useFavorites();
-  const { navPanelCollapsed: collapsed, setNavPanelCollapsed, navLabels } = useUserPrefs();
+  const { navPanelCollapsed, setNavPanelCollapsed, navLabels } = useUserPrefs();
+  // Delad vy (lib/beside.ts): while the shown tab holds two cards in a window
+  // without room for the panel too, the panel is folded — the saved choice
+  // stays as it is, and an icon still opens it over that view.
+  const { menuGivesRoom } = useDocumentTabs();
+  const [openedAnyway, setOpenedAnyway] = useState(false);
+  useEffect(() => setOpenedAnyway(false), [menuGivesRoom]);
+  const collapsed = menuGivesRoom ? !openedAnyway : navPanelCollapsed;
+  function setCollapsed(next: boolean) {
+    if (menuGivesRoom) setOpenedAnyway(!next);
+    else setNavPanelCollapsed(next);
+  }
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentHref = favoriteHref(pathname, searchParams);
@@ -134,11 +146,11 @@ export function Nav({ role, permissions, modules }: NavProps) {
       return;
     }
     if (key === shown && !collapsed) {
-      setNavPanelCollapsed(true);
+      setCollapsed(true);
       return;
     }
     setChosen(key);
-    if (collapsed) setNavPanelCollapsed(false);
+    if (collapsed) setCollapsed(false);
   }
 
   const shownModule = modules.find((m) => m.href === shown) ?? null;
@@ -228,7 +240,7 @@ export function Nav({ role, permissions, modules }: NavProps) {
           <div className={styles.panel}>
             <div className={styles.panelHeader}>
               <span className={styles.panelTitle}>Start</span>
-              <CollapseButton onClick={() => setNavPanelCollapsed(true)} />
+              <CollapseButton onClick={() => setCollapsed(true)} />
             </div>
             {canOpenHome && (
               <ul className={styles.list}>
@@ -293,7 +305,7 @@ export function Nav({ role, permissions, modules }: NavProps) {
           <div className={styles.panel} data-nav-menu="" data-module={shownModule.color}>
             <div className={styles.panelHeader}>
               <span className={styles.panelTitle}>{shownModule.title}</span>
-              <CollapseButton onClick={() => setNavPanelCollapsed(true)} />
+              <CollapseButton onClick={() => setCollapsed(true)} />
             </div>
             <ul className={styles.list}>
               <li>

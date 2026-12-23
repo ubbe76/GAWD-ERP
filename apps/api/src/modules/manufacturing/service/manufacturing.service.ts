@@ -17,6 +17,7 @@ import type {
   ListManufacturingOrdersQuery,
   ListWorkCentersQuery,
   ReduceManufacturingOrderQuantityInput,
+  ChangeManufacturingOrderQuantityInput,
   SetProductionGroupWorkCentersInput,
   UpdateProductionGroupInput,
   UpdateRoutingOperationInput,
@@ -2281,6 +2282,48 @@ export function createManufacturingService(
         entityType: "manufacturing_order",
         entityId: result.order.orderNumber,
         action: "quantity_reduced",
+        detail: { before: { quantity: result.before }, after: { quantity: result.order.quantity }, ...auditWarnings(warnings) },
+        userId,
+      });
+      return { order: result.order, warnings };
+    },
+
+    // Ändra antal on the TO card: up or down, the same rounding and floor as
+    // Minska antal; an increase reopens what was done for the old quantity
+    // and replans the order in the same transaction (order-quantity.ts).
+    async changeQuantity(moId: string, input: ChangeManufacturingOrderQuantityInput, userId: string | null = null) {
+      const order = await repo.findManufacturingOrderById(moId);
+      if (!order) throw new ManufacturingOrderNotFoundError(moId);
+      const article = await articleFiles.getArticle(order.articleId);
+      const quantity = roundUpToMultiple(input.quantity, article?.rounding ?? null);
+      const result = await repo.changeQuantity(moId, quantity, input.expectedQuantity, replanner());
+      if (!result.ok) {
+        switch (result.reason) {
+          case "order_not_found":
+            throw new ManufacturingOrderNotFoundError(moId);
+          case "invalid_status":
+            throw new InvalidStatusTransitionError("Only a planned, released or in-progress order can change its quantity");
+          case "quantity_changed":
+            throw new MoQuantityChangedError(result.currentQuantity);
+          case "below_reported":
+            throw new MoQuantityBelowReportedError(result.minimum, result.aboveReceived);
+        }
+      }
+      if (!result.changed) return { order: result.order, warnings: [] };
+      const number = (value: number) => value.toLocaleString("sv-SE", { maximumFractionDigits: 4 });
+      const increased = Number(result.order.quantity) > Number(result.before);
+      const warnings = [
+        ...result.reopened.map((op) => `Operation ${op.sequenceNo} var klar och är öppnad igen — ${number(op.remaining)} st återstår.`),
+        ...result.lego.map(
+          (l) =>
+            `Operation ${l.sequenceNo} är beställd för ${number(l.orderedQuantity)} st${l.purchaseOrderNumbers.length > 0 ? ` (${l.purchaseOrderNumbers.join(", ")})` : ""} — ${increased ? "beställ resten" : "ändra antalet"} hos leverantören.`
+        ),
+        ...result.warnings,
+      ];
+      await audit.log({
+        entityType: "manufacturing_order",
+        entityId: result.order.orderNumber,
+        action: increased ? "quantity_increased" : "quantity_reduced",
         detail: { before: { quantity: result.before }, after: { quantity: result.order.quantity }, ...auditWarnings(warnings) },
         userId,
       });

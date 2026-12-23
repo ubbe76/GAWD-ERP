@@ -1055,7 +1055,7 @@ Står en rad öppen i **Ändra** är knapparna i knappraden (**Skapa kundorder**
 1. **Skapa kundorder** (på en offert i status Offert eller Order) — skapar en ny kundorder med eget KO-nummer av offertens rader och flyttar dig till orderkortet; se [Offerter](#offerter).
 2. **Starta tillverkning** — markerar att tillverkning pågår.
    - Knappen finns bara när ordern har minst en rad med en tillverkningsartikel (även en beställningsvara). En order med bara köpta artiklar och tjänster levereras direkt från **Bekräftad**.
-   - En rad med en tillverkningsartikel kan i stället kopplas till en riktig tillverkningsorder med knappen **Skapa TO** i radens kolumn **I tillverkning** (kräver status Bekräftad eller Under tillverkning) — se [Skapa från kundorder](/hjalp/tillverkning#skapa-fran-kundorder). Det flyttar automatiskt ordern till **Under tillverkning** om den inte redan är det.
+   - En rad med en tillverkningsartikel kan i stället kopplas till en riktig tillverkningsorder med knappen **Skapa TO** i radens kolumn **I tillverkning** (kräver status Bekräftad eller Under tillverkning) — se [Skapa från kundorder](/hjalp/tillverkning#skapa-fran-kundorder) och [Tillverkningsordrarna bredvid kundordern](#tillverkningsordrarna-bredvid-kundordern). Det flyttar automatiskt ordern till **Under tillverkning** om den inte redan är det.
    - Kolumnen **I tillverkning** visar sedan det kopplade antalet och, för varje tillverkningsorder, TO-numret som länk och dess status (t.ex. **Frisläppt**, **Pågår**, **Klar**).
    - När raden har en tillverkningsorder men inte är helt täckt står knappen **Skapa TO för resten (N st)** under dem. När tillverkningsordrarna täcker hela radens antal, eller raden är helt levererad, visas ingen knapp — en extra tillverkningsorder skapas då med **+ Ny tillverkningsorder**.
    - På en konfigurerad beställningsvarurad finns knappen också; tillverkningsordern får radens val (se [Tillverkningsorder för beställningsvara](/hjalp/tillverkning#tillverkningsorder-for-bestallningsvara)).
@@ -1086,6 +1086,46 @@ Står en rad öppen i **Ändra** är knapparna i knappraden (**Skapa kundorder**
 | Fakturerad | Avslutad |
 | Avbruten | Avbruten |
 | Förlorad | Offerten gick inte hem; orsak registrerad, låst som en avbruten |
+
+### Tillverkningsordrarna bredvid kundordern
+
+När du skapar eller öppnar en tillverkningsorder från kundordern visas den till höger, med kundordern kvar till vänster. Du kan arbeta i båda.
+
+Det gäller i ett fönster som är minst 1 280 punkter brett, med **Flikar** påslaget. I ett smalare fönster öppnas tillverkningsordern i sin egen flik och **Skapa TO** i en dialog.
+
+**Skapa och öppna:**
+
+- **Skapa TO** på en rad öppnar formuläret till höger. När du har klickat **Skapa tillverkningsorder** visas den nya ordern på samma plats, färdig att ändra.
+- Ett klick på ett TO-nummer på kundordern visar den ordern till höger. **Ctrl+klick** (**⌘+klick** på Mac) öppnar den i en egen flik i stället.
+- Efter **Skapa det som saknas…** visas den första nya tillverkningsordern till höger.
+
+**Överst till höger** finns en knapp per tillverkningsorder, till exempel *TO-1042 · 3004*.
+
+- En streckad knapp, *3003 · saknar TO*, är en rad som ännu inte har någon tillverkningsorder. Klicka på den för att skapa en.
+- **Nästa: 3003 →** går till nästa rad utan tillverkningsorder.
+- Pilen i rutan (**Öppna i egen flik**) öppnar ordern i en egen flik, och **✕** stänger högra sidan.
+- En tillverkningsorder som inte hör till kundorderns rader, som ett halvfabrikat du öppnat från en annan order, får en knapp **←** tillbaka.
+
+**Kundordern är kortare** medan ordern visas bredvid:
+
+- Orderhuvudet blir en rad med Ert ordernr, Referens och Leverans. **Visa huvudet** visar alla fält.
+- Radtabellen har samma uppgifter i färre kolumner, även pris, rabatt och belopp. **Ändra** och **+ Ny rad** fungerar som vanligt.
+- Raden som ordern till höger hör till är markerad.
+- Listan med kundorder göms. Är fönstret smalare än 1 680 punkter fälls också menyns panel ihop. Båda kommer tillbaka när du stänger högra sidan.
+
+**Bra att veta:**
+
+- Dra i strecket mellan sidorna för att ändra bredden. gawd kommer ihåg den i den webbläsaren. Dubbelklicka på strecket för att dela lika igen.
+- Har tillverkningsordern osparade ändringar frågar gawd innan du byter till en annan order eller stänger.
+- Det du sparar på tillverkningsordern syns direkt på kundordern, till exempel status och leveransläge.
+- Länkar till artiklar, inköpsordrar och andra sidor öppnas i sina egna flikar, som annars.
+
+**Det här ändrar du på ordern till höger**, utan att artikeln i registret ändras:
+
+- [Antal och Planerat färdigdatum](/hjalp/tillverkning#andra-antal-och-fardigdatum), överst på kortet.
+- [Material och operationer](/hjalp/tillverkning#andra-material-och-operationer): lägg till, ändra och ta bort. Så får en tillverkningsorder sin egen struktur och sina egna operationer.
+
+> **Exempel:** KO-5012 har tre bänkar, 3001, 3002 och 3003. Du klickar **Skapa TO** på 3001, kontrollerar antal och datum och klickar **Skapa tillverkningsorder**. TO-1042 visas till höger och du lägger till ett extra material. **Nästa: 3002 →** tar dig till nästa bänk, utan att du lämnar kundordern.
 
 ### Manuell statusändring
 

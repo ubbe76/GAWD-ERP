@@ -23,6 +23,7 @@ import { createAuthRepository } from "../src/modules/auth/repository/auth.reposi
 import { createManufacturingRepository } from "../src/modules/manufacturing/repository/manufacturing.repository.js";
 import {
   createManufacturingService,
+  InvalidStatusTransitionError,
   LastOperationLockedError,
   ManufacturingOrderNotEditableError,
   MoMaterialConsumedError,
@@ -37,6 +38,8 @@ import {
   MoOperationReportedError,
   MoOperationSequenceTakenError,
   MoOperationStampedError,
+  MoQuantityBelowReportedError,
+  MoQuantityChangedError,
   NotSubcontractOperationError,
 } from "../src/modules/manufacturing/service/manufacturing.service.js";
 import { createPlanningRepository } from "../src/modules/planning/repository/planning.repository.js";
@@ -641,5 +644,128 @@ describe("concurrency", () => {
     expect((await opRow(w.op10.id))!.quantityCompleted).toBe("6.0000");
     expect((await opRow(w.op20.id))!.runTimePerUnit).toBe("65.00000000");
     expect((await mfgService.listMaterialConsumptions(w.order.id))[0]!.quantityConsumed).toBe("12.0000");
+  });
+});
+
+// Ändra antal on the TO card (order-quantity.ts), 2026-12-23.
+describe("changing the quantity", () => {
+  const change = (w: World, quantity: number, expectedQuantity: number) =>
+    mfgService.changeQuantity(w.order.id, { quantity, expectedQuantity }, w.user.id);
+  const minutes = async (opId: string) => (await planRows(opId)).reduce((sum, r) => sum + r.minutes, 0);
+
+  it("up: the material follows, also a row changed by hand, and the order is replanned", async () => {
+    const w = await seedWorld();
+    const { material } = await mfgService.addMaterial(w.order.id, { componentArticleId: w.c2.id, quantity: 5 }, w.user.id);
+    expect(await minutes(w.op10.id)).toBe(600);
+
+    const result = await change(w, 15, 10);
+    expect([result.order.quantity, result.warnings]).toEqual(["15.0000", []]);
+    const planned = new Map((await materialRows(w.order.id)).map((m) => [m.id, m.quantityPlanned]));
+    expect([planned.get(w.material.id), planned.get(material.id)]).toEqual(["30.0000", "7.5000"]);
+    expect([await minutes(w.op10.id), await minutes(w.op20.id)]).toEqual([900, 900]);
+    // The article's structure and route are as they were.
+    expect((await articleService.getBom(w.parent.id)).map((b) => Number(b.quantity))).toEqual([2]);
+    expect((await auditRows("quantity_increased")).map((a) => a.detail)).toEqual([{ before: { quantity: "10.0000" }, after: { quantity: "15.0000" } }]);
+  });
+
+  it("up: an operation that was done for the old quantity is open again, one that covers the new is not", async () => {
+    const w = await seedWorld();
+    await mfgService.reportOperationQuantities(w.op10.id, { quantityOk: 10, quantityScrapped: 0, markDone: true, createdBy: w.user.id });
+    expect((await opRow(w.op10.id))!.status).toBe("done");
+
+    const result = await change(w, 12, 10);
+    expect(result.warnings).toEqual(["Operation 10 var klar och är öppnad igen — 2 st återstår."]);
+    expect((await opRow(w.op10.id))!.status).toBe("pending");
+    // The rest draws the rest of the material: 2 per unit, all in all 24.
+    await mfgService.reportOperationQuantities(w.op10.id, { quantityOk: 2, quantityScrapped: 0, markDone: true, createdBy: w.user.id });
+    expect((await materialRows(w.order.id))[0]!.quantityConsumed).toBe("24.0000");
+    expect(await stockOf(w.c1.id)).toBe(76);
+
+    await mfgService.reportOperationQuantities(w.op10.id, { quantityOk: 3, quantityScrapped: 0, markDone: true, createdBy: w.user.id });
+    expect((await change(w, 14, 12)).warnings).toEqual([]);
+    expect((await opRow(w.op10.id))!.status).toBe("done");
+  });
+
+  it("down: Minska antal's floor and rule — the planned days stay", async () => {
+    const w = await seedWorld();
+    await mfgService.reportOperationQuantities(w.op10.id, { quantityOk: 4, quantityScrapped: 0, markDone: false, createdBy: w.user.id });
+    const before = await planRows(w.op20.id);
+    await expect(change(w, 3, 10)).rejects.toMatchObject({ minimum: 4, aboveReceived: false });
+    await expect(change(w, 3, 10)).rejects.toBeInstanceOf(MoQuantityBelowReportedError);
+    expect((await change(w, 6, 10)).order.quantity).toBe("6.0000");
+    expect((await materialRows(w.order.id))[0]!.quantityPlanned).toBe("12.0000");
+    expect(await planRows(w.op20.id)).toEqual(before);
+    expect(await auditRows("quantity_reduced")).toHaveLength(1);
+  });
+
+  it("lego ordered for another quantity is said, either way", async () => {
+    const w = await seedWorld();
+    await linkPurchaseRow(w, w.op20.id);
+    await linkPurchaseRow(w, w.op10.id, "cancelled");
+    expect((await change(w, 12, 10)).warnings).toEqual([expect.stringMatching(/^Operation 20 är beställd för 10 st \(IO-.+\) — beställ resten hos leverantören\.$/)]);
+    expect((await change(w, 10, 12)).warnings).toEqual([]);
+    expect((await change(w, 8, 10)).warnings).toEqual([expect.stringMatching(/^Operation 20 är beställd för 10 st \(IO-.+\) — ändra antalet hos leverantören\.$/)]);
+  });
+
+  it("rounds up as every other quantity of the article, and the same quantity writes nothing", async () => {
+    const w = await seedWorld();
+    await articleService.updateArticle(w.parent.id, { rounding: 5 });
+    expect((await change(w, 11, 10)).order.quantity).toBe("15.0000");
+    expect((await change(w, 14, 15)).order.quantity).toBe("15.0000");
+    expect(await auditRows("quantity_increased")).toHaveLength(1);
+    expect(await auditRows("quantity_reduced")).toHaveLength(0);
+  });
+
+  it("refuses a quantity that has changed since it was read, and an order that is not open", async () => {
+    const w = await seedWorld();
+    await expect(change(w, 12, 9)).rejects.toBeInstanceOf(MoQuantityChangedError);
+    await mfgService.complete(w.order.id, {}, w.user.id);
+    await expect(change(w, 12, 10)).rejects.toBeInstanceOf(InvalidStatusTransitionError);
+    expect((await mfgService.getManufacturingOrder(w.order.id))!.quantity).toBe("10.0000");
+  });
+
+  it("never deadlocks against reports, and only one of two changes at once is made", { timeout: 60_000 }, async () => {
+    const w = await seedWorld();
+    for (let i = 0; i < 5; i++) {
+      await Promise.all([
+        mfgService.reportOperationQuantities(w.op10.id, { quantityOk: 1, quantityScrapped: 0, markDone: false, createdBy: w.user.id }),
+        mfgService.reportOperationQuantities(w.op20.id, { quantityOk: 1, quantityScrapped: 0, markDone: false, createdBy: w.user.id }),
+        change(w, 11 + i, 10 + i),
+      ]);
+    }
+    expect((await mfgService.getManufacturingOrder(w.order.id))!.quantity).toBe("15.0000");
+    expect((await materialRows(w.order.id))[0]).toMatchObject({ quantityPlanned: "30.0000", quantityConsumed: "10.0000" });
+
+    const both = await Promise.allSettled([change(w, 20, 15), change(w, 30, 15)]);
+    expect(both.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(both.find((r) => r.status === "rejected")).toMatchObject({ reason: expect.any(MoQuantityChangedError) });
+  });
+});
+
+// A TO with a structure and a route of its own (the user, 2026-12-23): the
+// article has neither, everything is added on the order.
+describe("an order for an article without structure and route", () => {
+  it("gets its own material and operations, is planned, reported and received — the article stays empty", async () => {
+    const w = await seedWorld();
+    const bare = await articleService.createArticle(parsed(createArticleSchema, { articleNumber: "U1", name: "Unik", type: "manufactured", defaultLocationId: w.location.id, active: true }));
+    const order = await mfgService.createManufacturingOrder({ articleId: bare.id, quantity: 4 }, w.user.id);
+    expect([await mfgService.listOperations(order.id), await materialRows(order.id)]).toEqual([[], []]);
+
+    const { operation } = await mfgService.addOperation(order.id, { sequenceNo: 10, workCenterId: w.r1.id, setupTime: 0, runTimePerUnit: 30, description: "Specialkap" }, w.user.id);
+    await mfgService.addMaterial(order.id, { componentArticleId: w.c1.id, quantity: 8, moOperationId: operation.id }, w.user.id);
+    expect((await planRows(operation.id)).reduce((sum, r) => sum + r.minutes, 0)).toBe(120);
+
+    // Its own rows follow the order's quantity like snapshotted ones.
+    await mfgService.changeQuantity(order.id, { quantity: 5, expectedQuantity: 4 }, w.user.id);
+    expect((await materialRows(order.id))[0]!.quantityPlanned).toBe("10.0000");
+    expect((await planRows(operation.id)).reduce((sum, r) => sum + r.minutes, 0)).toBe(150);
+
+    await mfgService.reportOperationQuantities(operation.id, { quantityOk: 5, quantityScrapped: 0, markDone: true, createdBy: w.user.id });
+    expect([await stockOf(w.c1.id), await stockOf(bare.id)]).toEqual([90, 5]);
+
+    // The register is untouched, and the next order starts empty again.
+    expect([await articleService.getBom(bare.id), await mfgService.listRoutingOperations(bare.id)]).toEqual([[], []]);
+    const next = await mfgService.createManufacturingOrder({ articleId: bare.id, quantity: 1 }, w.user.id);
+    expect([await mfgService.listOperations(next.id), await materialRows(next.id)]).toEqual([[], []]);
   });
 });

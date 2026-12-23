@@ -15,6 +15,11 @@
   scroll-margin-top: calc(var(--app-toolbar-height) + 108px);
 }
 
+/* Delad vy: the tables need the width more than the frame does. */
+:global(html[data-beside-frame]) .section {
+  padding-inline: var(--space-2);
+}
+
 .section:focus {
   outline: none;
 }

@@ -255,12 +255,13 @@ Varje flik har en linje i sin moduls färg överst och ikonen i samma färg, så
 - **Ctrl+klick** (**⌘+klick** på Mac) på ett dokument öppnar det i en egen flik bredvid funktionens flik, så att du till exempel kan ha två kundorder öppna samtidigt.
 - Mittenklick eller högerklick → **Öppna i ny flik** på en länk öppnar som vanligt en ny flik i webbläsaren.
 
-**Ett dokument som skapas från ett annat** öppnas i sin funktions flik. Det gäller till exempel **Skapa TO** på en kundorderrad, **Skapa kreditfaktura**, en förfrågan som blir inköpsorder, en försändelse, ett motverifikat och en leverantörsfaktura ur Fakturainkorgen.
+**Ett dokument som skapas från ett annat** öppnas i sin funktions flik. Det gäller till exempel **Skapa kreditfaktura**, en förfrågan som blir inköpsorder, en försändelse, ett motverifikat och en leverantörsfaktura ur Fakturainkorgen.
 
 - Hör det nya dokumentet till samma funktion som det du stod på, som en kreditfaktura från en faktura, får det en egen flik så att originalet ligger kvar.
 - Det du skapar från en lista eller ett formulär **Ny …** öppnas där du står, som förut.
+- **Skapa TO** på en kundorderrad och kundorderns TO-nummer visar i stället tillverkningsordern [bredvid kundordern](/hjalp/forsaljning#tillverkningsordrarna-bredvid-kundordern), när fönstret är brett nog.
 
-> **Exempel:** Du står i KO-5008 och klickar på **Skapa TO** på raden med diskbänken 3004. Tillverkningsordern öppnas i tillverkningsordrarnas flik, och KO-5008 ligger kvar i fliken **Kundorder**. Vill du samtidigt se KO-5011 Ctrl+klickar du på den i listan, så får den en egen flik bredvid.
+> **Exempel:** Du står i KO-5008 och klickar på kundens namn. Kunden öppnas i kundernas flik, och KO-5008 ligger kvar i fliken **Kundorder**. Vill du samtidigt se KO-5011 Ctrl+klickar du på den i listan, så får den en egen flik bredvid.
 
 ### Byta, flytta och stänga flikar
 
