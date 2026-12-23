@@ -398,6 +398,28 @@ Exporten kräver, som importen, en administratör.
 | **Postnummer** | Nej | Max 20 tecken. | 234 56 |
 | **Stad** | Nej | Max 100 tecken. | Exempelstad |
 
+## Betaluppgifter
+
+[Ladda ned mallen](/importmallar/importmall-betaluppgifter.xlsx) — importeras på **Inköp → Leverantörer → Importera**. Reglerna beskrivs i [Inköp](/hjalp/inkop#importera-betaluppgifter).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Leverantörsnummer** | Ja | Numret på en leverantör som redan finns i leverantörsregistret — importera leverantörerna först. En rad per leverantör. | 2001 |
+| **Namn** | Nej | Läses bara som kontroll: ett annat namn än leverantörens i gawd ger en varning i granskningen. Namnet ändras aldrig härifrån. | Stålgrossisten AB |
+| **Betalningssätt** | Nej | Bankgiro, Plusgiro, Bankkonto, IBAN eller Utländskt kontonummer. Har leverantören inget betalningssätt och raden anger ett enda konto väljs det kontots betalningssätt av sig självt. Tom cell lämnar fältet orört. | Bankgiro |
+| **Bankgiro** | Nej | 7–8 siffror, med eller utan bindestreck. Kontrollsiffran prövas. Tom cell lämnar fältet orört. | 5050-1055 |
+| **Plusgiro** | Nej | 2–8 siffror, med eller utan bindestreck. Kontrollsiffran prövas. Tom cell lämnar fältet orört. | 489216-2 |
+| **Clearingnummer** | Nej | 4 siffror, eller 5 för Swedbanks 8-serie. Krävs tillsammans med Kontonummer när betalningssättet är Bankkonto. Tom cell lämnar fältet orört. | 8327-9 |
+| **Kontonummer** | Nej | Svenskt kontonummer utan clearingnummer, högst 15 siffror. Tom cell lämnar fältet orört. | 123 456 789-0 |
+| **IBAN** | Nej | Med eller utan mellanslag. Kontrollsiffrorna prövas. Tom cell lämnar fältet orört. | SE45 5000 0000 0583 9825 7466 |
+| **BIC** | Nej | 8 eller 11 tecken. Krävs för IBAN utanför SEPA-området. Tom cell lämnar fältet orört. | ESSESESS |
+| **Utländskt kontonummer** | Nej | Konto utan IBAN, för länder utanför SEPA-området. Kräver BIC eller Bank-id, och att leverantören har land, gatuadress och ort. Tom cell lämnar fältet orört. | 123456789 |
+| **Bank-id (typ)** | Nej | Koden för bankens nationella nummer, t.ex. USABA för USA. Anges tillsammans med Bank-id. Tom cell lämnar fältet orört. | USABA |
+| **Bank-id** | Nej | Bankens nationella nummer, t.ex. ABA routing number. Formatet prövas mot typen. Tom cell lämnar fältet orört. | 021000021 |
+| **Bankens namn** | Nej | Max 70 tecken. Behövs hos vissa banker när bara Bank-id anges. Tom cell lämnar fältet orört. | First Example Bank |
+| **Avgiftsfördelning** | Nej | SHA (delade avgifter, det som gäller från början) eller OUR (vi betalar alla avgifter). Gäller utlandsbetalningar utanför SEPA. Tom cell lämnar fältet orört. | SHA |
+| **Betalningskod** | Nej | Skatteverkets betalningskod, tre siffror. 101 (varuexport/varuimport) gäller från början. Tom cell lämnar fältet orört. | 101 |
+
 ## Resurser
 
 [Ladda ned mallen](/importmallar/importmall-resurser.xlsx) — importeras på **Tillverkning → Resurser → Importera**, fliken **Resurser**. Reglerna beskrivs i [Tillverkning](/hjalp/tillverkning#fliken-resurser).

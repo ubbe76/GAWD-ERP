@@ -17,6 +17,7 @@ import {
   reviewHeadline,
   rowCountText,
   unreadColumns,
+  validApprovals,
   type ChangeSummary,
   type RecordChange,
   type ReviewRow,
@@ -36,6 +37,7 @@ import {
   type DetectResponse,
   type ParseResponse,
 } from "../importTypes";
+import { ApprovalTable } from "./ApprovalTable";
 import { ReviewTable } from "./ReviewTable";
 import styles from "./ImportHub.module.css";
 
@@ -72,6 +74,8 @@ interface HubFile {
   mapping: Record<string, string | null>;
   options: ImportOptionsState;
   review: Review | null;
+  // Betaluppgifter: the fingerprints ticked in the review.
+  approved: ReadonlySet<string>;
   error: string | null;
   // An earlier file has errors, so this one was not reviewed.
   blocked: boolean;
@@ -169,6 +173,7 @@ export function ImportPanel({ typ }: { typ?: string }) {
           mapping: buildInitialMapping(data.headers, data.suggestedMapping),
           options: startOptions(importConfig(entity)),
           review: null,
+          approved: new Set(),
           error: null,
           blocked: false,
           outcome: null,
@@ -206,6 +211,7 @@ export function ImportPanel({ typ }: { typ?: string }) {
                   mapping: buildInitialMapping(data.headers, data.suggestedMapping),
                   options: startOptions(importConfig(entity)),
                   review: null,
+                  approved: new Set(),
                   error: null,
                 }
               : f
@@ -238,6 +244,7 @@ export function ImportPanel({ typ }: { typ?: string }) {
             ...file,
             blocked: result.status === "blocked",
             error: result.status === "failed" ? (result.error ?? "Filen kunde inte kontrolleras") : null,
+            approved: result.rows ? validApprovals(result.rows, file.approved) : file.approved,
             review: result.rows
               ? {
                   rows: result.rows,
@@ -303,7 +310,11 @@ export function ImportPanel({ typ }: { typ?: string }) {
       try {
         const result = await apiFetch<HubCommitResponse>(`/api/v1/imports/${file.entity}/commit`, {
           method: "POST",
-          body: JSON.stringify({ ...requestOf(file), fileName: file.name }),
+          body: JSON.stringify({
+            ...requestOf(file),
+            fileName: file.name,
+            ...(file.approved.size > 0 ? { approvals: [...file.approved] } : {}),
+          }),
         });
         patch(file.id, { outcome: "imported", result, error: null });
       } catch (err) {
@@ -333,6 +344,10 @@ export function ImportPanel({ typ }: { typ?: string }) {
   }
 
   const hasErrors = files.some((file) => file.error !== null || file.blocked || (file.review?.rows ?? []).some((r) => r.errors.length > 0));
+  const unapproved = files.reduce(
+    (sum, file) => sum + (file.review?.rows ?? []).filter((row) => row.approval && !file.approved.has(row.approval.fingerprint)).length,
+    0
+  );
   const canImport = files.length > 0 && !waiting && !busy && fresh && !hasErrors && files.every((file) => file.review !== null);
 
   const dropZone = (
@@ -463,6 +478,9 @@ export function ImportPanel({ typ }: { typ?: string }) {
             const rows = file.review?.rows ?? [];
             const counts = reviewCounts(rows, file.review?.changeSummary ?? null);
             const bad = file.error !== null || counts.error > 0;
+            // The ticks come once the errors are gone: until then nothing in
+            // the file can be saved.
+            const approvable = counts.error === 0 && rows.some((row) => row.approval);
             const willCreate = Object.entries(file.review?.willCreate ?? {}).filter(([, codes]) => codes.length > 0);
             const mappingTable = config && (
               <MappingTable
@@ -526,10 +544,19 @@ export function ImportPanel({ typ }: { typ?: string }) {
                               {willCreate.map(([k, codes]) => `${REGISTER_LABELS[k] ?? k} (${codes.length}): ${formatCodes(codes)}`).join(" · ")}
                             </FormHint>
                           )}
+                          {approvable && (
+                            <ApprovalTable
+                              id={file.id}
+                              rows={rows}
+                              approved={file.approved}
+                              disabled={busy || !fresh}
+                              onChange={(approved) => patch(file.id, { approved })}
+                            />
+                          )}
                           <ReviewTable
-                            rows={rows}
-                            changes={file.review.changes}
-                            summary={file.review.changeSummary}
+                            rows={approvable ? rows.filter((row) => !row.approval) : rows}
+                            changes={approvable ? [] : file.review.changes}
+                            summary={approvable ? null : file.review.changeSummary}
                             keyField={keyFieldOf(config)}
                           />
                         </>
@@ -577,7 +604,9 @@ export function ImportPanel({ typ }: { typ?: string }) {
                     ? "Kontrollerar filerna …"
                     : hasErrors
                       ? "Rätta felen eller ta bort filen, så går det att importera."
-                      : "Inget är sparat än."}
+                      : unapproved > 0
+                        ? `${unapproved === 1 ? "1 leverantörs betaluppgifter är inte godkända" : `${unapproved.toLocaleString("sv-SE")} leverantörers betaluppgifter är inte godkända`} och sparas inte.`
+                        : "Inget är sparat än."}
             </span>
           </div>
         </>

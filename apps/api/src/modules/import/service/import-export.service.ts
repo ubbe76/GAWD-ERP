@@ -29,6 +29,7 @@ import {
   routingExportBlocks,
   stockBalanceExportBlocks,
   supplierExportBlocks,
+  supplierPaymentExportBlocks,
   supplierPriceExportBlocks,
   workCenterExportBlocks,
   type ImportExportBlock,
@@ -114,6 +115,8 @@ export function createImportExportService(
         return contactExportBlocks(await repo.supplierContacts(activeOnly), "supplierNumber");
       case "supplierDeliveryAddresses":
         return deliveryAddressExportBlocks(await repo.supplierDeliveryAddresses(activeOnly), "supplierNumber");
+      case "supplierPayments":
+        return supplierPaymentExportBlocks(await repo.supplierPayments(activeOnly));
       case "workCenters":
         return workCenterExportBlocks(await repo.workCenters(activeOnly));
       case "legoWorkCenters":

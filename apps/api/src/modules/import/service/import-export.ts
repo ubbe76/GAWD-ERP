@@ -34,6 +34,8 @@ import { TRACKING_WORDS } from "./articles.js";
 import { PROFILE_DIMENSION_COLUMNS, PROFILE_DIMENSION_KEYS, profileCells } from "./article-profile-cells.js";
 import type { ArticleTracking } from "@navet/shared";
 import { importTemplateInfo } from "./import-template.js";
+import { paymentDetailText } from "./supplier-payments.js";
+import { SUPPLIER_PAYMENT_DETAIL_KEYS, type SupplierWithPaymentDetails } from "../../purchase/repository/supplier-payment-audit.js";
 import { FALLBACK_LOCATION_NAME } from "../../stock/service/outflow-allocation.js";
 import { CSV_CONTENT_TYPE, XLSX_CONTENT_TYPE, tableXlsx } from "../../system/service/table-export.js";
 import { buildStoredZip } from "../../system/service/xlsx-writer.js";
@@ -722,6 +724,18 @@ export function contactExportBlocks(records: ContactExportRecord[], numberField:
   );
 }
 
+// Every supplier, also those without details: the file is what the missing
+// ones are filled in.
+export function supplierPaymentExportBlocks(records: SupplierWithPaymentDetails[]): ImportExportBlock[] {
+  return records.map((r) => [
+    {
+      supplierNumber: r.supplierNumber,
+      name: r.name,
+      ...Object.fromEntries(SUPPLIER_PAYMENT_DETAIL_KEYS.map((key) => [key, paymentDetailText(key, r.details)])),
+    },
+  ]);
+}
+
 export interface DeliveryAddressExportRecord {
   partnerNumber: string;
   label: string;
@@ -946,6 +960,7 @@ export const NUMERIC_FIELDS: Record<ImportEntity, ReadonlySet<string>> = {
   suppliers: new Set(),
   supplierContacts: new Set(),
   supplierDeliveryAddresses: new Set(),
+  supplierPayments: new Set(),
   workCenters: new Set(["hourlyRate", "calcRate1", "calcRate2", "defaultSetupTime"]),
   legoWorkCenters: new Set(["leadTimeDays", "queueTimeDays", "orderLeadTimeDays"]),
   productionGroups: new Set(),

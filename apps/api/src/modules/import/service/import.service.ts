@@ -4,6 +4,7 @@
 // blocks) build on these; createImportService (the routes' dependency) sits
 // at the bottom of this file.
 import type {
+  ImportApproval,
   ImportBatchPreviewInput,
   ImportChange,
   ImportChangeSummary,
@@ -12,6 +13,7 @@ import type {
 } from "@navet/shared";
 import type { ImportRunner } from "../repository/import-run.js";
 import { stripImportErrorColumn } from "./error-file.js";
+import { maskedImportChanges } from "./import-changes.js";
 import { executeWithChanges, importLogOptions } from "./import-run.js";
 import { isUniqueViolation } from "../../system/service/db-errors.js";
 import type { ImportRepository } from "../repository/import.repository.js";
@@ -53,6 +55,7 @@ import {
   suggestSupplierDeliveryAddressMapping,
   type SupplierDeliveryAddressImportPlan,
 } from "./supplier-delivery-addresses.js";
+import { planSupplierPaymentImport, suggestSupplierPaymentMapping, type SupplierPaymentImportPlan } from "./supplier-payments.js";
 import { planArticleUnitImport, suggestArticleUnitMapping, type ArticleUnitImportPlan } from "./article-units.js";
 import {
   planSupplierPriceImport,
@@ -83,6 +86,8 @@ export interface ImportRowResult {
   // are the normal outcome of the option, and counting them in summary.warning
   // would drown the real warnings.
   skipReason?: string;
+  // The row is written only when the user approves it (supplierPayments).
+  approval?: ImportApproval;
 }
 
 export interface ImportSummary {
@@ -343,6 +348,12 @@ export interface ImportContext {
   userId?: string | null;
 }
 
+// How a plan is executed. `approvals` — see importCommitSchema; "all" is the
+// batch preview's alone: it shows what every row would do and keeps nothing.
+interface ImportExecuteContext extends ImportContext {
+  approvals?: ReadonlySet<string> | "all";
+}
+
 export interface ImportServiceOptions {
   // Runs fn against a repository bound to a transaction that is ALWAYS
   // rolled back — the multi-file preview executes every file for real so
@@ -415,6 +426,8 @@ export function createImportService(repo: ImportRepository, options: ImportServi
         return suggestArticleLocationMapping(headers);
       case "priceListPrices":
         return suggestPriceListPriceMapping(headers);
+      case "supplierPayments":
+        return suggestSupplierPaymentMapping(headers);
     }
   }
 
@@ -442,6 +455,7 @@ export function createImportService(repo: ImportRepository, options: ImportServi
     | StockLocationImportPlan
     | ArticleLocationImportPlan
     | PriceListPriceImportPlan
+    | SupplierPaymentImportPlan
   > {
     switch (entity) {
       case "articles":
@@ -492,6 +506,8 @@ export function createImportService(repo: ImportRepository, options: ImportServi
         return planArticleLocationImport(input, r);
       case "priceListPrices":
         return planPriceListPriceImport(input, r);
+      case "supplierPayments":
+        return planSupplierPaymentImport(input, r);
     }
   }
 
@@ -502,10 +518,13 @@ export function createImportService(repo: ImportRepository, options: ImportServi
     entity: ImportEntity,
     plan: Awaited<ReturnType<typeof buildPlan>>,
     // Read by the entities that write to the audit trail.
-    context: ImportContext = {}
+    context: ImportExecuteContext = {}
   ): Promise<{
     created: number;
     updated: number;
+    // Rows the plan would have written but the execution did not
+    // (supplierPayments: not approved, or changed since the review).
+    notWritten?: { rowNumber: number; reason: string }[];
     // `articles` is optional so the other imports that create no articles as
     // a side register keep returning their object literals unchanged; only
     // the bom import fills it (the article import's own articles are
@@ -569,6 +588,11 @@ export function createImportService(repo: ImportRepository, options: ImportServi
         return r.executeArticleLocationPlan(plan as ArticleLocationImportPlan);
       case "priceListPrices":
         return r.executePriceListPricePlan(plan as PriceListPriceImportPlan);
+      case "supplierPayments":
+        return r.executeSupplierPaymentPlan(plan as SupplierPaymentImportPlan, {
+          userId: context.userId ?? null,
+          approvals: context.approvals ?? new Set(),
+        });
     }
   }
 
@@ -654,7 +678,9 @@ export function createImportService(repo: ImportRepository, options: ImportServi
               blocked = true;
               continue;
             }
-            const { changes } = await executeWithChanges(tools, entity, input, () => executePlan(txRepo, entity, plan));
+            const { changes } = await executeWithChanges(tools, entity, input, () =>
+              executePlan(txRepo, entity, plan, { approvals: "all" })
+            );
             out.push({ status: "previewed", ...preview, ...changes });
           } catch (err) {
             // Only the errors commit() turns into a 4xx — anything else is a
@@ -697,9 +723,21 @@ export function createImportService(repo: ImportRepository, options: ImportServi
               willCreate: plan.willCreate,
             });
           }
-          const { result, changes } = await executeWithChanges(tools, entity, input, () =>
-            executePlan(r, entity, plan, context)
+          const { result, changes: compared } = await executeWithChanges(tools, entity, input, () =>
+            executePlan(r, entity, plan, { ...context, approvals: new Set(input.approvals) })
           );
+          const { notWritten = [], ...written } = result;
+          const reasons = new Map(notWritten.map((row) => [row.rowNumber, row.reason]));
+          const planRows = reasons.size === 0
+            ? plan.rows
+            : plan.rows.map((row) => (reasons.has(row.rowNumber) ? skippedRow(row.rowNumber, reasons.get(row.rowNumber)!, row.values) : row));
+          const skipped = plan.summary.skip + notWritten.length;
+          // A row not written is a skipped one, not an unchanged one too (one
+          // row is one supplier, supplierPayments).
+          const changes = compared && {
+            ...compared,
+            changeSummary: { ...compared.changeSummary, unchanged: Math.max(0, compared.changeSummary.unchanged - notWritten.length) },
+          };
           const logId =
             tools && changes
               ? await tools.writeLog({
@@ -707,9 +745,9 @@ export function createImportService(repo: ImportRepository, options: ImportServi
                   userId: context.userId ?? null,
                   fileName: input.fileName || null,
                   rowCount: input.rows.length,
-                  skipped: plan.summary.skip,
+                  skipped,
                   changeSummary: changes.changeSummary,
-                  changes: changes.changes,
+                  changes: maskedImportChanges(entity, changes.changes),
                   options: importLogOptions(input),
                 })
               : undefined;
@@ -718,9 +756,9 @@ export function createImportService(repo: ImportRepository, options: ImportServi
           // rides along uncapped: saving or printing it is the point of the
           // option, and `rows` is already capped at 10 000.
           return {
-            ...result,
-            skipped: plan.summary.skip,
-            skippedRows: collectSkipped(plan.rows),
+            ...written,
+            skipped,
+            skippedRows: collectSkipped(planRows),
             ...changes,
             ...(logId !== undefined ? { logId } : {}),
           };

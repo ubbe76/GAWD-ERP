@@ -437,13 +437,22 @@ describe("gammalt → nytt per importtyp (granskning = commit)", () => {
     expect(changedOnly(second.changes)).toEqual(["changed T-100/ÅF/1: Pris 600 → 615"]);
   });
 
+  it("supplierPayments: the preview's changes are those of a commit that approves them all", async () => {
+    await seedPartners();
+    const input = file(["supplierNumber", "bankgiro"], [["9001", "5050-1055"], ["9002", ""]]);
+    const approvals = (await imports.preview("supplierPayments", input)).rows.flatMap((row) => (row.approval ? [row.approval.fingerprint] : []));
+    const result = await run("supplierPayments", { ...input, approvals });
+    expect(result.changeSummary).toEqual({ created: 0, changed: 1, removed: 0, unchanged: 1 });
+    expect(shown(result.changes)).toEqual(["changed 9001: Betalningssätt – → Bankgiro, Bankgiro – → 50501055"]);
+  });
+
   it("covers every import entity in this file", () => {
     // A new entity needs a case above (and its IMPORT_CHANGE_KEYS entry).
     const covered: ImportEntity[] = [
       "articles", "articleUnits", "routing", "bom", "supplierPrices", "customerPrices", "stockBalances",
       "customers", "customerContacts", "customerDeliveryAddresses", "suppliers", "supplierContacts",
       "supplierDeliveryAddresses", "workCenters", "legoWorkCenters", "productionGroups",
-      "stockLocations", "articleLocations", "priceListPrices",
+      "stockLocations", "articleLocations", "priceListPrices", "supplierPayments",
     ];
     expect([...covered].sort()).toEqual([...ENTITIES].sort());
   });

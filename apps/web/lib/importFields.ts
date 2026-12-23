@@ -261,6 +261,26 @@ export const SUPPLIER_DELIVERY_ADDRESS_IMPORT_FIELDS: ImportFieldConfig[] = [
   { field: "city", label: "Stad" },
 ];
 
+// Mirrors SUPPLIER_PAYMENT_IMPORT_FIELDS in
+// apps/api/src/modules/import/service/supplier-payments.ts.
+export const SUPPLIER_PAYMENT_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "supplierNumber", label: "Leverantörsnummer", required: true },
+  { field: "name", label: "Namn" },
+  { field: "paymentMethod", label: "Betalningssätt" },
+  { field: "bankgiro", label: "Bankgiro" },
+  { field: "plusgiro", label: "Plusgiro" },
+  { field: "bankClearing", label: "Clearingnummer" },
+  { field: "bankAccountNumber", label: "Kontonummer" },
+  { field: "iban", label: "IBAN" },
+  { field: "bic", label: "BIC" },
+  { field: "foreignAccountNumber", label: "Utländskt kontonummer" },
+  { field: "clearingSystem", label: "Bank-id (typ)" },
+  { field: "clearingMemberId", label: "Bank-id" },
+  { field: "bankName", label: "Bankens namn" },
+  { field: "chargeBearer", label: "Avgiftsfördelning" },
+  { field: "paymentReportingCode", label: "Betalningskod" },
+];
+
 // Mirrors BOM_IMPORT_FIELDS in apps/api/src/modules/import/service/bom.ts.
 // articleNumber is the PARENT article; the component sits in its own column.
 // Create-only unless "Uppdatera befintliga strukturrader" is ticked.

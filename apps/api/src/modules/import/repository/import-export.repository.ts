@@ -47,6 +47,7 @@ import {
   type Tx,
 } from "@navet/db";
 import { UNKNOWN_BATCH_LABEL } from "@navet/shared";
+import { listSupplierPaymentDetails, type SupplierWithPaymentDetails } from "../../purchase/repository/supplier-payment-audit.js";
 import {
   registerCellTexts,
   type ArticleExportRecord,
@@ -662,6 +663,11 @@ export function createImportExportRepository(db: Db | Tx) {
         .map((row, index) => ({ row, index }))
         .sort((a, b) => byText(a.row.partnerNumber, b.row.partnerNumber) || a.index - b.index)
         .map(({ row }) => row);
+    },
+
+    async supplierPayments(activeOnly: boolean): Promise<SupplierWithPaymentDetails[]> {
+      const rows = await listSupplierPaymentDetails(db, activeOnly);
+      return rows.sort((a, b) => byText(a.supplierNumber, b.supplierNumber));
     },
 
     // Machines and personnel — a legoresurs is the Legoresurser file's.

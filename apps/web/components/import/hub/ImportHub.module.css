@@ -221,6 +221,35 @@
   font-weight: 600;
 }
 
+/* Betaluppgifter: one supplier per line with a tick of its own. */
+.approvalGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.approvalTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.approvals {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+.approval {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: start;
+  padding: 10px 14px;
+}
+.approval + .approval {
+  border-top: 1px solid var(--color-divider);
+}
+
 .choice {
   display: inline-flex;
   align-items: center;

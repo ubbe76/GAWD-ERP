@@ -12,6 +12,7 @@ import type { ImportEntity } from "@navet/shared";
 import { normalizeHeader } from "./import.service.js";
 import { isCustomerListaFile, suggestCustomerMapping } from "./customers.js";
 import { isSupplierListaFile, suggestSupplierMapping } from "./suppliers.js";
+import { SUPPLIER_ACCOUNT_HEADINGS } from "./supplier-payments.js";
 import { LEGO_WORK_CENTER_HEADER_ALIASES } from "./lego-work-centers.js";
 import { suggestArticleMapping } from "./articles.js";
 import { detectResourceFile } from "./detect-resources.js";
@@ -188,6 +189,16 @@ function detectSupplierFile(present: Set<string>, headers: string[]): ImportEnti
   // unrecognised.
   const mapped = Object.values(suggestSupplierMapping(headers));
   if (isBareAddressFile(present, mapped, "supplierNumber")) return "supplierDeliveryAddresses";
+  // Betaluppgifter: an account beside the supplier's number and name, and
+  // nothing else a supplier file is read for. A supplier list that carries a
+  // bankgiro among its other columns stays a supplier file (the bankgiro is
+  // then listed as not read).
+  if (
+    [...SUPPLIER_ACCOUNT_HEADINGS].some((heading) => present.has(heading)) &&
+    mapped.every((field) => field === null || field === "supplierNumber" || field === "name")
+  ) {
+    return "supplierPayments";
+  }
   return mapped.some((field) => field !== null && field !== "supplierNumber") ? "suppliers" : null;
 }
 

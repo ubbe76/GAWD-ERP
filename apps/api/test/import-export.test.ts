@@ -588,6 +588,7 @@ const SEEDED_ROWS: Record<ImportEntity, number> = {
   suppliers: 2,
   supplierContacts: 2,
   supplierDeliveryAddresses: 2,
+  supplierPayments: 2, // the one without details too
   workCenters: 2,
   legoWorkCenters: 1,
   productionGroups: 2,

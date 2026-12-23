@@ -50,6 +50,7 @@ export const IMPORT_CATALOG: ImportCatalogGroup[] = [
       { entity: "suppliers", label: "Leverantörer", about: "Leverantörsregistret: adresser, villkor och språk." },
       { entity: "supplierContacts", label: "Leverantörskontakter", about: "Kontaktpersoner hos leverantörerna." },
       { entity: "supplierDeliveryAddresses", label: "Leverantörernas adresser", about: "Fler adresser än leverantörens egen." },
+      { entity: "supplierPayments", label: "Betaluppgifter", about: "Bankgiro, konton och IBAN. Varje leverantör godkänns för sig." },
       { entity: "supplierPrices", label: "Inköpspriser", about: "Leverantörernas priser och artikelnummer, även staffling." },
     ],
   },

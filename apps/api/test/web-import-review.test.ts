@@ -3,6 +3,7 @@ import { ARTICLE_BOUND_EXPORT_ENTITIES as SHARED_ARTICLE_BOUND, IMPORT_COMMIT_OR
 import { IMPORT_CATALOG, importConfig, importOrderOf, importTypeLabel, isImportType } from "../../web/lib/importCatalog.js";
 import { ARTICLE_BOUND_EXPORT_ENTITIES, IMPORT_COMMIT_ORDER, IMPORT_TEMPLATE_FILES } from "../../web/lib/importEntities.js";
 import {
+  approvalGroups,
   mappingProblem,
   reviewCounts,
   reviewFilters,
@@ -10,6 +11,7 @@ import {
   reviewHeadline,
   rowCountText,
   unreadColumns,
+  validApprovals,
   type ReviewRow,
 } from "../../web/lib/importReview.js";
 
@@ -103,5 +105,29 @@ describe("the review", () => {
     expect(resultHeadline({ created: 2, changed: 1, removed: 1, unchanged: 0 }, 3)).toBe("2 nya · 1 ändrad · 1 borttagen · 3 överhoppade");
     expect(resultHeadline({ created: 0, changed: 0, removed: 0, unchanged: 1 }, 0)).toBe("Inget ändrades · 1 oförändrad");
     expect([rowCountText(1), rowCountText(4)]).toEqual(["1 rad", "4 rader"]);
+  });
+});
+
+describe("Betaluppgifter: the rows that wait for a tick", () => {
+  const row = (rowNumber: number, approval?: ReviewRow["approval"]): ReviewRow => ({
+    rowNumber,
+    action: "update",
+    errors: [],
+    warnings: rowNumber === 3 ? ["heter något annat"] : [],
+    values: { supplierNumber: `500${rowNumber}`, name: "Exempel AB" },
+    ...(approval ? { approval } : {}),
+  });
+  const fields = [{ field: "bankgiro", label: "Bankgiro", before: null, after: "50501055" }];
+  const rows = [row(2, { fingerprint: "a", replaces: false, fields }), row(3, { fingerprint: "b", replaces: true, fields }), row(4)];
+
+  it("keeps a supplier without details apart from one whose details change", () => {
+    const { added, replaced } = approvalGroups(rows);
+    expect(added.map((r) => [r.supplierNumber, r.fingerprint])).toEqual([["5002", "a"]]);
+    expect(replaced).toEqual([{ rowNumber: 3, fingerprint: "b", supplierNumber: "5003", name: "Exempel AB", fields, warnings: ["heter något annat"] }]);
+  });
+
+  it("a new review keeps only the ticks that still show the same change", () => {
+    expect([...validApprovals(rows, new Set(["a", "gammal"]))]).toEqual(["a"]);
+    expect(validApprovals([], new Set(["a"])).size).toBe(0);
   });
 });

@@ -62,6 +62,7 @@ export const IMPORT_CHANGE_KEYS: Record<ImportEntity, ImportChangeKeys> = {
   suppliers: { scope: ["supplierNumber"], key: ["supplierNumber"] },
   supplierContacts: { scope: ["supplierNumber"], key: ["supplierNumber", "name"] },
   supplierDeliveryAddresses: { scope: ["supplierNumber"], key: ["supplierNumber", "label"] },
+  supplierPayments: { scope: ["supplierNumber"], key: ["supplierNumber"] },
   workCenters: { scope: ["code"], key: ["code"] },
   legoWorkCenters: { scope: ["code"], key: ["code"] },
   productionGroups: { scope: ["code"], key: ["code"] },
@@ -203,4 +204,27 @@ export function diffImportRecords(
     }
   }
   return { changes: [...changed, ...removed, ...created].slice(0, max), changeSummary };
+}
+
+// Fields the import log keeps only the end of: an account number is
+// recognised by its last characters, and the whole one stands on the
+// supplier (and in the händelselogg, supplier/payment_details_updated).
+const MASKED_FIELDS: Partial<Record<ImportEntity, ReadonlySet<string>>> = {
+  supplierPayments: new Set(["bankgiro", "plusgiro", "bankAccountNumber", "iban", "foreignAccountNumber"]),
+};
+
+// The last four characters, or half of a number too short for that.
+export function maskedNumber(value: string): string {
+  const shown = Math.min(4, Math.floor(value.length / 2));
+  return `••••${value.slice(value.length - shown)}`;
+}
+
+export function maskedImportChanges(entity: ImportEntity, changes: ImportChange[]): ImportChange[] {
+  const masked = MASKED_FIELDS[entity];
+  if (!masked) return changes;
+  const mask = (value: string | null) => (value === null ? null : maskedNumber(value));
+  return changes.map((change) => ({
+    ...change,
+    fields: change.fields.map((f) => (masked.has(f.field) ? { ...f, before: mask(f.before), after: mask(f.after) } : f)),
+  }));
 }

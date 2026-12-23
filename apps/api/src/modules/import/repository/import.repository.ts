@@ -82,6 +82,7 @@ import { replacePriceBreaks } from "../../purchase/repository/price-breaks.js";
 import { createStockBalanceImportRepository } from "./stock-balances.js";
 import { createStockRegisterImportRepository } from "./stock-register.js";
 import { createPriceListPriceImportRepository } from "./price-list-prices.js";
+import { createSupplierPaymentImportRepository } from "./supplier-payments.js";
 import { createImportPlaceWriter } from "./stock-places.js";
 import { resolveImportedDefaultLocations, type ImportedDefaultLocation } from "./article-default-locations.js";
 import { assertWarehouseLimit, beginWarehouseWrite } from "../../stock/service/warehouse-mode.js";
@@ -451,6 +452,7 @@ export function createImportRepository(db: Db | Tx) {
     // Lagerplatser, Alternativa platser and Prislistepriser (import och
     // export samlat, steg 1).
     ...createStockRegisterImportRepository(db),
+    ...createSupplierPaymentImportRepository(db),
     ...createPriceListPriceImportRepository(db),
     // Everything the plan builder needs about the numbers that occur in the
     // file. Chunked like the inserts — the file may hold 10 000 numbers.

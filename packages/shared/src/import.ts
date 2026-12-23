@@ -46,6 +46,9 @@ export const importEntitySchema = z.enum([
   "stockLocations",
   "articleLocations",
   "priceListPrices",
+  // Betaluppgifter: the suppliers' bankgiro, account numbers … — a file type
+  // of its own, written only for the suppliers the user approves (approvals).
+  "supplierPayments",
 ]);
 export type ImportEntity = z.infer<typeof importEntitySchema>;
 
@@ -93,8 +96,9 @@ export const IMPORT_COMMIT_ORDER: ImportEntity[] = [
   "suppliers",
   "supplierContacts",
   "supplierDeliveryAddresses",
-  // supplierPayments (Betaluppgifter, a later step) goes here: after the
-  // suppliers and their addresses, before the resources.
+  // After the suppliers: the country and address decide the rules for a
+  // payee abroad.
+  "supplierPayments",
   "productionGroups",
   "workCenters",
   "legoWorkCenters",
@@ -179,6 +183,11 @@ export const importCommitSchema = z.object({
   // (import_log.file_name). Read by commit only; a call without it is logged
   // without a name. Never used to decide anything.
   fileName: z.string().trim().max(255).optional(),
+  // Read by supplierPayments' commit only: the fingerprints (ImportApproval)
+  // of the suppliers the user ticked in the review. A supplier whose
+  // fingerprint is missing — or no longer matches what is stored — is not
+  // written; without the field nothing is.
+  approvals: z.array(z.string().regex(/^[0-9a-f]{64}$/)).max(10000).optional(),
 });
 export type ImportCommitInput = z.infer<typeof importCommitSchema>;
 
@@ -264,6 +273,16 @@ export interface ImportChangeField {
   label: string;
   before: string | null;
   after: string | null;
+}
+// A row that is written only when the user approves it (supplierPayments):
+// the preview's row carries what would change and the fingerprint of exactly
+// that change — the stored values, the file's and what the rules look at —
+// which commit wants back in `approvals`.
+export interface ImportApproval {
+  fingerprint: string;
+  /** Something is stored already: the change replaces it, or adds to it. */
+  replaces: boolean;
+  fields: ImportChangeField[];
 }
 export interface ImportChange {
   kind: ImportChangeKind;

@@ -87,6 +87,7 @@ import {
 import { STOCK_LOCATION_IMPORT_FIELDS, planStockLocationImport, suggestStockLocationMapping } from "../src/modules/import/service/stock-locations.js";
 import { ARTICLE_LOCATION_IMPORT_FIELDS, planArticleLocationImport, suggestArticleLocationMapping } from "../src/modules/import/service/article-locations.js";
 import { PRICE_LIST_PRICE_IMPORT_FIELDS, planPriceListPriceImport, suggestPriceListPriceMapping } from "../src/modules/import/service/price-list-prices.js";
+import { SUPPLIER_PAYMENT_IMPORT_FIELDS, planSupplierPaymentImport, suggestSupplierPaymentMapping } from "../src/modules/import/service/supplier-payments.js";
 import { IMPORT_TEMPLATES } from "../src/modules/import/service/import-template.js";
 
 // The field help (field-help.ts) is the single source for the Excel
@@ -124,6 +125,7 @@ const ENTITIES: Record<ImportEntity, EntitySpec> = {
   stockLocations: { fields: STOCK_LOCATION_IMPORT_FIELDS, suggest: suggestStockLocationMapping, plan: planStockLocationImport as Planner, webConstant: "STOCK_LOCATION_IMPORT_FIELDS" },
   articleLocations: { fields: ARTICLE_LOCATION_IMPORT_FIELDS, suggest: suggestArticleLocationMapping, plan: planArticleLocationImport as Planner, webConstant: "ARTICLE_LOCATION_IMPORT_FIELDS" },
   priceListPrices: { fields: PRICE_LIST_PRICE_IMPORT_FIELDS, suggest: suggestPriceListPriceMapping, plan: planPriceListPriceImport as Planner, webConstant: "PRICE_LIST_PRICE_IMPORT_FIELDS" },
+  supplierPayments: { fields: SUPPLIER_PAYMENT_IMPORT_FIELDS, suggest: suggestSupplierPaymentMapping, plan: planSupplierPaymentImport as Planner, webConstant: "SUPPLIER_PAYMENT_IMPORT_FIELDS" },
 };
 
 const ALL_ENTITIES = importEntitySchema.options;

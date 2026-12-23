@@ -18,6 +18,7 @@ import {
   STOCK_LOCATION_IMPORT_FIELDS,
   SUPPLIER_CONTACT_IMPORT_FIELDS,
   SUPPLIER_DELIVERY_ADDRESS_IMPORT_FIELDS,
+  SUPPLIER_PAYMENT_IMPORT_FIELDS,
   SUPPLIER_IMPORT_FIELDS,
   SUPPLIER_PRICE_IMPORT_FIELDS,
   LEGO_WORK_CENTER_IMPORT_FIELDS,
@@ -60,7 +61,7 @@ export const IMPORT_COMMIT_ORDER = [
   "suppliers",
   "supplierContacts",
   "supplierDeliveryAddresses",
-  // supplierPayments (Betaluppgifter, a later step) goes here.
+  "supplierPayments",
   "productionGroups",
   "workCenters",
   "legoWorkCenters",
@@ -277,6 +278,15 @@ export const IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
       },
     ],
   },
+  supplierPayments: {
+    entity: "supplierPayments",
+    chapter: "inkop",
+    anchor: "importera-betaluppgifter",
+    fields: SUPPLIER_PAYMENT_IMPORT_FIELDS,
+    notice:
+      "En rad per leverantör. Tom cell lämnar fältet orört. Bara de leverantörer du godkänner i listan sparas, och varje ändring står i händelseloggen.",
+    skipExistingHint: "Leverantörer som redan har betaluppgifter lämnas precis som de är.",
+  },
   productionGroups: {
     entity: "productionGroups",
     chapter: "tillverkning",
@@ -328,6 +338,7 @@ export const IMPORT_TEMPLATE_FILES: Record<string, string> = {
   suppliers: "importmall-leverantorer.xlsx",
   supplierContacts: "importmall-leverantorskontakter.xlsx",
   supplierDeliveryAddresses: "importmall-leverantorsadresser.xlsx",
+  supplierPayments: "importmall-betaluppgifter.xlsx",
   workCenters: "importmall-resurser.xlsx",
   legoWorkCenters: "importmall-legoresurser.xlsx",
   productionGroups: "importmall-produktionsgrupper.xlsx",

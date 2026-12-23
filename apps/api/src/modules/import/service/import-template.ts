@@ -135,6 +135,13 @@ export const IMPORT_TEMPLATES: ImportTemplateInfo[] = [
     chapterLink: "/hjalp/inkop#fliken-leveransadresser",
   },
   {
+    entity: "supplierPayments",
+    fileName: "importmall-betaluppgifter.xlsx",
+    title: "Betaluppgifter",
+    guide: "**Inköp → Leverantörer → Importera**",
+    chapterLink: "/hjalp/inkop#importera-betaluppgifter",
+  },
+  {
     entity: "workCenters",
     fileName: "importmall-resurser.xlsx",
     title: "Resurser",

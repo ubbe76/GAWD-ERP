@@ -23,8 +23,8 @@ export async function executeWithChanges<T>(
 }
 
 // The file's settings as the log keeps them: everything but the rows, the
-// mapping and the file name.
+// mapping, the file name and the approvals.
 export function importLogOptions(input: ImportCommitInput): Record<string, unknown> {
-  const { rows: _rows, mapping: _mapping, fileName: _fileName, ...options } = input;
+  const { rows: _rows, mapping: _mapping, fileName: _fileName, approvals: _approvals, ...options } = input;
   return options;
 }

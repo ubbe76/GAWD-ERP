@@ -9,9 +9,9 @@
 // lockSupplierPaymentDetails, writes, and hands the locked "before" and the
 // written "after" to logSupplierPaymentDetailsChange — "before" is never an
 // unlocked pre-read.
-import { eq } from "drizzle-orm";
-import { auditLog, suppliers, type Tx } from "@navet/db";
-import { DEFAULT_PAYMENT_REPORTING_CODE, type SupplierPaymentDetails } from "@navet/shared";
+import { asc, eq, inArray } from "drizzle-orm";
+import { auditLog, suppliers, type Db, type Tx } from "@navet/db";
+import { DEFAULT_PAYMENT_REPORTING_CODE, type SupplierPaymentContext, type SupplierPaymentDetails } from "@navet/shared";
 
 export const SUPPLIER_PAYMENT_DETAIL_KEYS = [
   "paymentMethod",
@@ -70,25 +70,90 @@ export function supplierPaymentDetailsChange(
   };
 }
 
+const detailColumns = {
+  paymentMethod: suppliers.paymentMethod,
+  bankgiro: suppliers.bankgiro,
+  plusgiro: suppliers.plusgiro,
+  bankClearing: suppliers.bankClearing,
+  bankAccountNumber: suppliers.bankAccountNumber,
+  iban: suppliers.iban,
+  bic: suppliers.bic,
+  foreignAccountNumber: suppliers.foreignAccountNumber,
+  clearingSystem: suppliers.clearingSystem,
+  clearingMemberId: suppliers.clearingMemberId,
+  bankName: suppliers.bankName,
+  chargeBearer: suppliers.chargeBearer,
+  paymentReportingCode: suppliers.paymentReportingCode,
+};
+
+// A supplier with its details and what the rules for a payee abroad look at.
+export interface SupplierWithPaymentDetails {
+  id: string;
+  supplierNumber: string;
+  name: string;
+  context: SupplierPaymentContext;
+  details: SupplierPaymentDetails;
+}
+const supplierColumns = {
+  id: suppliers.id,
+  supplierNumber: suppliers.supplierNumber,
+  name: suppliers.name,
+  country: suppliers.country,
+  address: suppliers.address,
+  city: suppliers.city,
+  ...detailColumns,
+};
+function withPaymentDetails(
+  row: { id: string; supplierNumber: string; name: string; country: string | null; address: string | null; city: string | null } & Partial<SupplierPaymentDetails>
+): SupplierWithPaymentDetails {
+  return {
+    id: row.id,
+    supplierNumber: row.supplierNumber,
+    name: row.name,
+    context: { country: row.country ?? "SE", address: row.address ?? null, city: row.city ?? null },
+    details: paymentDetailsOf(row),
+  };
+}
+
+const CHUNK = 1000;
+
+// Betaluppgifter's plan reads them by number, unlocked.
+export async function supplierPaymentDetailsByNumber(db: Db | Tx, numbers: string[]): Promise<Map<string, SupplierWithPaymentDetails>> {
+  const map = new Map<string, SupplierWithPaymentDetails>();
+  const distinct = [...new Set(numbers)];
+  for (let i = 0; i < distinct.length; i += CHUNK) {
+    const rows = await db.select(supplierColumns).from(suppliers).where(inArray(suppliers.supplierNumber, distinct.slice(i, i + CHUNK)));
+    for (const row of rows) map.set(row.supplierNumber, withPaymentDetails(row));
+  }
+  return map;
+}
+
+// Every supplier — also those without details — for the export.
+export async function listSupplierPaymentDetails(db: Db | Tx, activeOnly: boolean): Promise<SupplierWithPaymentDetails[]> {
+  const rows = await db
+    .select(supplierColumns)
+    .from(suppliers)
+    .where(activeOnly ? eq(suppliers.active, true) : undefined);
+  return rows.map(withPaymentDetails);
+}
+
+// Several suppliers' rows locked for the write, in id order — "before" for
+// each of them (lockSupplierPaymentDetails for many).
+export async function lockSuppliersPaymentDetails(tx: Tx, supplierIds: string[]): Promise<Map<string, SupplierWithPaymentDetails>> {
+  const map = new Map<string, SupplierWithPaymentDetails>();
+  const ids = [...new Set(supplierIds)].sort();
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const rows = await tx.select(supplierColumns).from(suppliers).where(inArray(suppliers.id, ids.slice(i, i + CHUNK))).orderBy(asc(suppliers.id)).for("update");
+    for (const row of rows) map.set(row.id, withPaymentDetails(row));
+  }
+  return map;
+}
+
 // The supplier's row locked for the write, with the details as they are.
 // null = no such supplier.
 export async function lockSupplierPaymentDetails(tx: Tx, supplierId: string): Promise<SupplierPaymentDetails | null> {
   const [row] = await tx
-    .select({
-      paymentMethod: suppliers.paymentMethod,
-      bankgiro: suppliers.bankgiro,
-      plusgiro: suppliers.plusgiro,
-      bankClearing: suppliers.bankClearing,
-      bankAccountNumber: suppliers.bankAccountNumber,
-      iban: suppliers.iban,
-      bic: suppliers.bic,
-      foreignAccountNumber: suppliers.foreignAccountNumber,
-      clearingSystem: suppliers.clearingSystem,
-      clearingMemberId: suppliers.clearingMemberId,
-      bankName: suppliers.bankName,
-      chargeBearer: suppliers.chargeBearer,
-      paymentReportingCode: suppliers.paymentReportingCode,
-    })
+    .select(detailColumns)
     .from(suppliers)
     .where(eq(suppliers.id, supplierId))
     .for("update");

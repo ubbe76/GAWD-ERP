@@ -33,6 +33,42 @@ export interface ReviewRow {
   warnings: string[];
   values: Record<string, unknown>;
   skipReason?: string;
+  // Betaluppgifter: the row is saved only when its fingerprint is sent back.
+  approval?: { fingerprint: string; replaces: boolean; fields: FieldChange[] };
+}
+
+export interface ApprovalRow {
+  rowNumber: number;
+  fingerprint: string;
+  supplierNumber: string;
+  name: string;
+  fields: FieldChange[];
+  warnings: string[];
+}
+
+// The rows that wait for a tick: suppliers without details today, and those
+// whose details the file changes.
+export function approvalGroups(rows: ReviewRow[]): { added: ApprovalRow[]; replaced: ApprovalRow[] } {
+  const added: ApprovalRow[] = [];
+  const replaced: ApprovalRow[] = [];
+  for (const row of rows) {
+    if (!row.approval) continue;
+    (row.approval.replaces ? replaced : added).push({
+      rowNumber: row.rowNumber,
+      fingerprint: row.approval.fingerprint,
+      supplierNumber: String(row.values["supplierNumber"] ?? ""),
+      name: String(row.values["name"] ?? ""),
+      fields: row.approval.fields,
+      warnings: row.warnings,
+    });
+  }
+  return { added, replaced };
+}
+
+// The ticks that still answer a row of the review: a new review of a changed
+// file keeps the ones that show the same thing.
+export function validApprovals(rows: ReviewRow[], approved: ReadonlySet<string>): Set<string> {
+  return new Set(rows.flatMap((row) => (row.approval && approved.has(row.approval.fingerprint) ? [row.approval.fingerprint] : [])));
 }
 
 export function changeKeyText(change: RecordChange): string {
