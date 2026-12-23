@@ -52,28 +52,9 @@ export const importEntitySchema = z.enum([
 ]);
 export type ImportEntity = z.infer<typeof importEntitySchema>;
 
-// The order the multi-file article import ("Alla filer") commits the files
-// it recognises in — each later entity depends on the earlier ones existing:
-// units and prices need the articles, the structure resolves its Operation
-// column against the routing. Mirrored in apps/web/lib/importEntities.ts.
-export const IMPORT_ENTITY_ORDER: ImportEntity[] = [
-  // The places first: the article file's Huvudplats can then name them.
-  "stockLocations",
-  "articles",
-  "articleUnits",
-  "articleLocations",
-  "routing",
-  "bom",
-  "supplierPrices",
-  "priceListPrices",
-  "customerPrices",
-  "stockBalances",
-];
-
 // The files whose export is narrowed by the article selection (Kopierade,
-// artikelnummer, varugrupp, artikeltyp) — the article page's files that
-// carry an article number. Lagerplatser is on the article page but is a
-// register of its own. Mirrored in apps/web/lib/importEntities.ts.
+// artikelnummer, varugrupp, artikeltyp): the files keyed on an article
+// number. Mirrored in apps/web/lib/importEntities.ts.
 export const ARTICLE_BOUND_EXPORT_ENTITIES: ImportEntity[] = [
   "articles",
   "articleUnits",
@@ -86,8 +67,8 @@ export const ARTICLE_BOUND_EXPORT_ENTITIES: ImportEntity[] = [
   "stockBalances",
 ];
 
-// The order every import file is committed in when files of several pages
-// are imported together — each type after the ones it needs: partners
+// The order the import files are committed in, however they are dropped —
+// each type after the ones it needs: partners
 // before their contacts, addresses and prices, resources before the
 // operations, the places before the articles that name them, the articles
 // before everything keyed on an article number, and the balances last.
@@ -116,16 +97,6 @@ export const IMPORT_COMMIT_ORDER: ImportEntity[] = [
   "customerPrices",
   "stockBalances",
 ];
-
-// The customer page's multi-file import ("Alla filer"): the customers first
-// (Lista before the address files — see importFileRank in detect.ts), then
-// the contacts and delivery addresses, which need the customers to exist.
-// Mirrored in apps/web/lib/importEntities.ts.
-export const CUSTOMER_IMPORT_ENTITY_ORDER: ImportEntity[] = ["customers", "customerContacts", "customerDeliveryAddresses"];
-
-// The supplier page's twin (Inköp → Leverantörer → Importera → Alla filer).
-// Mirrored in apps/web/lib/importEntities.ts.
-export const SUPPLIER_IMPORT_ENTITY_ORDER: ImportEntity[] = ["suppliers", "supplierContacts", "supplierDeliveryAddresses"];
 
 // CSV-header -> target-field name, or null = "importera inte". The KEY ORDER
 // is the column order: key i of the mapping addresses column i of every row
@@ -223,12 +194,12 @@ export interface ImportFieldHelp {
 
 // GET /imports/:entity/export (#35) — the register as an import file: the
 // template's columns, written so that the import reads back the same values.
-// The seven article-bound entities (IMPORT_ENTITY_ORDER) follow a selection
+// The article-bound entities (ARTICLE_BOUND_EXPORT_ENTITIES) follow a selection
 // of articles — the article register's own filters (Kopierat, article number
 // from/to in byte order, varugrupp, type, active only); without any of them
 // the whole register. The partner and resource entities take `activeOnly`
 // only. More than IMPORT_EXPORT_MAX_ROWS rows come as a .zip of files of at
-// most that many rows each, which the import's Alla filer takes one by one.
+// most that many rows each, which the import takes all at once.
 export const IMPORT_EXPORT_MAX_ROWS = 10_000;
 export const importExportFormatSchema = z.enum(["csv", "xlsx"]);
 export type ImportExportFormat = z.infer<typeof importExportFormatSchema>;

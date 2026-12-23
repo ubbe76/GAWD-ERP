@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { IMPORT_ENTITY_ORDER, importEntitySchema, type ImportEntity } from "@navet/shared";
+import { IMPORT_COMMIT_ORDER, importEntitySchema, type ImportEntity } from "@navet/shared";
 import { IMPORT_FIELD_HELP } from "../src/modules/import/service/field-help.js";
 import { ImportMappingError, normalizeHeader } from "../src/modules/import/service/import.service.js";
 import { normalizeDecimal } from "../src/modules/import/service/csv.js";
@@ -185,8 +185,8 @@ describe("field help — the template's headings map themselves", () => {
     }
   });
 
-  it("the multi-file import recognises the templates of the entities it accepts", () => {
-    for (const entity of IMPORT_ENTITY_ORDER) {
+  it("recognises every type's own template", () => {
+    for (const entity of IMPORT_COMMIT_ORDER) {
       const headers = IMPORT_FIELD_HELP[entity].map((h) => h.header);
       expect(detectImportEntity(headers), entity).toBe(entity);
     }

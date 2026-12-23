@@ -38,10 +38,8 @@ import {
   workCenters,
 } from "@navet/db";
 import {
-  CUSTOMER_IMPORT_ENTITY_ORDER,
   ARTICLE_BOUND_EXPORT_ENTITIES,
-  IMPORT_ENTITY_ORDER,
-  SUPPLIER_IMPORT_ENTITY_ORDER,
+  IMPORT_COMMIT_ORDER,
   importEntitySchema,
   importExportQuerySchema,
   type ImportCommitInput,
@@ -838,24 +836,23 @@ describe("import exports — the round trip", () => {
     }
   });
 
-  it("the article page's Alla filer recognises every export of its own", async () => {
+  it("recognises every export", async () => {
     await seed();
-    const pages: ImportEntity[][] = [IMPORT_ENTITY_ORDER, CUSTOMER_IMPORT_ENTITY_ORDER, SUPPLIER_IMPORT_ENTITY_ORDER];
-    for (const entity of pages.flat()) {
+    for (const entity of IMPORT_COMMIT_ORDER) {
       const headers = IMPORT_FIELD_HELP[entity].map((f) => f.header);
       expect(detectImportEntity(headers), entity).toBe(entity);
     }
   });
 
-  it("a multi-file preview of all seven article exports changes nothing either", async () => {
+  it("a preview of every type's export at once changes nothing either", async () => {
     await seed();
     const files = [];
-    for (const entity of IMPORT_ENTITY_ORDER) {
+    for (const entity of IMPORT_COMMIT_ORDER) {
       const file = await exports.exportFile(entity, query({ format: "xlsx" }));
       files.push({ entity, ...(await importInput(entity, asBuffer(file.content))) });
     }
     const result = await imports.previewBatch(files);
-    expect(result.files.map((file) => file.status)).toEqual(IMPORT_ENTITY_ORDER.map(() => "previewed"));
+    expect(result.files.map((file) => file.status)).toEqual(IMPORT_COMMIT_ORDER.map(() => "previewed"));
     for (const file of result.files) {
       if (file.status !== "previewed") continue;
       expect(file.summary).toMatchObject({ create: 0, error: 0 });
@@ -863,7 +860,7 @@ describe("import exports — the round trip", () => {
       expect(file.changeSummary).toMatchObject({ created: 0, changed: 0, removed: 0 });
     }
     expect(result.files.map((file) => (file.status === "previewed" ? file.changeSummary?.unchanged : null))).toEqual(
-      IMPORT_ENTITY_ORDER.map((entity) => SEEDED_ROWS[entity])
+      IMPORT_COMMIT_ORDER.map((entity) => SEEDED_ROWS[entity])
     );
   });
 });

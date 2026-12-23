@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ARTICLE_BOUND_EXPORT_ENTITIES,
-  CUSTOMER_IMPORT_ENTITY_ORDER,
   IMPORT_COMMIT_ORDER,
-  IMPORT_ENTITY_ORDER,
-  SUPPLIER_IMPORT_ENTITY_ORDER,
   importEntitySchema,
   type ImportEntity,
 } from "@navet/shared";
@@ -63,26 +60,27 @@ describe("detectImportEntity", () => {
     expect(detectImportEntity(["Artikelnummer", "Op.", "Stycktid"])).toBe("routing");
   });
 
-  it("only orders entities the schema knows, articles first and prices last", () => {
-    for (const entity of IMPORT_ENTITY_ORDER) expect(importEntitySchema.options).toContain(entity);
-    // The places before the articles (their Huvudplats names them), the balances last.
-    expect(IMPORT_ENTITY_ORDER.slice(0, 2)).toEqual(["stockLocations", "articles"]);
-    expect(IMPORT_ENTITY_ORDER.at(-1)).toBe("stockBalances");
+  it("orders every type once, each after the ones it needs", () => {
     // The commit order knows every type once, each after the ones it needs.
     expect([...IMPORT_COMMIT_ORDER].sort()).toEqual([...importEntitySchema.options].sort());
     const before = (a: ImportEntity, b: ImportEntity) => expect(IMPORT_COMMIT_ORDER.indexOf(a), `${a} before ${b}`).toBeLessThan(IMPORT_COMMIT_ORDER.indexOf(b));
+    before("suppliers", "supplierContacts");
+    before("suppliers", "supplierDeliveryAddresses");
+    before("suppliers", "supplierPayments");
     before("suppliers", "supplierPrices");
     before("workCenters", "routing");
+    // The article file's Huvudplats names a place.
     before("stockLocations", "articles");
+    before("routing", "bom");
+    before("articles", "supplierPrices");
     before("articles", "articleLocations");
     before("supplierPrices", "priceListPrices");
     before("priceListPrices", "customers");
+    before("customers", "customerContacts");
+    before("customers", "customerDeliveryAddresses");
     before("customers", "customerPrices");
-    before("customerPrices", "stockBalances");
-    for (const entity of ARTICLE_BOUND_EXPORT_ENTITIES) expect(IMPORT_ENTITY_ORDER).toContain(entity);
+    expect(IMPORT_COMMIT_ORDER.at(-1)).toBe("stockBalances");
     expect(ARTICLE_BOUND_EXPORT_ENTITIES).not.toContain("stockLocations");
-    expect(IMPORT_ENTITY_ORDER.indexOf("routing")).toBeLessThan(IMPORT_ENTITY_ORDER.indexOf("bom"));
-    expect(IMPORT_ENTITY_ORDER.indexOf("articles")).toBeLessThan(IMPORT_ENTITY_ORDER.indexOf("supplierPrices"));
   });
 });
 
@@ -141,11 +139,6 @@ describe("detectImportEntity — customer exports", () => {
     // Inköp file (Leverantörsnr) sets — so it runs after that file.
     expect(importFileRank("articles", ["Artikelnummer", "Artikelbenämning", "Leverantörsnr", "Antal/kolli (Inköp)"])).toBe(0);
   });
-
-  it("orders the customers before what hangs on them", () => {
-    for (const entity of CUSTOMER_IMPORT_ENTITY_ORDER) expect(importEntitySchema.options).toContain(entity);
-    expect(CUSTOMER_IMPORT_ENTITY_ORDER[0]).toBe("customers");
-  });
 });
 
 // The header rows of Monitor G5's supplier exports (Leverantörslista, 2026-10)
@@ -198,11 +191,6 @@ describe("detectImportEntity — supplier exports", () => {
     expect(importFileRank("suppliers", SUPPLIER_HEADERS.lista)).toBe(0);
     expect(importFileRank("suppliers", SUPPLIER_HEADERS.postadress)).toBe(1);
     expect(importFileRank("supplierContacts", SUPPLIER_HEADERS.referenser)).toBe(0);
-  });
-
-  it("orders the suppliers before what hangs on them", () => {
-    for (const entity of SUPPLIER_IMPORT_ENTITY_ORDER) expect(importEntitySchema.options).toContain(entity);
-    expect(SUPPLIER_IMPORT_ENTITY_ORDER[0]).toBe("suppliers");
   });
 });
 
