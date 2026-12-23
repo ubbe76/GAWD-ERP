@@ -72,7 +72,7 @@ export type ListStockTransactionsQuery = z.infer<typeof listStockTransactionsQue
 
 // Källa: the document a log row came from (null when unresolvable).
 export type StockTransactionReference =
-  | { kind: "purchase_order" | "sales_order" | "manufacturing_order" | "stock_count"; id: string; number: string }
+  | { kind: "purchase_order" | "sales_order" | "invoice" | "manufacturing_order" | "stock_count"; id: string; number: string }
   | { kind: "manual" }
   | { kind: "transfer"; counterpartLocation: string };
 
@@ -244,10 +244,13 @@ export interface TraceReceipt {
   quantity: number;
 }
 export interface TraceDelivery {
+  // The följesedel — or, for goods an invoice drew (Dra från lagret), the
+  // invoice: its id and FA number, with invoiceId set and no order.
   deliveryId: string;
   deliveryNumber: string;
-  salesOrderId: string;
-  orderNumber: string;
+  salesOrderId: string | null;
+  orderNumber: string | null;
+  invoiceId?: string | null;
   customerId: string;
   customerName: string;
   deliveredAt: string;

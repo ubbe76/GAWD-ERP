@@ -419,3 +419,31 @@ export class SalesOrderCustomerChangeStaleError extends Error {
     this.name = "SalesOrderCustomerChangeStaleError";
   }
 }
+// Dra från lagret (0259). An article whose serial numbers are created vid
+// utleverans has none to draw, and an invoice row cannot give one (the
+// number's link is the delivery row): nothing issued, nothing drawn.
+export class InvoiceStockSerialAtDeliveryError extends Error {
+  constructor(readonly articleNumber: string) {
+    super(
+      `Artikeln ${articleNumber} får sina serienummer vid utleveransen och kan inte dras från lagret med en faktura — leverera den på en kundorder, eller ta bort bocken Dra från lagret`
+    );
+    this.name = "InvoiceStockSerialAtDeliveryError";
+  }
+}
+// Lägg tillbaka i lagret on a credit note whose credited invoice drew nothing.
+export class InvoiceStockNotDrawnError extends Error {
+  constructor() {
+    super("Den krediterade fakturan har inte dragit något från lagret, så det finns inget att lägga tillbaka");
+    this.name = "InvoiceStockNotDrawnError";
+  }
+}
+// Lägg tillbaka i lagret for part of a row that went out in several batches or
+// with serial numbers: which of them came back cannot be told.
+export class InvoiceStockReturnAmbiguousError extends Error {
+  constructor(readonly articleNumber: string) {
+    super(
+      `Artikeln ${articleNumber} drogs ur flera batcher eller med serienummer, och bara en del av antalet krediteras — det går inte att veta vilka som kommit tillbaka. Ta bort bocken Lägg tillbaka i lagret och lägg in dem med en lagerjustering`
+    );
+    this.name = "InvoiceStockReturnAmbiguousError";
+  }
+}

@@ -48,7 +48,14 @@ import {
   ReminderFeeCurrencyError,
 } from "../service/invoice.service.js";
 import { ExchangeRateUnavailableError } from "../../system/service/exchange-rates.js";
-import { ShipmentNotBillableError, VatNumberRequiredError } from "../service/sales.errors.js";
+import {
+  InvoiceStockNotDrawnError,
+  InvoiceStockReturnAmbiguousError,
+  InvoiceStockSerialAtDeliveryError,
+  ShipmentNotBillableError,
+  VatNumberRequiredError,
+} from "../service/sales.errors.js";
+import { LocationUnderStockCountError } from "../../stock/service/stock.service.js";
 import { InvalidVatCodeError } from "../../economy/service/document-vat-code.js";
 import { CostCenterInactiveError, CostCenterNotFoundError, ProjectClosedError, ProjectNotFoundError } from "../../economy/service/dimension-check.js";
 import { CustomerNotFoundError, InvalidStatusTransitionError } from "../service/sales.service.js";
@@ -144,6 +151,12 @@ export async function invoiceRoutes(app: FastifyInstance, opts: { service: Invoi
       // The reminder fee account and accounts receivable pointing at ONE
       // account: a configuration conflict, refused before the email goes out.
       err instanceof PaymentBankAccountConflictError ||
+      // Dra från lagret (0259): what Utfärda cannot draw or put back — the
+      // invoice stays a draft. (The batch and serial number errors are mapped
+      // once for every writer, in error-answer.ts.)
+      err instanceof InvoiceStockSerialAtDeliveryError ||
+      err instanceof InvoiceStockReturnAmbiguousError ||
+      err instanceof LocationUnderStockCountError ||
       // The two mail failures, mapped the same way sales.routes/purchase.routes
       // map them for their own document sends (this mapper predates the
       // invoice's own send-email route and was missing them).
@@ -153,6 +166,7 @@ export async function invoiceRoutes(app: FastifyInstance, opts: { service: Invoi
     }
     if (err instanceof MailSendError) return reply.code(502).send(errorBody(err));
     // InvalidUnitError: a free row's Enhet that is not one of its article's.
+    if (err instanceof InvoiceStockNotDrawnError) return reply.code(400).send(errorBody(err));
     if (err instanceof SalesOrderRowMismatchError || err instanceof InvalidShipmentInvoiceRowError || err instanceof InvalidUnitError) {
       return reply.code(400).send(errorBody(err));
     }

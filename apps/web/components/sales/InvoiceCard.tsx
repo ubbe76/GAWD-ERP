@@ -12,7 +12,7 @@ import { SectionHeading } from "../ui/SectionHeading";
 import { Button } from "../ui/Button";
 import { StatusPill } from "../ui/StatusPill";
 import { DateInput } from "../ui/DateInput";
-import { Field, Input, Select } from "../ui/Field";
+import { Checkbox, Field, Input, Select } from "../ui/Field";
 import { ArticlePicker } from "../ui/ArticlePicker";
 import { UnitSelect, convertPriceInput, convertQuantityInput, useUnitOptions, type UnitOption } from "../ui/UnitSelect";
 import { Modal } from "../ui/Modal";
@@ -58,12 +58,15 @@ import { documentLanguageOf } from "../../lib/documentLanguage";
 import buttonStyles from "../ui/Button.module.css";
 import fieldStyles from "../ui/Field.module.css";
 import { formatStockholmDateTime } from "../../lib/date";
+import type { DeliveryStockBalance } from "../../lib/deliveryStock";
+import { drawnInvoiceRows, invoiceRowStockText, invoiceShortageText } from "../../lib/invoiceStock";
+import { usePlaceLabels } from "../stock/WarehouseMode";
 
 // A cancelled (makulerad) payment reads as struck through, like an undone
 // receipt or report elsewhere — the Makulerad pill alone is just another colour.
 const CANCELLED_TEXT = { color: "var(--color-text-muted)", textDecoration: "line-through" } as const;
 
-type InvoiceHeaderValues = { paymentTermId: string; note: string; rate: string };
+type InvoiceHeaderValues = { paymentTermId: string; note: string; rate: string; drawStock: boolean };
 
 function invoiceHeaderOf(invoice: InvoiceDetail): InvoiceHeaderValues {
   return {
@@ -71,6 +74,8 @@ function invoiceHeaderOf(invoice: InvoiceDetail): InvoiceHeaderValues {
     note: invoice.note ?? "",
     // "" = automatic: the invoice date's rate is fetched at Utfärda.
     rate: invoice.exchangeRateManual && invoice.exchangeRate !== null ? String(Number(invoice.exchangeRate)) : "",
+    // Dra från lagret / Lägg tillbaka i lagret.
+    drawStock: invoice.drawStock ?? false,
   };
 }
 
@@ -147,7 +152,8 @@ export function InvoiceCard({
     editable &&
     (header.paymentTermId !== savedHeader.paymentTermId ||
       header.note.trim() !== savedHeader.note ||
-      header.rate.trim() !== savedHeader.rate);
+      header.rate.trim() !== savedHeader.rate ||
+      header.drawStock !== savedHeader.drawStock);
   // A row in Ändra with changes, or a filled-in row not yet added: Utfärda
   // waits for them (the issue would leave them out).
   const [addRowFilled, setAddRowFilled] = useState(false);
@@ -159,6 +165,7 @@ export function InvoiceCard({
   const [editDeliveryDate, setEditDeliveryDate] = useState("");
   const [editCostCenterId, setEditCostCenterId] = useState("");
   const [editProjectId, setEditProjectId] = useState("");
+  const placeLabels = usePlaceLabels();
   const dims = useDimensions();
   // The column shows when objects exist or a row already carries one.
   const showObjects =
@@ -213,9 +220,15 @@ export function InvoiceCard({
           note: header.note.trim() || null,
           // null = automatic again (the invoice date's rate at Utfärda).
           ...(foreign && !isCredit ? { exchangeRate: typedRate } : {}),
+          ...(header.drawStock !== savedHeader.drawStock ? { drawStock: header.drawStock } : {}),
         }),
       });
-      const sent = { paymentTermId: header.paymentTermId, note: header.note.trim(), rate: header.rate.trim() };
+      const sent = {
+        paymentTermId: header.paymentTermId,
+        note: header.note.trim(),
+        rate: header.rate.trim(),
+        drawStock: header.drawStock,
+      };
       setSavedHeader(sent);
       setHeader(sent);
       setHeaderSaved(true);
@@ -237,6 +250,29 @@ export function InvoiceCard({
     }
   }
 
+  // Dra från lagret: what Utfärda will do to the stock, with a warning when
+  // the saldo does not cover it. The saldo is read when asked for; a failed
+  // read gives no warning (never a false one) and never stops the issue.
+  async function stockNote(): Promise<string> {
+    if (!header.drawStock) return "";
+    if (isCredit) return " Varorna läggs tillbaka i lagret.";
+    const articleIds = [...new Set(drawnInvoiceRows(invoice.rows).map((r) => r.articleId!))];
+    if (articleIds.length === 0) return " Ingen rad har en lagerförd artikel, så inget dras från lagret.";
+    const byArticle: Record<string, DeliveryStockBalance[]> = {};
+    try {
+      for (let i = 0; i < articleIds.length; i += 200) {
+        const page = await apiFetch<{ rows: DeliveryStockBalance[] }>(
+          `/api/v1/stock/balances?articleIds=${articleIds.slice(i, i + 200).join(",")}&limit=1000`
+        );
+        for (const balance of page.rows) (byArticle[balance.articleId] ??= []).push(balance);
+      }
+    } catch {
+      return " Varorna dras från lagret.";
+    }
+    const shortage = invoiceShortageText(invoice.rows, byArticle);
+    return ` Varorna dras från lagret.${shortage ? ` ${shortage}` : ""}`;
+  }
+
   async function statusAction(action: "issue" | "cancel") {
     if (action === "issue") {
       if (issueBlocker) return setError(issueBlocker);
@@ -246,7 +282,7 @@ export function InvoiceCard({
       const rateNote =
         foreign && !manualRate && !isCredit ? ` Kursen sätts till fakturadatumets (dagens) kurs för ${invoice.currency}.` : "";
       const saveNote = headerDirty ? " Ändringarna i fakturahuvudet sparas först." : "";
-      if (!(await confirmDialog(`Fakturan får nummer och låses.${rateNote}${saveNote} Fortsätta?`))) return;
+      if (!(await confirmDialog(`Fakturan får nummer och låses.${await stockNote()}${rateNote}${saveNote} Fortsätta?`))) return;
     } else if (
       !(await confirmDialog("Avbryta fakturautkastet? En avbruten faktura kan inte öppnas igen.", {
         confirmLabel: "Avbryt faktura",
@@ -590,6 +626,19 @@ export function InvoiceCard({
                 {invoice.note}
               </div>
             )}
+            {invoice.drawStock && invoice.status !== "cancelled" && (
+              <div>
+                <strong>Lager</strong>
+                <br />
+                {invoice.rows.some((r) => (r.stockLocations ?? []).length > 0)
+                  ? isCredit
+                    ? "Varorna lades tillbaka i lagret när kreditfakturan utfärdades."
+                    : "Varorna drogs från lagret när fakturan utfärdades."
+                  : isCredit
+                    ? "Inget fanns att lägga tillbaka i lagret."
+                    : "Ingen rad hade en lagerförd artikel, så inget drogs från lagret."}
+              </div>
+            )}
           </FormStack>
         </Card>
       )}
@@ -639,6 +688,17 @@ export function InvoiceCard({
                     {/* Räntefaktura: the account Räntefakturering booked the row to. */}
                     {row.revenueAccount && (
                       <div style={{ fontSize: 12, color: "var(--color-text-muted)" }}>Konto {row.revenueAccount}</div>
+                    )}
+                    {/* Dra från lagret: the places Utfärda took the row from. */}
+                    {(row.stockLocations ?? []).length > 0 && (
+                      <div style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
+                        {invoiceRowStockText(row.stockLocations!, {
+                          unitCode: row.unitCode,
+                          unitFactor: row.unitFactor,
+                          returned: isCredit,
+                          place: placeLabels.place,
+                        })}
+                      </div>
                     )}
                   </>
                 );
@@ -1188,6 +1248,20 @@ function HeaderForm({
             />
             <FormHint>En kreditfaktura har alltid den krediterade fakturans kurs.</FormHint>
           </Field>
+        )}
+        {/* Dra från lagret — on a credit note only when its invoice drew. */}
+        {(!isCredit ? !invoice.isLateInterestInvoice : invoice.creditedInvoiceDrewStock) && (
+          <div>
+            <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Checkbox checked={values.drawStock} onChange={(e) => onChange({ ...values, drawStock: e.target.checked })} />
+              {isCredit ? "Lägg tillbaka i lagret" : "Dra från lagret"}
+            </label>
+            <FormHint attached>
+              {isCredit
+                ? "Det krediterade antalet läggs tillbaka på platserna det togs från när kreditfakturan utfärdas."
+                : "Rader med en lagerförd artikel dras från lagret när fakturan utfärdas. Rader från en kundorder är redan utlevererade och dras inte igen."}
+            </FormHint>
+          </div>
         )}
         <FormActions>
           <Button type="submit" variant="primary" disabled={pending || !dirty}>

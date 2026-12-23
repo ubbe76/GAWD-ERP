@@ -1814,6 +1814,13 @@
       "when": 1797980559622,
       "tag": "0258_import_log",
       "breakpoints": true
+    },
+    {
+      "idx": 259,
+      "version": "7",
+      "when": 1798018760205,
+      "tag": "0259_faktura_dra_lager",
+      "breakpoints": true
     }
   ]
 }

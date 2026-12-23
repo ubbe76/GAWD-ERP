@@ -8,6 +8,7 @@ import { StatusPill } from "../ui/StatusPill";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { Checkbox, Field, Input, Select } from "../ui/Field";
+import { ArticlePicker } from "../ui/ArticlePicker";
 import { SearchPicker } from "../ui/SearchPicker";
 import { ListExportLink, ListToolbar, ListMultiFilter } from "../ui/ListControls";
 import { ListMore, useListRows, useListSort } from "../ui/ListRows";
@@ -23,6 +24,7 @@ import { formatMoney, round2 } from "../../lib/format";
 import {
   INVOICE_STATUS_PILL,
   INVOICE_TYPE_LABELS,
+  type Article,
   type Customer,
   type InvoiceableShipment,
   type Invoice,
@@ -42,6 +44,7 @@ import {
   buyerVatNumberWarningText,
   customerVatNumberWarning,
   customerVatTreatment,
+  salesRowIsGoods,
   salesVatCode,
   vatCodeOptionLabel,
   vatCodesFor,
@@ -184,6 +187,8 @@ type PreviewRow = {
   // Frakt etapp 2: set on a freight row (quantity locked to 1).
   shipmentId: string | null;
   articleId: string | null;
+  // The article picked on a free row (the picker's value).
+  article?: Article | null;
   salesOrderRowId: string | null;
   description: string;
   quantity: string;
@@ -254,8 +259,8 @@ export function NewInvoiceForm({
   const [customer, setCustomer] = useState<Customer | null>(null);
   const customerId = customer?.id ?? "";
   // Momskoder: the codes for each row's select, and what Automatisk gives a
-  // free row for this customer (goods at 25 % — salesVatCode, the same
-  // derivation the API runs when no code is sent).
+  // free row for this customer (its article's rate and type, else goods at
+  // 25 % — salesVatCode, the same derivation the API runs when no code is sent).
   const { codes: vatCodes } = useVatCodes();
   const customerVat: SalesVatCustomer | null = customer
     ? {
@@ -265,11 +270,15 @@ export function NewInvoiceForm({
         reverseChargeConstruction: customer.reverseChargeConstruction,
       }
     : null;
-  const automaticCode = customerVat ? salesVatCode({ customer: customerVat, isGoods: true, articleRate: 25 }) : null;
+  const automaticNameFor = (article: Article | null) => {
+    if (!customerVat) return undefined;
+    const isGoods = salesRowIsGoods({ articleId: article?.id ?? null, articleType: article?.type ?? null, freightArticleId: null });
+    const derived = salesVatCode({ customer: customerVat, isGoods, articleRate: article ? Number(article.vatRate) : 25 });
+    return vatCodes.find((code) => code.code === derived)?.name;
+  };
   // The VAT-nummer of an EU company customer: another member state's than the
   // customer's country, or none that fits (EU sales then cannot be issued).
   const vatNumberWarning = customerVat ? customerVatNumberWarning(customerVat) : null;
-  const automaticName = automaticCode ? vatCodes.find((code) => code.code === automaticCode)?.name : undefined;
   const [orders, setOrders] = useState<InvoiceableOrder[]>([]);
   const [selectedOrderIds, setSelectedOrderIds] = useState<Set<string>>(new Set());
   const [shipments, setShipments] = useState<InvoiceableShipment[]>([]);
@@ -281,6 +290,8 @@ export function NewInvoiceForm({
   const autoTickedRef = useRef<Set<string>>(new Set());
   const [rowsByKey, setRowsByKey] = useState<Map<string, PreviewRow>>(new Map());
   const [note, setNote] = useState("");
+  // Dra från lagret: Utfärda draws the free rows' stocked articles.
+  const [drawStock, setDrawStock] = useState(false);
   // Valuta: an invoice has one currency. The ticked orders and freight decide
   // it (lockedCurrency, below); with only free rows it is chosen here — null =
   // the customer's.
@@ -517,6 +528,19 @@ export function NewInvoiceForm({
     });
   }
 
+  // An article on a free row, in its base unit (another unit is chosen on the
+  // draft's card). The text follows the article until it is written by hand.
+  function pickArticle(row: PreviewRow, next: Article | null) {
+    const textOf = (article: Article | null | undefined) => (article ? `${article.articleNumber} — ${article.name}`.slice(0, 255) : "");
+    const ownText = row.description.trim() !== "" && row.description !== textOf(row.article);
+    updateRow(row.id, {
+      article: next,
+      articleId: next?.id ?? null,
+      unitCode: next?.unit ?? null,
+      ...(ownText ? {} : { description: textOf(next) }),
+    });
+  }
+
   function removeRow(key: string) {
     setRowsByKey((prev) => {
       const next = new Map(prev);
@@ -529,12 +553,24 @@ export function NewInvoiceForm({
     switch (key) {
       case "description":
         return row.salesOrderRowId === null ? (
-          <Input
-            required
-            aria-label="Beskrivning"
-            value={row.description}
-            onChange={(e) => updateRow(row.id, { description: e.target.value })}
-          />
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {row.shipmentId === null && (
+              <ArticlePicker
+                id={`${row.id}-article`}
+                value={row.article ?? null}
+                onChange={(next) => pickArticle(row, next)}
+                placeholder="Artikel (valfritt)"
+              />
+            )}
+            <Input
+              required
+              maxLength={255}
+              aria-label="Beskrivning"
+              placeholder="Beskrivning"
+              value={row.description}
+              onChange={(e) => updateRow(row.id, { description: e.target.value })}
+            />
+          </div>
         ) : (
           <>
             {row.description}
@@ -593,8 +629,8 @@ export function NewInvoiceForm({
             {/* The named default is only right for a free row — an order or
                 freight row's code depends on its article. */}
             <option value="">
-              {row.salesOrderRowId === null && row.shipmentId === null && automaticName
-                ? `Automatisk — ${automaticName}`
+              {row.salesOrderRowId === null && row.shipmentId === null && automaticNameFor(row.article ?? null)
+                ? `Automatisk — ${automaticNameFor(row.article ?? null)}`
                 : "Automatisk"}
             </option>
             {vatCodesFor(vatCodes, "sales", row.vatCodeId).map((code) => (
@@ -650,6 +686,7 @@ export function NewInvoiceForm({
           // currency, else the customer's.
           currency: invoiceCurrency,
           note: note.trim() || undefined,
+          drawStock: drawStock && freeRows.length > 0 ? true : undefined,
           rows: [...rowsByKey.values()].map((r) => ({
             articleId: r.articleId,
             salesOrderRowId: r.salesOrderRowId,
@@ -817,6 +854,16 @@ export function NewInvoiceForm({
             <div>
               <div style={{ fontWeight: 600, marginBottom: 6 }}>Fria rader</div>
               <Table<PreviewRow> columns={columns} rows={freeRows} renderCell={renderRowCell} />
+              <div style={{ marginTop: 10 }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <Checkbox checked={drawStock} onChange={(e) => setDrawStock(e.target.checked)} />
+                  Dra från lagret
+                </label>
+                <FormHint attached>
+                  Fria rader med en lagerförd artikel dras från lagret när fakturan utfärdas. Rader från en kundorder är
+                  redan utlevererade och dras inte igen.
+                </FormHint>
+              </div>
             </div>
           )}
 

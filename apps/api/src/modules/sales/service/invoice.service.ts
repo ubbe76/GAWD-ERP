@@ -42,6 +42,8 @@ import { rowConfigurationLines } from "../../configurator/service/configuration-
 import { documentTexts } from "../../mail/service/document-texts.js";
 import { mailSender, type MailSender } from "../../mail/service/mail.service.js";
 import type { InvoiceableShipment, InvoiceRepository, InvoiceRowWrite, IssueStamp } from "../repository/invoice.repository.js";
+import type { InvoiceRowStockPart } from "../repository/invoice-stock.js";
+import { InvoiceStockNotDrawnError } from "./sales.errors.js";
 import type { DocumentPdfInput, DocumentSettingsReader, PaymentReminderPdfInput } from "../../mail/service/document-pdf.js";
 import { extraDescriptionFor, formatBatchInfo, formatSerialInfo } from "../../mail/service/document-pdf.js";
 import { ZeroAmountPostingError, type PostingVatCode } from "../../economy/service/verification-poster.js";
@@ -442,6 +444,9 @@ type RowInput = {
   // credit note copies it. undefined on a PATCH keeps the row's. Never
   // client input — the route schemas have no such field.
   revenueAccount?: string | null;
+  // Dra från lagret (0259): the source row a credit row mirrors. Set by
+  // createCredit only, never client input.
+  creditedRowId?: string | null;
 };
 
 // What every row of one create/addRow/PATCH needs to know once: the
@@ -613,8 +618,20 @@ export function createInvoiceService(
       ? new Map<string, never>()
       : await repo.deliveredBatchesForOrderRows(rows.flatMap((r) => (r.salesOrderRowId ? [r.salesOrderRowId] : [])));
     // (Called from the row mapping below, once `language` is resolved.)
-    const batchInfoFor = (r: { salesOrderRowId: string | null; unitFactor: string | null }): string | null => {
-      const delivered = r.salesOrderRowId ? deliveredBatches.get(r.salesOrderRowId) : undefined;
+    // Dra från lagret (0259): a free row's own batches and serial numbers —
+    // the same lines, read from what Utfärda just drew. No credit-note line
+    // here either.
+    const stockParts = isCredit ? new Map<string, InvoiceRowStockPart[]>() : await repo.invoiceRowStockParts(invoice.id);
+    const drawnBatches = (rowId: string) => {
+      const parts = (stockParts.get(rowId) ?? []).filter((part) => part.tracked);
+      if (parts.length === 0) return undefined;
+      const batches = parts.flatMap((part) =>
+        part.batchKind === "batch" && part.batchNumber !== null ? [{ batchNumber: part.batchNumber, quantity: part.quantity }] : []
+      );
+      return { batches, complete: batches.length === parts.length };
+    };
+    const batchInfoFor = (r: { id: string; salesOrderRowId: string | null; unitFactor: string | null }): string | null => {
+      const delivered = r.salesOrderRowId ? deliveredBatches.get(r.salesOrderRowId) : drawnBatches(r.id);
       if (!delivered) return null;
       return formatBatchInfo(
         delivered.batches.map((b) => ({ batchNumber: b.batchNumber, quantity: toUnitQuantity(b.quantity, r.unitFactor) })),
@@ -628,8 +645,10 @@ export function createInvoiceService(
     const deliveredSerials = isCredit
       ? new Map<string, string[]>()
       : await repo.deliveredSerialsForOrderRows(rows.flatMap((r) => (r.salesOrderRowId ? [r.salesOrderRowId] : [])));
-    const serialInfoFor = (r: { salesOrderRowId: string | null }): string | null =>
-      formatSerialInfo((r.salesOrderRowId ? deliveredSerials.get(r.salesOrderRowId) : undefined) ?? []);
+    const drawnSerials = (rowId: string) =>
+      (stockParts.get(rowId) ?? []).flatMap((part) => (part.batchKind === "serial" && part.batchNumber !== null ? [part.batchNumber] : []));
+    const serialInfoFor = (r: { id: string; salesOrderRowId: string | null }): string | null =>
+      formatSerialInfo((r.salesOrderRowId ? deliveredSerials.get(r.salesOrderRowId) : drawnSerials(r.id)) ?? []);
     // Ordertexter (0254): the orders' texts ticked for Faktura, read when
     // the PDF is built — i.e. FROZEN AT UTFÄRDA, like the batches above:
     // nothing is stored on the invoice, and a text changed afterwards never
@@ -1213,6 +1232,7 @@ export function createInvoiceService(
       configuration,
       ...dimensions,
       revenueAccount: input.revenueAccount !== undefined ? input.revenueAccount : (existingRow?.revenueAccount ?? null),
+      creditedRowId: input.creditedRowId ?? null,
     };
   }
 
@@ -1311,7 +1331,7 @@ export function createInvoiceService(
     async getInvoice(id: string) {
       const header = await repo.findById(id);
       if (!header) return null;
-      const [rows, openAmount, openAmountSek, payments, reminders, creditedBy, lateInterestCharges, isLateInterestInvoice] =
+      const [rows, openAmount, openAmountSek, payments, reminders, creditedBy, lateInterestCharges, isLateInterestInvoice, stockParts, source] =
         await Promise.all([
           repo.listRows(id),
           repo.getOpenAmount(id),
@@ -1321,6 +1341,8 @@ export function createInvoiceService(
           repo.listCreditedBy(id),
           repo.listLateInterestCharges(id),
           repo.isLateInterestInvoice(id),
+          repo.invoiceRowStockParts(id),
+          header.type === "credit" && header.creditedInvoiceId ? repo.findRawById(header.creditedInvoiceId) : null,
         ]);
       let buyerVatNumber = header.vatNumber;
       let vatNumberProblem: ReturnType<typeof buyerVatNumberProblem> = null;
@@ -1356,7 +1378,18 @@ export function createInvoiceService(
         rows: rows.map((row) => ({
           ...row,
           vatCode: { ...vatCodeRef(row.vatCode), invoiceText: row.vatCode.invoiceText, invoiceTextEn: row.vatCode.invoiceTextEn },
+          // Dra från lagret: the places the row was taken from (a credit
+          // note: put back on), base unit. Empty until issued.
+          stockLocations: (stockParts.get(row.id) ?? []).map(({ warehouseName, locationName, quantity, batchNumber, batchKind }) => ({
+            warehouseName,
+            locationName,
+            quantity,
+            batchNumber,
+            batchKind,
+          })),
         })),
+        // A credit note may put stock back only when its source drew some.
+        creditedInvoiceDrewStock: source?.drawStock ?? false,
         openAmount,
         // Valuta: the SEK figures at the invoice's rate (null for a foreign
         // draft without a typed rate — decided at Utfärda), and the open
@@ -1438,6 +1471,7 @@ export function createInvoiceService(
             currency,
             exchangeRate,
             exchangeRateManual: exchangeRate !== null,
+            drawStock: input.drawStock ?? false,
           },
           rows,
           createdBy
@@ -1500,6 +1534,8 @@ export function createInvoiceService(
             // The credit nets the account the source row was booked on (a
             // räntefaktura's 8313) — never client input, so always copied.
             revenueAccount: source.revenueAccount,
+            // What Lägg tillbaka i lagret puts back (0259).
+            creditedRowId: source.id,
             // Konfigurator 4b: the SOURCE row's configuration copy, as the
             // prefill takes it — never re-read from the order row.
             configuration: (source.configuration as OrderRowConfiguration | null) ?? null,
@@ -1526,6 +1562,7 @@ export function createInvoiceService(
           sourceDimensions: { costCenterId: r.costCenterId, projectId: r.projectId },
           // Dröjsmålsränta: a credit of a räntefaktura nets the same account.
           revenueAccount: r.revenueAccount,
+          creditedRowId: r.id,
           // Enhet: a free row's display unit (a linked row follows its order row).
           ...(r.salesOrderRowId
             ? {}
@@ -1585,7 +1622,13 @@ export function createInvoiceService(
       if (invoice.status !== "draft") {
         throw new InvalidStatusTransitionError(`Cannot change an invoice in status "${invoice.status}"`);
       }
-      const patch: { paymentTermId?: string | null; note?: string | null; exchangeRate?: number | null; exchangeRateManual?: boolean } = {};
+      const patch: {
+        paymentTermId?: string | null;
+        note?: string | null;
+        exchangeRate?: number | null;
+        exchangeRateManual?: boolean;
+        drawStock?: boolean;
+      } = {};
       if (input.paymentTermId !== undefined) {
         if (input.paymentTermId !== null && !(await repo.findPaymentTermById(input.paymentTermId))) {
           throw new RegisterEntryNotFoundError(input.paymentTermId);
@@ -1605,6 +1648,15 @@ export function createInvoiceService(
           patch.exchangeRateManual = input.exchangeRate !== null;
         }
       }
+      // Dra från lagret; on a credit note Lägg tillbaka i lagret, which needs
+      // an invoice that drew something.
+      if (input.drawStock !== undefined) {
+        if (input.drawStock && invoice.type === "credit") {
+          const source = invoice.creditedInvoiceId ? await repo.findRawById(invoice.creditedInvoiceId) : null;
+          if (!source?.drawStock) throw new InvoiceStockNotDrawnError();
+        }
+        patch.drawStock = input.drawStock;
+      }
       const updated = await repo.updateHeader(id, patch);
       // null means a concurrent issue() already froze this invoice between
       // the check above and the repo's own row-locked draft guard.
@@ -1614,8 +1666,18 @@ export function createInvoiceService(
         entityId: invoice.invoiceNumber ?? invoice.id,
         action: "updated",
         detail: {
-          before: { paymentTermId: invoice.paymentTermId, note: invoice.note, exchangeRate: invoice.exchangeRate },
-          after: { paymentTermId: updated.paymentTermId, note: updated.note, exchangeRate: updated.exchangeRate },
+          before: {
+            paymentTermId: invoice.paymentTermId,
+            note: invoice.note,
+            exchangeRate: invoice.exchangeRate,
+            ...(invoice.drawStock !== updated.drawStock ? { drawStock: invoice.drawStock } : {}),
+          },
+          after: {
+            paymentTermId: updated.paymentTermId,
+            note: updated.note,
+            exchangeRate: updated.exchangeRate,
+            ...(invoice.drawStock !== updated.drawStock ? { drawStock: updated.drawStock } : {}),
+          },
         },
         userId: userId ?? null,
       });
@@ -2049,6 +2111,8 @@ export function createInvoiceService(
         detail: {
           type: invoice.type,
           ...(invoice.currency === SEK ? {} : { currency: invoice.currency, exchangeRate, grossAmountSek: result.invoice.grossAmountSek }),
+          // Dra från lagret / Lägg tillbaka i lagret: per row, base unit.
+          ...(result.invoice.drawStock ? { stock: result.stock } : {}),
         },
         userId,
       });

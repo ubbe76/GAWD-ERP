@@ -72,6 +72,7 @@ export function stockReferenceLabel(ref: StockTransactionReference | null, quant
   switch (ref.kind) {
     case "purchase_order":
     case "sales_order":
+    case "invoice":
     case "manufacturing_order":
     case "stock_count":
       return ref.number;
