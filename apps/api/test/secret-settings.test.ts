@@ -76,8 +76,15 @@ describe("the secret box", () => {
     expect(openSecret(key, a, "system_settings:smtp_password")).toBe(PLAIN);
     expect(openSecret(key, a, "system_settings:freight_api_key")).toBeNull();
     expect(openSecret(parseSecretsKey(OTHER_KEY), a, "system_settings:smtp_password")).toBeNull();
-    const tampered = a.slice(0, -2) + (a.endsWith("A") ? "BB" : "AA");
-    expect(openSecret(key, tampered, "system_settings:smtp_password")).toBeNull();
+    // One flipped bit in the IV, the tag and the ciphertext. In the bytes, not
+    // the text: base64url's last character has padding bits, so swapping
+    // characters sometimes gave the same bytes back (1 run in 256).
+    const raw = Buffer.from(a.slice(SEALED_PREFIX.length), "base64url");
+    for (const at of [0, 12, raw.length - 1]) {
+      const damaged = Buffer.from(raw);
+      damaged[at]! ^= 1;
+      expect(openSecret(key, SEALED_PREFIX + damaged.toString("base64url"), "system_settings:smtp_password")).toBeNull();
+    }
     expect(openSecret(key, SEALED_PREFIX + "kort", "system_settings:smtp_password")).toBeNull();
   });
 
