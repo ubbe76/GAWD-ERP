@@ -80,6 +80,7 @@ import { listReportLog } from "./report-log.js";
 import { listWorkCenterOperations } from "./work-center-operations.js";
 import { listOpenOrderOperations, switchWorkCenterOperations } from "./work-center-switch.js";
 import { cancelOrderInTx, reduceQuantityInTx } from "./order-follow-up.js";
+import { changeQuantityInTx } from "./order-quantity.js";
 import { legoOneOffSql } from "./lego-one-off.js";
 // Produktionsplanering: a leaf with only the lock SQL — no module cycle.
 import { lockProductionPlan } from "../../planning/repository/plan-lock.js";
@@ -2800,6 +2801,11 @@ export function createManufacturingRepository(db: Db) {
     // Minska antal (KO → TO → inköp etapp 5) — order-follow-up.ts.
     async reduceQuantity(moId: string, quantity: number, expectedQuantity: number) {
       return db.transaction((tx) => reduceQuantityInTx(tx, moId, quantity, expectedQuantity));
+    },
+
+    // Ändra antal on the TO card, in either direction — order-quantity.ts.
+    async changeQuantity(moId: string, quantity: number, expectedQuantity: number, replan?: OrderReplanner) {
+      return db.transaction((tx) => changeQuantityInTx(tx, moId, quantity, expectedQuantity, replan));
     },
 
     // Kassationsorsaken (Kvalitet): does the register have an active scrap

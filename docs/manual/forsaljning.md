@@ -1120,6 +1120,11 @@ Det gäller i ett fönster som är minst 1 280 punkter brett, med **Flikar** på
 - Det du sparar på tillverkningsordern syns direkt på kundordern, till exempel status och leveransläge.
 - Länkar till artiklar, inköpsordrar och andra sidor öppnas i sina egna flikar, som annars.
 
+**Det här ändrar du på ordern till höger**, utan att artikeln i registret ändras:
+
+- [Antal och Planerat färdigdatum](/hjalp/tillverkning#andra-antal-och-fardigdatum), överst på kortet.
+- [Material och operationer](/hjalp/tillverkning#andra-material-och-operationer): lägg till, ändra och ta bort. Så får en tillverkningsorder sin egen struktur och sina egna operationer.
+
 > **Exempel:** KO-5012 har tre bänkar, 3001, 3002 och 3003. Du klickar **Skapa TO** på 3001, kontrollerar antal och datum och klickar **Skapa tillverkningsorder**. TO-1042 visas till höger och du lägger till ett extra material. **Nästa: 3002 →** tar dig till nästa bänk, utan att du lämnar kundordern.
 
 ### Manuell statusändring

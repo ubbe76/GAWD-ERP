@@ -24,6 +24,7 @@ import {
   setProductionGroupWorkCentersSchema,
   terminalOperationsQuerySchema,
   updateManufacturingOrderSchema,
+  changeManufacturingOrderQuantitySchema,
   reduceManufacturingOrderQuantitySchema,
   updateMoMaterialSchema,
   updateMoOperationSchema,
@@ -711,6 +712,22 @@ export async function manufacturingRoutes(app: FastifyInstance, opts: { service:
       if (err instanceof InvalidStatusTransitionError) return reply.code(409).send(errorBody(err));
       if (err instanceof MoQuantityChangedError) return reply.code(409).send({ ...errorBody(err), currentQuantity: err.currentQuantity });
       if (err instanceof MoQuantityNotReducedError) return reply.code(409).send({ ...errorBody(err), quantity: err.quantity });
+      if (err instanceof MoQuantityBelowReportedError) {
+        return reply.code(409).send({ ...errorBody(err), minimum: err.minimum, aboveReceived: err.aboveReceived });
+      }
+      throw err;
+    }
+  });
+
+  // Ändra antal on the TO card, up or down (order-quantity.ts).
+  app.post<{ Params: { id: string } }>("/manufacturing-orders/:id/change-quantity", async (req, reply) => {
+    const input = changeManufacturingOrderQuantitySchema.parse(req.body);
+    try {
+      return await service.changeQuantity(req.params.id, input, req.user!.id);
+    } catch (err) {
+      if (err instanceof ManufacturingOrderNotFoundError) return reply.code(404).send(errorBody(err));
+      if (err instanceof InvalidStatusTransitionError) return reply.code(409).send(errorBody(err));
+      if (err instanceof MoQuantityChangedError) return reply.code(409).send({ ...errorBody(err), currentQuantity: err.currentQuantity });
       if (err instanceof MoQuantityBelowReportedError) {
         return reply.code(409).send({ ...errorBody(err), minimum: err.minimum, aboveReceived: err.aboveReceived });
       }

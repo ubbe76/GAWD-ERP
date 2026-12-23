@@ -8,13 +8,12 @@ import { Table } from "../ui/Table";
 import { Button } from "../ui/Button";
 import buttonStyles from "../ui/Button.module.css";
 import { StatusPill } from "../ui/StatusPill";
-import { DateInput } from "../ui/DateInput";
 import { minutesPerUnitToSecondsPerUnit, minutesPerUnitToUnitsPerHour, toUnitQuantity } from "../../lib/units";
-import { useUnsavedGuard } from "../../lib/unsavedGuard";
 import { apiFetch } from "../../lib/api";
 import { apiErrorMessage } from "../../lib/errorMessages";
 import { takeReleaseWarnings } from "../../lib/releaseWarnings";
 import { confirmDelete } from "../../lib/confirm";
+import { OrderPlanFields } from "./OrderPlanFields";
 import { MoMaterialModal } from "./MoMaterialModal";
 import { OperationModal, type OperationPayload } from "../articles/OperationModal";
 import { ReportsSection } from "./ReportsSection";
@@ -214,7 +213,9 @@ export function ManufacturingOrderDetail({
   // An unsaved Planerat färdigdatum: Flytta halvfabrikaten, Skapa det som
   // saknas and the lego Skapa inköpsorder all count from the SAVED date on
   // the server, so they wait until it is saved.
-  const [dueDateDirty, setDueDateDirty] = useState(false);
+  const [planDirty, setPlanDirty] = useState(false);
+  // Antal and Planerat färdigdatum are changed on the card while it is open.
+  const planEditable = !readOnly && (order.status === "planned" || order.status === "released" || order.status === "in_progress");
   // Material rows a report line points at, undone ones included: the server
   // refuses their Ta bort and component swap (mo-material-consumed).
   const reportedMaterialIds = new Set(reports.flatMap((r) => r.materials.map((m) => m.materialConsumptionId)));
@@ -340,8 +341,8 @@ export function ManufacturingOrderDetail({
           <Button
             type="button"
             variant="ghost"
-            disabled={dueDateDirty}
-            title={dueDateDirty ? "Spara färdigdatumet först" : undefined}
+            disabled={planDirty}
+            title={planDirty ? "Spara antalet och färdigdatumet först" : undefined}
             onClick={() => setMoveOpen(true)}
           >
             Flytta halvfabrikaten…
@@ -351,8 +352,8 @@ export function ManufacturingOrderDetail({
           <Button
             type="button"
             variant="ghost"
-            disabled={dueDateDirty}
-            title={dueDateDirty ? "Spara färdigdatumet först" : undefined}
+            disabled={planDirty}
+            title={planDirty ? "Spara antalet och färdigdatumet först" : undefined}
             onClick={() => setMissingOpen(true)}
           >
             Skapa det som saknas…
@@ -364,8 +365,8 @@ export function ManufacturingOrderDetail({
           <Button
             type="button"
             variant="ghost"
-            disabled={dueDateDirty}
-            title={dueDateDirty ? "Spara färdigdatumet först" : undefined}
+            disabled={planDirty}
+            title={planDirty ? "Spara antalet och färdigdatumet först" : undefined}
             onClick={() => setReplanOpen(true)}
           >
             Planera om strukturen…
@@ -418,9 +419,11 @@ export function ManufacturingOrderDetail({
           </span>
         )}
         <MaterialMarks materialLate={materialLate} materialMissing={materialMissing} compact={false} />
-        <span>
-          Antal: <strong>{Number(order.quantity)}</strong>
-        </span>
+        {!planEditable && (
+          <span>
+            Antal: <strong>{Number(order.quantity)}</strong>
+          </span>
+        )}
         {/* Delinleverans: OK on the last operation goes into stock at once. */}
         {Number(order.quantityReceived) > 0 && (
           <span>
@@ -443,12 +446,16 @@ export function ManufacturingOrderDetail({
         )}
         {/* E2 Beläggning: editable only while the order is still open — once
             done/closed/cancelled the planned date is moot. */}
-        {!readOnly && (order.status === "planned" || order.status === "released" || order.status === "in_progress") && (
-          <DueDateField
+        {planEditable && (
+          <OrderPlanFields
             orderId={order.id}
+            quantity={order.quantity}
             dueDate={order.dueDate}
-            onDone={() => router.refresh()}
-            onDirtyChange={setDueDateDirty}
+            onSaved={(result) => {
+              setChangeNotice(result);
+              router.refresh();
+            }}
+            onDirtyChange={setPlanDirty}
           />
         )}
         {/* Beställningsvara: the förkalkyl's cost per unit is what the finished goods are valued at on
@@ -522,7 +529,7 @@ export function ManufacturingOrderDetail({
           </>
         }
       >
-        {canSupply && !dueDateDirty && <ManufacturingSupplyHint orderId={order.id} refreshKey={materials} onOpen={() => setMissingOpen(true)} />}
+        {canSupply && !planDirty && <ManufacturingSupplyHint orderId={order.id} refreshKey={materials} onOpen={() => setMissingOpen(true)} />}
         {materials.length > 0 ? (
           <Table<MOMaterialConsumption>
             // Narrow enough for Täcks av beside the list (Lista och kort on a
@@ -711,7 +718,7 @@ export function ManufacturingOrderDetail({
                             // without a supplier there is nobody to buy from.
                             // The delivery date counts back from the saved
                             // färdigdatum, so an unsaved one waits.
-                            disabled: row.subcontractSupplierId === null || dueDateDirty,
+                            disabled: row.subcontractSupplierId === null || planDirty,
                           },
                           legoBuyable(row) && canInkop && { label: "Skapa förfrågan", onSelect: () => setLegoInquiryOp(row) },
                           // Avsändning lego: one entry per open IO that buys the
@@ -1076,69 +1083,6 @@ export function ManufacturingOrderDetail({
       {/* The audit-log API is admin-only. */}
       {isAdmin && <AuditTrailSection key={historyKey} entityType="manufacturing_order" entityId={order.orderNumber} framed />}
     </div>
-  );
-}
-
-// --- Planned completion date (E2 Beläggning) — inline edit, no card ---
-
-function DueDateField({
-  orderId,
-  dueDate,
-  onDone,
-  onDirtyChange,
-}: {
-  orderId: string;
-  dueDate: string | null;
-  onDone: () => void;
-  onDirtyChange?: (dirty: boolean) => void;
-}) {
-  const [value, setValue] = useState(dueDate ?? "");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  // Osparade ändringar: a typed date not yet saved.
-  const dirty = value !== (dueDate ?? "");
-  useUnsavedGuard(dirty);
-  useEffect(() => {
-    onDirtyChange?.(dirty);
-  }, [dirty, onDirtyChange]);
-
-  // Resync when the server value changes underneath us (router.refresh()
-  // after any other action on the card) — otherwise a stale unsaved draft
-  // in the input could get POSTed over a newer date on the next Spara.
-  useEffect(() => {
-    setValue(dueDate ?? "");
-  }, [dueDate]);
-
-  async function save() {
-    setError(null);
-    setPending(true);
-    try {
-      await apiFetch(`/api/v1/manufacturing-orders/${orderId}`, {
-        method: "PATCH",
-        body: JSON.stringify({ dueDate: value || null }),
-      });
-      onDone();
-    } catch (err) {
-      setError(apiErrorMessage(err, "Kunde inte spara datumet"));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <span style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-      <label htmlFor="dueDate" style={{ whiteSpace: "nowrap" }}>
-        Planerat färdigdatum:
-      </label>
-      <DateInput id="dueDate" size="sm" value={value} onValueChange={setValue} />
-      <Button type="button" size="small" variant="secondary" disabled={pending} onClick={save}>
-        {pending ? "Sparar…" : "Spara"}
-      </Button>
-      {dirty && !error && (
-        <span style={{ color: "var(--color-text-secondary)" }}>Inte sparat — åtgärderna som räknar från färdigdatumet väntar.</span>
-      )}
-      {error && <span style={{ color: "var(--status-stopped-text)" }}>{error}</span>}
-    </span>
   );
 }
 

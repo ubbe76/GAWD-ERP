@@ -505,6 +505,11 @@ export const reduceManufacturingOrderQuantitySchema = z
   .strict();
 export type ReduceManufacturingOrderQuantityInput = z.infer<typeof reduceManufacturingOrderQuantitySchema>;
 
+// Ändra antal on the TO card: POST /manufacturing-orders/:id/change-quantity.
+// The same body and the same rounding, in either direction.
+export const changeManufacturingOrderQuantitySchema = reduceManufacturingOrderQuantitySchema;
+export type ChangeManufacturingOrderQuantityInput = ReduceManufacturingOrderQuantityInput;
+
 // E3: POST /sales-orders/:id/rows/:rowId/manufacturing-order — quantity is
 // optional, defaulting to the row's remaining (uncovered) balance in the
 // service. dueDate is the dialog's Planerat färdigdatum (prefilled from

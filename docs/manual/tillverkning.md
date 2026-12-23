@@ -249,7 +249,7 @@ Den som bara har rättigheten **Tillverkningsorder (läsläge)** (verkstadsprofi
 I läsläget:
 
 - saknar listan **+ Ny tillverkningsorder**, **Exportera**, markering och åtgärdskolumn
-- har kortet inga knappar, ingen redigering av **Planerat färdigdatum**, ingen kalkyl och ingen **Historik** (den är bara för administratörer)
+- har kortet inga knappar, ingen redigering av **Antal** och **Planerat färdigdatum**, ingen kalkyl och ingen **Historik** (den är bara för administratörer)
 - finns **Skriv ut TO** och pallkorten kvar
 - visas legooperationernas priser som **–**: priser är kontorsdata, och den som saknar menyrättigheter ser dem inte.
 
@@ -307,8 +307,8 @@ Ordern får ett TO-nummer och **frisläpps direkt** (status **Frisläppt**), så
 
 - Datumet styr vilken vecka orderns operationstid räknas i i [beläggningen](#belaggning) så länge ordern inte är planerad. En planerad order räknas på sina [planerade dagar](#planerade-dagar).
 - Planeringen ändrar aldrig färdigdatumet.
-- Datumet kan sättas eller ändras på TO-kortet i efterhand, med **Spara**, så länge ordern är Planerad/Frisläppt/Pågår.
-- Medan ett ändrat datum inte är sparat är **Flytta halvfabrikaten…**, **Skapa det som saknas…** och legooperationens **Skapa inköpsorder** avstängda. De räknar från det sparade datumet.
+- Datumet kan sättas eller ändras på TO-kortet i efterhand, med **Spara**, så länge ordern är Planerad/Frisläppt/Pågår. Det gäller också antalet, se [Ändra antal och färdigdatum](#andra-antal-och-fardigdatum).
+- Medan ett ändrat datum eller antal inte är sparat är **Flytta halvfabrikaten…**, **Skapa det som saknas…** och legooperationens **Skapa inköpsorder** avstängda. De räknar från det sparade.
 
 > **Exempel:** Du skapar en tillverkningsorder på 12 hyllplan 3008, som har **Avrundning** 10. Ordern blir TO-1042 på 20 st, får status **Frisläppt** och planeras från i dag. Johan kan stämpla in på laserskärningen med en gång.
 
@@ -547,6 +547,24 @@ På en väntande lego-operation i en frisläppt eller pågående order har raden
 **Skapa förfrågan** (rättigheten Inköp) öppnar samma dialog som **Skicka förfrågan** i beredningen, men raden kopplas till tillverkningsorderns operation. **Gör till inköpsorder** på förfrågan tar därför med kopplingen. Se [Legorader på förfrågan](/hjalp/inkop#legorader-pa-forfragan).
 
 > **Exempel:** Elpoleringen på TO-1042 ska köpas för 20 bänkar. Du väljer **Skapa inköpsorder** i radens **⋯**-meny, och **Antal** står på 20 eftersom inget är beställt än. Inköpsordern IO-1024 skapas som **Utkast** hos underleverantören, och under operationens namn står nu en rad för IO-1024 med 20 st och önskat datum.
+
+### Ändra antal och färdigdatum
+
+Överst på TO-kortet ändrar du **Antal** och **Planerat färdigdatum** så länge ordern är öppen. Skriv det nya värdet och klicka **Spara**, eller tryck Enter i antalsfältet.
+
+Fälten finns också när ordern visas [bredvid kundordern](/hjalp/forsaljning#tillverkningsordrarna-bredvid-kundordern). Kundorderradens eget antal ändras inte av att tillverkningsordern ändras.
+
+**När antalet ändras:**
+
+- Materialraderna följer med i samma proportion, även rader du själv har lagt till på ordern.
+- Antalet avrundas uppåt till artikelns **Avrundning**, om den har en.
+- Är en operation beställd som lego för ett annat antal står det i notisen vilken inköpsorder det gäller. Inköpsordern ändras inte av sig själv.
+
+**När antalet höjs** planeras orderns återstående operationer om, med samma regler som [Planera](#planera). En operation som var klar för det gamla antalet öppnas igen, och notisen säger hur många som återstår.
+
+**När antalet sänks** står de planerade dagarna kvar. Antalet kan inte bli lägre än det som redan rapporterats. Är något inlevererat måste det nya antalet vara högre än det. Vill du sluta där avslutar du ordern med **Slutför order**.
+
+> **Exempel:** TO-1042 är på 6 diskbänkar, och laserskärningen är klar. Kunden vill ha 8. Du skriver 8 i **Antal** och klickar **Spara**. Materialet räknas upp, och notisen säger *Operation 10 var klar och är öppnad igen — 2 st återstår.*
 
 ### Ändra material och operationer
 

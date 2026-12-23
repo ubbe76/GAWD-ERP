@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import { ERROR_CODES } from "@navet/shared";
 import { manufacturingRoutes } from "../src/modules/manufacturing/routes/manufacturing.routes.js";
 import {
+  InvalidStatusTransitionError,
   LastOperationLockedError,
   ManufacturingOrderNotEditableError,
   ManufacturingOrderNotFoundError,
@@ -20,6 +21,8 @@ import {
   MoOperationSequenceTakenError,
   MoOperationStampedError,
   MoOperationResourceChangedError,
+  MoQuantityBelowReportedError,
+  MoQuantityChangedError,
   NotSubcontractOperationError,
   WorkCenterNotFoundError,
   WorkCenterSupplierNotFoundError,
@@ -231,5 +234,44 @@ describe("GET /manufacturing-orders/:id/operations — förslag på resurs", () 
     app.register(manufacturingRoutes, { service: { listOperations: async () => rows } as unknown as ManufacturingService });
     const res = await app.inject({ method: "GET", url: `/manufacturing-orders/${id()}/operations` });
     expect(res.json()[0]).toMatchObject({ setupPrice: null, unitPrice: null, suggestion });
+  });
+});
+
+describe("Ändra antal — POST /manufacturing-orders/:id/change-quantity", () => {
+  const url = () => `/manufacturing-orders/${id()}/change-quantity`;
+
+  it("answers 200 { order, warnings } and passes the body on", async () => {
+    const calls: unknown[] = [];
+    const app = appWith({
+      changeQuantity: async (moId, input) => {
+        calls.push(input);
+        return { order: { id: moId, quantity: "12.0000" } as never, warnings: ["Operation 10 var klar och är öppnad igen — 2 st återstår."] };
+      },
+    });
+    const res = await app.inject({ method: "POST", url: url(), payload: { quantity: "12", expectedQuantity: 10 } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().warnings).toHaveLength(1);
+    expect(calls).toEqual([{ quantity: 12, expectedQuantity: 10 }]);
+  });
+
+  it("a blank, a zero, an unknown field or no expectedQuantity is 400", async () => {
+    const app = appWith({ changeQuantity: throwing(new Error("not reached")) as never });
+    for (const payload of [{ quantity: "", expectedQuantity: 10 }, { quantity: 0, expectedQuantity: 10 }, { quantity: 5 }, { quantity: 5, expectedQuantity: 10, dueDate: null }]) {
+      expect((await app.inject({ method: "POST", url: url(), payload })).statusCode).toBe(400);
+    }
+  });
+
+  it("maps its errors: 404, and 409 with what the card needs to say why", async () => {
+    const cases: [Error, number, Record<string, unknown>][] = [
+      [new ManufacturingOrderNotFoundError("x"), 404, { code: "manufacturing-order-not-found" }],
+      [new InvalidStatusTransitionError("x"), 409, { code: "invalid-status-transition" }],
+      [new MoQuantityChangedError("7.0000"), 409, { code: "mo-quantity-changed", currentQuantity: "7.0000" }],
+      [new MoQuantityBelowReportedError(4, true), 409, { code: "mo-quantity-below-reported", minimum: 4, aboveReceived: true }],
+    ];
+    for (const [error, status, body] of cases) {
+      const res = await appWith({ changeQuantity: throwing(error) as never }).inject({ method: "POST", url: url(), payload: { quantity: 5, expectedQuantity: 10 } });
+      expect(res.statusCode).toBe(status);
+      expect(res.json()).toMatchObject(body);
+    }
   });
 });

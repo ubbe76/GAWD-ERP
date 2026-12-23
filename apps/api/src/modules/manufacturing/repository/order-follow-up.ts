@@ -152,18 +152,33 @@ export async function reduceQuantityInTx(tx: Tx, moId: string, quantity: number,
   const min = reduceMinimum((await maxOperationOk(tx, [moId])).get(moId) ?? 0, Number(order.quantityReceived));
   if (!quantityAllowed(quantity, min)) return { ok: false, reason: "below_reported", ...min };
 
+  const updated = await writeOrderQuantityInTx(tx, order, quantity);
+  const lego = await legoOrderedInTx(tx, moId);
+  const legoOverOrdered = lego
+    .filter((l) => round4(Number(l.ordered)) > round4(quantity))
+    .map((l) => ({ sequenceNo: l.sequenceNo, orderedQuantity: Number(l.ordered), purchaseOrderNumbers: l.numbers ?? [] }));
+  return { ok: true, order: updated, before: order.quantity, legoOverOrdered };
+}
+
+// The order's quantity and every material row's planned quantity with it
+// (scaled by new ÷ old). The caller holds the order row FOR UPDATE.
+export async function writeOrderQuantityInTx(tx: Tx, order: OrderRow, quantity: number): Promise<OrderRow> {
   const next = String(round4(quantity));
   const [updated] = await tx
     .update(manufacturingOrders)
     .set({ quantity: next, updatedAt: new Date() })
-    .where(eq(manufacturingOrders.id, moId))
+    .where(eq(manufacturingOrders.id, order.id))
     .returning();
   await tx
     .update(moMaterialConsumptions)
     .set({ quantityPlanned: sql`round(${moMaterialConsumptions.quantityPlanned} * ${next}::numeric / ${order.quantity}::numeric, 4)` })
-    .where(eq(moMaterialConsumptions.manufacturingOrderId, moId));
+    .where(eq(moMaterialConsumptions.manufacturingOrderId, order.id));
+  return updated!;
+}
 
-  const lego = await tx
+// What is ordered on each of the order's operations (live IO rows) and where.
+export async function legoOrderedInTx(tx: Tx, moId: string): Promise<{ sequenceNo: number; ordered: string; numbers: string[] | null }[]> {
+  return tx
     .select({
       sequenceNo: moOperations.sequenceNo,
       ordered: legoOrderedQuantitySql(),
@@ -172,8 +187,4 @@ export async function reduceQuantityInTx(tx: Tx, moId: string, quantity: number,
     .from(moOperations)
     .where(eq(moOperations.manufacturingOrderId, moId))
     .orderBy(asc(moOperations.sequenceNo));
-  const legoOverOrdered = lego
-    .filter((l) => round4(Number(l.ordered)) > round4(quantity))
-    .map((l) => ({ sequenceNo: l.sequenceNo, orderedQuantity: Number(l.ordered), purchaseOrderNumbers: l.numbers ?? [] }));
-  return { ok: true, order: updated!, before: order.quantity, legoOverOrdered };
 }

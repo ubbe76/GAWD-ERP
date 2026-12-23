@@ -291,7 +291,7 @@ export type RemoveOperationResult =
 
 // Every operation of the order FOR UPDATE, in id order (see the lock-order
 // note at the top).
-async function lockOrderOperations(tx: Tx, moId: string): Promise<OperationRow[]> {
+export async function lockOrderOperations(tx: Tx, moId: string): Promise<OperationRow[]> {
   return tx.select().from(moOperations).where(eq(moOperations.manufacturingOrderId, moId)).orderBy(asc(moOperations.id)).for("update");
 }
 
