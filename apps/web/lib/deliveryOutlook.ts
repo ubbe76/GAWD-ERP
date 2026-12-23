@@ -25,13 +25,19 @@ export const RISK_CAUSE_LABELS: Record<OutlookRiskCause, string> = {
 };
 
 // The marks below a row (or an order's rows, by its counts), worst first —
-// each a yellow pill beside the status.
+// each a pill beside the status, in belowMarkTone's colour.
 export function belowMarks(flags: { componentLate: boolean | number; materialLate: boolean | number; materialMissing: boolean | number }): string[] {
   const marks: string[] = [];
   if (flags.materialMissing) marks.push(MATERIAL_MISSING_LABEL);
   if (flags.componentLate) marks.push(COMPONENT_LATE_LABEL);
   if (flags.materialLate) marks.push(MATERIAL_LATE_LABEL);
   return marks;
+}
+
+// EN färg per betydelse, the TO card's (lib/materialReadiness.ts): red =
+// saknas, yellow = sent — so Material saknas is red wherever it stands.
+export function belowMarkTone(mark: string): OutlookTone {
+  return mark === MATERIAL_MISSING_LABEL ? "stopped" : "delayed";
 }
 
 const MONTHS = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];

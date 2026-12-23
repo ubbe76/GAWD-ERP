@@ -158,13 +158,15 @@ describe("the TO card", () => {
     expect(page).toMatch(/<SectionNavProvider>[\s\S]*<ManufacturingOrderDetail[\s\S]*<DeviationsSection[^>]*framed[\s\S]*<\/SectionNavProvider>/);
   });
 
-  it("the frames and the row edge take the status line colours, the badge the -bg/-text pairs", () => {
+  it("the frames and the row edge take the status line colours; the badge is filled only for late and missing", () => {
     const css = web("components/ui/CardSection.module.css");
     for (const [tone, token] of [["ok", "running"], ["wait", "done"], ["late", "delayed"], ["bad", "stopped"]]) {
       expect(css).toContain(`.section[data-tone="${tone}"]`);
       expect(css).toContain(`var(--status-${token})`);
-      expect(css).toContain(`var(--status-${token}-bg)`);
-      expect(css).toContain(`var(--status-${token}-text)`);
+      const filled = tone === "late" || tone === "bad";
+      expect(css.includes(`var(--status-${token}-bg)`)).toBe(filled);
+      expect(css.includes(`var(--status-${token}-text)`)).toBe(filled);
+      if (!filled) expect(css).toMatch(new RegExp(`\\.badge\\[data-tone="${tone}"\\]::before \\{\\s*background: var\\(--status-${token}\\);`));
     }
     const table = web("components/ui/Table.module.css");
     expect(table).toContain('.row[data-tone="bad"]');

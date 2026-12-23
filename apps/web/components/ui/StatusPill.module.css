@@ -79,3 +79,23 @@
   color: var(--status-draft-text);
   background: transparent;
 }
+
+/* After the colours, so it wins over them. */
+.pill.quiet {
+  padding-inline: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+.quiet.running .dot {
+  background: var(--status-running);
+}
+.quiet.delayed .dot {
+  background: var(--status-delayed);
+}
+.quiet.stopped .dot {
+  background: var(--status-stopped);
+}
+.quiet.done .dot {
+  background: var(--status-done);
+}

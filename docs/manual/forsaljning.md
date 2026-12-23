@@ -1359,6 +1359,8 @@ Länken **Visa strukturen** på samma rad öppnar [Struktur](/hjalp/tillverkning
 | **Saknar täckning** | Lager, inköpsordrar och tillverkningsordrar räcker inte till hela restantalet. |
 | **Tillgång utan datum** | Raden täcks av en inköps- eller tillverkningsorder utan datum. |
 
+Rött betyder att något saknas eller att raden är sen, och gult att något under den kommer sent. **Material saknas** är alltså rött, både här och på tillverkningsordern, och **Halvfabrikat sent** och **Material sent** är gula. **I tid** har bara en prick, utan färgruta.
+
 Klicka på märket för att se vad som täcker raden, en rad per källa: *Lager 6 st*, *TO-1050 · 3 st · klar 3 dec · 2 dagar för sent*, *IO-88 · 6 st · 2 dec (utkast)* och *Saknas 4 st*. Har avsändningsdagen passerat står också *Skulle ha skickats 27 nov*. Ordernumren är länkar till inköps- respektive tillverkningsordern.
 
 > **Exempel:** Raden med 10 diskbänkar på KO-5012 ska lämna er tisdag 1 dec. 6 st finns i lager, och 4 st kommer från TO-1050, som är planerad klar torsdag 3 dec. Raden får märket **Sen 2 dagar**, och klickar du på märket står lagret och TO-1050 med *2 dagar för sent*. Flyttar du TO-1050 så att den blir klar 1 dec blir raden **I tid**.

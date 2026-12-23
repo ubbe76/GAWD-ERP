@@ -1,5 +1,6 @@
 "use client";
 
+import { SupplyHintBar } from "../planning/SupplyHintBar";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
@@ -205,14 +206,5 @@ export function ManufacturingSupplyHint({ orderId, refreshKey, onOpen }: { order
   }, [orderId, refreshKey]);
   const text = counts ? supplyHintText(counts) : null;
   if (!text) return null;
-  return (
-    <FormNotice>
-      <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-        <span>{text}</span>
-        <Button type="button" variant="ghost" size="small" onClick={onOpen}>
-          Skapa det som saknas…
-        </Button>
-      </span>
-    </FormNotice>
-  );
+  return <SupplyHintBar text={text} onOpen={onOpen} />;
 }

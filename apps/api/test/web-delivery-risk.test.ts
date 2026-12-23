@@ -53,10 +53,10 @@ describe("the kundorder list's Leverans i fara", () => {
     expect(web.listOutlookMark(outlook("late", { daysLate: 3 }))).toEqual({ label: "Sen 3 dagar", tone: "stopped" });
     expect(web.listOutlookMark(outlook("late", { daysLate: 1 }))).toEqual({ label: "Sen 1 dag", tone: "stopped" });
     expect(web.listOutlookMark(outlook("late"))).toEqual({ label: "Sen", tone: "stopped" });
-    // Not late itself but at risk: the worst cause below its rows, yellow.
+    // Not late itself but at risk: the worst cause below its rows — sent yellow, saknas red.
     expect(web.listOutlookMark(outlook("on_time", { atRisk: true, riskCause: "component_late" }))).toEqual({ label: "Halvfabrikat sent", tone: "delayed" });
     expect(web.listOutlookMark(outlook("undated", { atRisk: true, riskCause: "component_late" }))).toEqual({ label: "Halvfabrikat sent", tone: "delayed" });
-    expect(web.listOutlookMark(outlook("on_time", { atRisk: true, riskCause: "material_missing" }))).toEqual({ label: "Material saknas", tone: "delayed" });
+    expect(web.listOutlookMark(outlook("on_time", { atRisk: true, riskCause: "material_missing" }))).toEqual({ label: "Material saknas", tone: "stopped" });
     expect(web.listOutlookMark(outlook("on_time", { atRisk: true, riskCause: "material_late" }))).toEqual({ label: "Material sent", tone: "delayed" });
     // Tillgång utan datum is a mark but not at risk.
     expect(web.listOutlookMark(outlook("undated"))).toEqual({ label: "Tillgång utan datum", tone: "delayed" });

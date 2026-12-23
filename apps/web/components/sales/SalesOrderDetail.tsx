@@ -947,7 +947,7 @@ export function SalesOrderDetail({
               return (
                 <span key={mo.id} style={{ display: "inline-flex", alignItems: "center", gap: 4, flexWrap: "wrap", marginTop: 2 }}>
                   <GatedLink href={`/tillverkning/ordrar/${mo.id}`}>{mo.orderNumber}</GatedLink>
-                  {moPill && <StatusPill status={moPill.status} label={moPill.label} compact />}
+                  {moPill && <StatusPill status={moPill.status} label={moPill.label} compact quiet />}
                 </span>
               );
             })}

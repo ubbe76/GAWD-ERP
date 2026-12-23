@@ -197,6 +197,14 @@
   box-shadow: inset -2px 0 0 var(--accent), inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent);
 }
 
+/* Delad vy: the row whose order is shown beside — only the left edge. */
+:global(html[data-beside-open]) .row[data-highlighted] > .cell {
+  box-shadow: none;
+}
+:global(html[data-beside-open]) .row[data-highlighted] > .cell:first-child {
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
 /* rowTone: the row's state as an edge on its first cell (status colours as
    lines — the pure --status-* tokens, as CardSection's top edge). */
 .row[data-tone="ok"] {
