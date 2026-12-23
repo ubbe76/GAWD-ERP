@@ -293,7 +293,6 @@ import {
 import { EinvoiceWebhookPublicUrlError } from "../src/modules/einvoice/service/einvoice-settings.service.js";
 import { InvalidOcrError, OpenInvoiceNotFoundByOcrError, PaymentExceedsOpenAmountError, VerificationAlreadyReversedError } from "../src/modules/sales/service/payment.service.js";
 import {
-  CollectiveInvoicingCustomerError,
   InvalidShipmentInvoiceRowError,
   ShipmentAlreadyInvoicedError,
 } from "../src/modules/sales/service/invoice.service.js";
@@ -714,7 +713,6 @@ const cases: Array<[Error, string]> = [
   [new InvoiceExchangeRateError("sek"), ERROR_CODES.INVOICE_EXCHANGE_RATE],
   [new ReminderFeeCurrencyError("EUR"), ERROR_CODES.REMINDER_FEE_CURRENCY],
   [new CustomerPaymentAmountSekError("required", "EUR"), ERROR_CODES.CUSTOMER_PAYMENT_AMOUNT_SEK],
-  [new CollectiveInvoicingCustomerError("x"), ERROR_CODES.COLLECTIVE_INVOICING_CUSTOMER],
   [new InvalidShipmentInvoiceRowError("x"), ERROR_CODES.INVALID_SHIPMENT_INVOICE_ROW],
   [new ShipmentAlreadyInvoicedError("FR-1"), ERROR_CODES.SHIPMENT_ALREADY_INVOICED],
   [new FreightAlreadyInvoicedError("FR-1"), ERROR_CODES.FREIGHT_ALREADY_INVOICED],

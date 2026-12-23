@@ -1450,8 +1450,8 @@ export function createSalesRepository(db: Db) {
           ...getTableColumns(salesOrders),
           documentKind: documentKindSql,
           customerName: customers.name,
-          // The order card's "Fakturera" points at the samlingsfakturering
-          // routine instead of the invoice dialog for flagged customers.
+          // The order card also offers the samlingsfakturering routine
+          // (Samlingsfakturera, beside Fakturera) for flagged customers.
           // Fakturakund (0230): the flag of the customer the order is billed
           // to — the fakturakund's when the order has one.
           customerCollectiveInvoicing: sql<boolean>`coalesce(${invoiceCustomers.collectiveInvoicing}, ${customers.collectiveInvoicing})`,

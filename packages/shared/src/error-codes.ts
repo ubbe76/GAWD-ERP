@@ -314,7 +314,6 @@ export const ERROR_CODES = {
   REMINDER_FEE_ALREADY_CHARGED: "reminder-fee-already-charged",
   SMTP_NOT_CONFIGURED: "smtp-not-configured",
   MAIL_SEND: "mail-send",
-  COLLECTIVE_INVOICING_CUSTOMER: "collective-invoicing-customer",
   INVALID_SHIPMENT_INVOICE_ROW: "invalid-shipment-invoice-row",
   SHIPMENT_ALREADY_INVOICED: "shipment-already-invoiced",
   FREIGHT_ALREADY_INVOICED: "freight-already-invoiced",

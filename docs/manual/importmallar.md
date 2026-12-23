@@ -303,7 +303,7 @@ Exporten kräver, som importen, en administratör.
 | **Fakturaland** | Nej | Landskod med två bokstäver (t.ex. SE); små bokstäver godtas. Tom cell lämnar fältet orört på en befintlig post. | SE |
 | **E-post för faktura** | Nej | E-postadress som fakturor skickas till, max 255 tecken. En ogiltig adress stoppar inte raden — fältet lämnas tomt på en ny post och orört på en befintlig, med en varning. | faktura@example.com |
 | **Vårt leverantörsnummer** | Nej | Det nummer kunden har på oss som leverantör, max 50 tecken — skrivs ut på offert, orderbekräftelse och faktura. | L-4711 |
-| **Samlingsfaktura** | Nej | Ja/Nej, 1/0, X eller true/false — Ja gör att kundens leveranser faktureras genom samlingsfakturering; ett värde som börjar med Per (t.ex. Per kund) räknas också som Ja. Tom cell lämnar fältet orört på en befintlig post. | Nej |
+| **Samlingsfaktura** | Nej | Ja/Nej, 1/0, X eller true/false — Ja betyder att kunden får faktureras med samlingsfaktura och kommer med i Samlingsfakturering (vanliga fakturor går också att göra); ett värde som börjar med Per (t.ex. Per kund) räknas också som Ja. Tom cell lämnar fältet orört på en befintlig post. | Nej |
 | **Faktura i vänteläge** | Nej | Ja/Nej, 1/0, X eller true/false — Ja betyder att kundens fakturor granskas före utskick: samlingsfaktureringens Utfärda direkt lämnar dem som utkast. Tom cell lämnar fältet orört på en befintlig post. | Nej |
 | **Privatperson** | Nej | Ja/Nej, 1/0, X eller true/false — Ja visar priser inklusive moms på kundens offerter, orderbekräftelser och fakturor. Tom cell lämnar fältet orört på en befintlig post. | Nej |
 | **Webbsida** | Nej | Max 255 tecken. Tom cell lämnar fältet orört på en befintlig post. | https://www.example.com |

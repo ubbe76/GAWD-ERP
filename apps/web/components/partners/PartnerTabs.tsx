@@ -1250,6 +1250,12 @@ function VillkorTab({
             </Field>
           </FormRow>
         )}
+        {isCustomer && collectiveInvoicing && (
+          <FormHint attached>
+            Samlingsfaktura: kunden kommer med i Försäljning → Samlingsfakturering. Det går också att göra en vanlig
+            faktura till kunden.
+          </FormHint>
+        )}
         {isCustomer && (
           <>
             <Field label="Faktura i vänteläge" htmlFor="invoiceOnHold">
@@ -1263,11 +1269,6 @@ function VillkorTab({
               Kundens fakturor granskas före utskick — samlingsfaktureringens Utfärda direkt lämnar dem som utkast.
             </FormHint>
           </>
-        )}
-        {isCustomer && collectiveInvoicing && (
-          <FormHint attached>
-            Faktureras via Försäljning → Samlingsfakturering. &quot;Ny faktura&quot; är spärrad för kunden.
-          </FormHint>
         )}
         {isCustomer && invoiceCustomerFor.length === 0 && (
           <>

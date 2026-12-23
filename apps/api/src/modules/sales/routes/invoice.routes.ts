@@ -28,7 +28,6 @@ import {
 } from "../../economy/service/verification-poster.js";
 import type { InvoiceService } from "../service/invoice.service.js";
 import {
-  CollectiveInvoicingCustomerError,
   EmptyInvoiceError,
   InvoiceNotFoundError,
   ArchivedReminderNotFoundError,
@@ -123,8 +122,6 @@ export async function invoiceRoutes(app: FastifyInstance, opts: { service: Invoi
       err instanceof CreditExceedsInvoiceError ||
       err instanceof NotCreditableError ||
       err instanceof EmptyInvoiceError ||
-      // Samlingsfaktura customers are billed by the routine, not by hand.
-      err instanceof CollectiveInvoicingCustomerError ||
       // Kundreskontra (B3): "nothing to remind about" and "the fee is already
       // charged" are both "the state does not allow this", like every other
       // 409 here. ReminderFeeAlreadyChargedError doubles as the mapping for

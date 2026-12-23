@@ -239,23 +239,15 @@ export class NotCreditableError extends Error {
   }
 }
 
-// Samlingsfaktura: a customer flagged collective_invoicing is billed by the
-// collective invoicing routine only — the ordinary create() refuses them so
-// nobody bills one order by hand while the routine sweeps the rest. Credit
-// notes and row edits on an existing draft are unaffected.
+// Samlingsfaktura on the customer ALLOWS the collective invoicing routine, it
+// never forces it: create() makes an ordinary invoice for a flagged customer
+// too, and what it bills (drafts included) is no longer in the routine's rest.
 // Samlingsfakturering was asked to bill a customer that is not flagged for it —
 // reported in that customer's result row.
 export class NotCollectiveCustomerError extends Error {
   constructor(customerNumber: string) {
     super(`Customer ${customerNumber} is not flagged for collective invoicing`);
     this.name = "NotCollectiveCustomerError";
-  }
-}
-
-export class CollectiveInvoicingCustomerError extends Error {
-  constructor(customerId: string) {
-    super(`Customer ${customerId} is billed by collective invoicing — use the samlingsfakturering routine`);
-    this.name = "CollectiveInvoicingCustomerError";
   }
 }
 
@@ -1418,14 +1410,9 @@ export function createInvoiceService(
       };
     },
 
-    // opts.collective is the routine's back door past the samlingsfaktura
-    // guard — never set from a route.
-    async create(input: CreateInvoiceInput, createdBy: string, opts: { collective?: boolean } = {}) {
+    async create(input: CreateInvoiceInput, createdBy: string) {
       const customer = await repo.findCustomerById(input.customerId);
       if (!customer) throw new CustomerNotFoundError(input.customerId);
-      if (customer.collectiveInvoicing && !opts.collective) {
-        throw new CollectiveInvoicingCustomerError(customer.id);
-      }
       if (input.paymentTermId && !(await repo.findPaymentTermById(input.paymentTermId))) {
         throw new RegisterEntryNotFoundError(input.paymentTermId);
       }
@@ -1986,7 +1973,7 @@ export function createInvoiceService(
           const rows = byCurrency.get(currency)!;
           const result: CollectiveInvoicingResult = { ...base, currency };
           try {
-            const invoice = await service.create({ customerId, currency, rows }, userId, { collective: true });
+            const invoice = await service.create({ customerId, currency, rows }, userId);
             result.invoiceId = invoice!.id;
             result.rowCount = rows.length;
             result.status = "draft";

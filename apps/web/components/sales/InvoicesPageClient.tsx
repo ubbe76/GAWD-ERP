@@ -758,122 +758,122 @@ export function NewInvoiceForm({
         </>
       )}
 
-      {customer?.collectiveInvoicing ? (
+      {/* Samlingsfaktura allows the routine, it does not force it. */}
+      {customer?.collectiveInvoicing && (
         <FormHint attached>
-          Kunden faktureras med samlingsfaktura.{" "}
-          <Link href={`/forsaljning/samlingsfakturering?customerId=${customer.id}`}>Öppna Samlingsfakturering</Link>
+          Kunden har samlingsfaktura. Här gör du en vanlig faktura; allt som är levererat men inte fakturerat tar du på en
+          gång i{" "}
+          <Link href={`/forsaljning/samlingsfakturering?customerId=${customer.id}`}>Samlingsfakturering</Link>.
         </FormHint>
-      ) : (
-        <>
-          {customerId && orders.length > 0 && (
-            <div>
-              <div style={{ fontWeight: 600, marginBottom: 6 }}>Ordrar att fakturera</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                {orders.map((o) => {
-                  // One invoice, one currency: once something is ticked, the
-                  // orders in other currencies cannot be.
-                  const otherCurrency =
-                    !selectedOrderIds.has(o.orderId) && lockedCurrency !== null && o.currency !== lockedCurrency;
-                  return (
-                    <label
-                      key={o.orderId}
-                      style={{ display: "flex", alignItems: "center", gap: 8 }}
-                      title={
-                        otherCurrency
-                          ? `En faktura har en valuta — välj bara poster i ${lockedCurrency}. Fakturera ordern på en egen faktura.`
-                          : undefined
-                      }
-                    >
-                      <Checkbox
-                        checked={selectedOrderIds.has(o.orderId)}
-                        disabled={otherCurrency}
-                        onChange={() => toggleOrder(o)}
-                      />
-                      {o.orderNumber} ({o.rows.length} rad{o.rows.length === 1 ? "" : "er"})
-                      {o.currency !== SEK && ` · ${o.currency}`}
-                      {o.customerId !== customerId && ` · Beställare: ${o.customerNumber} ${o.customerName}`}
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-          {customerId && orders.length === 0 && shipments.length === 0 && (
-            <FormHint attached>Kunden har inga levererade orderrader att fakturera.</FormHint>
-          )}
-
-          {[...selectedOrderIds].map((orderId) => {
-            const order = orders.find((o) => o.orderId === orderId);
-            if (!order) return null;
-            const groupRows = order.rows
-              .map((r) => rowsByKey.get(r.salesOrderRowId))
-              .filter((r): r is PreviewRow => r !== undefined);
-            if (groupRows.length === 0) return null;
-            return (
-              <div key={orderId}>
-                <div style={{ fontWeight: 600, marginBottom: 6 }}>{order.orderNumber}</div>
-                <Table<PreviewRow> columns={columns} rows={groupRows} renderCell={renderRowCell} />
-              </div>
-            );
-          })}
-
-          {shipments.length > 0 && (
-            <div>
-              <div style={{ fontWeight: 600, marginBottom: 6 }}>Frakt</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                {shipments.map((s) => {
-                  const ticked = rowsByKey.has(`ship-${s.shipmentId}`);
-                  // No price without a rate for the shipment's currency; one
-                  // invoice, one currency.
-                  const noRate = s.unitPrice === null;
-                  const otherCurrency = !ticked && lockedCurrency !== null && s.currency !== lockedCurrency;
-                  const why = noRate
-                    ? `Ingen kurs för ${s.currency} — frakten kan inte prissättas i ${s.currency} förrän en kurs finns (Ekonomi & lön → Valutakurser)`
-                    : otherCurrency
-                      ? `En faktura har en valuta — välj bara poster i ${lockedCurrency}. Fakturera frakten på en egen faktura.`
-                      : undefined;
-                  return (
-                    <label key={s.shipmentId} style={{ display: "flex", alignItems: "center", gap: 8 }} title={why}>
-                      <Checkbox checked={ticked} disabled={noRate || otherCurrency} onChange={() => toggleShipment(s)} />
-                      {s.shipmentNumber} — {s.carrierName} {s.productName}
-                      {s.deliveryNumbers.length > 0 ? ` · ${s.deliveryNumbers.join(", ")}` : ""}
-                      {s.currency !== SEK && ` · ${s.currency}`}
-                    </label>
-                  );
-                })}
-              </div>
-              {shipmentRows.length > 0 && (
-                <div style={{ marginTop: 8 }}>
-                  <Table<PreviewRow> columns={columns} rows={shipmentRows} renderCell={renderRowCell} />
-                </div>
-              )}
-            </div>
-          )}
-
-          {freeRows.length > 0 && (
-            <div>
-              <div style={{ fontWeight: 600, marginBottom: 6 }}>Fria rader</div>
-              <Table<PreviewRow> columns={columns} rows={freeRows} renderCell={renderRowCell} />
-              <div style={{ marginTop: 10 }}>
-                <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <Checkbox checked={drawStock} onChange={(e) => setDrawStock(e.target.checked)} />
-                  Dra från lagret
-                </label>
-                <FormHint attached>
-                  Fria rader med en lagerförd artikel dras från lagret när fakturan utfärdas. Rader från en kundorder är
-                  redan utlevererade och dras inte igen.
-                </FormHint>
-              </div>
-            </div>
-          )}
-
-          <div>
-            <Button type="button" variant="secondary" onClick={addFreeRow}>
-              Lägg till fri rad
-            </Button>
-          </div>
-        </>
       )}
+
+      {customerId && orders.length > 0 && (
+        <div>
+          <div style={{ fontWeight: 600, marginBottom: 6 }}>Ordrar att fakturera</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {orders.map((o) => {
+              // One invoice, one currency: once something is ticked, the
+              // orders in other currencies cannot be.
+              const otherCurrency =
+                !selectedOrderIds.has(o.orderId) && lockedCurrency !== null && o.currency !== lockedCurrency;
+              return (
+                <label
+                  key={o.orderId}
+                  style={{ display: "flex", alignItems: "center", gap: 8 }}
+                  title={
+                    otherCurrency
+                      ? `En faktura har en valuta — välj bara poster i ${lockedCurrency}. Fakturera ordern på en egen faktura.`
+                      : undefined
+                  }
+                >
+                  <Checkbox
+                    checked={selectedOrderIds.has(o.orderId)}
+                    disabled={otherCurrency}
+                    onChange={() => toggleOrder(o)}
+                  />
+                  {o.orderNumber} ({o.rows.length} rad{o.rows.length === 1 ? "" : "er"})
+                  {o.currency !== SEK && ` · ${o.currency}`}
+                  {o.customerId !== customerId && ` · Beställare: ${o.customerNumber} ${o.customerName}`}
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {customerId && orders.length === 0 && shipments.length === 0 && (
+        <FormHint attached>Kunden har inga levererade orderrader att fakturera.</FormHint>
+      )}
+
+      {[...selectedOrderIds].map((orderId) => {
+        const order = orders.find((o) => o.orderId === orderId);
+        if (!order) return null;
+        const groupRows = order.rows
+          .map((r) => rowsByKey.get(r.salesOrderRowId))
+          .filter((r): r is PreviewRow => r !== undefined);
+        if (groupRows.length === 0) return null;
+        return (
+          <div key={orderId}>
+            <div style={{ fontWeight: 600, marginBottom: 6 }}>{order.orderNumber}</div>
+            <Table<PreviewRow> columns={columns} rows={groupRows} renderCell={renderRowCell} />
+          </div>
+        );
+      })}
+
+      {shipments.length > 0 && (
+        <div>
+          <div style={{ fontWeight: 600, marginBottom: 6 }}>Frakt</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {shipments.map((s) => {
+              const ticked = rowsByKey.has(`ship-${s.shipmentId}`);
+              // No price without a rate for the shipment's currency; one
+              // invoice, one currency.
+              const noRate = s.unitPrice === null;
+              const otherCurrency = !ticked && lockedCurrency !== null && s.currency !== lockedCurrency;
+              const why = noRate
+                ? `Ingen kurs för ${s.currency} — frakten kan inte prissättas i ${s.currency} förrän en kurs finns (Ekonomi & lön → Valutakurser)`
+                : otherCurrency
+                  ? `En faktura har en valuta — välj bara poster i ${lockedCurrency}. Fakturera frakten på en egen faktura.`
+                  : undefined;
+              return (
+                <label key={s.shipmentId} style={{ display: "flex", alignItems: "center", gap: 8 }} title={why}>
+                  <Checkbox checked={ticked} disabled={noRate || otherCurrency} onChange={() => toggleShipment(s)} />
+                  {s.shipmentNumber} — {s.carrierName} {s.productName}
+                  {s.deliveryNumbers.length > 0 ? ` · ${s.deliveryNumbers.join(", ")}` : ""}
+                  {s.currency !== SEK && ` · ${s.currency}`}
+                </label>
+              );
+            })}
+          </div>
+          {shipmentRows.length > 0 && (
+            <div style={{ marginTop: 8 }}>
+              <Table<PreviewRow> columns={columns} rows={shipmentRows} renderCell={renderRowCell} />
+            </div>
+          )}
+        </div>
+      )}
+
+      {freeRows.length > 0 && (
+        <div>
+          <div style={{ fontWeight: 600, marginBottom: 6 }}>Fria rader</div>
+          <Table<PreviewRow> columns={columns} rows={freeRows} renderCell={renderRowCell} />
+          <div style={{ marginTop: 10 }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Checkbox checked={drawStock} onChange={(e) => setDrawStock(e.target.checked)} />
+              Dra från lagret
+            </label>
+            <FormHint attached>
+              Fria rader med en lagerförd artikel dras från lagret när fakturan utfärdas. Rader från en kundorder är
+              redan utlevererade och dras inte igen.
+            </FormHint>
+          </div>
+        </div>
+      )}
+
+      <div>
+        <Button type="button" variant="secondary" onClick={addFreeRow}>
+          Lägg till fri rad
+        </Button>
+      </div>
 
       <Field label="Notering" htmlFor="invoiceNote">
         <Input id="invoiceNote" value={note} onChange={(e) => setNote(e.target.value)} />
@@ -881,7 +881,7 @@ export function NewInvoiceForm({
 
       <FormError>{error}</FormError>
       <FormActions>
-        <Button type="submit" variant="primary" disabled={pending || Boolean(customer?.collectiveInvoicing)}>
+        <Button type="submit" variant="primary" disabled={pending}>
           {pending ? "Skapar…" : "Skapa faktura"}
         </Button>
       </FormActions>

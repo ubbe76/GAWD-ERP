@@ -28,7 +28,7 @@ function withId(candidates: CollectiveInvoicingCandidate[]): DisplayCandidate[] 
 }
 
 // Default selection: every candidate, unless the routine was opened from a
-// specific customer (Fakturera-länken on a sales order / New invoice dialog)
+// specific customer (Samlingsfakturera on a sales order / the New invoice dialog)
 // — then only that customer starts checked.
 function defaultSelection(candidates: DisplayCandidate[], preselectCustomerId?: string): Set<string> {
   if (preselectCustomerId && candidates.some((c) => c.customerId === preselectCustomerId)) {

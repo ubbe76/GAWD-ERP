@@ -1152,7 +1152,7 @@ export const IMPORT_FIELD_HELP: Record<ImportEntity, FieldHelpEntry[]> = {
       label: "Samlingsfaktura",
       required: false,
       header: "Samlingsfaktura",
-      description: `${YES_NO_X} — Ja gör att kundens leveranser faktureras genom samlingsfakturering; ett värde som börjar med Per (t.ex. Per kund) räknas också som Ja. ${UNTOUCHED}`,
+      description: `${YES_NO_X} — Ja betyder att kunden får faktureras med samlingsfaktura och kommer med i Samlingsfakturering (vanliga fakturor går också att göra); ett värde som börjar med Per (t.ex. Per kund) räknas också som Ja. ${UNTOUCHED}`,
       example: "Nej",
     },
     {

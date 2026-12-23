@@ -103,7 +103,7 @@ Bokföringen påverkas inte — fakturan bokförs precis som vanligt. Visningen 
 
 **Fakturering:**
 
-- **Samlingsfaktura** (kryssruta) — kunden faktureras via rutinen [Samlingsfakturering](#samlingsfakturering) i stället för från fakturadialogen, se nedan.
+- **Samlingsfaktura** (kryssruta) — kunden kommer med i rutinen [Samlingsfakturering](#samlingsfakturering). Det är ett tillval, inget tvång: du kan fortfarande göra en vanlig faktura till kunden.
 - **Faktura i vänteläge** (kryssruta) — kundens fakturor ska granskas före utskick. Samlingsfaktureringens **Utfärda direkt** lämnar då kundens fakturor som **Utkast** (se [Samlingsfakturering](#samlingsfakturering)), och fakturakortet påminner om det.
 - **Fakturakund** — en annan kund som ska få fakturorna för kundens order, se [Fakturakund](#fakturakund).
 
@@ -846,7 +846,7 @@ Har kunden en [Fakturakund](#fakturakund) står den i huvudet på offerten och k
 - **Betalningsvillkoret följer fakturakunden.** När fakturakunden ändras får ordern den kundens betalningsvillkor — om du inte själv väljer ett annat **Betalningsvillkor** i samma sparning. Fakturan får alltid fakturakundens villkor när den utfärdas.
 - **Momsen på offerten och ordern** räknas med fakturakundens uppgifter, eftersom det är den momsen fakturan får. Offerten och orderbekräftelsen är fortfarande ställda till beställaren, på beställarens språk, och skriver **Fakturamottagare** med fakturakundens kundnummer och namn bland uppgifterna.
 - **En ändring gäller fakturor som skapas efteråt.** Fakturor som redan finns — även utkast — ligger kvar hos den kund de skapades för, och en kreditfaktura går alltid till samma kund som fakturan den krediterar.
-- Knappen **Fakturera** på orderkortet öppnar fakturadialogen för fakturakunden, eller [Samlingsfakturering](#samlingsfakturering) när fakturakunden har **Samlingsfaktura**.
+- Knappen **Fakturera** på orderkortet öppnar fakturadialogen för fakturakunden. Har fakturakunden **Samlingsfaktura** finns också **Samlingsfakturera**, som öppnar [Samlingsfakturering](#samlingsfakturering) med den kunden vald.
 
 Ändringen syns i orderns historik som **Fakturakund ändrad**. En kund kan inte väljas om den är inaktiv eller själv har en fakturakund.
 
@@ -1574,7 +1574,7 @@ Under kundfältet står kundens **Momsbehandling**, och en varning om kundens VA
 - På fakturan skrivs beställaren ut under raden — *Order KO-… · Ert ordernr … · Beställare: …* — och **Ert art.nr** är beställarens artikelnummer.
 - Fakturakortet visar *Beställare: …* under radens beskrivning.
 
-**Kund med samlingsfaktura.** Är kunden markerad **Samlingsfaktura** (se [Kunder](#kunder)) visar knappen **Ny faktura** i stället texten "Kunden faktureras med samlingsfaktura." med länken **Öppna Samlingsfakturering**. Dialogen spärrar mot att skapa en vanlig faktura för kunden (API:et svarar 409 om det ändå försöks).
+**Kund med samlingsfaktura.** Även en kund med **Samlingsfaktura** (se [Kunder](#kunder)) kan få en vanlig faktura. Dialogen fungerar som för andra kunder och påminner om att kunden har samlingsfaktura, med en länk till [Samlingsfakturering](#samlingsfakturering). Det du fakturerar här räknas bort där, även medan fakturan är ett **Utkast**, så inget faktureras två gånger.
 
 **Frakt.** Bokade, ofakturerade försändelser för kunden visas som fraktrader i gruppen **Frakt**.
 
@@ -1747,7 +1747,7 @@ En kundorder behöver inte faktureras i sin helhet på en gång. **Ordrar att fa
 
 Kryssa i flera ordrar samtidigt i **Ordrar att fakturera** (alltid samma kund) för att samla dem på en och samma faktura. Varje order visas som en egen grupp med ordernumret som rubrik i förhandsgranskningen, men resultatet blir en enda faktura med ett fakturanummer.
 
-Kunder med **Samlingsfaktura** ikryssat faktureras i stället via [Samlingsfakturering](#samlingsfakturering).
+Ska flera kunder faktureras så, eller en kund med många ordrar, är [Samlingsfakturering](#samlingsfakturering) snabbare. Den tar alla kunder med **Samlingsfaktura** ikryssat.
 
 ### Fakturans statusflöde
 
@@ -1987,7 +1987,7 @@ Krediterar fakturan en orderrad som gjorde att ordern blev **Fakturerad**, och k
 
 Begreppen är olika:
 
-- **Samlingsfaktura** på kundkortet är en egenskap hos kunden.
+- **Samlingsfaktura** på kundkortet säger att kunden får faktureras i den här rutinen. Vanliga fakturor till kunden går fortfarande att göra.
 - [Samlingsfaktura](#samlingsfaktura) i den vanliga fakturadialogen betyder bara att flera ordrar väljs på en faktura.
 
 Den här rutinen kör i stället regeln automatiskt för alla sådana kunder i ett svep.
@@ -1995,7 +1995,7 @@ Den här rutinen kör i stället regeln automatiskt för alla sådana kunder i e
 **Tabellen** listar de kunder som har **Samlingsfaktura** ikryssat och samtidigt har levererade men ofakturerade orderrader. Kolumnerna är **Kundnr**, **Kund**, **Order** (antal berörda order), **Rader**, **Frakter** och **Belopp exkl. moms**.
 
 - Finns det kunder med order i annan valuta än SEK tillkommer kolumnen **Valutor**, och beloppet heter **Belopp exkl. moms (SEK)** — order i utländsk valuta är omräknade till kronor med orderns kurs.
-- Alla rader är förvalda från början. Kommer du hit via ett orderkorts knapp **Fakturera** är i stället bara den ordens kund vald.
+- Alla rader är förvalda från början. Kommer du hit via ett orderkorts knapp **Samlingsfakturera** är i stället bara den orderns kund vald.
 - På en smal skärm (mobil i stående läge) visas listan som staplade kort utan rubrikrad. Då ligger kryssrutan **Välj alla**, antal valda och belopp, **Utfärda direkt** och **Skapa samlingsfakturor** i en rad ovanför listan som följer med när du skrollar.
 
 **Fakturakund.** Rutinen gör en samlingsfaktura per **fakturakund** (och valuta). Order från flera kunder som har samma [Fakturakund](#fakturakund) hamnar på samma faktura, och varje rad skriver ut sin order och sin beställare. Det är fakturakundens **Samlingsfaktura** och **Faktura i vänteläge** som gäller — en beställare med **Samlingsfaktura** vars order faktureras en kund utan krysset faktureras den kunden från den vanliga fakturadialogen.
@@ -2007,7 +2007,9 @@ Den här rutinen kör i stället regeln automatiskt för alla sådana kunder i e
 
 **Faktura i vänteläge.** En kund med **Faktura i vänteläge** ikryssat på kundkortet (se [Kunder](#kunder)) får aldrig sin faktura utfärdad av **Utfärda direkt**. Fakturan skapas som **Utkast** även när rutan är ikryssad, och resultatraden säger **Utkast — Faktura i vänteläge** så att du ser varför. Övriga valda kunder utfärdas som vanligt. Granska utkastet och utfärda det för hand med **Utfärda** på fakturakortet, som visar noteringen *Kunden har Faktura i vänteläge — granska fakturan innan den utfärdas.* så länge fakturan är ett utkast.
 
-**Skapa samlingsfakturor.** Knappen skapar **en faktura per vald kund och valuta**, med alla kundens levererade, ofakturerade rader från samtliga dess order. Det är samma underlag som förslaget i den vanliga fakturadialogen (levererat minus redan fakturerat, utkast inräknade).
+**Skapa samlingsfakturor.** Knappen skapar **en faktura per vald kund och valuta**, med alla kundens levererade, ofakturerade rader från samtliga dess order. Det är samma underlag som förslaget i den vanliga fakturadialogen (levererat minus redan fakturerat, utkast inräknade). En order som redan har fått en vanlig faktura kommer alltså inte med igen.
+
+> **Exempel:** Storkök Norr har **Samlingsfaktura** och tre levererade ordrar. En av dem ska betalas av ett projekt och behöver en egen faktura. Du öppnar den ordern, klickar **Fakturera** och skapar en vanlig faktura. Vid månadsskiftet tar **Skapa samlingsfakturor** de två andra.
 
 - En faktura har en valuta, så en kund med order i flera valutor — t.ex. SEK och EUR — får en faktura för varje (texten under tabellen påminner om det), med frakten i samma valuta som ordern den hör till.
 - Frakten från bokade, ofakturerade försändelser tas med automatiskt som fraktrader (kolumnen **Frakter**), se [Frakt på fakturan](#frakt-pa-fakturan).

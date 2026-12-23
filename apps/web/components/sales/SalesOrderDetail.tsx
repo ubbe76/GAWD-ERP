@@ -880,15 +880,21 @@ export function SalesOrderDetail({
 
         {order.status === "delivered" && (
           <Link
-            // Fakturakund: the flag and the customer are the PAYING customer's.
-            href={
-              order.customerCollectiveInvoicing
-                ? `/forsaljning/samlingsfakturering?customerId=${order.billToCustomerId ?? order.customerId}`
-                : `/forsaljning/fakturor?orderId=${order.id}`
-            }
+            href={`/forsaljning/fakturor?orderId=${order.id}`}
             className={`${buttonStyles.button} ${buttonStyles.ghost}`}
           >
             Fakturera
+          </Link>
+        )}
+
+        {/* Samlingsfaktura allows the routine, it does not force it.
+            Fakturakund: the flag and the customer are the PAYING customer's. */}
+        {order.status === "delivered" && order.customerCollectiveInvoicing && (
+          <Link
+            href={`/forsaljning/samlingsfakturering?customerId=${order.billToCustomerId ?? order.customerId}`}
+            className={`${buttonStyles.button} ${buttonStyles.ghost}`}
+          >
+            Samlingsfakturera
           </Link>
         )}
 

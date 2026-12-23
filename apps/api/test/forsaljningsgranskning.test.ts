@@ -298,9 +298,7 @@ describe("A1 — fakturavakterna jämför i fyra decimaler", () => {
   it("samlingsfaktureringen bills the rest 0,6 of 0,9 delivered", async () => {
     const c = await customer({ collectiveInvoicing: true });
     const f = await deliveredRow(0.9, 0.9, { customerId: c.id });
-    const part = await invoiceService.create(parsed(createInvoiceSchema, { customerId: c.id, rows: [linkedRow(f.row, 0.3)] }), user.id, {
-      collective: true,
-    });
+    const part = await invoiceService.create(parsed(createInvoiceSchema, { customerId: c.id, rows: [linkedRow(f.row, 0.3)] }), user.id);
     await invoiceService.issue(part!.id, user.id);
 
     const [candidate] = await invoiceService.listCollectiveInvoicingCandidates();

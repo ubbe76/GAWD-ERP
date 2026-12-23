@@ -1902,8 +1902,8 @@ export interface Customer extends PartnerCardFields {
   // Vårt leverantörsnummer hos kunden (kundens motsvarighet till
   // Supplier.ourCustomerNumber) — nullable free-text field.
   ourSupplierNumber: string | null;
-  // Samlingsfaktura: kunden faktureras via Försäljning →
-  // Samlingsfakturering i stället for "Ny faktura" (spärrad server-side).
+  // Samlingsfaktura: kunden får faktureras via Försäljning →
+  // Samlingsfakturering. Tillåtet, inte tvingande — "Ny faktura" går också.
   collectiveInvoicing: boolean;
   // Faktura i vänteläge: the customer's invoices are reviewed before they go
   // out — Samlingsfakturering's "Utfärda direkt" leaves them as drafts.
@@ -2146,7 +2146,7 @@ export interface SalesOrder extends DocumentTermsFields {
   openRowCount?: number;
   // Detail-only: the Samlingsfaktura flag of the customer the order is
   // INVOICED to (its fakturakund, else the orderer) — drives
-  // SalesOrderDetail's "Fakturera" link to /forsaljning/samlingsfakturering.
+  // SalesOrderDetail's "Samlingsfakturera" link beside "Fakturera".
   customerCollectiveInvoicing?: boolean;
   // Fakturakund (0230): the customer the order is invoiced to when not the
   // ordering one (null = the orderer); billToCustomerId is always set.
