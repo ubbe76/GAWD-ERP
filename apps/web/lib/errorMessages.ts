@@ -1192,6 +1192,7 @@ const MESSAGES: Record<string, MessageEntry> = {
     "Kontot för produkter i arbete eller dess förändringskonto krockar med lagrets konton eller med varandra — välj olika konton under Ekonomi & lön → Konteringsregler.",
   "bookkeeping-record-locked": "Bokförd räkenskapsinformation kan inte ändras eller raderas — rätta med en omföring.",
   "number-out-of-range": "Ett tal är för stort för sitt fält — kontrollera antal, priser och tider.",
+  "concurrent-update": "Någon annan ändrade samma uppgifter samtidigt, så inget sparades. Försök igen.",
 
   // Not-found and state codes from the sales, invoice and payment services.
   "customer-not-found": "Kunden finns inte längre — ladda om sidan.",

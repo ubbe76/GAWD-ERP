@@ -140,6 +140,11 @@ describe("godkännandet", () => {
     expect((await imports.commit("supplierPayments", other)).skippedRows[0]!.reason).toBe("Inte godkänd, eller ändrad sedan granskningen");
     const another = file(["supplierNumber", "bankgiro"], [["9002", BG2]], { approvals: [approval!] });
     expect((await imports.commit("supplierPayments", another)).skippedRows[0]!.reason).toBe("Inte godkänd, eller ändrad sedan granskningen");
+    // The number belongs to somebody else by now, with the same details.
+    await db.update(suppliers).set({ supplierNumber: "9101" }).where(eq(suppliers.supplierNumber, "9001"));
+    await db.insert(suppliers).values({ supplierNumber: "9001", name: "En annan leverantör", paymentMethod: "bankgiro", bankgiro: BG });
+    const same = file(["supplierNumber", "bankgiro"], [["9001", BG2]], { approvals: [approval!] });
+    expect((await imports.commit("supplierPayments", same)).skippedRows[0]!.reason).toBe("Inte godkänd, eller ändrad sedan granskningen");
     expect(await events()).toEqual([]);
   });
 

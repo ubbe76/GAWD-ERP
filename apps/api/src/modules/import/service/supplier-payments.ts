@@ -144,6 +144,7 @@ export function paymentFingerprint(supplier: SupplierWithPaymentDetails, patch: 
     .update(
       JSON.stringify([
         supplier.supplierNumber,
+        supplier.name,
         supplier.context.country,
         supplier.context.address,
         supplier.context.city,

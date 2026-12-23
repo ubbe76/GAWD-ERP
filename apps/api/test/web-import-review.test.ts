@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { ARTICLE_BOUND_EXPORT_ENTITIES as SHARED_ARTICLE_BOUND, IMPORT_COMMIT_ORDER as SHARED_COMMIT_ORDER, importEntitySchema } from "@navet/shared";
+import { ARTICLE_BOUND_EXPORT_ENTITIES as SHARED_ARTICLE_BOUND, IMPORT_COMMIT_ORDER as SHARED_COMMIT_ORDER, MAX_IMPORT_BATCH_FILES, importEntitySchema } from "@navet/shared";
 import { IMPORT_TEMPLATES } from "../src/modules/import/service/import-template.js";
 import { IMPORT_CATALOG, importConfig, importOrderOf, importTypeLabel, isImportType } from "../../web/lib/importCatalog.js";
 import { ARTICLE_BOUND_EXPORT_ENTITIES, IMPORT_COMMIT_ORDER, IMPORT_TEMPLATE_FILES } from "../../web/lib/importEntities.js";
+import { contentDisposition } from "../src/modules/system/service/content-disposition.js";
+import { importErrorFileName } from "../src/modules/import/service/error-file.js";
+import { dispositionFileName } from "../../web/lib/downloadResponse.js";
 import {
+  IMPORT_MAX_FILES,
   approvalGroups,
+  approvalHeadline,
   mappingProblem,
+  replacesFile,
   reviewCounts,
   reviewFilters,
   resultHeadline,
@@ -115,7 +121,49 @@ describe("the review", () => {
   });
 });
 
+describe("dropping a file again", () => {
+  const before = { name: "påslag.csv", detected: "articles", errorFileName: null as string | null };
+
+  it("replaces the file of the same name and the same kind, never another kind's", () => {
+    expect(replacesFile({ name: "påslag.csv", detected: "articles" }, before)).toBe(true);
+    // The customers' and the suppliers' files share their names.
+    expect(replacesFile({ name: "Övrigt.xlsx", detected: "suppliers" }, { name: "Övrigt.xlsx", detected: "customers", errorFileName: null })).toBe(false);
+    expect(replacesFile({ name: "annan.csv", detected: "articles" }, before)).toBe(false);
+  });
+
+  it("replaces the file its error file was made of, whatever the download was renamed to", () => {
+    // The name goes the whole way: the API's header, the browser, the page.
+    const saved = dispositionFileName(contentDisposition(importErrorFileName(before.name)))!;
+    expect(saved).toBe("påslag-fel.xlsx");
+    const downloaded = { ...before, errorFileName: saved };
+    expect(replacesFile({ name: "påslag-fel.xlsx", detected: "articles" }, downloaded)).toBe(true);
+    expect(replacesFile({ name: "påslag-fel (1).xlsx", detected: null }, downloaded)).toBe(true);
+    // Not downloaded here: a file of its own.
+    expect(replacesFile({ name: "påslag-fel.xlsx", detected: "articles" }, before)).toBe(false);
+  });
+
+  it("reads the name without filename*, and none at all", () => {
+    expect(dispositionFileName('attachment; filename="export.zip"')).toBe("export.zip");
+    expect(dispositionFileName("attachment; filename=\"a.csv\"; filename*=UTF-8''%E0%A4%A")).toBe("a.csv");
+    expect(dispositionFileName("")).toBeNull();
+  });
+
+  it("takes as many files as the API reviews at once", () => {
+    expect(IMPORT_MAX_FILES).toBe(MAX_IMPORT_BATCH_FILES);
+  });
+});
+
 describe("Betaluppgifter: the rows that wait for a tick", () => {
+  it("counts what is approved, not what the review would change", () => {
+    const waiting = (rowNumber: number, fingerprint: string): ReviewRow => ({
+      rowNumber, action: "update", errors: [], warnings: [], values: {}, approval: { fingerprint, replaces: false, fields: [] },
+    });
+    const rows: ReviewRow[] = [waiting(2, "a"), waiting(3, "b"), { rowNumber: 4, action: "skip", errors: [], warnings: [], values: {} }];
+    const summary = { created: 0, changed: 2, removed: 0, unchanged: 1 };
+    expect(approvalHeadline(rows, new Set(), summary)).toBe("0 av 2 godkända · 1 oförändrad · 1 hoppas över");
+    expect(approvalHeadline(rows, new Set(["b", "gammal"]), summary)).toBe("1 av 2 godkända · 1 oförändrad · 1 hoppas över");
+  });
+
   const row = (rowNumber: number, approval?: ReviewRow["approval"]): ReviewRow => ({
     rowNumber,
     action: "update",

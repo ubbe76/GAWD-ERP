@@ -155,6 +155,7 @@ export async function planArticleLocationImport(input: ImportCommitInput, deps: 
       const primary = article.defaultLocationId ?? null;
       const problem =
         articleLocationInputProblem({ primaryLocationId: primary, alternativeLocationIds: [...group.keys, resolution.key] }) ??
+        ((currentByArticle.get(article.id) ?? []).includes(resolution.key) ? null : resolution.otherWarehouse) ??
         (target.kind === "location"
           ? articleLocationPlaceProblem(
               { primaryLocationId: primary, alternativeLocationIds: [target.locationId] },

@@ -11,7 +11,10 @@ import { saveResponse } from "../../../lib/downloadResponse";
 import { IMPORT_CATALOG, importConfig, importOrderOf, importTypeLabel, isImportType } from "../../../lib/importCatalog";
 import type { ImportEntityConfig } from "../../../lib/importEntities";
 import {
+  IMPORT_MAX_FILES,
+  approvalHeadline,
   mappingProblem,
+  replacesFile,
   reviewCounts,
   resultHeadline,
   reviewHeadline,
@@ -66,6 +69,9 @@ type HubCommitResponse = CommitResponse & { changeSummary?: ChangeSummary; chang
 interface HubFile {
   id: string;
   name: string;
+  detected: string | null;
+  // The name the file with the errors was saved under, once it is downloaded.
+  errorFileName: string | null;
   // null = not recognised: a type must be chosen before anything is reviewed.
   entity: string | null;
   orderRank: number;
@@ -123,6 +129,18 @@ function requestOf(file: HubFile) {
   };
 }
 
+// The files with the added ones in, each in the place of the one it corrects.
+// With the same headings the choices made for that one still hold.
+function withAdded(current: HubFile[], added: HubFile[]): HubFile[] {
+  const kept = current.filter((file) => !added.some((next) => replacesFile(next, file)));
+  const taken = added.map((next) => {
+    const before = current.find((file) => replacesFile(next, file));
+    if (!before || JSON.stringify(before.parsed.headers) !== JSON.stringify(next.parsed.headers)) return next;
+    return { ...next, entity: before.entity, orderRank: before.orderRank, mapping: before.mapping, options: before.options };
+  });
+  return sortFiles([...kept, ...taken]);
+}
+
 // What a review depends on: when it changes, the files are reviewed again.
 function reviewKey(files: HubFile[]): string {
   return JSON.stringify(files.map((file) => [file.id, file.entity, file.mapping, file.options]));
@@ -134,12 +152,25 @@ export function ImportPanel({ typ }: { typ?: string }) {
   const [step, setStep] = useState<Step>("Filer");
   const [files, setFiles] = useState<HubFile[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const [over, setOver] = useState(false);
   const [importing, setImporting] = useState<string | null>(null);
   // The review in progress and the last one done, as reviewKey.
   const [reviewing, setReviewing] = useState(false);
   const [reviewed, setReviewed] = useState<string | null>(null);
+  // The last review got no answer (the network, a timeout): nothing is known
+  // about the files, and it can be asked for again.
+  const [reviewFailed, setReviewFailed] = useState(false);
+  // Lämna sidan during an import: the file being saved finishes, the rest
+  // are not started — nobody would see how they went.
+  const onPage = useRef(true);
+  useEffect(() => {
+    onPage.current = true;
+    return () => {
+      onPage.current = false;
+    };
+  }, []);
   const inputRef = useRef<HTMLInputElement>(null);
   const nextId = useRef(0);
   useUnsavedGuard(files.length > 0 && step !== "Resultat");
@@ -156,6 +187,7 @@ export function ImportPanel({ typ }: { typ?: string }) {
   async function addFiles(list: File[]) {
     if (list.length === 0) return;
     setError(null);
+    setNotice(null);
     setReading(true);
     const added: HubFile[] = [];
     const problems: string[] = [];
@@ -166,6 +198,8 @@ export function ImportPanel({ typ }: { typ?: string }) {
         added.push({
           id: `fil-${nextId.current++}`,
           name: file.name,
+          detected: data.detectedEntity ?? null,
+          errorFileName: null,
           entity,
           orderRank: entity ? (data.orderRank ?? 0) : 0,
           file,
@@ -184,10 +218,13 @@ export function ImportPanel({ typ }: { typ?: string }) {
         problems.push(`${file.name}: ${apiErrorMessage(err, "filen kunde inte läsas")}`);
       }
     }
-    // A file with the same name replaces the one before it: the corrected
-    // file is dropped on the page again.
-    const names = new Set(added.map((file) => file.name));
-    setFiles((current) => sortFiles([...current.filter((file) => !names.has(file.name)), ...added]));
+    const replaced = files.filter((file) => added.some((next) => replacesFile(next, file)));
+    if (files.length - replaced.length + added.length > IMPORT_MAX_FILES) {
+      problems.push(`Högst ${IMPORT_MAX_FILES} filer går att läsa in på en gång. Importera de första och släpp sedan resten.`);
+    } else {
+      setFiles((current) => withAdded(current, added));
+      if (replaced.length > 0) setNotice(`Ersatte den tidigare filen: ${replaced.map((file) => file.name).join(", ")}.`);
+    }
     if (problems.length > 0) setError(problems.join(" · "));
     setReading(false);
     if (inputRef.current) inputRef.current.value = "";
@@ -229,6 +266,7 @@ export function ImportPanel({ typ }: { typ?: string }) {
   // before it leave behind.
   const review = useCallback(async (current: HubFile[], forKey: string) => {
     setReviewing(true);
+    setReviewFailed(false);
     setError(null);
     try {
       const res = await apiFetch<{ files: BatchResult[] }>("/api/v1/imports/batch-preview", {
@@ -258,9 +296,11 @@ export function ImportPanel({ typ }: { typ?: string }) {
       );
     } catch (err) {
       setFiles((now) => now.map((file) => ({ ...file, review: null, error: null, blocked: false })));
+      setReviewFailed(true);
       setError(apiErrorMessage(err, "Filerna kunde inte kontrolleras"));
     } finally {
-      // Also after an error, so it is not repeated until something changes.
+      // Also after an error, so it is not repeated until something changes or
+      // Kontrollera igen is clicked.
       setReviewed(forKey);
       setReviewing(false);
     }
@@ -292,7 +332,8 @@ export function ImportPanel({ typ }: { typ?: string }) {
         }),
       });
       if (!res.ok) throw apiErrorFromBody(res.status, await res.json().catch(() => ({})), "Filen kunde inte skapas");
-      await saveResponse(res, "fel");
+      const errorFileName = await saveResponse(res, "fel");
+      patch(file.id, { errorFileName });
     } catch (err) {
       setError(apiErrorMessage(err, "Filen kunde inte skapas"));
     }
@@ -302,6 +343,7 @@ export function ImportPanel({ typ }: { typ?: string }) {
     setError(null);
     let failed = false;
     for (const file of files) {
+      if (!onPage.current) return;
       if (failed) {
         patch(file.id, { outcome: "blocked", result: null });
         continue;
@@ -339,7 +381,9 @@ export function ImportPanel({ typ }: { typ?: string }) {
   function restart() {
     setFiles([]);
     setReviewed(null);
+    setReviewFailed(false);
     setError(null);
+    setNotice(null);
     setStep("Filer");
   }
 
@@ -366,7 +410,8 @@ export function ImportPanel({ typ }: { typ?: string }) {
       }}
     >
       <div className={styles.dropText}>
-        <strong>Dra och släpp filerna här</strong>, eller välj dem. Excel (.xlsx) eller CSV, alla sorter på en gång.
+        <strong>Dra och släpp filerna här</strong>, eller välj dem. Excel (.xlsx) eller CSV, alla sorter på en gång. Högst
+        10 000 rader per fil, och i en arbetsbok läses det första bladet.
       </div>
       <Button
         type="button"
@@ -419,6 +464,11 @@ export function ImportPanel({ typ }: { typ?: string }) {
       </ol>
 
       <FormError>{error}</FormError>
+      {notice && step !== "Resultat" && (
+        <div role="status">
+          <FormHint style={{ margin: 0 }}>{notice}</FormHint>
+        </div>
+      )}
 
       {step === "Filer" && (
         <>
@@ -461,7 +511,15 @@ export function ImportPanel({ typ }: { typ?: string }) {
           ))}
           {files.length > 0 && (
             <FormActions>
-              <Button type="button" disabled={busy} onClick={() => setStep("Kontrollera")}>
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  // Checked anew each time: the register may have changed.
+                  setReviewed(null);
+                  setStep("Kontrollera");
+                }}
+              >
                 Kontrollera
               </Button>
             </FormActions>
@@ -524,18 +582,24 @@ export function ImportPanel({ typ }: { typ?: string }) {
                 ) : (
                   config && (
                     <>
-                      {!file.review && !file.error && !file.blocked && <FormHint>Kontrollerar …</FormHint>}
+                      {!file.review && !file.error && !file.blocked && (
+                        <FormHint>{reviewFailed && fresh ? "Inte kontrollerad." : "Kontrollerar …"}</FormHint>
+                      )}
                       {file.blocked && <FormHint>Kontrolleras när felen i filen ovanför är rättade.</FormHint>}
                       <FormError>{file.error}</FormError>
                       {file.review && (
                         <>
-                          <p className={styles.headline}>{reviewHeadline(counts, file.review.changeSummary)}</p>
+                          <p className={styles.headline}>
+                            {approvable
+                              ? approvalHeadline(rows, file.approved, file.review.changeSummary)
+                              : reviewHeadline(counts, file.review.changeSummary)}
+                          </p>
                           {counts.error > 0 && (
                             <FormActions>
                               <Button type="button" variant="secondary" onClick={() => void downloadErrors(file)}>
                                 Ladda ned filen med felen
                               </Button>
-                              <FormHint>Rätta raderna och släpp filen här igen.</FormHint>
+                              <FormHint>Rätta raderna och släpp filen här igen. Den ersätter den gamla.</FormHint>
                             </FormActions>
                           )}
                           {willCreate.length > 0 && (
@@ -562,11 +626,11 @@ export function ImportPanel({ typ }: { typ?: string }) {
                         </>
                       )}
                       {unread.length > 0 && <FormHint>Läses inte: {unread.join(", ")}.</FormHint>}
-                      <details className={styles.details}>
+                      <details className={styles.details} inert={importing !== null}>
                         <summary>Ändra kolumner</summary>
                         {mappingTable}
                       </details>
-                      <details className={styles.details}>
+                      <details className={styles.details} inert={importing !== null}>
                         <summary>Val för filen</summary>
                         <div className={styles.detailsBody}>
                           {config.notice && <FormNotice>{config.notice}</FormNotice>}
@@ -592,6 +656,11 @@ export function ImportPanel({ typ }: { typ?: string }) {
             <Button type="button" disabled={!canImport} onClick={() => void runImport()}>
               {importing ? `Importerar ${importing} …` : files.length > 1 ? `Importera ${files.length} filer` : "Importera"}
             </Button>
+            {reviewFailed && fresh && files.length > 0 && (
+              <Button type="button" variant="secondary" onClick={() => setReviewed(null)}>
+                Kontrollera igen
+              </Button>
+            )}
             <Button type="button" variant="secondary" disabled={busy} onClick={() => setStep("Filer")}>
               Tillbaka
             </Button>
@@ -602,11 +671,13 @@ export function ImportPanel({ typ }: { typ?: string }) {
                   ? "En fil väntar på ditt val."
                   : !fresh
                     ? "Kontrollerar filerna …"
-                    : hasErrors
-                      ? "Rätta felen eller ta bort filen, så går det att importera."
-                      : unapproved > 0
-                        ? `${unapproved === 1 ? "1 leverantörs betaluppgifter är inte godkända" : `${unapproved.toLocaleString("sv-SE")} leverantörers betaluppgifter är inte godkända`} och sparas inte.`
-                        : "Inget är sparat än."}
+                    : reviewFailed
+                      ? "Filerna är inte kontrollerade. Inget är sparat."
+                      : hasErrors
+                        ? "Rätta felen eller ta bort filen, så går det att importera."
+                        : unapproved > 0
+                          ? `${unapproved === 1 ? "1 leverantörs betaluppgifter är inte godkända" : `${unapproved.toLocaleString("sv-SE")} leverantörers betaluppgifter är inte godkända`} och sparas inte.`
+                          : "Inget är sparat än."}
             </span>
           </div>
         </>

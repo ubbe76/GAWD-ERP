@@ -111,7 +111,13 @@ export function TemplatesPanel({ typ }: { typ?: string }) {
               id={`import-${entities[0]}`}
               title={group.title}
               actions={
-                <Button type="button" size="small" variant="ghost" onClick={() => toggle(entities, !all)}>
+                <Button
+                  type="button"
+                  size="small"
+                  variant="ghost"
+                  aria-label={`${all ? "Avmarkera alla" : "Markera alla"} i ${group.title}`}
+                  onClick={() => toggle(entities, !all)}
+                >
                   {all ? "Avmarkera alla" : "Markera alla"}
                 </Button>
               }
@@ -132,6 +138,7 @@ export function TemplatesPanel({ typ }: { typ?: string }) {
                       <a
                         href={`/importmallar/${IMPORT_TEMPLATE_FILES[t.entity]}`}
                         download
+                        aria-label={`Ladda ned mall för ${t.label}`}
                         className={`${buttonStyles.button} ${buttonStyles.ghost} ${buttonStyles.small}`}
                       >
                         Ladda ned mall

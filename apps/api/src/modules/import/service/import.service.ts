@@ -16,6 +16,7 @@ import { stripImportErrorColumn } from "./error-file.js";
 import { maskedImportChanges } from "./import-changes.js";
 import { executeWithChanges, importLogOptions } from "./import-run.js";
 import { isUniqueViolation } from "../../system/service/db-errors.js";
+import { MultipleWarehousesDisabledError } from "../../stock/service/warehouse-mode.js";
 import type { ImportRepository } from "../repository/import.repository.js";
 import { parseImportFile } from "./parse-file.js";
 import { detectImportEntity, importFileRank } from "./detect.js";
@@ -688,7 +689,9 @@ export function createImportService(repo: ImportRepository, options: ImportServi
             // (a nested transaction), but the later files are blocked all the
             // same: they would be previewed without this file's rows.
             const message =
-              err instanceof ImportMappingError || err instanceof ImportRegisterConflictError
+              err instanceof ImportMappingError ||
+              err instanceof ImportRegisterConflictError ||
+              err instanceof MultipleWarehousesDisabledError
                 ? err.message
                 : isUniqueViolation(err)
                   ? new ImportConflictError().message

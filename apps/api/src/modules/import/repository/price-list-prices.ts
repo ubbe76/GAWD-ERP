@@ -86,14 +86,15 @@ export function createPriceListPriceImportRepository(db: Db | Tx) {
           });
         }
 
-        // The pairs' rows in id order, locked before any write. Chunked on
-        // the article (ids sorted), each chunk in id order.
-        const locked: { id: string; priceListId: string; articleId: string; fromQuantity: string; unitPrice: string }[] = [];
-        if (existingIds.length > 0) {
-          const articleIds = [...new Set(plan.pairs.filter((p) => p.priceListId).map((p) => p.articleId))].sort();
-          for (const part of chunks(articleIds)) {
-            locked.push(
-              ...(await tx
+        // The pairs' rows in id order, locked before any write — ONE
+        // statement for the whole file (at most 10 000 articles): in chunks
+        // the order would be the ids' only within each, and prisjusteringen,
+        // which locks all of its rows in id order, could hold them crosswise.
+        const lockedArticles = [...new Set(plan.pairs.filter((p) => p.priceListId).map((p) => p.articleId))];
+        const locked =
+          lockedArticles.length === 0
+            ? []
+            : await tx
                 .select({
                   id: priceListRows.id,
                   priceListId: priceListRows.priceListId,
@@ -102,12 +103,9 @@ export function createPriceListPriceImportRepository(db: Db | Tx) {
                   unitPrice: priceListRows.unitPrice,
                 })
                 .from(priceListRows)
-                .where(and(inArray(priceListRows.priceListId, existingIds), inArray(priceListRows.articleId, part)))
+                .where(and(inArray(priceListRows.priceListId, existingIds), inArray(priceListRows.articleId, lockedArticles)))
                 .orderBy(asc(priceListRows.id))
-                .for("update"))
-            );
-          }
-        }
+                .for("update");
 
         const hadRows = new Set<string>();
         const deletes: string[] = [];

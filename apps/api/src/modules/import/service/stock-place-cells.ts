@@ -11,10 +11,16 @@
 // - Flera lager off (warehouse-mode.ts): ONE warehouse — the one in use, or
 //   the first the file names when none is. A Lagerplats without Lager that
 //   does not exist is created in it (Huvudlager when the file names none),
-//   and another Lager is a row error, never a second warehouse.
+//   and another Lager is a row error, never a second warehouse. A place
+//   that already stands in a retired warehouse is still found, with
+//   `otherWarehouse` set: it may stay what it is (the export of an article
+//   or a place that was left there must read back), never be taken into use.
 // - "***" is the reservplats whatever Lager the row names — what that means
 //   is the caller's rule (the saldoimport books on it, the article file
 //   reads it as "no huvudplats", the registers refuse it).
+//
+// Names differ in case only in the database's eyes: the exact spelling wins,
+// so "A1" and "a1" side by side are two places here too.
 //
 // The resolver is stateful over one file: the first-seen spelling of a new
 // warehouse or place is the one every later row carries.
@@ -67,6 +73,12 @@ export interface StockPlaceResolution {
   key: string;
   errors: string[];
   warnings: string[];
+  /**
+   * Flera lager off and the place stands in a warehouse that is not the one
+   * in use: the row error of a caller that would take it into use. A caller
+   * that only leaves it where it is lets it pass.
+   */
+  otherWarehouse?: string;
 }
 
 export interface StockPlaceResolverOptions {
@@ -77,17 +89,24 @@ export interface StockPlaceResolverOptions {
 export const newStockPlaceKey = (warehouseName: string, locationName: string) =>
   `${warehouseName.toLowerCase()}/${locationName.toLowerCase()}`;
 
+// The rows spelled exactly like the cell, or else every row that differs in
+// case only.
+function spelledAs<T extends { name: string }>(rows: T[] | undefined, name: string): T[] {
+  const exact = (rows ?? []).filter((row) => row.name.trim() === name);
+  return exact.length > 0 ? exact : (rows ?? []);
+}
+
 export function createStockPlaceResolver(places: ImportStockPlaces, options: StockPlaceResolverOptions = {}) {
   const warehousesByName = new Map<string, ImportWarehouse[]>();
   for (const w of places.warehouses) {
-    const key = w.name.toLowerCase();
+    const key = w.name.trim().toLowerCase();
     warehousesByName.set(key, [...(warehousesByName.get(key) ?? []), w]);
   }
   const warehouseNameById = new Map(places.warehouses.map((w) => [w.id, w.name]));
   const locationsById = new Map(places.locations.map((l) => [l.id, l]));
   const locationsByName = new Map<string, ImportStockLocation[]>();
   for (const l of places.locations) {
-    const key = l.name.toLowerCase();
+    const key = l.name.trim().toLowerCase();
     locationsByName.set(key, [...(locationsByName.get(key) ?? []), l]);
   }
   // First-seen spelling of a warehouse / place the file names that does not
@@ -101,6 +120,25 @@ export function createStockPlaceResolver(places: ImportStockPlaces, options: Sto
     const key = newStockPlaceKey(warehouseName, locationName);
     if (!newLocations.has(key)) newLocations.set(key, { warehouseName, locationName });
     return { target: { kind: "new", ...newLocations.get(key)! }, key: `new:${key}` };
+  }
+
+  function placesIn(warehouses: ImportWarehouse[], locationName: string): ImportStockLocation[] {
+    const inThem = (locationsByName.get(locationName.toLowerCase()) ?? []).filter((l) => warehouses.some((w) => w.id === l.warehouseId));
+    return spelledAs(inThem, locationName);
+  }
+
+  function found(location: ImportStockLocation, warnings: string[]): StockPlaceResolution {
+    const warehouseName = warehouseNameById.get(location.warehouseId) ?? "?";
+    const elsewhere = singleWarehouse && singleName !== null && warehouseName.trim().toLowerCase() !== singleName.trim().toLowerCase();
+    return {
+      target: { kind: "location", locationId: location.id },
+      key: location.id,
+      errors: [],
+      warnings,
+      ...(elsewhere
+        ? { otherWarehouse: `Lagerplatsen ${location.name} finns i lagret ${warehouseName}, som inte används när Flera lager är avstängt` }
+        : {}),
+    };
   }
 
   return {
@@ -134,6 +172,8 @@ export function createStockPlaceResolver(places: ImportStockPlaces, options: Sto
         singleName !== null &&
         warehouseName.toLowerCase() !== singleName.toLowerCase()
       ) {
+        const existing = placesIn(spelledAs(warehousesByName.get(warehouseName.toLowerCase()), warehouseName), locationName);
+        if (existing.length === 1) return found(existing[0]!, warnings);
         errors.push(`Lagret ${warehouseName} finns inte — Flera lager är avstängt, så lämna Lager tomt eller skriv ${singleName}`);
         return { target: null, key: "", errors, warnings };
       }
@@ -142,16 +182,19 @@ export function createStockPlaceResolver(places: ImportStockPlaces, options: Sto
         if (warehouseName.length > STOCK_PLACE_NAME_MAX || locationName.length > STOCK_PLACE_NAME_MAX) {
           errors.push(`Lager och lagerplats får vara högst ${STOCK_PLACE_NAME_MAX} tecken`);
         }
-        const matches = warehousesByName.get(warehouseName.toLowerCase()) ?? [];
+        const matches = spelledAs(warehousesByName.get(warehouseName.toLowerCase()), warehouseName);
         if (matches.length > 1) {
+          // One of them has the place: nothing to choose between.
+          const existing = placesIn(matches, locationName);
+          if (existing.length === 1) return found(existing[0]!, warnings);
           errors.push(`Det finns flera lager som heter ${warehouseName} — byt namn på ett av dem först`);
           return { target: null, key: "", errors, warnings };
         }
         if (matches.length === 1) {
           const warehouse = matches[0]!;
           if (!warehouse.active) warnings.push(`Lagret ${warehouse.name} är inaktivt`);
-          const location = (locationsByName.get(locationName.toLowerCase()) ?? []).find((l) => l.warehouseId === warehouse.id);
-          if (location) return { target: { kind: "location", locationId: location.id }, key: location.id, errors, warnings };
+          const location = placesIn([warehouse], locationName)[0];
+          if (location) return { ...found(location, warnings), errors };
           return { ...newPlace(warehouse.name, locationName), errors, warnings };
         }
         const name = newWarehouses.get(warehouseName.toLowerCase()) ?? warehouseName;
@@ -159,7 +202,12 @@ export function createStockPlaceResolver(places: ImportStockPlaces, options: Sto
         return { ...newPlace(name, locationName), errors, warnings };
       }
       // A Lagerplats without Lager.
-      const matches = locationsByName.get(locationName.toLowerCase()) ?? [];
+      let matches = spelledAs(locationsByName.get(locationName.toLowerCase()), locationName);
+      if (singleWarehouse && singleName !== null && matches.length > 1) {
+        // The one in use before those left in a retired warehouse.
+        const inUse = placesIn(warehousesByName.get(singleName.toLowerCase()) ?? [], locationName);
+        if (inUse.length > 0) matches = inUse;
+      }
       if (matches.length === 0 && singleWarehouse) {
         // Created in the one warehouse, as if the row had named it.
         if (locationName.length > STOCK_PLACE_NAME_MAX) errors.push(`Lager och lagerplats får vara högst ${STOCK_PLACE_NAME_MAX} tecken`);
@@ -178,7 +226,7 @@ export function createStockPlaceResolver(places: ImportStockPlaces, options: Sto
         errors.push(`Lagerplatsen ${locationName} finns i flera lager (${where}) — ange lager`);
         return { target: null, key: "", errors, warnings };
       }
-      return { target: { kind: "location", locationId: matches[0]!.id }, key: matches[0]!.id, errors, warnings };
+      return found(matches[0]!, warnings);
     },
 
     // What the commit has to create for the "new" targets that are actually

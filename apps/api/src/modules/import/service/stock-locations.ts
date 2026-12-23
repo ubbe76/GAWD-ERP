@@ -126,6 +126,8 @@ export async function planStockLocationImport(input: ImportCommitInput, deps: St
     errors: string[];
     warnings: string[];
     target: { kind: "location"; locationId: string } | { kind: "new"; warehouseName: string; locationName: string } | null;
+    /** Flera lager off, a place in a retired warehouse: it cannot be taken into use. */
+    otherWarehouse?: string;
     fixed: boolean | null;
     active: boolean | null;
     blocked: boolean | null;
@@ -142,6 +144,7 @@ export async function planStockLocationImport(input: ImportCommitInput, deps: St
     values["locationName"] = locationName;
 
     let target: Parsed["target"] = null;
+    let otherWarehouse: string | undefined;
     if (locationName === "") {
       errors.push("Lagerplats saknas");
     } else if (locationName === FALLBACK_LOCATION_NAME || warehouseName === FALLBACK_LOCATION_NAME) {
@@ -150,6 +153,7 @@ export async function planStockLocationImport(input: ImportCommitInput, deps: St
       const resolution = resolver.resolve(warehouseName, locationName);
       errors.push(...resolution.errors);
       warnings.push(...resolution.warnings);
+      otherWarehouse = resolution.otherWarehouse;
       if (resolution.target && (resolution.target.kind === "location" || resolution.target.kind === "new")) {
         if (seen.has(resolution.key)) errors.push("Lagerplatsen står flera gånger i filen");
         else {
@@ -175,7 +179,7 @@ export async function planStockLocationImport(input: ImportCommitInput, deps: St
       values["blockedNote"] = note;
       if (note.length > BLOCKED_NOTE_MAX) errors.push(`Spärranteckningen är för lång (max ${BLOCKED_NOTE_MAX} tecken)`);
     }
-    return { rowNumber: index + 2, values, errors, warnings, target, fixed, active, blocked, note };
+    return { rowNumber: index + 2, values, errors, warnings, target, otherWarehouse, fixed, active, blocked, note };
   });
 
   // Inaktivera: only an empty place (the card's rule, locationHoldsStock).
@@ -224,6 +228,7 @@ export async function planStockLocationImport(input: ImportCommitInput, deps: St
     if (row.fixed !== null && row.fixed !== (current.fixed ?? true)) update.fixed = row.fixed;
     if (row.active !== null && row.active !== (current.active ?? true)) {
       if (row.active === false && withStock.has(current.id)) errors.push(new StockLocationNotEmptyError(label).message);
+      else if (row.active && row.otherWarehouse) errors.push(row.otherWarehouse);
       else update.active = row.active;
     }
     const blockedAfter = row.blocked ?? update.expectBlocked;

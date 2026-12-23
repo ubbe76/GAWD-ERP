@@ -1729,7 +1729,7 @@ Filtypen **Struktur** läser in strukturrader (BOM) — en rad per komponent. Fi
 
 Kolumner: **Artikelnummer** (den tillverkade artikeln), **Komponentnummer** och **Antal** är obligatoriska; **Enhet**, **Operation**, **Pos.**, **Artikelbenämning (komponenten)**, **Komponentens artikeltyp** och **Komponentens standardpris** är valfria. De tre sista används bara tillsammans med **Skapa saknade artiklar**.
 
-- **Den överordnade artikeln måste alltid redan finnas.** Ett okänt nummer i kolumnen Artikelnummer blir ett fel — filen bär varken artikeltyp eller enhet för den överordnade artikeln, så den kan inte skapas automatiskt. Importera artiklarna först.
+- **Den överordnade artikeln måste finnas**, i artikelregistret eller i en artikelfil som släpps samtidigt. Ett okänt nummer i kolumnen Artikelnummer blir ett fel — filen bär varken artikeltyp eller enhet för den överordnade artikeln, så den kan inte skapas automatiskt.
 - **Skapa saknade artiklar** är en kryssruta under **Val för filen**. Med den ikryssad lägger importen upp de **komponenter** som inte finns i artikelregistret i stället för att stoppa filen. Utan kryss är en okänd komponent fortfarande ett fel.
   - Artikeln skapas ur radens egna kolumner: **Artikelbenämning (komponenten)** (obligatorisk när rutan är ikryssad), **Komponentens artikeltyp**, **Enhet** och **Komponentens standardpris**.
   - En fil med **en enda** benämningskolumn får den mappad automatiskt, oavsett om rubriken heter **Artikelbenämning**, **Benämning** eller **Komponentens benämning**.

@@ -18,6 +18,7 @@ import { HelpLink } from "../ui/HelpLink";
 import { Form, FormActions, FormError, FormHint, FormRow } from "../ui/Form";
 import { apiErrorMessage } from "../../lib/errorMessages";
 import { TopbarLink } from "../ui/TopbarLink";
+import { useCan } from "../PermissionsProvider";
 
 const TYPE_LABELS: Record<WorkCenter["type"], string> = {
   machine: "Maskin",
@@ -35,6 +36,7 @@ export function ProductionGroupsPageClient({
   workCenters: WorkCenter[];
 }) {
   const router = useRouter();
+  const canImport = useCan()(["admin"]);
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<ProductionGroupDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -57,9 +59,11 @@ export function ProductionGroupsPageClient({
         </div>
         <div className={shellStyles.topbarActions}>
           <TopbarLink href="/tillverkning/resurser">Resurser</TopbarLink>
-          <Link href="/system/import?typ=productionGroups" className={`${buttonStyles.button} ${buttonStyles.ghost}`}>
-            Importera
-          </Link>
+          {canImport && (
+            <Link href="/system/import?typ=productionGroups" className={`${buttonStyles.button} ${buttonStyles.ghost}`}>
+              Importera
+            </Link>
+          )}
           <Button type="button" variant="primary" onClick={() => setCreateOpen(true)}>
             + Ny grupp
           </Button>

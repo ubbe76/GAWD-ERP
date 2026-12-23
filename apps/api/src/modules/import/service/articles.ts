@@ -730,11 +730,13 @@ export async function planArticleImport(
         values["defaultLocationName"] = facts.name;
         values["defaultWarehouseName"] = facts.warehouseName;
         if (place.target.locationId !== currentId) {
-          const problem = articleLocationPlaceProblem(
-            { primaryLocationId: facts.id, alternativeLocationIds: [] },
-            { primaryLocationId: currentId, alternativeLocationIds: [] },
-            new Map([[facts.id, { id: facts.id, name: facts.name, warehouseName: facts.warehouseName, active: facts.active ?? true, blocked: facts.blocked ?? false }]])
-          );
+          const problem =
+            place.otherWarehouse ??
+            articleLocationPlaceProblem(
+              { primaryLocationId: facts.id, alternativeLocationIds: [] },
+              { primaryLocationId: currentId, alternativeLocationIds: [] },
+              new Map([[facts.id, { id: facts.id, name: facts.name, warehouseName: facts.warehouseName, active: facts.active ?? true, blocked: facts.blocked ?? false }]])
+            );
           if (problem) errors.push(problem);
           else defaultLocation = place.target;
         }

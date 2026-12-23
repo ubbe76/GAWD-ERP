@@ -71,6 +71,43 @@ export function validApprovals(rows: ReviewRow[], approved: ReadonlySet<string>)
   return new Set(rows.flatMap((row) => (row.approval && approved.has(row.approval.fingerprint) ? [row.approval.fingerprint] : [])));
 }
 
+// Betaluppgifter: "2 av 12 godkända · 3 oförändrade". The review runs with
+// every row approved, so its own counts would promise changes that are not
+// saved without a tick.
+export function approvalHeadline(rows: ReviewRow[], approved: ReadonlySet<string>, summary: ChangeSummary | null): string {
+  const waiting = rows.filter((row) => row.approval);
+  const ticked = waiting.filter((row) => approved.has(row.approval!.fingerprint)).length;
+  const skipped = rows.filter((row) => row.action === "skip").length;
+  return [
+    `${n(ticked)} av ${n(waiting.length)} godkända`,
+    (summary?.unchanged ?? 0) > 0 && plural(summary!.unchanged, "oförändrad", "oförändrade"),
+    skipped > 0 && `${n(skipped)} hoppas över`,
+  ]
+    .filter((part): part is string => part !== false)
+    .join(" · ");
+}
+
+// The most files one review takes (importBatchPreviewSchema).
+export const IMPORT_MAX_FILES = 30;
+
+export interface DroppedFile {
+  name: string;
+  /** What the file was recognised as from its headings; null = not at all. */
+  detected: string | null;
+  /** The name its "Ladda ned filen med felen" was saved under. */
+  errorFileName: string | null;
+}
+
+// A corrected file dropped on the page again takes the place of the one
+// before it: the same name (and the same kind of file — the customers' and
+// the suppliers' Övrigt.xlsx are two files), or the name the error file was
+// saved under, also with the " (1)" a browser or a system adds to a second
+// download.
+export function replacesFile(added: Pick<DroppedFile, "name" | "detected">, before: DroppedFile): boolean {
+  if (added.name === before.name) return added.detected === before.detected;
+  return before.errorFileName !== null && added.name.replace(/ ?\(\d+\)(?=\.[^.]+$)/, "") === before.errorFileName;
+}
+
 export function changeKeyText(change: RecordChange): string {
   return change.key.filter((part) => part !== "").join(" · ");
 }

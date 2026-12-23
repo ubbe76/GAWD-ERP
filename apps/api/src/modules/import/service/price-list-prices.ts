@@ -116,6 +116,8 @@ export async function planPriceListPriceImport(input: ImportCommitInput, deps: P
     deps.articlesByNumber(records.map((r) => r["articleNumber"] ?? "").filter((n) => n !== "")),
     deps.priceListsForImport(),
   ]);
+  // The exact spelling first: "A" and "a" can be two lists.
+  const listsByExactCode = new Map(lists.map((l) => [l.code, l]));
   const listsByCode = new Map(lists.map((l) => [l.code.toLowerCase(), l]));
   const listsByName = new Map(lists.map((l) => [l.name.toLowerCase(), l]));
   // Lists the file names that do not exist, by lower-cased code: the first
@@ -151,7 +153,7 @@ export async function planPriceListPriceImport(input: ImportCommitInput, deps: P
     let list: Pair["list"] | null = null;
     if (codeCell === "") errors.push("Prislista saknas");
     else {
-      const existing = listsByCode.get(codeCell.toLowerCase()) ?? listsByName.get(codeCell.toLowerCase());
+      const existing = listsByExactCode.get(codeCell) ?? listsByCode.get(codeCell.toLowerCase()) ?? listsByName.get(codeCell.toLowerCase());
       if (existing) {
         list = existing;
         if (currencyCell !== "" && CURRENCY_PATTERN.test(currencyCell) && currencyCell !== existing.currency) {

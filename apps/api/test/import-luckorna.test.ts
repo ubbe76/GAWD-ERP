@@ -31,6 +31,7 @@ import { planStockLocationImport } from "../src/modules/import/service/stock-loc
 import { stockLocationRegisterExportColumns } from "../src/modules/stock/service/export-columns.js";
 import { MULTIPLE_WAREHOUSES_KEY } from "../src/modules/stock/service/warehouse-mode.js";
 import { createAuditRepository } from "../src/modules/system/repository/audit.repository.js";
+import { createSalesRepository } from "../src/modules/sales/repository/sales.repository.js";
 import { waitForLockWaiter } from "./helpers/year-end.js";
 import { allowMultipleWarehouses } from "./helpers/warehouses.js";
 
@@ -322,6 +323,70 @@ describe("Lagerplatser", () => {
     expect(await place("B2")).toMatchObject({ warehouseId: warehouse!.id });
   });
 
+  // Flera lager has been on and off again: the second warehouse and its
+  // places stand there, retired, and an article still has one as huvudplats.
+  async function retiredWarehouse() {
+    const own = await makePlaces("ZL Lager", ["A1", "a1", "B1"]);
+    const old = await makePlaces("ZL Gammalt", [{ name: "B1", active: false }, { name: "C1", active: false }]);
+    await db.update(warehouses).set({ active: false }).where(eq(warehouses.name, "ZL Gammalt"));
+    const item = await makeArticle("FL-1");
+    await db.update(articles).set({ defaultLocationId: old["C1"]!.id }).where(eq(articles.id, item.id));
+    await db.insert(articleAlternativeLocations).values({ articleId: item.id, locationId: old["B1"]!.id, sortOrder: 1 });
+    await db.delete(systemSettings).where(eq(systemSettings.key, MULTIPLE_WAREHOUSES_KEY));
+    return { own, old, item };
+  }
+
+  it("Flera lager off: what stands in a retired warehouse reads back unchanged, and a name's exact spelling wins", async () => {
+    await retiredWarehouse();
+    const exported = file([
+      ["ZL Gammalt", "B1", "Ja", "Nej", "Nej", ""],
+      ["ZL Gammalt", "C1", "Ja", "Nej", "Nej", ""],
+      ["ZL Lager", "A1", "Ja", "Ja", "Nej", ""],
+      ["ZL Lager", "a1", "Ja", "Ja", "Nej", ""],
+      ["ZL Lager", "B1", "Ja", "Ja", "Nej", ""],
+    ]);
+    const places = await imports.preview("stockLocations", exported);
+    expect(errorsOf(places)).toEqual([]);
+    expect(places.summary).toMatchObject({ create: 0, update: 0, skip: 5 });
+
+    const articleFile = await imports.preview("articles", input("articles", ["Artikelnummer", "Huvudplats: lager", "Huvudplats"], [["FL-1", "ZL Gammalt", "C1"]]));
+    expect(errorsOf(articleFile)).toEqual([]);
+    const alternatives = await imports.preview(
+      "articleLocations",
+      input("articleLocations", ["Artikelnummer", "Alternativ plats: lager", "Alternativ lagerplats"], [["FL-1", "ZL Gammalt", "B1"]])
+    );
+    expect(errorsOf(alternatives)).toEqual([]);
+    expect(alternatives.summary).toMatchObject({ skip: 1 });
+  });
+
+  it("Flera lager off: a place in a retired warehouse is never taken into use", async () => {
+    await retiredWarehouse();
+    await makeArticle("FL-2");
+    const refusal = (name: string) => `Lagerplatsen ${name} finns i lagret ZL Gammalt, som inte används när Flera lager är avstängt`;
+    // With and without the warehouse named.
+    expect(errorsOf(await imports.preview("stockLocations", file([["ZL Gammalt", "C1", "", "Ja", "", ""], ["", "C1", "", "Ja", "", ""]])))).toEqual([
+      [2, refusal("C1")],
+      [3, expect.stringContaining("flera gånger")],
+    ]);
+    expect(
+      errorsOf(await imports.preview("articles", input("articles", ["Artikelnummer", "Huvudplats: lager", "Huvudplats"], [["FL-2", "ZL Gammalt", "C1"]])))
+    ).toEqual([[2, refusal("C1")]]);
+    expect(
+      errorsOf(
+        await imports.preview(
+          "articleLocations",
+          input("articleLocations", ["Artikelnummer", "Alternativ plats: lager", "Alternativ lagerplats"], [["FL-2", "ZL Gammalt", "B1"]])
+        )
+      )
+    ).toEqual([[2, refusal("B1")]]);
+    const stock = (rows: string[][]) => imports.preview("stockBalances", input("stockBalances", ["Artikelnummer", "Lager", "Lagerplats", "Antal"], rows));
+    expect(errorsOf(await stock([["FL-2", "ZL Gammalt", "C1", "5"]]))).toEqual([[2, refusal("C1")]]);
+    // B1 is in both: without Lager it is the one in use.
+    await imports.commit("stockBalances", input("stockBalances", ["Artikelnummer", "Lager", "Lagerplats", "Antal"], [["FL-2", "", "B1", "5"]]));
+    const [booked] = await db.select({ warehouse: warehouses.name }).from(stockTransactions).innerJoin(stockLocations, eq(stockLocations.id, stockTransactions.locationId)).innerJoin(warehouses, eq(warehouses.id, stockLocations.warehouseId));
+    expect(booked).toEqual({ warehouse: "ZL Lager" });
+  });
+
   it("Hoppa över leaves an existing place alone", async () => {
     await makePlaces("ZL Lager", ["A1"]);
     const result = await imports.commit("stockLocations", file([["ZL Lager", "A1", "Nej", "", "", ""], ["ZL Lager", "A2", "Nej", "", "", ""]], { skipExisting: true }));
@@ -605,6 +670,40 @@ describe("Prislistepriser", () => {
     await db.update(priceLists).set({ currency: "EUR" }).where(eq(priceLists.code, "ZLD"));
     await expect(repo.executePriceListPricePlan(plan)).rejects.toThrow(ImportRegisterConflictError);
     expect(await rowsOf("ZLD")).toEqual([]);
+  });
+
+  it("a currency change that waited for the import sees the rows it wrote", async () => {
+    const [list] = await db.insert(priceLists).values({ code: "ZLF", name: "ZL F", currency: "SEK" }).returning();
+    const item = await makeArticle("PP-6");
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let holding!: () => void;
+    const holds = new Promise<void>((resolve) => (holding = resolve));
+    const importing = db.transaction(async (tx) => {
+      // The import's lock on the list, then a row.
+      await tx.select({ id: priceLists.id }).from(priceLists).where(eq(priceLists.id, list!.id)).for("share");
+      await tx.insert(priceListRows).values({ priceListId: list!.id, articleId: item.id, fromQuantity: "1", unitPrice: "10" });
+      holding();
+      await held;
+    });
+    await holds;
+    const change = createSalesRepository(db).updatePriceList(list!.id, { currency: "EUR" }, { requireNoRows: true });
+    await waitForLockWaiter().finally(release);
+    await importing;
+    expect(await change).toBe("has_rows");
+    expect((await db.select().from(priceLists).where(eq(priceLists.id, list!.id)))[0]).toMatchObject({ currency: "SEK" });
+    // Without rows the currency still changes, and a list that is gone is null.
+    await db.delete(priceListRows).where(eq(priceListRows.priceListId, list!.id));
+    expect(await createSalesRepository(db).updatePriceList(list!.id, { currency: "EUR" }, { requireNoRows: true })).toMatchObject({ currency: "EUR" });
+    expect(await createSalesRepository(db).updatePriceList("11111111-1111-4111-8111-111111111111", { currency: "EUR" }, { requireNoRows: true })).toBeNull();
+  });
+
+  it("two lists whose codes differ in case only are two lists", async () => {
+    await db.insert(priceLists).values([{ code: "ZLG", name: "ZL Stor", currency: "SEK" }, { code: "ZLg", name: "ZL Liten", currency: "SEK" }]);
+    await makeArticle("PP-7");
+    await imports.commit("priceListPrices", file([["ZLG", "", "", "PP-7", "1", "10"], ["ZLg", "", "", "PP-7", "1", "20"]]));
+    expect(await rowsOf("ZLG")).toEqual(["PP-7 1 10"]);
+    expect(await rowsOf("ZLg")).toEqual(["PP-7 1 20"]);
   });
 
   it("is recognised after the customer's and the supplier's price files", () => {

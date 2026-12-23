@@ -385,6 +385,7 @@ export async function planStockBalanceImport(
     const place = placeResolver.resolve(warehouseName, locationName);
     errors.push(...place.errors);
     warnings.push(...place.warnings);
+    if (place.otherWarehouse) errors.push(place.otherWarehouse);
     if (place.target?.kind === "fallback") {
       // "***" is the ONE reservplats, whatever Lager the row names (the name
       // is reserved, stock.md) — the commit books it on

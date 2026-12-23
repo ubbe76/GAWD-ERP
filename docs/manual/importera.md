@@ -10,7 +10,7 @@ Sidan har tre flikar:
 
 ## Så importerar du
 
-1. **Filer.** Dra och släpp filerna på sidan, eller klicka **Välj filer**. Du kan släppa alla sorters filer på en gång: artiklar, kunder, priser och lagersaldon. Varje fil känns igen på sina rubriker. Klicka **Kontrollera**.
+1. **Filer.** Dra och släpp filerna på sidan, eller klicka **Välj filer**. Du kan släppa alla sorters filer på en gång, högst 30: artiklar, kunder, priser och lagersaldon. Varje fil känns igen på sina rubriker. Klicka **Kontrollera**.
 2. **Kontrollera.** Du ser vad varje fil skulle ändra, innan något sparas. Klicka **Importera** när det stämmer.
 3. **Resultat.** Du ser vad som blev inläst, fil för fil.
 
@@ -42,7 +42,7 @@ Behövs ett val av dig, frågar sidan:
 
 Under *Läses inte* står kolumnerna som filen har men som inte läses in. Ska en av dem med, öppna **Ändra kolumner**.
 
-**Val för filen** har de val som gäller just den sortens fil. **Hoppa över rader som redan finns** lägger bara till det som är nytt och lämnar resten orört. Ändrar du ett val kontrolleras filerna igen av sig själva. För operationer och struktur är **Uppdatera befintliga** ikryssat från början.
+**Val för filen** har de val som gäller just den sortens fil. **Hoppa över rader som redan finns** lägger bara till det som är nytt och lämnar resten orört. Ändrar du ett val kontrolleras filerna igen av sig själva. För operationer och struktur är **Uppdatera befintliga operationer** och **Uppdatera befintliga strukturrader** ikryssade från början.
 
 ### När en fil har fel
 
@@ -50,7 +50,9 @@ En fil läses in helt eller inte alls. Så länge en fil har fel går det inte a
 
 1. Klicka **Ladda ned filen med felen**. Du får din egen fil tillbaka, med en ny kolumn först, **Fel i gawd**, som säger vad som är fel på raden.
 2. Rätta raderna i Excel. Kolumnen med felen kan stå kvar, den läses inte.
-3. Ta bort den gamla filen på sidan och släpp den rättade.
+3. Släpp den rättade filen på sidan. Den ersätter den gamla. Det gör också en fil av samma sort med samma namn.
+
+Går kontrollen inte att genomföra, till exempel för att nätet är nere, står felet överst på sidan. Klicka **Kontrollera igen**.
 
 Filer som ligger efter en fil med fel kontrolleras först när felet är rättat, eftersom de kan bero på den.
 
@@ -72,7 +74,9 @@ Vad varje fil får innehålla, och reglerna för den, står i kapitlet den hör 
 
 ### Om importen stannar
 
-Filerna läses in en i taget. Stannar importen på en fil är filerna före den inlästa, men inte den och inte de efter. Rätta felet och importera de filer som är kvar. Läser du in en fil en gång till ändras inget som redan stämmer.
+Filerna läses in en i taget. Stannar importen på en fil är filerna före den inlästa, men inte den och inte de efter. Rätta felet, klicka **Importera fler filer** och släpp filerna igen. Du kan släppa alla: en fil som redan är inläst ändrar inget som stämmer.
+
+Lämnar du sidan medan importen pågår läses filen som är på gång in, men inte de efter. Loggen visar vilka som hann med.
 
 ## Mallar och export
 
@@ -101,4 +105,4 @@ Loggen har en rad för varje importerad fil: när, vem, vilken fil och hur mång
 
 En import går inte att ångra med en knapp. Behöver du gå tillbaka visar loggen de gamla värdena, och en fil med dem kan läsas in igen.
 
-> **Exempel:** Priset på en artikel ser konstigt ut. Sök fram importen i loggen, öppna den och titta under **Ändras**: där står vad priset var före, vem som läste in filen och när.
+> **Exempel:** Priset på en artikel ser konstigt ut. Sök fram importen i loggen, öppna den och titta under **Ändrade**: där står vad priset var före, vem som läste in filen och när.

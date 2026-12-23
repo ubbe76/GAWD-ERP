@@ -228,7 +228,7 @@ import { alertsRoutes } from "./modules/alerts/routes/alerts.routes.js";
 import { createMessagesRepository } from "./modules/messages/repository/messages.repository.js";
 import { createMessagesService } from "./modules/messages/service/messages.service.js";
 import { messagesRoutes } from "./modules/messages/routes/messages.routes.js";
-import { isBookkeepingLockViolation, isClosedFiscalYearViolation, isEmployeeAnonymizedViolation, isNumberOutOfRange } from "./modules/system/service/db-errors.js";
+import { isBookkeepingLockViolation, isClosedFiscalYearViolation, isDeadlock, isEmployeeAnonymizedViolation, isNumberOutOfRange } from "./modules/system/service/db-errors.js";
 import { StockLocationNotFoundError } from "./modules/stock/service/stock.errors.js";
 import { batchErrorStatus, isSerialBalanceViolation, SERIAL_BALANCE_VIOLATED } from "./modules/stock/service/batch.errors.js";
 import { backdateErrorStatus } from "./modules/stock/service/backdating.js";
@@ -364,6 +364,12 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
     if (isNumberOutOfRange(err)) {
       app.log.error(err);
       return reply.code(400).send({ error: "A number is too large for its field", code: "number-out-of-range" });
+    }
+    // Stopped by Postgres in a deadlock: nothing was written, try again.
+    // Logged: a pair that comes back is a lock order to look at.
+    if (isDeadlock(err)) {
+      app.log.error(err);
+      return reply.code(409).send({ error: "The same data was changed at the same time", code: "concurrent-update" });
     }
     app.log.error(err);
     return reply.code(500).send({ error: "Internal server error", code: "internal-server-error" });

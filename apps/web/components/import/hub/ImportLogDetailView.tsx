@@ -1,6 +1,7 @@
 "use client";
 
 import { Download } from "lucide-react";
+import { HelpLink } from "../../ui/HelpLink";
 import { RowMenu } from "../../ui/RowMenu";
 import { FormHint } from "../../ui/Form";
 import { formatStockholmDateTime } from "../../../lib/date";
@@ -30,16 +31,19 @@ export function ImportLogDetailView({ entry }: { entry: ImportLogDetail }) {
             {importTypeLabel(entry.entity)} · {formatStockholmDateTime(entry.createdAt)} · {entry.createdByName ?? "Borttagen användare"}
           </div>
         </div>
-        {entry.changes && (
-          <RowMenu
-            label="Exportera"
-            button={{ text: "Exportera", className: `${buttonStyles.button} ${buttonStyles.ghost}`, icon: <Download size={15} aria-hidden /> }}
-            items={[
-              { label: "CSV", href: `/api/v1/imports/log/${entry.id}/changes?format=csv`, download: true },
-              { label: "Excel", href: `/api/v1/imports/log/${entry.id}/changes?format=xlsx`, download: true },
-            ]}
-          />
-        )}
+        <div className={shellStyles.topbarActions}>
+          {entry.changes && (
+            <RowMenu
+              label="Exportera"
+              button={{ text: "Exportera", className: `${buttonStyles.button} ${buttonStyles.ghost}`, icon: <Download size={15} aria-hidden /> }}
+              items={[
+                { label: "CSV", href: `/api/v1/imports/log/${entry.id}/changes?format=csv`, download: true },
+                { label: "Excel", href: `/api/v1/imports/log/${entry.id}/changes?format=xlsx`, download: true },
+              ]}
+            />
+          )}
+          <HelpLink chapter="importera" anchor="logg" label="Hjälp om importloggen" />
+        </div>
       </div>
       <section className={styles.body} aria-label="Ändringar">
         <p className={styles.headline}>{resultHeadline(summary, entry.skippedCount)}</p>

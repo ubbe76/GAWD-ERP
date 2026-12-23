@@ -317,8 +317,8 @@ Regler att känna till:
 - Har leverantören inget **Betalningssätt** och raden har ett enda konto, väljs betalningssättet efter kontot.
 - Kontrollsiffrorna i bankgiro, plusgiro och IBAN prövas, som på leverantörskortet.
 - Kolumnen **Namn** läses bara som kontroll. Heter leverantören något annat i gawd får raden en varning.
-- Ändras en leverantörs betaluppgifter på kortet efter att du har kontrollerat filen, sparas inte den raden. Kontrollera filen igen.
-- Varje ändring står i [händelseloggen](/hjalp/system) som **Betaluppgifter ändrade**. Importloggen visar bara de sista siffrorna i kontonumren.
+- Ändras en leverantörs betaluppgifter på kortet efter att du har kontrollerat filen, sparas inte den raden. Läs in filen en gång till och godkänn den nya ändringen.
+- Varje ändring står i [händelseloggen](/hjalp/system#handelselogg) som **Betaluppgifter ändrade**. Importloggen visar bara de sista siffrorna i kontonumren.
 
 > **Exempel:** Du har fått en lista med bankgironummer till tolv leverantörer. Elva saknar uppgifter i dag, så du går igenom dem och klickar **Godkänn alla**. Den tolfte, Exempel Stålhandel AB, står under **Ändras** med ett annat bankgiro än i dag. Du ringer dem, får veta att de inte har bytt och lämnar raden utan kryss. Elva leverantörer sparas och stålhandeln behåller sitt gamla bankgiro.
 

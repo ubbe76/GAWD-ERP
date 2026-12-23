@@ -178,7 +178,7 @@ Exporten **"Produktionsgruppslista"** består av tre filer:
 - **Lista** och **Kostnader** känns igen som **Resurser**. De skapar och uppdaterar maskiner och personal, och de produktionsgrupper som saknas.
 - **Lego** känns igen som **Legoresurser**. Leverantörerna måste finnas, eller finnas med i en leverantörsfil i samma import (se [Importera leverantörer](/hjalp/inkop#importera-leverantorer)).
 
-Nya produktionsgrupper får namn ur Kostnader-filens kolumn "Benämning". Ska grupper som redan finns få nya namn, läs in Kostnader-filen en gång till och välj **Produktionsgrupper** i listan över vad filen innehåller.
+Nya produktionsgrupper får namn ur Kostnader-filens kolumn "Benämning". Ska grupper som redan finns få nya namn, läs in Kostnader-filen en gång till när importen är klar, och välj **Produktionsgrupper** i listan över vad filen innehåller.
 
 ### Produktionsgrupper ur filen
 
