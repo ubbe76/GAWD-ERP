@@ -22,6 +22,7 @@ import {
   type AppTab,
   type TabMessage,
 } from "../../lib/documentTabs";
+import { BESIDE_MENU_WINDOW } from "../../lib/beside";
 import { functionOf, functionTitle } from "../../lib/navFunctions";
 import { registerTabOpener } from "../../lib/tabNavigation";
 import { confirmDialog } from "../../lib/confirm";
@@ -79,6 +80,9 @@ interface TabsValue {
   step: (delta: -1 | 1) => void;
   // The frame's own page (tabs off) says where it is (EmbeddedBridge).
   recordMain: (href: string, title: string) => void;
+  // Delad vy (lib/beside.ts): the shown tab holds two cards and the window
+  // is not wide enough for the menu's panel too — it folds meanwhile.
+  menuGivesRoom: boolean;
 }
 
 const TabsContext = createContext<TabsValue>({
@@ -100,6 +104,7 @@ const TabsContext = createContext<TabsValue>({
   history: { back: null, forward: null },
   step: () => {},
   recordMain: () => {},
+  menuGivesRoom: false,
 });
 
 const STORAGE_KEY = "nav-erp-tabs";
@@ -191,6 +196,8 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
   const histories = useRef(new Map<string, PageHistory>());
   const [historyTick, setHistoryTick] = useState(0);
   const stepSeq = useRef(0);
+  // Delad vy: the tabs whose page shows two cards (nav-tab-wide).
+  const [wideIds, setWideIds] = useState<ReadonlySet<string>>(() => new Set());
   const updateHistory = useCallback((key: string, change: (h: PageHistory) => PageHistory) => {
     const before = histories.current.get(key) ?? EMPTY_HISTORY;
     const after = change(before);
@@ -207,6 +214,15 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const available = enabled && wide && shells > 0 && !embedded;
+  const [roomy, setRoomy] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia(`(min-width: ${BESIDE_MENU_WINDOW}px)`);
+    const update = () => setRoomy(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  const menuGivesRoom = available && !roomy && activeId !== null && wideIds.has(activeId);
 
   // A root that React client-rendered (after a hydration error) lost the
   // boot script's data-embedded — put it back before the first paint.
@@ -579,6 +595,14 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
         openPage(message.href, message.title, { own: message.own === true });
       } else if (message.type === "nav-tab-activate") {
         activateDigit(message.digit);
+      } else if (message.type === "nav-tab-wide") {
+        setWideIds((ids) => {
+          if (ids.has(from) === message.wide) return ids;
+          const next = new Set(ids);
+          if (message.wide) next.add(from);
+          else next.delete(from);
+          return next;
+        });
       } else if (message.type === "nav-tab-going") {
         awaitArrival(from);
       } else if (message.type === "nav-tab-stayed") {
@@ -659,6 +683,7 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
       history: shownHistory,
       step,
       recordMain,
+      menuGivesRoom,
     }),
     [
       available,
@@ -678,6 +703,7 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
       shownHistory,
       step,
       recordMain,
+      menuGivesRoom,
     ]
   );
 

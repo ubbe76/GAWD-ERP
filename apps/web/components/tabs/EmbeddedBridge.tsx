@@ -2,9 +2,9 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { appHref, documentHref, isEmbedded, provisionalTitle, type TabMessage } from "../../lib/documentTabs";
-import { functionOf } from "../../lib/navFunctions";
-import { postToFrame } from "../../lib/tabNavigation";
+import { API_WRITE_EVENT } from "../../lib/api";
+import { appHref, documentHref, isBesideFrame, isEmbedded, provisionalTitle, type TabMessage } from "../../lib/documentTabs";
+import { openBeside, postToFrame, staysInFrame } from "../../lib/tabNavigation";
 import { confirmLeave } from "../../lib/unsavedGuard";
 import shellStyles from "../AppShell.module.css";
 import { readPageTitle } from "../../lib/pageTitle";
@@ -100,15 +100,18 @@ export function EmbeddedBridge() {
         if (!doc) return;
         e.preventDefault();
         e.stopPropagation();
-        postToFrame({ type: "nav-tab-open", href: doc, title: provisionalTitle(anchor.textContent), own: true });
+        postToFrame({ type: "nav-tab-open", href: doc, title: provisionalTitle(anchor.textContent), own: true, newTab: true });
         return;
       }
       // An order link the open Översiktsfönster follows: the page's own
       // click handler shows it there (OverviewFollowLink), the tab stays.
       if (anchor.hasAttribute("data-overview-follow")) return;
-      if (functionOf(page) === functionOf(window.location.pathname)) return;
+      // Delad vy: a TO's number on the kundorder shows it beside the order.
+      const beside = openBeside(page);
+      if (!beside && staysInFrame(page)) return;
       e.preventDefault();
       e.stopPropagation();
+      if (beside) return;
       postToFrame({ type: "nav-tab-open", href: page, title: provisionalTitle(anchor.textContent) });
     }
     window.addEventListener("click", onClick, true);
@@ -120,7 +123,12 @@ export function EmbeddedBridge() {
     function onMessage(e: MessageEvent) {
       if (e.origin !== window.location.origin || e.source !== window.parent) return;
       const message = e.data as TabMessage | null;
-      if (!message || typeof message !== "object" || message.type !== "nav-tab-go") return;
+      if (!message || typeof message !== "object") return;
+      if (message.type === "nav-beside-refresh") {
+        router.refresh();
+        return;
+      }
+      if (message.type !== "nav-tab-go") return;
       const page = appHref(message.href, window.location.origin);
       if (!page) return;
       void confirmLeave().then((ok) => {
@@ -132,6 +140,15 @@ export function EmbeddedBridge() {
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [router]);
+
+  // Delad vy: something was saved in the right half — the kundorder beside it
+  // shows the TO's status and what it means for the delivery.
+  useEffect(() => {
+    if (!isBesideFrame()) return;
+    const onWrite = () => postToFrame({ type: "nav-beside-saved" });
+    window.addEventListener(API_WRITE_EVENT, onWrite);
+    return () => window.removeEventListener(API_WRITE_EVENT, onWrite);
+  }, []);
 
   return null;
 }

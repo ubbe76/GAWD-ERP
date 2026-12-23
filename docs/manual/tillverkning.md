@@ -449,7 +449,7 @@ Listan **Tillverkning → Ordrar** har kolumnen **Planerad** med orderns planera
 En tillverkningsorder kan också skapas direkt från en kundorderrad i stället för via **+ Ny tillverkningsorder**.
 
 1. Öppna kundorderkortet (se [Försäljning](/hjalp/forsaljning#kundorder)). En rad med en tillverkningsartikel visar knappen **Skapa TO** i kolumnen **I tillverkning** så snart ordern är **Bekräftad** eller **Under tillverkning** och raden inte redan är täckt av tillverkningsordrar eller helt levererad. På en konfigurerad beställningsvarurad finns knappen också — se [Tillverkningsorder för beställningsvara](#tillverkningsorder-for-bestallningsvara).
-2. Klicka **Skapa TO**. Fältet **Antal** förifylls med det som återstår av radens beställda antal. Redan skapade, ej makulerade tillverkningsordrar mot samma rad räknas av. Antalet går att ändra.
+2. Klicka **Skapa TO**. Formuläret öppnas till höger om kundordern, eller i en dialog i ett smalt fönster. Fältet **Antal** förifylls med det som återstår av radens beställda antal. Redan skapade, ej makulerade tillverkningsordrar mot samma rad räknas av. Antalet går att ändra.
 3. Kontrollera **Planerat färdigdatum (valfritt)**.
 4. Klicka **Skapa tillverkningsorder**.
 
@@ -462,7 +462,7 @@ En tillverkningsorder kan också skapas direkt från en kundorderrad i stället 
 **Efter att ordern skapats:**
 
 - Den nya tillverkningsordern frisläpps direkt (status **Frisläppt**), precis som en manuellt skapad TO, med kundorderraden kopplad.
-- Du hamnar direkt på TO-kortet, som visar raden **Kundorder:** med en länk till kundordern och kundens namn.
+- TO-kortet visas till höger om kundordern, eller i en egen flik i ett smalt fönster (se [Tillverkningsordrarna bredvid kundordern](/hjalp/forsaljning#tillverkningsordrarna-bredvid-kundordern)). Kortet har raden **Kundorder:** med en länk till kundordern och kundens namn.
 - Kundordern får automatiskt status **Under tillverkning**, om den inte redan har det.
 - Kundorderraden visar i kolumnen **I tillverkning** det kopplade antalet och TO-numret som länk med orderns status. Knappen under dem heter sedan **Skapa TO för resten (N st)** och försvinner när raden är helt täckt.
 - En kundorderrad med en kopplad tillverkningsorder kan inte tas bort — även om tillverkningsordern senare makuleras. Kopplingen är historik och blockerar borttagning ändå, men en makulerad TO räknas inte längre med i kolumnen **I tillverkning**.

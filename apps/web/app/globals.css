@@ -15,6 +15,8 @@
   --app-toolbar-height: calc(var(--app-toolbar-base) + var(--app-tabstrip-height));
   --app-statusbar-height: 28px;
   --app-sidebar-width: 0px;
+  /* The right half of a delad vy (components/beside), set while it is open. */
+  --beside-width: 0px;
 }
 @media (max-width: 1024px) {
   :root {

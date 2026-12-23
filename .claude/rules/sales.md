@@ -44,6 +44,19 @@ Andra regelfiler som rör försäljningen: radernas leveransdatum `order-dates.m
 - **Rader** är redigerbara (`PATCH`/`DELETE /sales-orders/:id/rows/:rowId`) tills ordern är helt levererad — radlåset i repositoryts transaktion (antal ≥ levererat, rad med leverans kan inte tas bort); en radändring i Under tillverkning räknar om orderstatusen precis som deliver. Antal avrundas med `roundForArticle` i servicen. **Enhetsbyte:** ett antal/à-pris som visar det lagrade värdet i (den nya) enheten *är* det lagrade värdet (`enteredBaseQuantity`/`enteredBasePrice` i shared `units.ts`, webbspegel; även förfrågans rad, `requoteFor` och kortens enhetsväxling via `convertStored…Input`) — omräkningen avrundade annars två gånger, och 12,3456 st som 1,2346 fp (10 st/fp) blev 12,346 st: ett antalsbyte som prissatte om en handskriven rad ur kedjan. Test: `sales-units.service.test.ts`, `purchase-units.service.test.ts`.
 - Webben: **Försäljning → Offerter** (`/forsaljning/offerter`) och **Kundorder** delar `SalesOrdersPageClient` (`kind`) och `SalesOrderCardPage` (server-redirect efter `documentKind`; `/forsaljning/ordrar?status=quote|lost` skickas till Offerter).
 
+## Delad vy: tillverkningsordrarna bredvid kundordern (2026-12-23, ingen migration)
+
+Spec `private/superpowers/specs/2026-12-23-delad-vy-ko-to-design.md`. Användarens val: ett klick på TO-numret öppnar till höger, och **priserna syns** även när vyn är delad.
+
+- **Högra halvan är den riktiga TO-sidan** i en iframe (`data-beside`) inne i kundorderns flik — alltså en ram i en ram. Reglerna är rena i `lib/beside.ts`, resten är `useBeside`/`BesidePanel` i `components/beside/Beside.tsx`. Kundordersidan talar flikarnas meddelanden med ramen i flikarnas ställe och skickar vidare det som inte är en TO (`besideOpen`). Kod som ska nå appens ram (menyn, brevet, statusraden) går via `appFrameWindow()`, aldrig `window.parent`.
+- **`?to=<id>`** (`replaceState`) är enda sanningen om vilken TO som visas. Iframens `src` ändras aldrig: ett byte är `nav-tab-go`, och har sidan osparat ritas en ny ram (frågan ställs EN gång, i kundordern).
+- **Öppnaren** (`registerBesideOpener` i `lib/tabNavigation.ts`) frågas före flikarna av vanliga länkklick och `openDocument`. Ctrl/⌘-klick bär `newTab` och paletten frågar den aldrig.
+- **Ingen omläsningsslinga:** en skrivning i ramen (`API_WRITE_EVENT`) ⇒ `nav-beside-saved` ⇒ kundordern läses om. Åt andra hållet (`beside.refreshOrder`) bara efter följdändringarnas dialoger, aldrig automatiskt.
+- **Osparat i ramen** räknas i `__navHasDrafts` och `confirmLeave` (`useFramedDraftsGuard`, `framed`) men inte i `hasUnsavedDrafts()` — orderbekräftelsemejlet gäller kundorderns eget dokument. Ett fönster som blir smalare stänger inte halvan medan något är osparat i den.
+- **Kortläget:** `shortColumns`/`shortCell` sätter ihop `rowCell`s vanliga celler — en ny kolumn i radtabellen måste också få sin plats där. Huvudet göms med CSS men är monterat, och visas alltid medan det har `data-dirty`. TO-kortets tabeller har smalare kolumner i ramen (`narrow`); under 641 px blir de telefonens staplar, därför `BESIDE_RIGHT_MIN`.
+- Menypanelen fälls av `nav-tab-wide` (`menuGivesRoom` i `DocumentTabs`) utan att röra användarens sparade `navPanelCollapsed`.
+- Test: `web-beside.test.ts`.
+
 ## Leverera från Bekräftad (2026-11-29, ingen migration)
 
 Användarens val (KO med bara köpt artikel på demon: **Starta tillverkning** var enda vägen till **Leverera**).

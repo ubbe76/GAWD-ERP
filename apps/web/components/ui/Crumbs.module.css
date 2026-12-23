@@ -32,10 +32,11 @@
 }
 
 /* The page's crumb gives way to the documents' toolbar's, and to the card's
-   own beside the narrow list. */
+   own beside the narrow list. The right half of a delad vy has none. */
 :global([data-app-main]):has(:global([data-doc-crumbs])) .page,
 :global([data-app-main]):has(:global([data-split-view])) .page,
-:global([data-split-detail]):has(:global([data-doc-crumbs])) .split {
+:global([data-split-detail]):has(:global([data-doc-crumbs])) .split,
+:global(html[data-beside-frame]) .auto {
   display: none;
 }
 

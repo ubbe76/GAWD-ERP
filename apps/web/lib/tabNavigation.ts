@@ -4,7 +4,8 @@
 // when the tabs are on — a page inside a tab asks the frame around it. A
 // page of the tab's own function navigates inside the tab. Without a
 // registered opener (narrow screen, tabs off) it is router.push.
-import { appHref, isEmbedded, type TabMessage } from "./documentTabs";
+import { manufacturingOrderIdOf } from "./beside";
+import { appHref, isBesideFrame, isEmbedded, type TabMessage } from "./documentTabs";
 import { functionOf } from "./navFunctions";
 
 type Opener = (href: string, title: string, own: boolean) => boolean;
@@ -15,6 +16,20 @@ export function registerTabOpener(next: Opener | null): void {
   opener = next;
 }
 
+// Delad vy: the page has a right half that can show this page (a TO on the
+// kundorder card) — asked before the tabs, by a plain click on a link
+// (EmbeddedBridge) and by openDocument. Never by the palette (navigateTo): it
+// opens what was searched for in its own tab.
+let besideOpener: ((href: string) => boolean) | null = null;
+
+export function registerBesideOpener(next: ((href: string) => boolean) | null): void {
+  besideOpener = next;
+}
+
+export function openBeside(page: string): boolean {
+  return besideOpener?.(page) ?? false;
+}
+
 export function postToFrame(message: TabMessage): void {
   window.parent.postMessage(message, window.location.origin);
 }
@@ -23,12 +38,20 @@ function sameFunctionAsHere(href: string): boolean {
   return functionOf(href) === functionOf(window.location.pathname);
 }
 
+// Whether a page inside a tab goes to the page itself: one of the tab's own
+// function — in the right half of a delad vy only another TO, or the same
+// page: it holds one kind of card, not a function.
+export function staysInFrame(page: string): boolean {
+  if (!isBesideFrame()) return sameFunctionAsHere(page);
+  return manufacturingOrderIdOf(page) !== null || page.split("?")[0] === window.location.pathname;
+}
+
 // true when the page went to another tab (here or in the frame around a
 // tab) and this page stays — the caller then resets its own pending state.
 export function navigateTo(href: string, title: string, push: (href: string) => void): boolean {
   const page = appHref(href, window.location.origin);
   if (page && isEmbedded()) {
-    if (sameFunctionAsHere(page)) {
+    if (staysInFrame(page)) {
       push(href);
       return false;
     }
@@ -52,6 +75,7 @@ export function openDocument(href: string, push: (href: string) => void, title =
     push(href);
     return false;
   }
+  if (openBeside(page)) return true;
   const own = sameFunctionAsHere(page);
   if (isEmbedded()) {
     postToFrame({ type: "nav-tab-open", href: page, title, own });

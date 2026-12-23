@@ -1,0 +1,261 @@
+/* Delad vy: the right half of the kundorder's tab. The left half is the card
+   (SplitView.module.css, html[data-beside-open]); --beside-width is set on
+   <html> by useBeside. */
+.panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 22;
+  width: var(--beside-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  border-left: 1px solid var(--color-border);
+  container-type: inline-size;
+}
+
+.divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  z-index: 1;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.divider::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 3px;
+}
+.divider:hover::after,
+.divider:focus-visible::after,
+.divider[data-dragging]::after {
+  background: var(--accent);
+}
+.divider:focus-visible {
+  outline: none;
+}
+/* The pointer never reaches the page in the frame while the line is dragged. */
+.divider[data-dragging] ~ .body {
+  pointer-events: none;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 46px;
+  padding: 6px 10px 6px 14px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+.bar > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.choices {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* Room for the focus ring inside the scrolling strip. */
+  padding: 3px;
+}
+.choices::-webkit-scrollbar {
+  display: none;
+}
+.choice {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control-sm);
+  background: var(--color-surface);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.choice:hover {
+  background: var(--color-divider);
+}
+.choice[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.choice[data-missing] {
+  border-style: dashed;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+.choice[data-missing][aria-pressed="true"] {
+  border-style: solid;
+  color: var(--accent-text);
+}
+.choice[data-cancelled] {
+  text-decoration: line-through;
+}
+.choice:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.article {
+  font-weight: 400;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control-sm);
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.icon:hover {
+  color: var(--color-text-primary);
+  background: var(--color-divider);
+}
+.icon:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+/* As the tabs' frames (DocumentTabs.module.css): a light scheme in every
+   theme, and hidden until its page has loaded. */
+.frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--color-bg);
+  color-scheme: light;
+}
+.frame[hidden] {
+  display: none;
+}
+.frame[data-loading] {
+  visibility: hidden;
+}
+.wait {
+  margin: 0;
+  padding: 24px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+.create {
+  height: 100%;
+  overflow-y: auto;
+  padding: 20px 24px 32px;
+}
+.createTitle {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+/* The kundorder's head in short while the view is split: one line, the whole
+   head behind Visa huvudet — always shown while it has unsaved changes. */
+.shortHead {
+  display: flex;
+  align-items: center;
+  gap: 6px 20px;
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-text-primary);
+}
+.shortHead dl {
+  display: contents;
+}
+.shortHead dl > div {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.shortHead dt {
+  color: var(--color-text-muted);
+}
+.shortHead dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.shortHead > button {
+  margin-left: auto;
+}
+.head[data-short]:not(:has([data-dirty])) {
+  display: none;
+}
+.shortHead:has(+ .head [data-dirty]) {
+  display: none;
+}
+
+/* The rows in short: what belongs together stands in one cell. */
+.two {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.two[data-align="right"] {
+  align-items: flex-end;
+}
+/* The quantity, the TO and its status on one line where they fit, the row's
+   Leveransläge under them. */
+.orders,
+.production [data-delivery-outlook="row"] {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+.production {
+  gap: 5px;
+}
+.sub {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+.amount {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}

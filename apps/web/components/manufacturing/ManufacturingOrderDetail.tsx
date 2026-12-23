@@ -1,7 +1,7 @@
 "use client";
 
 import { RowDeviationLink } from "../quality/RowDeviationLink";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Table } from "../ui/Table";
@@ -78,6 +78,7 @@ import { PrintButton } from "../documents/PrintButton";
 import { DocumentActionBar } from "../documents/DocumentActionBar";
 import { MaterialMarks } from "./MaterialMarks";
 import { formatStockholmDateTime } from "../../lib/date";
+import { isBesideFrame } from "../../lib/documentTabs";
 
 interface ManufacturingOrderDetailProps {
   order: ManufacturingOrder;
@@ -125,6 +126,9 @@ export function ManufacturingOrderDetail({
   // Workshop profile: the card is read-only (no actions, calculations or due date).
   const readOnly = !can(["tillverkning"]);
   const pill = MANUFACTURING_ORDER_STATUS_PILL[order.status];
+  // Delad vy: beside a kundorder the tables' columns have less to share.
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => setNarrow(isBesideFrame()), []);
   const [releaseWarnings, setReleaseWarnings] = useState<string[] | null>(null);
   // A TO is released when it is created — the form hands its shortage
   // warnings over (read once, so a reload does not show them again).
@@ -526,10 +530,10 @@ export function ManufacturingOrderDetail({
             // the unit stands with the quantity and Förbrukat under it, and
             // Ta bort sits in the ⋯ menu.
             columns={[
-              { key: "componentArticleNumber", label: "Artikel", width: shareTrack(150, 1.3) },
-              { key: "moOperationId", label: "Operation", width: shareTrack(100, 0.8) },
-              { key: "quantityPlanned", label: "Planerat", width: "96px", align: "right" },
-              ...((coverage?.materials.length ?? 0) > 0 ? [{ key: "coveredBy", label: "Täcks av", width: shareTrack(150, 1.2) }] : []),
+              { key: "componentArticleNumber", label: "Artikel", width: shareTrack(narrow ? 122 : 150, 1.3) },
+              { key: "moOperationId", label: "Operation", width: shareTrack(narrow ? 82 : 100, 0.8) },
+              { key: "quantityPlanned", label: "Planerat", width: narrow ? "80px" : "96px", align: "right" },
+              ...((coverage?.materials.length ?? 0) > 0 ? [{ key: "coveredBy", label: "Täcks av", width: shareTrack(narrow ? 112 : 150, 1.2) }] : []),
               ...(canEditLines ? [{ key: "id", label: "", width: "104px", align: "right" as const }] : []),
             ]}
             rows={materials}
@@ -653,13 +657,13 @@ export function ManufacturingOrderDetail({
             // operation (and a green edge when done), Kasserat stands under
             // Antal OK.
             columns={[
-              { key: "sequenceNo", label: "Nr", width: "36px", align: "right" },
-              { key: "workCenterName", label: "Operation", width: "minmax(110px, 1fr)" },
-              { key: "plannedWeek", label: "Planerad", width: "80px" },
-              { key: "setupTime", label: "Ställtid (min)", width: "62px", align: "right" },
-              { key: "runTimePerUnit", label: "Tid/enhet", width: "62px", align: "right" },
-              { key: "quantityCompleted", label: "Antal OK", width: "64px", align: "right" },
-              { key: "actualTime", label: "Faktisk tid (h)", width: "54px", align: "right" },
+              { key: "sequenceNo", label: "Nr", width: narrow ? "24px" : "36px", align: "right" },
+              { key: "workCenterName", label: "Operation", width: narrow ? "minmax(98px, 1fr)" : "minmax(110px, 1fr)" },
+              { key: "plannedWeek", label: "Planerad", width: narrow ? "66px" : "80px" },
+              { key: "setupTime", label: "Ställtid (min)", width: narrow ? "50px" : "62px", align: "right" },
+              { key: "runTimePerUnit", label: "Tid/enhet", width: narrow ? "50px" : "62px", align: "right" },
+              { key: "quantityCompleted", label: "Antal OK", width: narrow ? "46px" : "64px", align: "right" },
+              { key: "actualTime", label: "Faktisk tid (h)", width: narrow ? "46px" : "54px", align: "right" },
               { key: "id", label: "", width: canEditLines ? "104px" : "80px", align: "right" },
             ]}
             rows={operations}

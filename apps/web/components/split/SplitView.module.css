@@ -299,6 +299,39 @@
   background: var(--color-divider);
 }
 
+/* Delad vy (components/beside): the card is the left half and scrolls on its
+   own, the TO's half stands fixed at its right; the list gives way. */
+:global(html[data-beside-open]) .split {
+  display: block;
+  min-height: 0;
+}
+:global(html[data-beside-open]) .list {
+  display: none;
+}
+:global(html[data-beside-open]) .detail {
+  height: 100vh;
+  margin-right: var(--beside-width);
+  padding: 0 12px 32px;
+  overflow-y: auto;
+}
+/* The space above the card scrolls away with it: as padding it would keep the
+   card's sticky action bar that far from the top. */
+:global(html[data-beside-open]) .detail::before {
+  content: "";
+  display: block;
+  height: 12px;
+}
+/* And the TO's page in that half: neither its list nor the way to it. */
+:global(html[data-beside-frame]) .split {
+  display: block;
+}
+:global(html[data-beside-frame]) .list {
+  display: none;
+}
+:global(html[data-beside-frame]) .detail {
+  padding: 12px 12px 32px;
+}
+
 /* Narrow screens: the card, or the list when no card is chosen. */
 @media (max-width: 1024px) {
   .split {

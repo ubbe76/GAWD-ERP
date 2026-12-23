@@ -29,6 +29,10 @@
 
 /* The breadcrumb (Programramen steg 3): module › function › number at the
    left; the status pill joins it once the bar is stuck. */
+/* Delad vy: the buttons over the TO say which one it is. */
+:global(html[data-beside-frame]) .crumbs {
+  display: none;
+}
 .crumbs {
   display: flex;
   align-items: center;

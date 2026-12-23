@@ -127,6 +127,9 @@ import { StatusStepper } from "../documents/StatusStepper";
 import { CardTabs, type CardTab } from "../documents/CardTabs";
 import { HeaderCell, HeaderEditor, HeaderValue } from "../documents/HeaderEditor";
 import { DocumentTotals } from "../documents/DocumentTotals";
+import { BesidePanel, useBeside } from "../beside/Beside";
+import { besideChoices, rowOfOrder } from "../../lib/beside";
+import besideStyles from "../beside/Beside.module.css";
 
 // Order is reached only through Skapa kundorder (the API refuses set-status
 // to it), so the manual status change never offers it.
@@ -209,6 +212,9 @@ export function SalesOrderDetail({
   // Kvalitet: Reklamera per orderrad, once the order is a confirmed order.
   const canReclaim =
     useCan()(["kvalitet"]) && ["confirmed", "in_production", "delivered", "invoiced"].includes(order.status);
+  // Delad vy (lib/beside.ts): a TO of this order beside it, in a wide tab.
+  const beside = useBeside();
+  const [showHead, setShowHead] = useState(false);
   // Leveranstidskontroll is open to Försäljning and Tillverkning alike.
   const canCheckDelivery = useCan()(["forsaljning", "tillverkning"]);
   // Leveransläge: only an order whose rows are a demand has one, and it is
@@ -498,6 +504,11 @@ export function SalesOrderDetail({
     setModal(null);
     router.refresh();
   }
+  // What was changed here changed the TOs too: the one beside is read again.
+  function refreshBoth() {
+    router.refresh();
+    beside.refreshOrder();
+  }
 
   // Reklamera: Ny avvikelse prefilled from the row — a button of its own on a
   // row that cannot be edited any more, an item in the row's ⋯ menu otherwise
@@ -517,9 +528,11 @@ export function SalesOrderDetail({
   // (createFromSalesOrderRow rejects quote with LinkedOrderStatusError), and
   // only while part of the row is neither covered by TOs nor delivered.
   function offersCreateMo(row: SalesOrderRow): boolean {
+    return editingRowId !== row.id && canGetMo(row);
+  }
+  function canGetMo(row: SalesOrderRow): boolean {
     return (
       canCreateMo &&
-      editingRowId !== row.id &&
       row.articleType === "manufactured" &&
       (order.status === "confirmed" || order.status === "in_production") &&
       moRemaining(row) > 0 &&
@@ -566,6 +579,11 @@ export function SalesOrderDetail({
   }
 
   function openCreateMo(row: SalesOrderRow) {
+    // Delad vy: the form stands where the TO will be shown.
+    if (beside.available) {
+      void beside.create(row.id);
+      return;
+    }
     setMoRow(row);
     setModal("createMo");
   }
@@ -795,6 +813,342 @@ export function SalesOrderDetail({
     setConfirmationOpen(true);
   }
 
+  // Delad vy: the TOs' buttons, the row the right half is about (marked in
+  // the table) and the row Skapa tillverkningsorder is open for.
+  const besideOrders = besideChoices(rows, canGetMo);
+  const besideRow = rows.find((r) => r.id === beside.creatingRowId);
+  const besideRowId = beside.open ? (beside.creatingRowId ?? rowOfOrder(besideOrders, beside.orderId)) : null;
+  // Below this the row's Leveransläge has no column of its own in the half.
+  const outlookColumn = showOutlook && beside.leftWidth >= 760;
+  useEffect(() => {
+    if (besideRowId === null) return;
+    // After the card is drawn in its half: its head is shorter there.
+    const timer = window.setTimeout(
+      () => document.querySelector("[data-row][data-highlighted] > *")?.scrollIntoView({ block: "nearest" }),
+      50
+    );
+    return () => window.clearTimeout(timer);
+  }, [besideRowId]);
+
+  // One cell of the rows table, per column key.
+  function rowCell(row: SalesOrderRow, key: string): ReactNode {
+    switch (key) {
+      case "articleNumber":
+        return (
+          <>
+            <ArticleLink articleId={row.articleId}>{row.articleNumber}</ArticleLink>
+            <ArticleOverviewButton articleId={row.articleId} articleNumber={row.articleNumber} />
+          </>
+        );
+      case "articleName":
+        return (
+          <>
+            {row.articleName}
+            <ConfigurationLines configuration={row.configuration} />
+            {texts.forRowNarrow(row.id)}
+            {/* Ställkostnad: the charge row says which article row it belongs to
+                (nothing if that row is gone). */}
+            {row.setupForRowId &&
+              (() => {
+                const owner = rows.find((r) => r.id === row.setupForRowId);
+                return owner ? (
+                  <div style={{ color: "var(--color-text-muted)", fontSize: 12, marginTop: 2 }}>
+                    Ställkostnad för {owner.articleNumber}
+                  </div>
+                ) : null;
+              })()}
+            {/* The row's own dates — only shown when they differ from
+                the order's (otherwise the row follows the header). */}
+            {editingRowId !== row.id &&
+              row.requestedDeliveryDate &&
+              row.requestedDeliveryDate !== order.requestedDeliveryDate && (
+                <div style={{ color: "var(--color-text-muted)", fontSize: 12, marginTop: 2 }}>
+                  Önskat leveransdatum {row.requestedDeliveryDate}
+                </div>
+              )}
+            {editingRowId !== row.id &&
+              row.expectedDeliveryDate &&
+              row.expectedDeliveryDate !== order.expectedDeliveryDate && (
+                <div style={{ color: "var(--color-text-muted)", fontSize: 12, marginTop: 2 }}>
+                  Leveransdatum {row.expectedDeliveryDate}
+                </div>
+              )}
+            {editingRowId === row.id && (
+              <div style={{ marginTop: 4, display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                <label htmlFor={`requestedDate-${row.id}`} style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
+                  Önskat leveransdatum
+                </label>
+                <DateInput
+                  id={`requestedDate-${row.id}`}
+                  size="sm"
+                  value={editRequestedDate}
+                  onValueChange={(value) => {
+                    setEditRequestedDate(value);
+                    if (editDeliveryFollows) setEditDeliveryDate(rowFollowedDeliveryDate(value, order.requestedDeliveryDate));
+                  }}
+                />
+              </div>
+            )}
+            {editingRowId === row.id && (
+              <div style={{ marginTop: 4, display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                <label htmlFor={`deliveryDate-${row.id}`} style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
+                  Leveransdatum
+                </label>
+                <DateInput
+                  id={`deliveryDate-${row.id}`}
+                  size="sm"
+                  value={editDeliveryDate}
+                  onValueChange={(value) => {
+                    setEditDeliveryDate(value);
+                    setEditDeliveryFollows(false);
+                  }}
+                />
+                <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
+                  Tomt = som ordern{order.expectedDeliveryDate ? ` (${order.expectedDeliveryDate})` : ""}
+                </span>
+              </div>
+            )}
+          </>
+        );
+      case "quantityOrdered":
+        // Quantities/prices display in the row's unit — stored values
+        // are always in the article's base unit.
+        return editingRowId === row.id ? (
+          <Input
+            type="number"
+            min="0"
+            step="any"
+            size="sm"
+            value={editQuantity}
+            onChange={(e) => setEditQuantity(e.target.value)}
+            autoFocus
+          />
+        ) : (
+          toUnitQuantity(Number(row.quantityOrdered), row.unitFactor)
+        );
+      case "unitCode":
+        return editingRowId === row.id ? (
+          <UnitSelect id={`rowUnit-${row.id}`} options={editUnitOptions} value={editUnitId} onChange={switchEditUnit} />
+        ) : (
+          row.unitCode
+        );
+      case "quantityDelivered":
+        return toUnitQuantity(Number(row.quantityDelivered), row.unitFactor);
+      case "deliveryOutlook":
+        return <DeliveryOutlookCell state={deliveryOutlook} row={row} />;
+      case "quantityInProduction": {
+        const createMo = offersCreateMo(row);
+        if (row.manufacturingOrders.length === 0 && !createMo) return null;
+        return (
+          <div className={beside.open ? besideStyles.orders : undefined} style={beside.open ? undefined : { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
+            {row.manufacturingOrders.length > 0 && <span>{toUnitQuantity(row.quantityInProduction, row.unitFactor)}</span>}
+            {row.manufacturingOrders.map((mo) => {
+              const moPill = MANUFACTURING_ORDER_STATUS_PILL[mo.status as ManufacturingOrderStatus];
+              return (
+                <span key={mo.id} style={{ display: "inline-flex", alignItems: "center", gap: 4, flexWrap: "wrap", marginTop: 2 }}>
+                  <GatedLink href={`/tillverkning/ordrar/${mo.id}`}>{mo.orderNumber}</GatedLink>
+                  {moPill && <StatusPill status={moPill.status} label={moPill.label} compact />}
+                </span>
+              );
+            })}
+            {createMo && (
+              <Button
+                type="button"
+                size="small"
+                variant="secondary"
+                style={row.manufacturingOrders.length > 0 ? { marginTop: 4 } : undefined}
+                onClick={() => openCreateMo(row)}
+              >
+                {/* Once the row has a TO the button only offers the
+                    rest; a fully covered row has no button at all
+                    (an extra TO goes via + Ny tillverkningsorder). */}
+                {row.manufacturingOrders.length === 0
+                  ? "Skapa TO"
+                  : `Skapa TO för resten (${toUnitQuantity(moRemaining(row), row.unitFactor)} ${row.unitCode})`}
+              </Button>
+            )}
+          </div>
+        );
+      }
+      case "unitPrice":
+        return editingRowId === row.id ? (
+          <Input
+            type="number"
+            min="0"
+            step="any"
+            size="sm"
+            value={editPrice}
+            onChange={(e) => {
+              setEditPrice(e.target.value);
+              setEditPriceTouched(true);
+            }}
+          />
+        ) : row.calculatedPrice ? (
+          <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
+            {`${formatUnitPrice(toUnitPrice(Number(row.unitPrice), row.unitFactor))} ${order.currency}`}
+            <StatusPill status="done" label="Kalkylpris" compact />
+          </span>
+        ) : (
+          `${formatUnitPrice(toUnitPrice(Number(row.unitPrice), row.unitFactor))} ${order.currency}`
+        );
+      case "discountPercent":
+        return editingRowId === row.id ? (
+          <Input
+            type="number"
+            min="0"
+            step="any"
+            size="xs"
+            value={editDiscountPercent}
+            onChange={(e) => {
+              setEditDiscountPercent(e.target.value);
+              setEditPriceTouched(true);
+            }}
+          />
+        ) : Number(row.discountPercent) > 0 ? (
+          `${Number(row.discountPercent).toLocaleString("sv-SE")} %`
+        ) : (
+          ""
+        );
+      case "lineAmount":
+        return formatMoney(
+          Number(row.quantityOrdered) * Number(row.unitPrice) * (1 - Number(row.discountPercent) / 100)
+        );
+      case "id":
+        if (!rowsEditable) return <RowDeviationLink label="Reklamera" params={reclaimParams(row)} />;
+        return editingRowId === row.id ? (
+          <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+            <Button type="button" size="small" variant="primary" disabled={rowPending} onClick={() => saveRow(row)}>
+              Spara
+            </Button>
+            <Button type="button" size="small" variant="ghost" onClick={() => { setEditingRowId(null); setEditStart(null); setRowError(null); }}>
+              Avbryt
+            </Button>
+          </span>
+        ) : (
+          <span style={{ display: "inline-flex", gap: 4, alignItems: "center", justifyContent: "flex-end" }}>
+            <Button type="button" size="small" variant="ghost" onClick={() => void startEditRow(row)}>
+              Ändra
+            </Button>
+            <RowMenu
+              label={`Fler åtgärder för ${row.articleNumber}`}
+              items={[
+                // Ändra konfiguration: not once the row is delivered
+                // or has a TO (the server refuses the same).
+                Boolean(row.configuration || row.variantTemplateArticleId) &&
+                  Number(row.quantityDelivered) === 0 &&
+                  row.manufacturingOrders.length === 0 && {
+                    label: "Ändra konfiguration",
+                    onSelect: () => openReconfigure(row),
+                  },
+                canEditTexts && { label: "Lägg till text…", onSelect: () => texts.openNew(row.id) },
+                canReclaim && { label: "Reklamera", href: newDeviationHref(reclaimParams(row)) },
+                Number(row.quantityDelivered) === 0 && {
+                  label: "Ta bort",
+                  danger: true,
+                  disabled: rowPending,
+                  onSelect: () => removeRow(row),
+                },
+              ]}
+            />
+          </span>
+        );
+      default:
+        // E3 added non-primitive row fields (manufacturingOrders); the
+        // default fallback is only ever reached for plain string
+        // columns (articleNumber/articleName), so String() keeps
+        // those unchanged while widening the switch's return type to
+        // something ReactNode-compatible.
+        return String(row[key as keyof SalesOrderRow] ?? "");
+    }
+  }
+
+  // Delad vy: the rows in half the width, what belongs together in one cell —
+  // the price and the amount too (the user's choice 2026-12-23).
+  const shortInputs = inputsOpen || entry.article !== null;
+  const shortColumns = [
+    { key: "article", label: "Artikel", width: shortInputs ? "minmax(150px, 2fr)" : "minmax(112px, 2fr)" },
+    { key: "ordered", label: "Beställt", width: shareTrack(shortInputs ? 92 : 52, 0.6), align: "right" as const },
+    { key: "quantityInProduction", label: "I tillverkning", width: shareTrack(112, 2) },
+    ...(outlookColumn ? [{ key: "deliveryOutlook", label: "Leveransläge", width: shareTrack(110) }] : []),
+    { key: "price", label: "Pris och belopp", width: shareTrack(96), align: "right" as const },
+    ...(rowsEditable || canReclaim ? [{ key: "id", label: "", width: "max-content", align: "right" as const }] : []),
+  ];
+  const shortEntryRow = {
+    cells: {
+      article: entry.cells.articleNumber,
+      ...(entry.article
+        ? {
+            ordered: (
+              <div className={besideStyles.two} data-align="right">
+                {entry.cells.quantityOrdered}
+                {entry.cells.unitCode}
+              </div>
+            ),
+            price: (
+              <div className={besideStyles.two} data-align="right">
+                <label className={besideStyles.field}>Á-pris{entry.cells.unitPrice}</label>
+                <label className={besideStyles.field}>Rabatt %{entry.cells.discountPercent}</label>
+                {entry.cells.lineAmount && <span className={besideStyles.amount}>{entry.cells.lineAmount}</span>}
+              </div>
+            ),
+          }
+        : {}),
+      id: entry.cells.id,
+    } as Record<string, ReactNode>,
+    // The whole line for the search until an article is chosen.
+    span: entry.article ? undefined : { article: outlookColumn ? 5 : 4 },
+  };
+  function shortCell(row: SalesOrderRow, key: string): ReactNode {
+    const editing = editingRowId === row.id;
+    switch (key) {
+      case "article":
+        return (
+          <div className={besideStyles.two}>
+            <span>{rowCell(row, "articleNumber")}</span>
+            <div>{rowCell(row, "articleName")}</div>
+          </div>
+        );
+      case "ordered":
+        return (
+          <div className={besideStyles.two} data-align="right">
+            {editing ? (
+              <>
+                {rowCell(row, "quantityOrdered")}
+                {rowCell(row, "unitCode")}
+              </>
+            ) : (
+              <span style={{ whiteSpace: "nowrap" }}>
+                {rowCell(row, "quantityOrdered")} {row.unitCode}
+              </span>
+            )}
+            {Number(row.quantityDelivered) > 0 && <span className={besideStyles.sub}>levererat {rowCell(row, "quantityDelivered")}</span>}
+          </div>
+        );
+      case "quantityInProduction":
+        return (
+          <div className={`${besideStyles.two} ${besideStyles.production}`}>
+            {rowCell(row, "quantityInProduction")}
+            {showOutlook && !outlookColumn && <DeliveryOutlookCell state={deliveryOutlook} row={row} />}
+          </div>
+        );
+      case "price":
+        return editing ? (
+          <div className={besideStyles.two} data-align="right">
+            <label className={besideStyles.field}>Á-pris{rowCell(row, "unitPrice")}</label>
+            <label className={besideStyles.field}>Rabatt %{rowCell(row, "discountPercent")}</label>
+          </div>
+        ) : (
+          <div className={besideStyles.two} data-align="right">
+            <span className={besideStyles.amount}>{rowCell(row, "lineAmount")}</span>
+            <span className={besideStyles.sub}>à {rowCell(row, "unitPrice")}</span>
+            {Number(row.discountPercent) > 0 && <span className={besideStyles.sub}>rabatt {rowCell(row, "discountPercent")}</span>}
+          </div>
+        );
+      default:
+        return rowCell(row, key);
+    }
+  }
+
   return (
     <div>
       <DocumentActionBar
@@ -1008,6 +1362,31 @@ export function SalesOrderDetail({
         </FormNotice>
       )}
 
+      {beside.open && !showHead && (
+        <div className={besideStyles.shortHead}>
+          <dl>
+            {[
+              { label: "Ert ordernr", value: order.customerOrderNumber },
+              { label: "Referens", value: order.customerReference },
+              { label: "Leverans", value: order.expectedDeliveryDate },
+            ].map((field) => (
+              <div key={field.label}>
+                <dt>{field.label}</dt>
+                <dd>{field.value || "–"}</dd>
+              </div>
+            ))}
+          </dl>
+          <Button type="button" size="small" variant="ghost" onClick={() => setShowHead(true)}>
+            Visa huvudet
+          </Button>
+        </div>
+      )}
+      <div className={besideStyles.head} data-short={(beside.open && !showHead) || undefined}>
+      {beside.open && showHead && (
+        <Button type="button" size="small" variant="ghost" onClick={() => setShowHead(false)}>
+          Dölj huvudet
+        </Button>
+      )}
       {rowsEditable && canSell ? (
         <SalesHeaderEditor
           key={`${headerSignature(order)}|${headerReset}`}
@@ -1100,6 +1479,7 @@ export function SalesOrderDetail({
           note={order.note}
         />
       )}
+      </div>
 
       <CardTabs
         label={salesDocumentKind(order) === "quote" ? "Offertens delar" : "Orderns delar"}
@@ -1142,7 +1522,7 @@ export function SalesOrderDetail({
       {texts.before}
       {rows.length > 0 || entryEnabled ? (
         <Table<SalesOrderRow>
-          columns={[
+          columns={beside.open ? shortColumns : [
             // The floors are what decide whether the table outgrows the
             // content column, so they are kept as tight as the cell contents
             // allow — the editable cells hold inputs, and an input wider than
@@ -1181,6 +1561,7 @@ export function SalesOrderDetail({
               ? ([{ key: "id", label: "", width: "max-content", align: "right" }] as const)
               : []),
           ]}
+          highlightedRowId={besideRowId}
           rows={rows}
           rowDetail={
             showOutlook || texts.count > 0
@@ -1196,240 +1577,17 @@ export function SalesOrderDetail({
                 }
               : undefined
           }
-          entryRow={entryEnabled ? { cells: entry.cells, span: entry.span } : undefined}
+          entryRow={entryEnabled ? (beside.open ? shortEntryRow : { cells: entry.cells, span: entry.span }) : undefined}
           // The totals box under the table carries Netto/Moms/Totalt; the
           // table's own sum only when there is no VAT summary.
-          footer={vatSummary ? undefined : { unitPrice: "Summa", lineAmount: `${formatMoney(total)} ${order.currency}` }}
-          renderCell={(row, key) => {
-            switch (key) {
-              case "articleNumber":
-                return (
-                  <>
-                    <ArticleLink articleId={row.articleId}>{row.articleNumber}</ArticleLink>
-                    <ArticleOverviewButton articleId={row.articleId} articleNumber={row.articleNumber} />
-                  </>
-                );
-              case "articleName":
-                return (
-                  <>
-                    {row.articleName}
-                    <ConfigurationLines configuration={row.configuration} />
-                    {texts.forRowNarrow(row.id)}
-                    {/* Ställkostnad: the charge row says which article row it belongs to
-                        (nothing if that row is gone). */}
-                    {row.setupForRowId &&
-                      (() => {
-                        const owner = rows.find((r) => r.id === row.setupForRowId);
-                        return owner ? (
-                          <div style={{ color: "var(--color-text-muted)", fontSize: 12, marginTop: 2 }}>
-                            Ställkostnad för {owner.articleNumber}
-                          </div>
-                        ) : null;
-                      })()}
-                    {/* The row's own dates — only shown when they differ from
-                        the order's (otherwise the row follows the header). */}
-                    {editingRowId !== row.id &&
-                      row.requestedDeliveryDate &&
-                      row.requestedDeliveryDate !== order.requestedDeliveryDate && (
-                        <div style={{ color: "var(--color-text-muted)", fontSize: 12, marginTop: 2 }}>
-                          Önskat leveransdatum {row.requestedDeliveryDate}
-                        </div>
-                      )}
-                    {editingRowId !== row.id &&
-                      row.expectedDeliveryDate &&
-                      row.expectedDeliveryDate !== order.expectedDeliveryDate && (
-                        <div style={{ color: "var(--color-text-muted)", fontSize: 12, marginTop: 2 }}>
-                          Leveransdatum {row.expectedDeliveryDate}
-                        </div>
-                      )}
-                    {editingRowId === row.id && (
-                      <div style={{ marginTop: 4, display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                        <label htmlFor={`requestedDate-${row.id}`} style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
-                          Önskat leveransdatum
-                        </label>
-                        <DateInput
-                          id={`requestedDate-${row.id}`}
-                          size="sm"
-                          value={editRequestedDate}
-                          onValueChange={(value) => {
-                            setEditRequestedDate(value);
-                            if (editDeliveryFollows) setEditDeliveryDate(rowFollowedDeliveryDate(value, order.requestedDeliveryDate));
-                          }}
-                        />
-                      </div>
-                    )}
-                    {editingRowId === row.id && (
-                      <div style={{ marginTop: 4, display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                        <label htmlFor={`deliveryDate-${row.id}`} style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
-                          Leveransdatum
-                        </label>
-                        <DateInput
-                          id={`deliveryDate-${row.id}`}
-                          size="sm"
-                          value={editDeliveryDate}
-                          onValueChange={(value) => {
-                            setEditDeliveryDate(value);
-                            setEditDeliveryFollows(false);
-                          }}
-                        />
-                        <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
-                          Tomt = som ordern{order.expectedDeliveryDate ? ` (${order.expectedDeliveryDate})` : ""}
-                        </span>
-                      </div>
-                    )}
-                  </>
-                );
-              case "quantityOrdered":
-                // Quantities/prices display in the row's unit — stored values
-                // are always in the article's base unit.
-                return editingRowId === row.id ? (
-                  <Input
-                    type="number"
-                    min="0"
-                    step="any"
-                    size="sm"
-                    value={editQuantity}
-                    onChange={(e) => setEditQuantity(e.target.value)}
-                    autoFocus
-                  />
-                ) : (
-                  toUnitQuantity(Number(row.quantityOrdered), row.unitFactor)
-                );
-              case "unitCode":
-                return editingRowId === row.id ? (
-                  <UnitSelect id={`rowUnit-${row.id}`} options={editUnitOptions} value={editUnitId} onChange={switchEditUnit} />
-                ) : (
-                  row.unitCode
-                );
-              case "quantityDelivered":
-                return toUnitQuantity(Number(row.quantityDelivered), row.unitFactor);
-              case "deliveryOutlook":
-                return <DeliveryOutlookCell state={deliveryOutlook} row={row} />;
-              case "quantityInProduction": {
-                const createMo = offersCreateMo(row);
-                if (row.manufacturingOrders.length === 0 && !createMo) return null;
-                return (
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
-                    {row.manufacturingOrders.length > 0 && <span>{toUnitQuantity(row.quantityInProduction, row.unitFactor)}</span>}
-                    {row.manufacturingOrders.map((mo) => {
-                      const moPill = MANUFACTURING_ORDER_STATUS_PILL[mo.status as ManufacturingOrderStatus];
-                      return (
-                        <span key={mo.id} style={{ display: "inline-flex", alignItems: "center", gap: 4, flexWrap: "wrap", marginTop: 2 }}>
-                          <GatedLink href={`/tillverkning/ordrar/${mo.id}`}>{mo.orderNumber}</GatedLink>
-                          {moPill && <StatusPill status={moPill.status} label={moPill.label} compact />}
-                        </span>
-                      );
-                    })}
-                    {createMo && (
-                      <Button
-                        type="button"
-                        size="small"
-                        variant="secondary"
-                        style={row.manufacturingOrders.length > 0 ? { marginTop: 4 } : undefined}
-                        onClick={() => openCreateMo(row)}
-                      >
-                        {/* Once the row has a TO the button only offers the
-                            rest; a fully covered row has no button at all
-                            (an extra TO goes via + Ny tillverkningsorder). */}
-                        {row.manufacturingOrders.length === 0
-                          ? "Skapa TO"
-                          : `Skapa TO för resten (${toUnitQuantity(moRemaining(row), row.unitFactor)} ${row.unitCode})`}
-                      </Button>
-                    )}
-                  </div>
-                );
-              }
-              case "unitPrice":
-                return editingRowId === row.id ? (
-                  <Input
-                    type="number"
-                    min="0"
-                    step="any"
-                    size="sm"
-                    value={editPrice}
-                    onChange={(e) => {
-                      setEditPrice(e.target.value);
-                      setEditPriceTouched(true);
-                    }}
-                  />
-                ) : row.calculatedPrice ? (
-                  <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
-                    {`${formatUnitPrice(toUnitPrice(Number(row.unitPrice), row.unitFactor))} ${order.currency}`}
-                    <StatusPill status="done" label="Kalkylpris" compact />
-                  </span>
-                ) : (
-                  `${formatUnitPrice(toUnitPrice(Number(row.unitPrice), row.unitFactor))} ${order.currency}`
-                );
-              case "discountPercent":
-                return editingRowId === row.id ? (
-                  <Input
-                    type="number"
-                    min="0"
-                    step="any"
-                    size="xs"
-                    value={editDiscountPercent}
-                    onChange={(e) => {
-                      setEditDiscountPercent(e.target.value);
-                      setEditPriceTouched(true);
-                    }}
-                  />
-                ) : Number(row.discountPercent) > 0 ? (
-                  `${Number(row.discountPercent).toLocaleString("sv-SE")} %`
-                ) : (
-                  ""
-                );
-              case "lineAmount":
-                return formatMoney(
-                  Number(row.quantityOrdered) * Number(row.unitPrice) * (1 - Number(row.discountPercent) / 100)
-                );
-              case "id":
-                if (!rowsEditable) return <RowDeviationLink label="Reklamera" params={reclaimParams(row)} />;
-                return editingRowId === row.id ? (
-                  <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
-                    <Button type="button" size="small" variant="primary" disabled={rowPending} onClick={() => saveRow(row)}>
-                      Spara
-                    </Button>
-                    <Button type="button" size="small" variant="ghost" onClick={() => { setEditingRowId(null); setEditStart(null); setRowError(null); }}>
-                      Avbryt
-                    </Button>
-                  </span>
-                ) : (
-                  <span style={{ display: "inline-flex", gap: 4, alignItems: "center", justifyContent: "flex-end" }}>
-                    <Button type="button" size="small" variant="ghost" onClick={() => void startEditRow(row)}>
-                      Ändra
-                    </Button>
-                    <RowMenu
-                      label={`Fler åtgärder för ${row.articleNumber}`}
-                      items={[
-                        // Ändra konfiguration: not once the row is delivered
-                        // or has a TO (the server refuses the same).
-                        Boolean(row.configuration || row.variantTemplateArticleId) &&
-                          Number(row.quantityDelivered) === 0 &&
-                          row.manufacturingOrders.length === 0 && {
-                            label: "Ändra konfiguration",
-                            onSelect: () => openReconfigure(row),
-                          },
-                        canEditTexts && { label: "Lägg till text…", onSelect: () => texts.openNew(row.id) },
-                        canReclaim && { label: "Reklamera", href: newDeviationHref(reclaimParams(row)) },
-                        Number(row.quantityDelivered) === 0 && {
-                          label: "Ta bort",
-                          danger: true,
-                          disabled: rowPending,
-                          onSelect: () => removeRow(row),
-                        },
-                      ]}
-                    />
-                  </span>
-                );
-              default:
-                // E3 added non-primitive row fields (manufacturingOrders); the
-                // default fallback is only ever reached for plain string
-                // columns (articleNumber/articleName), so String() keeps
-                // those unchanged while widening the switch's return type to
-                // something ReactNode-compatible.
-                return String(row[key as keyof SalesOrderRow] ?? "");
-            }
-          }}
+          footer={
+            vatSummary
+              ? undefined
+              : beside.open
+                ? { quantityInProduction: "Summa", price: `${formatMoney(total)} ${order.currency}` }
+                : { unitPrice: "Summa", lineAmount: `${formatMoney(total)} ${order.currency}` }
+          }
+          renderCell={(row, key) => (beside.open ? shortCell(row, key) : rowCell(row, key))}
         />
       ) : (
         <p>Inga rader tillagda än.</p>
@@ -1547,13 +1705,23 @@ export function SalesOrderDetail({
       />
 
       {texts.dialog}
-      <SupplyDialog open={supplyOpen} onClose={() => setSupplyOpen(false)} salesOrderId={order.id} onCreated={() => router.refresh()} />
+      <SupplyDialog
+        open={supplyOpen}
+        onClose={() => setSupplyOpen(false)}
+        salesOrderId={order.id}
+        onCreated={(result) => {
+          router.refresh();
+          // Delad vy: the first TO of the order's own rows, behind the result.
+          beside.showNewOrder((result.manufacturingOrders.find((mo) => mo.salesOrderRowId !== null) ?? result.manufacturingOrders[0])?.id);
+        }}
+      />
       <SalesFollowUpDialog
         target={followUpTarget}
         onClose={() => setFollowUpTarget(null)}
         onDone={() => {
           setFollowUpTarget(null);
           router.refresh();
+          beside.refreshOrder();
         }}
       />
       {canCreateMo && (
@@ -1562,9 +1730,9 @@ export function SalesOrderDetail({
             target={rowChange}
             onClose={() => setRowChange(null)}
             onReplan={setReplanTarget}
-            onChanged={() => router.refresh()}
+            onChanged={refreshBoth}
           />
-          <ReplanStructureDialog target={replanTarget} onClose={() => setReplanTarget(null)} onChanged={() => router.refresh()} />
+          <ReplanStructureDialog target={replanTarget} onClose={() => setReplanTarget(null)} onChanged={refreshBoth} />
         </>
       )}
 
@@ -1658,6 +1826,18 @@ export function SalesOrderDetail({
           <CreateMoForm orderId={order.id} row={moRow} onCancel={() => setModal(null)} onOpenedInTab={() => setModal(null)} />
         )}
       </Modal>
+
+      {beside.open && (
+        <BesidePanel beside={beside} choices={besideOrders}>
+          <h2 className={besideStyles.createTitle}>Skapa tillverkningsorder</h2>
+          {besideRow ? (
+            // The new TO takes the form's place (openDocument asks the delad vy first).
+            <CreateMoForm key={besideRow.id} orderId={order.id} row={besideRow} onCancel={beside.cancelCreate} onOpenedInTab={() => {}} />
+          ) : (
+            <p>Raden finns inte kvar på ordern.</p>
+          )}
+        </BesidePanel>
+      )}
     </div>
   );
 }
