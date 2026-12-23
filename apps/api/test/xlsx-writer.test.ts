@@ -21,11 +21,18 @@ import { buildXlsxBuffer } from "./helpers/xlsx-fixture.js";
 // production, so xmllint-wasm (a devDependency) checks that here.
 
 async function assertWellFormed(name: string, xml: string): Promise<void> {
+  await assertAllWellFormed(new Map([[name, xml]]));
+}
+// Every call starts a worker of its own (≈ 40 ms), so a book's parts go in
+// one: with a call per part the templates took longer than the test may.
+async function assertAllWellFormed(parts: ReadonlyMap<string, string>): Promise<void> {
   // xmllint-wasm's in-memory file system takes a flat file name — a part
   // name with directories ("xl/worksheets/sheet1.xml") is ENOENT there.
-  const fileName = name.replace(/[^A-Za-z0-9.]/g, "_");
-  const result = await validateXML({ xml: [{ fileName, contents: xml }], normalization: "format" });
-  expect(result.errors.map((e) => e.message), name).toEqual([]);
+  const xml = [...parts].map(([name, contents]) => ({ fileName: name.replace(/[^A-Za-z0-9.]/g, "_"), contents }));
+  expect(new Set(xml.map((file) => file.fileName)).size).toBe(parts.size);
+  const result = await validateXML({ xml, normalization: "format" });
+  expect(result.errors.map((e) => `${e.loc?.fileName ?? ""}: ${e.message}`).join("\n")).toBe("");
+  expect(result.valid).toBe(true);
 }
 
 describe("writeXlsx", () => {
@@ -108,10 +115,11 @@ describe("writeXlsx", () => {
   it("every part of every template is well-formed XML", async () => {
     for (const entity of Object.keys(IMPORT_FIELD_HELP) as ImportEntity[]) {
       const entries = readZipEntries(buildImportTemplate(entity));
-      for (const [name, data] of entries) {
-        await assertWellFormed(`${entity}/${name}`, data.toString("utf8"));
-      }
+      expect(entries.size).toBeGreaterThan(5);
+      await assertAllWellFormed(new Map([...entries].map(([name, data]) => [`${entity}/${name}`, data.toString("utf8")])));
     }
+    // One broken part among whole ones is found, and named.
+    await expect(assertAllWellFormed(new Map([["a.xml", "<a/>"], ["b.xml", "<b>"], ["c.xml", "<c/>"]]))).rejects.toThrow(/b\.xml/);
   });
 
   it("drops a lone surrogate and U+FFFE but keeps astral characters", () => {
