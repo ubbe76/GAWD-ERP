@@ -44,6 +44,7 @@ export interface DrawingBomProposal {
   rows: DrawingBomRow[];
   aiAvailable: boolean;
   aiError: string | null;
+  aiModel: string | null;
 }
 
 export const SUGGESTION_TEXT: Record<DrawingBomSuggestionVia, string> = {

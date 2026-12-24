@@ -386,7 +386,13 @@ export function createOrderConfirmationService(deps: {
       if (!fields.success) throw new InvoiceInterpreterError("invalid_response", "AiOrderConfirmationFields");
       const result = interpretOrderConfirmationAi({ fields: fields.data, company: companyId, suppliers: await identities.supplierIdentities(), today: today(), lines });
       await postProcess(result, lines, file.purchaseOrderId);
-      const written = await repo.writeAiResult(id, reservedAt, { result, aiError: answer.truncated ? AI_TEXTS.truncated : null, hasTextLayer: textLayer, pageCount });
+      const written = await repo.writeAiResult(id, reservedAt, {
+        result,
+        aiError: answer.truncated ? AI_TEXTS.truncated : null,
+        aiModel: answer.model,
+        hasTextLayer: textLayer,
+        pageCount,
+      });
       if (!written) log("order confirmation: AI answer dropped, the confirmation changed meanwhile", { confirmation: row.confirmationNumber });
     } catch (err) {
       if (err instanceof InvoiceInterpreterError) {

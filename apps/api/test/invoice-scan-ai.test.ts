@@ -87,6 +87,7 @@ beforeEach(async () => {
   fake.state.truncated = false;
   fake.state.error = null;
   fake.state.testError = null;
+  fake.state.model = null;
   fake.state.gate = null;
 });
 
@@ -162,6 +163,21 @@ describe("Tolka med AI", () => {
     expect(call.config).toEqual({ apiKey: "sk-test-key", model: "claude-sonnet-5-5" });
     expect(call.file.contentType).toBe("image/jpeg");
     expect(call.context).toEqual({ companyName: FAKE_BUYER.name, companyOrgNumber: FAKE_BUYER.orgNumber, today: TODAY });
+  });
+
+  it("keeps the model that answered, not the setting, and forgets it when the rules read the scan again", async () => {
+    await settings.update({ aiMode: "manual", aiApiKey: "sk-test-key", aiModel: "latest-opus" }, userId);
+    const scan = await pdf();
+    expect((await service.get(scan.id)).aiModel).toBeNull();
+    fake.state.model = "claude-opus-5-5";
+    expect(await service.interpret(scan.id, "ai")).toMatchObject({ interpretedBy: "ai", aiModel: "claude-opus-5-5" });
+    expect(fake.calls.at(-1)!.config.model).toBe("latest-opus");
+
+    // A failed call keeps the previous result, and so the model behind it.
+    fake.state.error = new InvoiceInterpreterError("rate_limited");
+    expect(await service.interpret(scan.id, "ai")).toMatchObject({ interpretedBy: "ai", aiModel: "claude-opus-5-5", aiError: expect.any(String) });
+
+    expect(await service.interpret(scan.id, "rules")).toMatchObject({ interpretedBy: "rules", aiModel: null });
   });
 
   it("goes through the duplicate check like the rules", async () => {
@@ -593,6 +609,20 @@ describe("Testa anslutning (AI)", () => {
     await enableAi("manual", "sk-saved");
     expect(await settings.testAi({ apiKey: "" })).toEqual({ ok: true, model: "claude-sonnet-5-5" });
     expect(fake.tests.at(-1)).toEqual({ apiKey: "sk-saved", model: "claude-sonnet-5-5" });
+  });
+
+  it("answers with the model that was used for Senaste Opus", async () => {
+    fake.state.model = "claude-opus-5-6";
+    expect(await settings.testAi({ apiKey: "sk-typed", model: "latest-opus" })).toEqual({ ok: true, model: "claude-opus-5-6" });
+    expect(fake.tests.at(-1)).toEqual({ apiKey: "sk-typed", model: "latest-opus" });
+  });
+
+  it("keeps a chosen version until someone changes it, and the default is a version", async () => {
+    expect((await settings.view()).aiModel).toBe("claude-opus-5-5");
+    await enableAi("manual");
+    expect((await settings.view()).aiModel).toBe("claude-sonnet-5-5");
+    await settings.update({ aiModel: "latest-sonnet" }, userId);
+    expect((await settings.view()).aiModel).toBe("latest-sonnet");
   });
 
   it("fails with the Swedish reason", async () => {

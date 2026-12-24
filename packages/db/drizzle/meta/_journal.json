@@ -1828,6 +1828,13 @@
       "when": 1798097437150,
       "tag": "0260_filer_pa_dokument",
       "breakpoints": true
+    },
+    {
+      "idx": 261,
+      "version": "7",
+      "when": 1798099886547,
+      "tag": "0261_ai_modell",
+      "breakpoints": true
     }
   ]
 }

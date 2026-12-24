@@ -291,19 +291,20 @@ export function createInvoiceScanSettingsService(deps: {
     },
 
     // Testa anslutning: a minimal call with the key typed in the form (else
-    // the saved one) and the chosen model (else the saved one). Nothing is
-    // saved — the form stores the key through update() on Spara.
+    // the saved one) and the chosen model (else the saved one). `model` in the
+    // answer is the one that answered — Senaste Opus is a different model over
+    // time. Nothing is saved — the form stores the key through update() on
+    // Spara.
     async testAi(input: TestInvoiceScanAiInput = {}) {
       const saved = await read();
       const apiKey = input.apiKey && input.apiKey.trim() !== "" ? input.apiKey.trim() : saved.aiApiKey;
       if (!apiKey) throw new InvoiceScanAiTestFailedError(AI_TEXTS.testNoKey);
       const model = input.model ?? saved.aiModel;
       try {
-        await interpreters({ apiKey, model }).testConnection();
+        return { ok: true as const, model: await interpreters({ apiKey, model }).testConnection() };
       } catch (err) {
         throw new InvoiceScanAiTestFailedError(aiErrorText(err));
       }
-      return { ok: true as const, model };
     },
   };
 }

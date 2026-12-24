@@ -511,8 +511,25 @@ Fälten:
 - **Läge för ordererkännanden**: samma val för leverantörernas ordererkännanden (Inköp → Ordererkännanden, se [Ordererkännanden](/hjalp/inkop#ordererkannanden)). **Automatiskt när reglerna inte räcker** tolkar ett ordererkännande som är ett foto eller en inskannad PDF, eller där reglerna inte hittade inköpsordern eller leveransdatumet. Samma API-nyckel och modell som för fakturorna, och samma tak per dag.
 - **Läge för stycklistor på ritningar**: **Av** (förvalt) eller **Bara med knappen**. Med **Bara med knappen** visas **Tolka med AI** i dialogen **Läs in struktur från ritning** på artikelkortet. En ritning tolkas aldrig av AI automatiskt.
 - **API-nyckel**: företagets egen nyckel hos Anthropic. Nyckeln visas aldrig igen: ett tomt fält behåller den sparade (fältet visar **Nyckel sparad**). **Ta bort nyckel** frågar först och raderar den; osparade ändringar i övriga fält rörs inte.
-- **Modell**: vilken modell som tolkar — **Claude Opus 5.5 (noggrannast)**, **Claude Sonnet 5.5** eller **Claude Haiku 5.5 (snabbast, billigast)**.
-- **Testa anslutning** gör ett litet anrop med nyckeln i fältet (är det tomt testas den sparade) och vald modell, och visar om det fungerade. Inget sparas av testet.
+- **Modell**: vilken modell som tolkar, se [Välja modell](#valja-modell).
+- **Testa anslutning** gör ett litet anrop med nyckeln i fältet (är det tomt testas den sparade) och vald modell. Fungerar det visas vilken modell som svarade, till exempel *Anslutningen fungerar — modell: Claude Opus 5.6.* Inget sparas av testet.
+
+#### Välja modell
+
+Anthropic släpper nya modeller flera gånger om året. Under **Modell** väljer du om gawd ska följa med eller stanna på en viss version:
+
+- **Följ med till nya modeller**: **Senaste Opus (noggrannast)**, **Senaste Sonnet** eller **Senaste Haiku (snabbast, billigast)**. gawd frågar Anthropic vilken modell som är nyast och byter själv när det kommer en ny. Du behöver inte uppdatera gawd. En ny modell kan tolka lite annorlunda och ha ett annat pris.
+- **Lås till en version**: **Claude Opus 5.6**, **Claude Opus 5.5**, **Claude Sonnet 5.6**, **Claude Sonnet 5.5** eller **Claude Haiku 5.5**. Den används tills du väljer något annat.
+
+Det val som redan är sparat gäller tills någon ändrar det. Förvalet är **Claude Opus 5.5**.
+
+Det händer att en helt ny modell inte tar emot anropet. Då använder gawd den senaste modellen i samma sort som gawd är testat med, och provar den nya igen senare. Går det inte att ta reda på vilken modell som är nyast används också den. En låst version byts aldrig ut av gawd.
+
+Vilken modell som tolkade står vid fakturan och ordererkännandet, till exempel *Tolkad av AI (Claude Opus 5.6)*, och i dialogen **Läs in struktur från ritning**. Anthropic kan själva ha bytt till en annan av sina modeller om den valda avböjde filen. Då står den som svarade.
+
+> **Exempel:** Företaget har valt **Senaste Opus**. En ny Opus kommer på måndagen. På tisdagen tolkas en faktura, och på den står den nya modellens namn. Ingen har behövt göra något.
+
+> **Anthropic sparar det som skickas till Claude Opus 5.6 i 30 dagar.** Modellen går inte att använda utan det, och det gäller därför även **Senaste Opus**. Ett vanligt konto hos Anthropic är redan inställt så. Har företaget avtalat med Anthropic att inget får sparas nekas Claude Opus 5.6, och med **Senaste Opus** används då Claude Opus 5.5. Tänk på det innan du slår på läget för ritningar, som ofta är kundens.
 
 **Automatisk AI på e-post.** En faktura från e-postlådan tolkas automatiskt bara när båda villkoren gäller:
 

@@ -11,7 +11,9 @@ import { confirmDelete } from "../../lib/confirm";
 import { useUnsavedGuard } from "../../lib/unsavedGuard";
 import {
   INVOICE_SCAN_AI_MODE_LABELS,
-  INVOICE_SCAN_AI_MODEL_LABELS,
+  INVOICE_SCAN_AI_LATEST_LABELS,
+  INVOICE_SCAN_AI_VERSIONS,
+  aiModelName,
   type DrawingAiMode,
   type InvoiceScanAiMode,
   type InvoiceScanAiModel,
@@ -157,7 +159,7 @@ export function InvoiceScanSettingsForm({ initial }: { initial: InvoiceScanSetti
         method: "POST",
         body: JSON.stringify({ ...(aiApiKey.trim() ? { apiKey: aiApiKey.trim() } : {}), model: aiModel }),
       });
-      setAiTestNotice({ ok: true, text: `Anslutningen fungerar${res.model ? ` — modell: ${res.model}` : ""}.` });
+      setAiTestNotice({ ok: true, text: `Anslutningen fungerar${res.model ? ` — modell: ${aiModelName(res.model)}` : ""}.` });
     } catch (err) {
       setAiTestNotice({ ok: false, text: testErrorText(err, "Anslutningen misslyckades") });
     } finally {
@@ -212,14 +214,36 @@ export function InvoiceScanSettingsForm({ initial }: { initial: InvoiceScanSetti
             </Field>
             <Field label="Modell" htmlFor="scanAiModel">
               <Select id="scanAiModel" value={aiModel} onChange={(e) => setAiModel(e.target.value as InvoiceScanAiModel)}>
-                {(Object.keys(INVOICE_SCAN_AI_MODEL_LABELS) as InvoiceScanAiModel[]).map((model) => (
-                  <option key={model} value={model}>
-                    {INVOICE_SCAN_AI_MODEL_LABELS[model]}
-                  </option>
-                ))}
+                <optgroup label="Följ med till nya modeller">
+                  {Object.entries(INVOICE_SCAN_AI_LATEST_LABELS).map(([model, label]) => (
+                    <option key={model} value={model}>
+                      {label}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Lås till en version">
+                  {INVOICE_SCAN_AI_VERSIONS.map((model) => (
+                    <option key={model} value={model}>
+                      {aiModelName(model)}
+                    </option>
+                  ))}
+                </optgroup>
               </Select>
             </Field>
           </FormRow>
+          {aiModel in INVOICE_SCAN_AI_LATEST_LABELS && (
+            <FormHint>
+              gawd frågar Anthropic vilken modell som är nyast och byter själv när det kommer en ny, så tolkningen och priset
+              kan ändras. Nekar den nyaste modellen anropet används den senaste som gawd är testat med. Testa anslutning visar
+              vilken det är nu.
+            </FormHint>
+          )}
+          {(aiModel === "latest-opus" || aiModel === "claude-opus-5-6") && (
+            <FormHint>
+              Claude Opus 5.6 kräver att Anthropic får spara det som skickas i 30 dagar. Så är det redan på ett vanligt konto
+              hos Anthropic.
+            </FormHint>
+          )}
           <FormRow>
             <Field label="API-nyckel" htmlFor="scanAiKey">
               <Input

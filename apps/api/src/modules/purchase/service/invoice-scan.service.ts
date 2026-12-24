@@ -415,6 +415,7 @@ export function createInvoiceScanService(deps: {
       const written = await repo.writeAiResult(id, reservedAt, {
         result,
         aiError: answer.truncated ? AI_TEXTS.truncated : null,
+        aiModel: answer.model,
         hasTextLayer: textLayer,
         pageCount,
       });

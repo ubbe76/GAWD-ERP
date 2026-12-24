@@ -28,6 +28,8 @@ export interface InvoiceInterpreterContext {
 }
 
 export interface AiInterpretation {
+  // The model that answered — as it names itself, not the setting.
+  model: string;
   fields: AiInvoiceFields;
   // The answer was cut off at max_tokens: only the head fields survived and
   // the rows are empty.
@@ -37,6 +39,7 @@ export interface AiInterpretation {
 // Ordererkännanden (step 3): the same call shape for a supplier's order
 // confirmation — the same file, the same context, its own fields.
 export interface AiOrderConfirmationInterpretation {
+  model: string;
   fields: AiOrderConfirmationFields;
   // Cut off at max_tokens: the head fields survived, the rows are empty.
   truncated: boolean;
@@ -45,6 +48,7 @@ export interface AiOrderConfirmationInterpretation {
 // Läs in från ritning (Beredning): the parts list on a drawing. Only the file
 // leaves the server.
 export interface AiDrawingBomInterpretation {
+  model: string;
   rows: AiDrawingBomRow[];
   // Cut off at max_tokens: the complete rows survived.
   truncated: boolean;
@@ -54,9 +58,9 @@ export interface InvoiceInterpreter {
   interpret(file: InvoiceInterpreterFile, context: InvoiceInterpreterContext): Promise<AiInterpretation>;
   interpretOrderConfirmation(file: InvoiceInterpreterFile, context: InvoiceInterpreterContext): Promise<AiOrderConfirmationInterpretation>;
   interpretDrawingBom(file: InvoiceInterpreterFile): Promise<AiDrawingBomInterpretation>;
-  // Testa anslutning: a minimal call with the key and model; throws
-  // InvoiceInterpreterError on any failure.
-  testConnection(): Promise<void>;
+  // Testa anslutning: a minimal call with the key and model; the model that
+  // answered. Throws InvoiceInterpreterError on any failure.
+  testConnection(): Promise<string>;
 }
 
 export interface InvoiceInterpreterConfig {

@@ -106,6 +106,8 @@ export interface OrderConfirmationDetail {
   interpretedBy: "rules" | "ai" | null;
   interpretedAt: string | null;
   aiError: string | null;
+  // The model behind the AI result; null = the rules, or before 0261.
+  aiModel: string | null;
   purchaseOrderId: string | null;
   appliedAt: string | null;
   appliedByName: string | null;

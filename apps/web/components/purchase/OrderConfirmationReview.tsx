@@ -16,7 +16,7 @@ import { confirmDelete } from "../../lib/confirm";
 import { formatStockholmDate, formatStockholmDateTime } from "../../lib/date";
 import { apiErrorMessage } from "../../lib/errorMessages";
 import { formatQuantity, formatUnitPrice } from "../../lib/format";
-import { fieldIsLow, SCAN_SOURCE_LABELS, type ScanField } from "../../lib/invoiceScan";
+import { fieldIsLow, interpretedByText, SCAN_SOURCE_LABELS, type ScanField } from "../../lib/invoiceScan";
 import { confirmedRowPrice, standardCostOffer, supplierPriceNote, supplierPriceOffer } from "../../lib/orderConfirmationPrices";
 import {
   isPendingConfirmation,
@@ -83,7 +83,7 @@ function StatusLine({ detail }: { detail: OrderConfirmationDetail }) {
       {detail.source === "email" && detail.emailFrom && <span>från {detail.emailFrom}</span>}
       {detail.source === "email" && detail.emailSubject && <span>”{detail.emailSubject}”</span>}
       <span>Inkommen {formatStockholmDateTime(detail.emailReceivedAt ?? detail.createdAt)}</span>
-      {detail.interpretedBy && <span>Tolkad av {detail.interpretedBy === "ai" ? "AI" : "reglerna"}</span>}
+      {detail.interpretedBy && <span>{interpretedByText(detail)}</span>}
       {detail.pageCount !== null && (
         <span>
           {detail.pageCount} {detail.pageCount === 1 ? "sida" : "sidor"}

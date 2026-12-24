@@ -413,7 +413,7 @@ export function createInvoiceScanRepository(db: Db) {
           hasTextLayer: write.hasTextLayer,
           pageCount: write.pageCount,
           ...(write.interpreted
-            ? { status: "interpreted" as const, interpretedBy: write.interpretedBy, interpretedAt: new Date() }
+            ? { status: "interpreted" as const, interpretedBy: write.interpretedBy, interpretedAt: new Date(), aiModel: null }
             : {}),
           updatedAt: new Date(),
         })
@@ -454,7 +454,7 @@ export function createInvoiceScanRepository(db: Db) {
     async writeAiResult(
       id: string,
       reservedAt: Date,
-      write: { result: unknown; aiError: string | null; hasTextLayer: boolean | null; pageCount: number | null }
+      write: { result: unknown; aiError: string | null; aiModel: string; hasTextLayer: boolean | null; pageCount: number | null }
     ): Promise<InvoiceScanRow | null> {
       const now = new Date();
       const [row] = await db
@@ -467,6 +467,7 @@ export function createInvoiceScanRepository(db: Db) {
           interpretedBy: "ai",
           interpretedAt: now,
           aiError: write.aiError,
+          aiModel: write.aiModel.slice(0, 100),
           aiStartedAt: null,
           updatedAt: now,
         })
