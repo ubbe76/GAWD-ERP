@@ -689,7 +689,7 @@ för detaljer, återställning och krav på förvaringsort.
 
 ## Status
 
-**Version 0.8.55 — en tidig version (0.x)**, se rutan överst. Funktionerna nedan är byggda och testade,
+**Version 0.8.56 — en tidig version (0.x)**, se rutan överst. Funktionerna nedan är byggda och testade,
 och de flesta flöden är provade från början till slut på en utvecklingsserver. Systemet har ännu inte
 använts i ett företags dagliga drift, så återkoppling från den som provar är värdefull.
 
@@ -722,8 +722,10 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   för Struktur (BOM, redigerbara rader med cykelskydd), Rutt (redigerbara
   operationer), lagersaldo, kalkyl (för-/efterkalkyl-underlag och
   **Pröva påslag**) och
-  **filer** (ritningar i PDF/JPEG/PNG, max 20 MB, som följer med
-  TO-utskriften och kan bifogas i ordermejl); **flikarna anpassas efter
+  **filer** (ritningar i PDF/JPEG/PNG, max 20 MB, där varje fil kryssas för
+  tillverkning, inköp eller försäljning och då följer med ordern på
+  utskriften och i mejlet); strukturen kan **läsas in från ritningens
+  stycklista** och granskas innan den sparas; **flikarna anpassas efter
   artikeltyp** — Beredning visas bara för tillverkade artiklar, medan köpta
   och tjänsteartiklar i stället får en **Inköp-flik** med redigerbar
   leverantörskatalog (pris, valuta, ledtid och leverantörens artikelnummer
@@ -750,7 +752,8 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   (AISI 304, SS 2333 …), sökbara överallt där material väljs;
   artikelns **form och mått** (plåt, stång, rör — fyrkantrör efter KKR,
   VKR eller precisionsrör — eller balk med katalogens vikt per meter)
-  ger teoretisk och verklig vikt; en **plåtdetalj** får sin area ur den
+  ger teoretisk och verklig vikt, och vikten på en sammansatt artikel
+  **räknas ut ur strukturen**; en **plåtdetalj** får sin area ur den
   utbredda plåtens **DXF-fil**, och inköpsraden visar vikten och
   **priset per kg**
 - **Inköp** — leverantörer med leverantörskort (flikar Allmänt /
@@ -892,7 +895,8 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   tillverkningsordrarna för det som saknas, med färdigdatum mot kundens datum; **Skapa det som saknas** på
   kundordern och tillverkningsordern skapar tillverkningsordrar, inköp och
   lego i ett svep, och fliken **Försörjning** på kundordern samlar det som
-  saknas, är sent eller inte skickat; artikelns **Styrning** avgör om den
+  saknas, är sent eller inte skickat; kundorderns tillverkningsordrar skapas
+  och ändras **bredvid kundordern** i samma flik; artikelns **Styrning** avgör om den
   köps och tillverkas mot order eller fylls på mot lager
 - **Tidrapportering & personal** — **stämpelterminal** (helskärmsvy för en
   delad skärm i verkstaden: närvarostämpling kom/gå med sifferknappsats,
