@@ -39,6 +39,20 @@
   font-size: 13.5px;
 }
 
+.read p {
+  margin: 0;
+}
+
+/* The rows counted by the same marks as the list has, so the line is the
+   list's key as well. */
+.read .summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-bottom: 6px;
+}
+
 .list {
   margin: 12px 0;
 }
@@ -85,12 +99,23 @@
   cursor: pointer;
 }
 
-.note:has(> .link) {
+/* Where the row's article stands, first under the field in every row, with
+   what can be done about it. */
+.status {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 2px 14px;
+  min-height: 28px;
+  font-size: 12px;
 }
 
+/* A quiet mark is an answer here, not a remark: as strong as the filled ones,
+   and apart from the grey notes under it. */
+.status[data-quiet] > span:first-child {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
 
 .note,
 .problem {

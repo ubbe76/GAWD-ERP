@@ -786,6 +786,15 @@ Har artikelns ritning en stycklista (BOM) kan gawd läsa den och föreslå struk
 - **Artikel**: artikeln som läggs in. Du kan alltid välja en annan.
 - **Antal** och **Enhet**: går att ändra på varje rad.
 
+**Märket under artikeln** säger var raden står:
+
+- **Redan i strukturen med 2 st** (grå prick): artikeln ligger redan i strukturen, med det antal som står där. Raden är inte ikryssad. Kryssar du i den läggs artikeln in en gång till, och märket blir gult.
+- **Finns i registret** (grön prick): artikeln finns i artikelregistret och kopplas till strukturen.
+- **Ny artikel** (blått märke): artikeln finns inte och skapas när du lägger till raderna.
+- **Välj artikel** (rött märke): du behöver välja en artikel eller skapa en ny.
+
+Överst räknas raderna med samma märken, till exempel *8 rader lästa:* följt av *1 redan i strukturen*, *2 finns i registret*, *4 nya artiklar* och *1 att välja artikel för*. Antalen följer med när du ändrar i listan. På en rad som inte är ikryssad visas märket som en prick utan färgad ruta.
+
 **Vilken artikel en rad får:**
 
 - **Artikelnumret finns i artikelregistret.** Artikeln kopplas direkt. Stora och små bokstäver spelar ingen roll.
@@ -803,7 +812,7 @@ En rad med röd kant saknar något, till exempel antal. Fyll i det eller bocka u
 
 Knappen längst ner säger vad som händer, till exempel **Lägg till 6 rader och skapa 3 nya artiklar**. Alla ikryssade rader läggs till på en gång. Går en rad inte att spara, till exempel för att numret redan är upptaget, läggs ingen till och dialogen säger varför. De nya artiklarna får grundenheten på raden och kan sedan kompletteras på sina egna artikelkort.
 
-> **Exempel:** Du har skapat arbetsbänken 3010 och laddat upp ritningen. Stycklistan har fem rader. Benstativet 3011 och röret 1040 finns redan och kopplas direkt, och röret som är 4 st à 1 250 mm får antalet 5 m. Gaveln R-3012 är ritningsnumret på artikel 3012, så du klickar på **Använd 3012**. Ställfoten 1061 finns inte och skapas som ny. Skruvarna bockar du ur. Sedan klickar du på **Lägg till 4 rader och skapa 1 ny artikel**.
+> **Exempel:** Du har skapat arbetsbänken 3010 och laddat upp ritningen. Stycklistan har fem rader. Benstativet 3011 och röret 1040 är märkta **Finns i registret** och kopplas direkt, och röret som är 4 st à 1 250 mm får antalet 5 m. Gaveln R-3012 är ritningsnumret på artikel 3012, så du klickar på **Använd 3012**. Ställfoten 1061 är märkt **Ny artikel** och skapas. Skruvarna bockar du ur. Sedan klickar du på **Lägg till 4 rader och skapa 1 ny artikel**.
 
 **När ritningen inte går att läsa.** gawd läser texten i PDF:en och letar efter en tabell med en kolumn för antal och en för artikelnummer eller benämning, på svenska, engelska eller tyska. En inskannad ritning, ett foto eller en PDF där texten är sparad som linjer har ingen text att läsa. Dialogen säger då det. En administratör kan slå på AI-tolkning för sådana ritningar, se [AI-tolkning](/hjalp/system#ai-tolkning). Då finns knappen **Tolka med AI**. Den skickar ritningen till AI-tjänsten, och svaret visas i samma lista. Rader som AI:n var osäker på är märkta *Osäker läsning. Jämför med ritningen.*
 

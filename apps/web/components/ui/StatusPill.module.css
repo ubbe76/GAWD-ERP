@@ -99,3 +99,7 @@
 .quiet.done .dot {
   background: var(--status-done);
 }
+/* Its own grey, also where the text beside it is stronger. */
+.quiet.draft .dot {
+  background: var(--color-text-secondary);
+}
