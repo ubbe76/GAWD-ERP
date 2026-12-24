@@ -303,6 +303,17 @@ export async function articleRoutes(app: FastifyInstance, opts: { service: Artic
     }
   });
 
+  // Räkna ut ur strukturen (Allmänt, Vikt & mått): computes and answers, the
+  // article's Vikt (kg) is written by PATCH /articles/:id like any other.
+  app.get<{ Params: { id: string } }>("/articles/:id/structure-weight", async (req, reply) => {
+    try {
+      return await service.getStructureWeight(req.params.id);
+    } catch (err) {
+      if (err instanceof ArticleNotFoundError) return reply.code(404).send(errorBody(err));
+      throw err;
+    }
+  });
+
   app.post<{ Params: { id: string } }>("/articles/:id/bom", async (req, reply) => {
     const input = createBomComponentSchema.parse(req.body);
     try {

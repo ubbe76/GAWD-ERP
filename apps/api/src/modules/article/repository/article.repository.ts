@@ -66,6 +66,7 @@ import { articleVatRateSql } from "./article-vat-rate.js";
 import { getOrCreateDefaultUnitId } from "./default-unit.js";
 import { assertBarcodeFree } from "./article-barcode.js";
 import { BOM_STRUCTURE_LOCK_SQL, bomReaches } from "./bom-write.js";
+import { structureWeightSources } from "./structure-weight-sources.js";
 import { clearCopiedArticles, listCopiedArticleIds, listCopiedArticleRows, removeCopiedArticles, setCopiedArticles } from "./copied-articles.js";
 import { articleNumberRangesCondition } from "../../costing/repository/pre-calculation-batch.repository.js";
 import type { ArticleNumberRange } from "@navet/shared";
@@ -868,6 +869,10 @@ export function createArticleRepository(db: Db) {
     async findRoutingOperationById(operationId: string) {
       const [row] = await db.select().from(routingOperations).where(eq(routingOperations.id, operationId));
       return row ?? null;
+    },
+
+    async structureWeightSources(articleId: string) {
+      return structureWeightSources(db, articleId);
     },
 
     async getBomComponents(parentArticleId: string) {

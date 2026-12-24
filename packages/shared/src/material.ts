@@ -327,5 +327,53 @@ export function articleTradeWeight(input: {
   return { kgPerBaseUnit, density: resolved?.density ?? null, origin: resolved?.origin ?? null };
 }
 
+// The article's REAL weight (fysisk densitet) in kg per base unit from its
+// form, the same figure as Allmänt's Använd som vikt. Null without a form, a
+// density or a base unit the form can be weighed in.
+export function articleRealWeight(input: {
+  profile: unknown;
+  weightPerMeter: number | null;
+  baseUnitCode: string;
+  source: DensitySource;
+}): number | null {
+  if (input.profile == null) return null;
+  const parsed = articleProfileSchema.safeParse(input.profile);
+  if (!parsed.success) return null;
+  const weights = articleProfileWeights(parsed.data, input.source, "physical", input.weightPerMeter);
+  const kg = weights ? weightPerUnit(weights, input.baseUnitCode) : null;
+  return kg !== null && kg > 0 ? kg : null;
+}
+
+// GET /articles/:id/structure-weight — Räkna ut ur strukturen on Allmänt: the
+// parts of the article's structure and what each weighs, for the list where
+// the user ticks what is to count. Where a part's weight comes from:
+//  - quantity:  the row is in kg, g or t — the quantity is the weight
+//  - own:       the part's own Vikt (kg)
+//  - form:      its material and form (the real weight)
+//  - structure: its own structure — the parts are in `children`
+//  - null:      none of them, the part has no weight (saknar vikt)
+export type StructureWeightSource = "quantity" | "own" | "form" | "structure";
+export interface StructureWeightRow {
+  bomRowId: string;
+  articleId: string;
+  articleNumber: string;
+  name: string;
+  // As the structure shows it: in the row's unit, per base unit of the parent.
+  quantity: number;
+  unitCode: string;
+  // The same in the part's base unit — what `children` is multiplied by.
+  baseQuantity: number;
+  source: StructureWeightSource | null;
+  // kg for the row's whole quantity, unrounded; null for structure (the sum
+  // of the children the user keeps) and for a part without a weight.
+  weight: number | null;
+  children: StructureWeightRow[];
+}
+export interface StructureWeightView {
+  unitCode: string;
+  // Kalkyl rows and tjänster are left out: they are not in the product.
+  rows: StructureWeightRow[];
+}
+
 // GET /articles/:id/trade-weight?supplierId= — the row dialog's Pris per kg.
 export const articleTradeWeightQuerySchema = z.object({ supplierId: z.string().uuid().optional() }).strict();

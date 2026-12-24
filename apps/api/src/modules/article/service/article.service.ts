@@ -6,6 +6,7 @@ import type {
   CopiedArticlesQuery,
   CopiedArticlesRemoveInput,
   CopiedArticlesSetInput,
+  StructureWeightView,
   VariantOf,
 } from "@navet/shared";
 // Kopierat (#28): the cap error is the repository leaf's (its transaction
@@ -45,6 +46,7 @@ import { DEFAULT_ARTICLE_SERIES_KEY, SeriesExhaustedError, formatSeriesNumber } 
 import { DEFAULT_SERIAL_SERIES_KEY } from "../../stock/service/serial-numbers.js";
 import { COPIED_ARTICLES_MAX, ERROR_CODES, type ImportExportArticleSelection } from "@navet/shared";
 import { codeFromName, errorBody } from "../../system/service/error-body.js";
+import { structureWeightRows } from "./structure-weight.js";
 import { assertModeAllowed } from "../../configurator/service/configurator-rules.js";
 import { StockLocationNotFoundError } from "../../stock/service/stock.errors.js";
 import { batchTrackableArticle, mentionsTracking, resolveTracking, type ArticleTracking } from "../../stock/service/batch-tracking.js";
@@ -1090,6 +1092,16 @@ export function createArticleService(
         costingOnly: false,
         children: await walk(articleId, new Set()),
       };
+    },
+
+    // Allmänt → Räkna ut ur strukturen: the structure's parts and what each
+    // weighs. Only read (structure-weight.ts) — the user ticks what is to
+    // count and decides whether the sum becomes the article's Vikt (kg).
+    async getStructureWeight(articleId: string): Promise<StructureWeightView> {
+      const article = await repo.findById(articleId);
+      if (!article) throw new ArticleNotFoundError(articleId);
+      const { rows, components } = await repo.structureWeightSources(articleId);
+      return { unitCode: article.unit, rows: structureWeightRows(articleId, rows, components) };
     },
 
     async createArticleGroup(input: CreateArticleGroupInput, userId: string | null = null) {
