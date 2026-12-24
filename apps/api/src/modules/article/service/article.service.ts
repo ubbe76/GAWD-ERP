@@ -31,7 +31,10 @@ import {
   type CreateBomComponentInput,
   type CreateDrawingRevisionInput,
   type ListArticlesQuery,
+  type DocumentFile,
+  type FileDocumentArea,
   type UpdateArticleDrawingInput,
+  type UpdateArticleFileInput,
   type UpdateArticleGroupInput,
   type UpdateArticleInput,
   type BatchUpdateArticleRow,
@@ -42,7 +45,8 @@ import {
 } from "@navet/shared";
 import type { Db, Tx } from "@navet/db";
 import type { ArticleRepository } from "../repository/article.repository.js";
-import type { DrawingFileRef, DrawingFileWithData } from "../repository/drawing-files.js";
+import type { DrawingFileMeta, DrawingFileRef } from "../repository/drawing-files.js";
+import { toDocumentFile } from "./document-files.js";
 import type { AuditWriter } from "../../system/repository/audit.repository.js";
 import { isForeignKeyViolation, isUniqueViolation } from "../../system/service/db-errors.js";
 import { DEFAULT_ARTICLE_SERIES_KEY, SeriesExhaustedError, formatSeriesNumber } from "../../system/service/number-series.js";
@@ -290,16 +294,18 @@ export interface ArticleUnitReader {
   ): Promise<{ unitId: string | null; unitFactor: number | null }>;
 }
 
-// Narrow reader for cross-module use (TO printout, order email attachments)
-// — same pattern as RegisterReferenceReader/StockBalanceReader.
-// filesWithData: the files in force (loose + the drawings' active
-// revisions'), for the order mails. drawingFilesWithData: the ONE rule with
-// an order's snapshot and an operation's chosen drawings (drawing-files.ts)
-// — the TO printout and the lego mail.
+// Narrow reader for cross-module use (the orders' printouts and mails) —
+// same pattern as RegisterReferenceReader/StockBalanceReader.
+// documentFiles: the files in force (loose + the drawings' active
+// revisions') of an order's articles, with the article card's choice for the
+// kind of document. drawingFiles: the ONE rule with an order's snapshot and
+// an operation's chosen drawings (drawing-files.ts) — the TO and a lego row.
+// fileContents: the bytes, only for the files actually printed or sent.
 export interface ArticleFileReader {
   listFiles(articleId: string): Promise<{ id: string; filename: string; contentType: string; sizeBytes: number }[]>;
-  filesWithData(articleIds: string[]): Promise<{ id: string; filename: string; contentType: string; data: Buffer }[]>;
-  drawingFilesWithData(ref: DrawingFileRef): Promise<DrawingFileWithData[]>;
+  documentFiles(articleIds: readonly string[], area: FileDocumentArea): Promise<DocumentFile[]>;
+  drawingFiles(ref: DrawingFileRef): Promise<DrawingFileMeta[]>;
+  fileContents(fileIds: readonly string[]): Promise<Map<string, Buffer>>;
 }
 
 export class ArticleRevisionNotFoundError extends Error {
@@ -1233,8 +1239,25 @@ export function createArticleService(
       if (result.kind === "not-drawing") throw new DrawingRevisionFileTypeError();
     },
 
-    async drawingFilesWithData(ref: DrawingFileRef) {
-      return repo.drawingFilesWithData(ref);
+    // Filer på dokument: which documents the file follows — for a drawing
+    // revision's file the drawing's choice, inherited by its next revision.
+    async updateFile(articleId: string, fileId: string, input: UpdateArticleFileInput) {
+      if (!(await repo.updateFileChoice(articleId, fileId, input))) throw new ArticleFileNotFoundError(fileId);
+      return (await repo.listFiles(articleId)).find((file) => file.id === fileId)!;
+    },
+
+    async drawingFiles(ref: DrawingFileRef) {
+      return repo.drawingFiles(ref);
+    },
+
+    async documentFiles(articleIds: readonly string[], area: FileDocumentArea) {
+      return (await repo.currentFilesOfArticles(articleIds)).map((file) =>
+        toDocumentFile(file, { id: file.articleId, articleNumber: file.articleNumber }, area)
+      );
+    },
+
+    async fileContents(fileIds: readonly string[]) {
+      return repo.articleFileContents(fileIds);
     },
 
     async downloadFile(articleId: string, fileId: string) {
@@ -1246,10 +1269,6 @@ export function createArticleService(
     async deleteFile(articleId: string, fileId: string) {
       const row = await repo.deleteFile(articleId, fileId);
       if (!row) throw new ArticleFileNotFoundError(fileId);
-    },
-
-    async filesWithData(articleIds: string[]) {
-      return repo.filesWithData(articleIds);
     },
 
     // --- Artikelrevisioner ---

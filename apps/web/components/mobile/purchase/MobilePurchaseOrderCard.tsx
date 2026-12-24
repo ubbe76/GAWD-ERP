@@ -51,13 +51,11 @@ export function MobilePurchaseOrderCard({
   order,
   rows,
   contact,
-  drawingCount,
   today,
 }: {
   order: PurchaseOrder;
   rows: PurchaseOrderRow[];
   contact: MobileSupplierContact;
-  drawingCount: number;
   today: string;
 }) {
   const router = useRouter();
@@ -349,6 +347,7 @@ export function MobilePurchaseOrderCard({
               label: "Skicka via e-post",
               modalTitle: `Skicka ${order.orderNumber} via e-post`,
               endpoint: `/api/v1/purchase-orders/${order.id}/send-email`,
+              filesHref: `/api/v1/purchase-orders/${order.id}/document-files`,
               ccSupplierId: order.supplierId,
               mail: {
                 kind: "purchaseOrder",
@@ -362,7 +361,6 @@ export function MobilePurchaseOrderCard({
               },
             }}
             defaultTo={order.defaultRecipient ?? ""}
-            drawingCount={drawingCount}
             onSuccess={() => {
               setMailOpen(false);
               notify(`${order.orderNumber} är skickad`);

@@ -325,7 +325,7 @@ Ritningen är den revision ordern byggs efter (se [Tillverkning](/hjalp/tillverk
 
 ### Skriv ut arbetsorder
 
-Arbetsordern är tillverkningsordern med ritningarna som extra sidor, samma utskrift som **Skriv ut TO** på tillverkningsordern (se [Tillverkning](/hjalp/tillverkning#skriv-ut-to)). Knappen **Skriv ut arbetsorder** under varje pågående stämpling skriver ut den när du vill. Knappen visar **Skriver ut…** medan utskriften hämtas.
+Arbetsordern är tillverkningsordern med filerna som är ikryssade för **Tillverkning** på artikelkortet som extra sidor, samma utskrift som **Skriv ut TO** på tillverkningsordern (se [Tillverkning](/hjalp/tillverkning#skriv-ut-to)). Knappen **Skriv ut arbetsorder** under varje pågående stämpling skriver ut den när du vill. Knappen visar **Skriver ut…** medan utskriften hämtas.
 
 Inställningen **Skriv ut arbetsorder och ritning vid instämpling** (System → Inställningar, se [Inställningar](/hjalp/system#installningar)) avgör om terminalen också skriver ut arbetsordern av sig själv när du trycker **Starta valda** (eller **Starta ställ**/**Starta produktion**):
 

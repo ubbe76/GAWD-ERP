@@ -96,15 +96,22 @@ describe("article files", () => {
     );
   });
 
-  it("returns file bytes for several articles at once (TO printout / email attachments)", async () => {
+  it("lists several articles' files at once and reads the chosen ones' bytes (printouts / email attachments)", async () => {
     const a = await makeArticle();
     const b = await makeArticle();
     await articleService.addFile(a.id, { filename: "a.png", contentType: "image/png", data: PNG_1PX });
     await articleService.addFile(b.id, { filename: "b.png", contentType: "image/png", data: PNG_1PX });
 
-    const files = await articleService.filesWithData([a.id, b.id]);
-    expect(files.map((f) => f.filename).sort()).toEqual(["a.png", "b.png"]);
-    expect(await articleService.filesWithData([])).toHaveLength(0);
+    // In the order the articles are given — an order's row order.
+    const files = await articleService.documentFiles([b.id, a.id, b.id], "purchase");
+    expect(files.map((f) => [f.filename, f.articleNumber])).toEqual([
+      ["b.png", b.articleNumber],
+      ["a.png", a.articleNumber],
+    ]);
+    expect(await articleService.documentFiles([], "purchase")).toHaveLength(0);
+    const contents = await articleService.fileContents([files[0]!.fileId]);
+    expect([...contents.keys()]).toEqual([files[0]!.fileId]);
+    expect(contents.get(files[0]!.fileId)!.equals(PNG_1PX)).toBe(true);
   });
 });
 
@@ -130,7 +137,7 @@ describe("pdf-merge", () => {
     expect(await pages(merged)).toBe((await pages(base)) + 1);
   });
 
-  it("merges PDF attachments and skips unreadable files instead of failing", async () => {
+  it("merges PDF attachments and gives an unreadable file a page that says so", async () => {
     const base = await documentPdfService.renderPickList({
       documentNumber: "KO-2",
       printedAt: new Date("2026-01-01"),
@@ -142,10 +149,12 @@ describe("pdf-merge", () => {
 
     const merged = await appendFilesToPdf(base, [
       { filename: "ritning.pdf", contentType: "application/pdf", data: base },
-      { filename: "trasig.png", contentType: "image/png", data: Buffer.from("inte en bild") },
+      // Ł is outside the standard font — the page is still made.
+      { filename: "trasig Ł.png", contentType: "image/png", data: Buffer.from("inte en bild") },
     ]);
     expect(merged.subarray(0, 4).toString()).toBe("%PDF");
-    expect(merged.length).toBeGreaterThan(base.length);
+    const pages = async (buffer: Buffer) => (await PDFDocument.load(buffer)).getPageCount();
+    expect(await pages(merged)).toBe(2 * (await pages(base)) + 1);
   });
 
   it("returns the original buffer when there is nothing to append", async () => {

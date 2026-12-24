@@ -6,6 +6,7 @@ import { registerListCsvRoute } from "../../system/routes/csv-export.js";
 import { errorBody } from "../../system/service/error-body.js";
 import { emailLogExportColumns } from "../service/export-columns.js";
 import type { MailService } from "../service/mail.service.js";
+import { resendFileSelection } from "../../article/service/document-files.js";
 import { AlertDigestResendError, resendAccessRule } from "../service/resend-access.js";
 import { EmailLogEntryNotFoundError, MailSendError, SmtpNotConfiguredError } from "../service/mail.service.js";
 import type { PurchaseService } from "../../purchase/service/purchase.service.js";
@@ -102,6 +103,8 @@ export async function mailRoutes(
         subject: entry.subject,
         message: entry.message,
         attachDrawings: entry.attachDrawings,
+        // The logged choice of files; one removed since is left out.
+        files: resendFileSelection(entry),
       };
       const sender = entry.senderId;
       switch (entry.documentType) {

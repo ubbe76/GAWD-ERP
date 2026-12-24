@@ -17,6 +17,7 @@ import {
   receiptLabelsSchema,
   receiptPalletCardSchema,
   createSupplierSchema,
+  documentFilesQuerySchema,
   idListQuerySchema,
   listGoodsReceiptsQuerySchema,
   listInquiriesQuerySchema,
@@ -422,9 +423,20 @@ export async function purchaseRoutes(app: FastifyInstance, opts: { service: Purc
     }
   });
 
-  app.get<{ Params: { id: string } }>("/inquiries/:id/pdf", async (req, reply) => {
+  // Filer på dokument: what can follow the inquiry, and what does unless
+  // ?files= on the PDF or the mail's fileKeys says otherwise.
+  app.get<{ Params: { id: string } }>("/inquiries/:id/document-files", async (req, reply) => {
     try {
-      const { filename, content } = await service.getInquiryPdf(req.params.id);
+      return await service.listInquiryDocumentFiles(req.params.id);
+    } catch (err) {
+      return inquiryError(err, reply);
+    }
+  });
+
+  app.get<{ Params: { id: string } }>("/inquiries/:id/pdf", async (req, reply) => {
+    const { files } = documentFilesQuerySchema.parse(req.query);
+    try {
+      const { filename, content } = await service.getInquiryPdf(req.params.id, files);
       reply.header("Content-Type", "application/pdf");
       reply.header("Content-Disposition", contentDisposition(filename));
       return reply.send(content);
@@ -681,9 +693,20 @@ export async function purchaseRoutes(app: FastifyInstance, opts: { service: Purc
     }
   });
 
-  app.get<{ Params: { id: string } }>("/purchase-orders/:id/pdf", async (req, reply) => {
+  // Filer på dokument, as for the inquiry.
+  app.get<{ Params: { id: string } }>("/purchase-orders/:id/document-files", async (req, reply) => {
     try {
-      const { filename, content } = await service.getPurchaseOrderPdf(req.params.id);
+      return await service.listPurchaseOrderDocumentFiles(req.params.id);
+    } catch (err) {
+      if (err instanceof PurchaseOrderNotFoundError) return reply.code(404).send(errorBody(err));
+      throw err;
+    }
+  });
+
+  app.get<{ Params: { id: string } }>("/purchase-orders/:id/pdf", async (req, reply) => {
+    const { files } = documentFilesQuerySchema.parse(req.query);
+    try {
+      const { filename, content } = await service.getPurchaseOrderPdf(req.params.id, files);
       reply.header("Content-Type", "application/pdf");
       reply.header("Content-Disposition", contentDisposition(filename));
       return reply.send(content);

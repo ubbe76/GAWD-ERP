@@ -132,7 +132,7 @@ describe("ritningsrevisionens fil", () => {
 
   it("sends the files in force with the order mails: loose and the active revision's, never an older one's", async () => {
     const f = await makeDrawingArticle();
-    expect((await articleService.filesWithData([f.article.id])).map((x) => x.filename).sort()).toEqual(["a.png", "lös.png"]);
+    expect((await articleService.documentFiles([f.article.id], "purchase")).map((x) => x.filename).sort()).toEqual(["a.png", "lös.png"]);
   });
 });
 
@@ -158,7 +158,7 @@ describe("revisionerna TO:n byggs efter", () => {
       ["R-1", "A", "B", true, false],
       ["R-2", null, null, true, true],
     ]);
-    const printedFiles = await articleService.drawingFilesWithData({ articleId: f.article.id, moId: order.id });
+    const printedFiles = await articleService.drawingFiles({ articleId: f.article.id, moId: order.id });
     expect(printedFiles.map((x) => x.filename)).toEqual(["a.png", "lös.png"]);
 
     // Uppdatera: today's revisions, logged.
@@ -168,7 +168,7 @@ describe("revisionerna TO:n byggs efter", () => {
       ["R-1", "B", "b.png"],
       ["R-2", null, null],
     ]);
-    expect((await articleService.drawingFilesWithData({ articleId: f.article.id, moId: order.id })).map((x) => x.filename)).toEqual([
+    expect((await articleService.drawingFiles({ articleId: f.article.id, moId: order.id })).map((x) => x.filename)).toEqual([
       "b.png",
       "lös.png",
     ]);
@@ -196,7 +196,7 @@ describe("revisionerna TO:n byggs efter", () => {
     const view = await mfg.getOrderRevisions(order.id);
     expect(view.snapshotAt).toBeNull();
     expect(view.drawings.map((d) => [d.revision, d.changed])).toEqual([["B", false]]);
-    expect((await articleService.drawingFilesWithData({ articleId: f.article.id, moId: order.id })).map((x) => x.filename)).toEqual([
+    expect((await articleService.drawingFiles({ articleId: f.article.id, moId: order.id })).map((x) => x.filename)).toEqual([
       "b.png",
       "lös.png",
     ]);
@@ -378,11 +378,11 @@ describe("DXF som artikelfil (Plåtdetalj, 2026-12-04)", () => {
     const user = await makeUser();
     const f = await makeDrawingArticle();
     await articleService.addFile(f.article.id, dxf("konsol.dxf"));
-    expect((await articleService.filesWithData([f.article.id])).map((x) => x.filename).sort()).toEqual(["a.png", "konsol.dxf", "lös.png"]);
+    expect((await articleService.documentFiles([f.article.id], "purchase")).map((x) => x.filename).sort()).toEqual(["a.png", "konsol.dxf", "lös.png"]);
     const wc = await mfg.createWorkCenter(parsed(createWorkCenterSchema, { code: "200", name: "Laser", active: true }));
     await mfg.createRoutingOperation(f.article.id, parsed(createRoutingOperationSchema, { sequenceNo: 10, workCenterId: wc.id, setupTime: 5, runTimePerUnit: 1 }));
     const order = await mfg.createManufacturingOrder({ articleId: f.article.id, quantity: 1 }, user.id);
-    expect((await articleService.drawingFilesWithData({ articleId: f.article.id, moId: order.id })).map((x) => x.filename)).toContain("konsol.dxf");
+    expect((await articleService.drawingFiles({ articleId: f.article.id, moId: order.id })).map((x) => x.filename)).toContain("konsol.dxf");
     const [op] = await mfg.listOperations(order.id);
     expect((await mfg.listOperationDrawingFiles(order.id, op!.id))!.map((x) => x.filename)).toEqual(["a.png", "lös.png"]);
     const { content } = await mfg.getManufacturingOrderPdf(order.id);
@@ -452,7 +452,7 @@ describe("Kopiera från — ritningar och filer", () => {
     const [op] = await mfg.listRoutingOperations(copy.id);
     expect(op!.drawings).toEqual([{ id: drawing!.id, drawingNumber: "R-1" }]);
     expect(op!.files).toEqual([]);
-    const forOperation = await articleService.drawingFilesWithData({ articleId: copy.id, routingOperationId: op!.id });
+    const forOperation = await articleService.drawingFiles({ articleId: copy.id, routingOperationId: op!.id });
     expect(forOperation.map((x) => x.filename)).toEqual(["a.png"]);
   });
 

@@ -14,6 +14,7 @@ import {
   createProductionGroupSchema,
   createRoutingOperationSchema,
   createWorkCenterSchema,
+  documentFilesQuerySchema,
   idListQuerySchema,
   listManufacturingOrdersQuerySchema,
   listManufacturingReportsQuerySchema,
@@ -594,9 +595,21 @@ export async function manufacturingRoutes(app: FastifyInstance, opts: { service:
     }
   );
 
-  app.get<{ Params: { id: string } }>("/manufacturing-orders/:id/pdf", { config: { access: MO_READ } }, async (req, reply) => {
+  // Filer på dokument: what can follow the printout, and what does unless
+  // ?files= on the PDF below says otherwise.
+  app.get<{ Params: { id: string } }>("/manufacturing-orders/:id/document-files", { config: { access: MO_READ } }, async (req, reply) => {
     try {
-      const { filename, content } = await service.getManufacturingOrderPdf(req.params.id);
+      return await service.listDocumentFiles(req.params.id);
+    } catch (err) {
+      if (err instanceof ManufacturingOrderNotFoundError) return reply.code(404).send(errorBody(err));
+      throw err;
+    }
+  });
+
+  app.get<{ Params: { id: string } }>("/manufacturing-orders/:id/pdf", { config: { access: MO_READ } }, async (req, reply) => {
+    const { files } = documentFilesQuerySchema.parse(req.query);
+    try {
+      const { filename, content } = await service.getManufacturingOrderPdf(req.params.id, files);
       reply.header("Content-Type", "application/pdf");
       reply.header("Content-Disposition", contentDisposition(filename));
       return reply.send(content);

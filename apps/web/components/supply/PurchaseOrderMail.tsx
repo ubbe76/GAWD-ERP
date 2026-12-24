@@ -51,11 +51,11 @@ export function PurchaseOrderMailModal({
         label: "Maila",
         modalTitle: `Skicka ${order.orderNumber} via e-post`,
         endpoint: `/api/v1/purchase-orders/${order.id}/send-email`,
+        filesHref: `/api/v1/purchase-orders/${order.id}/document-files`,
         ccSupplierId: order.supplierId,
         mail: { kind: "purchaseOrder", language: documentLanguageOf(order.supplierLanguage), values: { number: order.orderNumber, supplier: order.supplierName } },
       }}
       defaultTo={order.defaultRecipient ?? ""}
-      drawingCount={0}
       onSuccess={() => onSent(order.id)}
     />
   );

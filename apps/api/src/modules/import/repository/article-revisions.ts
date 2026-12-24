@@ -5,6 +5,7 @@
 // is ever removed — the card's own Ta bort is the only way out.
 import { and, inArray } from "drizzle-orm";
 import { articleDrawingRevisions, articleDrawings, articleRevisions, type Tx } from "@navet/db";
+import { newFileChoice } from "../../article/repository/new-file-choice.js";
 import type { ArticleRevisionPlan } from "../service/articles.js";
 
 const CHUNK_SIZE = 500;
@@ -119,10 +120,11 @@ export async function applyImportedRevisions(tx: Tx, rows: ImportedRevisions[]):
 
   const drawingRows = rows.filter((row) => row.drawingNumber !== null);
   if (drawingRows.length === 0) return;
+  const choice = await newFileChoice(tx);
   for (const part of chunk(drawingRows)) {
     await tx
       .insert(articleDrawings)
-      .values(part.map((row) => ({ articleId: row.articleId, drawingNumber: row.drawingNumber! })))
+      .values(part.map((row) => ({ articleId: row.articleId, drawingNumber: row.drawingNumber!, ...choice })))
       .onConflictDoNothing({ target: [articleDrawings.articleId, articleDrawings.drawingNumber] });
   }
 

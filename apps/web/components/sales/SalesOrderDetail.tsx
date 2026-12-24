@@ -149,7 +149,6 @@ interface SalesOrderDetailProps {
   confirmationMail?: {
     config: SendButtonConfig;
     defaultTo: string;
-    drawingCount: number;
     configurationPrices: boolean | null;
     history: ConfirmationHistory | null;
   };
@@ -1755,7 +1754,6 @@ export function SalesOrderDetail({
           onClose={() => setConfirmationOpen(false)}
           config={confirmationMail.config}
           defaultTo={confirmationMail.defaultTo}
-          drawingCount={confirmationMail.drawingCount}
           configurationPrices={confirmationMail.configurationPrices}
           onSuccess={() => {
             setConfirmationOpen(false);

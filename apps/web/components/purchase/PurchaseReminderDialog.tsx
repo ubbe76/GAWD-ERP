@@ -82,7 +82,6 @@ export function PurchaseReminderDialog({
               key={kind}
               config={config}
               defaultTo={defaultTo}
-              drawingCount={0}
               attachmentNote={
                 kind === "delivery"
                   ? "Inköpsordern bifogas som PDF. {rader} ersätts med raderna som återstår och deras datum när mejlet skickas."

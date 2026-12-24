@@ -3,6 +3,7 @@
 // import's runs), so an error reads the same wherever it is met.
 import { ZodError } from "zod";
 import { isBookkeepingLockViolation, isClosedFiscalYearViolation, isDeadlock, isEmployeeAnonymizedViolation, isNumberOutOfRange } from "./modules/system/service/db-errors.js";
+import { DocumentFileMissingError } from "./modules/article/service/document-files.js";
 import { StockLocationNotFoundError } from "./modules/stock/service/stock.errors.js";
 import { batchErrorStatus, isSerialBalanceViolation, SERIAL_BALANCE_VIOLATED } from "./modules/stock/service/batch.errors.js";
 import { backdateErrorStatus } from "./modules/stock/service/backdating.js";
@@ -59,6 +60,9 @@ export function errorAnswer(err: unknown, log: (err: unknown) => void): ErrorAns
   // (resolveStockLocation) — inleverans, utleverans, Förbruka, justering:
   // the client's mistake, mapped once here rather than in every route.
   if (err instanceof StockLocationNotFoundError) return answer(404, errorBody(err));
+  // Filer på dokument: a file chosen for a printout or mail that is gone —
+  // the TO, inquiry, purchase order, quote and order confirmation alike.
+  if (err instanceof DocumentFileMissingError) return answer(409, errorBody(err));
   // Batch (#8): the batch errors of every batch-aware writer (inleverans,
   // TO-rapport, justering, the article card, PATCH /settings) — mapped
   // once here, the writers live in several modules.

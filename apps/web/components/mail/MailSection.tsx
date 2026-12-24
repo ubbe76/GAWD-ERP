@@ -13,12 +13,16 @@ import { EMAIL_DOCUMENT_TYPE_LABELS, EMAIL_STATUS_PILL, type EmailLogEntry, type
 import { formatRecipients, MAX_EMAIL_CC, parseCcAddresses } from "../../lib/mailCc";
 import buttonStyles from "../ui/Button.module.css";
 import fieldStyles from "../ui/Field.module.css";
-import { Form, FormActions, FormError } from "../ui/Form";
+import { Form, FormActions, FormError, FormHint } from "../ui/Form";
 import { formatStockholmDateTime } from "../../lib/date";
 import { apiErrorMessage } from "../../lib/errorMessages";
 import { hasUnsavedDrafts } from "../../lib/unsavedGuard";
 import type { MailTextRequest } from "../../lib/mailText";
+import { chosenKeys, preselectedIds } from "../../lib/documentFiles";
+import { DocumentFileList } from "../documents/DocumentFileList";
+import { DocumentFilesButton } from "../documents/DocumentFilesButton";
 import { PrintButton } from "../documents/PrintButton";
+import { useDocumentFiles } from "../documents/useDocumentFiles";
 import { useMailText } from "./useMailText";
 import { MailSignatureNote } from "./MailSignatureNote";
 
@@ -39,6 +43,10 @@ export interface SendButtonConfig {
   ccSupplierId?: string;
   // Small note next to the button (e.g. "Kunden vill ha e-faktura").
   hint?: string;
+  // Filer på dokument: GET …/document-files — the dialog lists the files that
+  // can follow the mail, ticked as the article cards say. Unset = a document
+  // that carries none (invoice, påminnelse, reklamationsrapport).
+  filesHref?: string;
   // Navigate here after a successful send instead of refreshing (a quote's
   // orderbekräftelse turns it into a kundorder with a new card URL).
   redirectTo?: string;
@@ -49,6 +57,9 @@ export interface PdfLinkConfig {
   href: string;
   // Append ?showConfigurationPrices= from the section's Visa tilläggspriser checkbox.
   configurationPrices?: boolean;
+  // Filer på dokument: "3 filer följer med utskriften · Ändra" beside Skriv ut.
+  // `version` changes with the document's rows, so the count follows them.
+  files?: { href: string; title: string; version: string };
 }
 
 // Shared "E-post"-section for the document cards (förfrågan, inköpsorder,
@@ -60,7 +71,6 @@ export function MailSection({
   sendButtons,
   pdfLinks,
   showDocumentColumn = false,
-  drawingCount = 0,
   configurationPrices,
   documentLanguage,
 }: {
@@ -69,9 +79,6 @@ export function MailSection({
   sendButtons: SendButtonConfig[];
   pdfLinks: PdfLinkConfig[];
   showDocumentColumn?: boolean;
-  // Number of drawings on the order's articles — the send dialog offers to
-  // attach them when there are any.
-  drawingCount?: number;
   // Set when the order has configured rows: shows Visa tilläggspriser (prefilled
   // from the customer's setting), which steers the PDF links and the send dialog.
   configurationPrices?: { defaultChecked: boolean };
@@ -123,6 +130,14 @@ export function MailSection({
                 {link.label}
               </a>
               <PrintButton href={href} size="default" />
+              {link.files && (
+                <DocumentFilesButton
+                  filesHref={link.files.href}
+                  pdfHref={href}
+                  title={link.files.title}
+                  version={link.files.version}
+                />
+              )}
             </span>
           );
         })}
@@ -177,7 +192,6 @@ export function MailSection({
           onClose={() => setActive(null)}
           config={active}
           defaultTo={defaultTo}
-          drawingCount={drawingCount}
           configurationPrices={configurationPrices ? showPrices : null}
           onSuccess={() => {
             setActive(null);
@@ -197,7 +211,6 @@ export function SendEmailModal({
   onClose,
   config,
   defaultTo,
-  drawingCount,
   configurationPrices = null,
   onSuccess,
 }: {
@@ -205,7 +218,6 @@ export function SendEmailModal({
   onClose: () => void;
   config: SendButtonConfig;
   defaultTo: string;
-  drawingCount: number;
   // Not null ⇒ the document has configured rows: offer Visa tilläggspriser, initialised from this value.
   configurationPrices?: boolean | null;
   onSuccess: () => void;
@@ -215,7 +227,6 @@ export function SendEmailModal({
       <SendEmailForm
         config={config}
         defaultTo={defaultTo}
-        drawingCount={drawingCount}
         configurationPrices={configurationPrices}
         onSuccess={onSuccess}
         onCancel={onClose}
@@ -230,7 +241,6 @@ export function SendEmailModal({
 export function SendEmailForm({
   config,
   defaultTo,
-  drawingCount,
   configurationPrices = null,
   onSuccess,
   onCancel,
@@ -238,7 +248,6 @@ export function SendEmailForm({
 }: {
   config: SendButtonConfig;
   defaultTo: string;
-  drawingCount: number;
   configurationPrices?: boolean | null;
   onSuccess: (response: unknown) => void;
   onCancel: () => void;
@@ -247,8 +256,12 @@ export function SendEmailForm({
   const [to, setTo] = useState(config.to ?? defaultTo);
   const text = useMailText(config.mail);
   const { subject, setSubject, message, setMessage } = text;
-  // Prechecked when the order's articles have drawings — easy to opt out of.
-  const [attachDrawings, setAttachDrawings] = useState(drawingCount > 0);
+  // Filer på dokument: ticked as the article cards say until the user
+  // changes it (null) — for this mail only. A list that could not be read
+  // leaves the choice to the server (attachDrawings: the preselected ones).
+  const documentFiles = useDocumentFiles(config.filesHref);
+  const [chosenFiles, setChosenFiles] = useState<ReadonlySet<string> | null>(null);
+  const selectedFiles = chosenFiles ?? preselectedIds(documentFiles.files ?? []);
   const [showPrices, setShowPrices] = useState(configurationPrices ?? false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -294,7 +307,11 @@ export function SendEmailForm({
           to,
           subject,
           message,
-          attachDrawings,
+          ...(!config.filesHref
+            ? {}
+            : documentFiles.files
+              ? { fileKeys: chosenKeys(documentFiles.files, selectedFiles) }
+              : { attachDrawings: true }),
           ...(cc !== null ? { cc } : {}),
           ...(configurationPrices !== null ? { showConfigurationPrices: showPrices } : {}),
           ...config.extraBody,
@@ -370,15 +387,12 @@ export function SendEmailForm({
         <p style={{ margin: 0, fontSize: 13, opacity: 0.75 }}>{attachmentNote}</p>
         <MailSignatureNote />
 
-        {drawingCount > 0 && (
-          <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14 }}>
-            <input
-              type="checkbox"
-              checked={attachDrawings}
-              onChange={(e) => setAttachDrawings(e.target.checked)}
-            />
-            Bifoga ritningar ({drawingCount} {drawingCount === 1 ? "fil" : "filer"})
-          </label>
+        {documentFiles.status === "loading" && <FormHint>Hämtar filerna…</FormHint>}
+        {documentFiles.status === "error" && (
+          <FormHint>Listan över filer kunde inte hämtas. Filerna som är valda på artikelkorten bifogas.</FormHint>
+        )}
+        {documentFiles.files && documentFiles.files.length > 0 && (
+          <DocumentFileList files={documentFiles.files} selected={selectedFiles} onChange={setChosenFiles} mode="mail" />
         )}
 
         {configurationPrices !== null && (
@@ -389,7 +403,7 @@ export function SendEmailForm({
         )}
 
         <FormActions>
-          <Button type="submit" variant="primary" disabled={pending || text.loading}>
+          <Button type="submit" variant="primary" disabled={pending || text.loading || documentFiles.status === "loading"}>
             {pending ? "Skickar…" : "Skicka"}
           </Button>
           <Button type="button" variant="ghost" onClick={onCancel}>

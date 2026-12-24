@@ -1821,6 +1821,13 @@
       "when": 1798018760205,
       "tag": "0259_faktura_dra_lager",
       "breakpoints": true
+    },
+    {
+      "idx": 260,
+      "version": "7",
+      "when": 1798097437150,
+      "tag": "0260_filer_pa_dokument",
+      "breakpoints": true
     }
   ]
 }

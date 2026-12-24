@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { DocumentFilesButton } from "../documents/DocumentFilesButton";
 import { Button } from "../ui/Button";
 import { FormError, FormNotice } from "../ui/Form";
 import { CardSection } from "../ui/CardSection";
@@ -19,10 +20,12 @@ import styles from "./OrderRevisionsSection.module.css";
 // article has neither revisions, drawings nor files.
 export function OrderRevisionsSection({
   orderId,
+  orderNumber,
   canRefresh,
   onRefreshed,
 }: {
   orderId: string;
+  orderNumber: string;
   canRefresh: boolean;
   onRefreshed: () => void;
 }) {
@@ -88,12 +91,23 @@ export function OrderRevisionsSection({
       tone={view.changed ? "late" : null}
       summary={view.changed ? "Ny revision" : null}
       actions={
-        canRefresh &&
-        view.changed && (
-          <Button type="button" variant="secondary" size="small" disabled={pending} onClick={() => void refresh()}>
-            {pending ? "Uppdaterar…" : "Uppdatera till gällande revisioner"}
-          </Button>
-        )
+        <>
+          {/* Filer på dokument: here and not in the toolbar, where the button
+              went into the ⋯ menu as soon as the list stood beside the card. */}
+          <DocumentFilesButton
+            filesHref={`/api/v1/manufacturing-orders/${orderId}/document-files`}
+            pdfHref={`/api/v1/manufacturing-orders/${orderId}/pdf`}
+            title={`Filer till ${orderNumber}`}
+            version={view.snapshotAt ?? ""}
+            size="small"
+            openHref={(file) => `${API_URL}/api/v1/manufacturing-orders/${orderId}/files/${file.fileId}`}
+          />
+          {canRefresh && view.changed && (
+            <Button type="button" variant="secondary" size="small" disabled={pending} onClick={() => void refresh()}>
+              {pending ? "Uppdaterar…" : "Uppdatera till gällande revisioner"}
+            </Button>
+          )}
+        </>
       }
     >
       <FormError margin="below">{error}</FormError>

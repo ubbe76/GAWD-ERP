@@ -327,7 +327,7 @@ describe("Kopiera från — operationens ritning och filer", () => {
       parsed(createRoutingOperationSchema, { sequenceNo: 10, workCenterId: wc.id, setupTime: 1, runTimePerUnit: 1, drawingIds: [drawing.id] })
     );
     const names = async (articleId: string, routingOperationId: string) =>
-      (await articleService.drawingFilesWithData({ articleId, routingOperationId })).map((f) => f.filename);
+      (await articleService.drawingFiles({ articleId, routingOperationId })).map((f) => f.filename);
     expect(await names(source.id, sourceOp.id)).toEqual(["a.png"]);
 
     const copy = await copyOf(source.id);
@@ -351,7 +351,7 @@ describe("Kopiera från — operationens ritning och filer", () => {
     const copy = await copyOf(source.id);
     const [copyOp] = await mfg.listRoutingOperations(copy.id);
     expect(copyOp!.files.map((f) => f.filename)).toEqual(["ritning.png"]);
-    expect((await articleService.drawingFilesWithData({ articleId: copy.id, routingOperationId: copyOp!.id })).length).toBe(1);
+    expect((await articleService.drawingFiles({ articleId: copy.id, routingOperationId: copyOp!.id })).length).toBe(1);
   });
 });
 

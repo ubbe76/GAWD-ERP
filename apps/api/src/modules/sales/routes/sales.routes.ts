@@ -20,6 +20,7 @@ import {
   loseQuoteSchema,
   priceListRowInputSchema,
   salesEmailVariants,
+  documentFilesQuerySchema,
   sendDocumentEmailSchema,
   sendSalesOrderEmailSchema,
   setRowConfigurationSchema,
@@ -707,6 +708,18 @@ export async function salesRoutes(app: FastifyInstance, opts: { service: SalesSe
 
   // POST /sales-orders/:id/confirm lives in configurator.routes.ts (see above).
 
+  // Filer på dokument: what can follow the quote and the order confirmation,
+  // and what does unless ?files= on the PDF or the mail's fileKeys says
+  // otherwise.
+  app.get<{ Params: { id: string } }>("/sales-orders/:id/document-files", async (req, reply) => {
+    try {
+      return await service.listDocumentFiles(req.params.id);
+    } catch (err) {
+      if (err instanceof SalesOrderNotFoundError) return reply.code(404).send(errorBody(err));
+      throw err;
+    }
+  });
+
   app.get<{ Params: { id: string } }>("/sales-orders/:id/pdf", async (req, reply) => {
     // showConfigurationPrices (konfigurator 4b): Visa tilläggspriser on the
     // configured rows' choice lines; omitted ⇒ the customer's setting.
@@ -719,8 +732,9 @@ export async function salesRoutes(app: FastifyInstance, opts: { service: SalesSe
           .optional(),
       })
       .parse(req.query);
+    const { files } = documentFilesQuerySchema.parse(req.query);
     try {
-      const { filename, content } = await service.getSalesOrderPdf(req.params.id, variant, showConfigurationPrices);
+      const { filename, content } = await service.getSalesOrderPdf(req.params.id, variant, showConfigurationPrices, files);
       reply.header("Content-Type", "application/pdf");
       reply.header("Content-Disposition", contentDisposition(filename));
       return reply.send(content);

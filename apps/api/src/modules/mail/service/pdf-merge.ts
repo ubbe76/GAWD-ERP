@@ -1,9 +1,11 @@
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, StandardFonts, type PDFFont } from "pdf-lib";
 
 // Appends article drawings to a generated document. PDF attachments have
-// their pages copied in; JPEG/PNG become one A4 page each, scaled to fit
-// with a margin. A file that can't be parsed is skipped rather than failing
-// the whole document — a broken drawing shouldn't block a printout.
+// their pages copied in, in their own size (an A3 drawing stays A3);
+// JPEG/PNG become one A4 page each, scaled to fit with a margin. A file that
+// can't be read (damaged, password-protected) never fails the document — it
+// gets a page saying so instead, since the card has said that the file
+// follows (Filer på dokument).
 
 export interface AttachableFile {
   filename: string;
@@ -25,6 +27,30 @@ export async function mergePdfs(documents: Buffer[]): Promise<Buffer> {
     first,
     rest.map((data, i) => ({ filename: `document-${i + 2}.pdf`, contentType: "application/pdf", data }))
   );
+}
+
+// The standard font has only Latin-1 — a file name with anything else must
+// not fail the page that tells about it.
+function encodable(font: PDFFont, text: string): string {
+  const known = new Set(font.getCharacterSet());
+  return [...text].map((char) => (known.has(char.codePointAt(0)!) ? char : "?")).join("");
+}
+
+async function addUnreadablePage(merged: PDFDocument, filename: string): Promise<void> {
+  const page = merged.addPage([A4.width, A4.height]);
+  const bold = await merged.embedFont(StandardFonts.HelveticaBold);
+  const regular = await merged.embedFont(StandardFonts.Helvetica);
+  const maxWidth = A4.width - MARGIN * 2;
+  page.drawText("Filen kunde inte skrivas ut", { x: MARGIN, y: A4.height - 90, size: 16, font: bold });
+  page.drawText(encodable(regular, filename), { x: MARGIN, y: A4.height - 116, size: 11, font: regular, maxWidth });
+  page.drawText("Den är skadad eller lösenordsskyddad. Öppna den från artikelkortets flik Filer och skriv ut den för sig.", {
+    x: MARGIN,
+    y: A4.height - 160,
+    size: 11,
+    lineHeight: 15,
+    font: regular,
+    maxWidth,
+  });
 }
 
 export async function appendFilesToPdf(base: Buffer, files: AttachableFile[]): Promise<Buffer> {
@@ -56,7 +82,7 @@ export async function appendFilesToPdf(base: Buffer, files: AttachableFile[]): P
         height,
       });
     } catch {
-      // Unreadable or unsupported file — skip it and keep the document usable.
+      await addUnreadablePage(merged, file.filename);
     }
   }
 

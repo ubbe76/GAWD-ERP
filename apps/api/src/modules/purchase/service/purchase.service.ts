@@ -45,6 +45,7 @@ import type {
   PurchaseOrderStatus,
   ReceiveGoodsInput,
   SendDocumentEmailInput,
+  DocumentFile,
   UpdateArticleSupplierInput,
   UpdateContactInput,
   UpdateDeliveryAddressInput,
@@ -103,7 +104,18 @@ export interface PurchaseReminderTextRenderer {
   render(user: { id: string; name: string }, request: MailTextRequest): Promise<MailTemplate>;
 }
 import { documentTexts } from "../../mail/service/document-texts.js";
-import { mergePdfs } from "../../mail/service/pdf-merge.js";
+import { appendFilesToPdf, mergePdfs } from "../../mail/service/pdf-merge.js";
+import {
+  loggedFileKeys,
+  mailFileSelection,
+  printFileSelection,
+  selectDocumentFiles,
+  toDocumentFile,
+  withContents,
+  type DocumentFileSelection,
+} from "../../article/service/document-files.js";
+import { isPrintableFile } from "../../article/repository/drawing-files.js";
+import { dedupeAttachmentFilenames } from "../../mail/service/attachment-names.js";
 import type { ArticleFileReader, ArticleRevisionReader, ArticleUnitReader } from "../../article/service/article.service.js";
 import { ArticleNotFoundError, assertPurchasableArticle } from "../../article/service/article.service.js";
 import {
@@ -605,25 +617,6 @@ function termLabel(code: string | null, name: string | null) {
   return [code, name].filter(Boolean).join(" \u00b7 ");
 }
 
-// Mail attachments with the same filename collide in most mail clients \u2014
-// later duplicates get " (2)", " (3)" \u2026 before the extension. Duplicates
-// happen when a lego operation's uploaded file shares its name with an
-// article drawing (article-drawing sets are already deduped by articleId).
-function dedupeAttachmentFilenames<T extends { filename: string }>(attachments: T[]): T[] {
-  const seen = new Map<string, number>();
-  return attachments.map((attachment) => {
-    const count = seen.get(attachment.filename) ?? 0;
-    seen.set(attachment.filename, count + 1);
-    if (count === 0) return attachment;
-    const dot = attachment.filename.lastIndexOf(".");
-    const renamed =
-      dot > 0
-        ? `${attachment.filename.slice(0, dot)} (${count + 1})${attachment.filename.slice(dot)}`
-        : `${attachment.filename} (${count + 1})`;
-    return { ...attachment, filename: renamed };
-  });
-}
-
 // Prisåterföring: writes an answered lego price back to the article's
 // routing operation THROUGH the manufacturing service so its lego guards
 // (resource must still be subcontract) apply. Implemented by
@@ -850,38 +843,77 @@ export function createPurchaseService(
       unitFactor: selection.unitFactor,
     };
   }
-  // Extra attachments for a document email. Lego rows' drawings are ALWAYS
-  // attached (the subcontractor cannot work without them): when the
-  // operation says "use article drawings" (default when the routing row is
-  // gone), the drawings the TO is built from — the operation's chosen ones,
-  // otherwise all of them and the loose files (drawing-files.ts) — otherwise
-  // the file uploaded on the operation. The attachDrawings checkbox governs
-  // the other rows: their articles' files in force. Keyed by file id, so a
-  // file never attaches twice.
-  async function legoAwareAttachments(
-    legoSources: Awaited<ReturnType<PurchaseRepository["subcontractDrawingSources"]>>,
-    allArticleIds: string[],
-    attachDrawings: boolean
-  ) {
-    const files = new Map<string, { filename: string; content: Buffer }>();
-    for (const source of legoSources) {
-      if (source.useArticleDrawing === false) continue;
-      const drawings = await articleFiles.drawingFilesWithData({
+  type DocumentRef = { purchaseOrderId: string } | { inquiryId: string };
+  // Filer på dokument: the files that can follow the order or inquiry. Lego
+  // rows' drawings come first and are LOCKED — always sent and printed (the
+  // subcontractor cannot work without them): when the operation says "use
+  // article drawings" (default when the routing row is gone), the drawings
+  // the TO is built from — the operation's chosen ones, otherwise all of them
+  // and the loose files (drawing-files.ts) — otherwise the file uploaded on
+  // the operation. Then the rows' articles' files in force, preselected by
+  // the article card's Inköp. By file id, so a file is listed once however
+  // many rows have it.
+  async function documentFiles(ref: DocumentRef): Promise<DocumentFile[]> {
+    const files = new Map<string, DocumentFile>();
+    for (const source of await repo.subcontractDrawingSources(ref)) {
+      const article = { id: source.articleId, articleNumber: source.articleNumber };
+      if (source.useArticleDrawing === false) {
+        if (source.operationFileId === null) continue;
+        files.set(source.operationFileId, {
+          key: source.operationFileId,
+          fileId: source.operationFileId,
+          articleId: null,
+          articleNumber: source.articleNumber,
+          filename: source.operationFilename!,
+          contentType: source.operationFileContentType!,
+          sizeBytes: source.operationFileSizeBytes!,
+          drawingNumber: null,
+          revision: null,
+          preselected: true,
+          printable: isPrintableFile({ contentType: source.operationFileContentType! }),
+          locked: true,
+        });
+        continue;
+      }
+      const drawings = await articleFiles.drawingFiles({
         articleId: source.articleId,
         moId: source.moId,
         routingOperationId: source.routingOperationId,
       });
-      for (const f of drawings) files.set(f.id, { filename: f.filename, content: f.data });
+      for (const file of drawings) files.set(file.id, toDocumentFile(file, article, "purchase", true));
     }
-    if (attachDrawings) {
-      for (const f of await articleFiles.filesWithData([...new Set(allArticleIds)])) {
-        files.set(f.id, { filename: f.filename, content: f.data });
-      }
+    const rows = "inquiryId" in ref ? await repo.listInquiryRows(ref.inquiryId) : await repo.listRowsByOrder(ref.purchaseOrderId);
+    for (const file of await articleFiles.documentFiles(rows.map((row) => row.articleId), "purchase")) {
+      if (!files.has(file.fileId)) files.set(file.fileId, file);
     }
-    const operationFiles = legoSources
-      .filter((s) => s.useArticleDrawing === false && s.fileData !== null)
-      .map((s) => ({ filename: s.fileFilename!, content: s.fileData! }));
-    return [...files.values(), ...operationFiles];
+    return [...files.values()];
+  }
+
+  async function contentsOf(files: DocumentFile[]) {
+    const [article, operation] = await Promise.all([
+      articleFiles.fileContents(files.filter((file) => file.articleId !== null).map((file) => file.fileId)),
+      repo.operationFileContents(files.filter((file) => file.articleId === null).map((file) => file.fileId)),
+    ]);
+    return withContents(files, new Map([...article, ...operation]));
+  }
+
+  // The chosen files as a mail's attachments, in their own format, and the
+  // choice for the log.
+  async function mailFiles(
+    ref: DocumentRef,
+    input: { attachDrawings: boolean; fileKeys?: string[]; files?: DocumentFileSelection }
+  ) {
+    const chosen = selectDocumentFiles(await documentFiles(ref), input.files ?? mailFileSelection(input));
+    return {
+      attachments: (await contentsOf(chosen)).map((file) => ({ filename: file.filename, content: file.data })),
+      attachedFiles: loggedFileKeys(chosen),
+    };
+  }
+
+  // The printout: the document with the chosen files as its last pages.
+  async function withPrintedFiles(document: { filename: string; content: Buffer }, ref: DocumentRef, fileKeys: string[] | undefined) {
+    const chosen = selectDocumentFiles(await documentFiles(ref), printFileSelection(fileKeys)).filter((file) => file.printable);
+    return { ...document, content: await appendFilesToPdf(document.content, await contentsOf(chosen)) };
   }
   // Lego link on an inquiry row: validates the operation (exists, belongs
   // to the row's article, sits on a legoresurs), derives the routing
@@ -1628,10 +1660,16 @@ export function createPurchaseService(
       return updated;
     },
 
-    async getInquiryPdf(id: string) {
+    async listInquiryDocumentFiles(id: string) {
+      if (!(await repo.findInquiryById(id))) throw new InquiryNotFoundError(id);
+      return documentFiles({ inquiryId: id });
+    },
+
+    // fileKeys omitted = the article cards' choice (Inköp).
+    async getInquiryPdf(id: string, fileKeys?: string[]) {
       const inquiry = await repo.findInquiryById(id);
       if (!inquiry) throw new InquiryNotFoundError(id);
-      return renderInquiryPdf(inquiry);
+      return withPrintedFiles(await renderInquiryPdf(inquiry), { inquiryId: id }, fileKeys);
     },
 
     // Emails the inquiry as a PDF attachment. Sending is what "skickad"
@@ -1639,7 +1677,12 @@ export function createPurchaseService(
     // (sendMail throws otherwise). Later statuses are plain resends.
     // Kopia (input.cc): sent as Cc and logged, so Skicka om sends the same.
     // senderId: the user sending (their E-postsignatur, email_log.sender_id).
-    async sendInquiryEmail(id: string, input: SendDocumentEmailInput & { cc?: string[] }, senderId: string | null = null) {
+    // files: Skicka om's choice, read from the log (resendFileSelection).
+    async sendInquiryEmail(
+      id: string,
+      input: SendDocumentEmailInput & { cc?: string[]; files?: DocumentFileSelection },
+      senderId: string | null = null
+    ) {
       const inquiry = await repo.findInquiryById(id);
       if (!inquiry) throw new InquiryNotFoundError(id);
       if (inquiry.status === "ordered" || inquiry.status === "cancelled") {
@@ -1647,11 +1690,7 @@ export function createPurchaseService(
       }
       const attachment = await renderInquiryPdf(inquiry);
       // Lego rows' drawings always ride along, exactly like the IO's.
-      const extra = await legoAwareAttachments(
-        await repo.subcontractDrawingSources({ inquiryId: id }),
-        (await repo.listInquiryRows(id)).map((r) => r.articleId),
-        input.attachDrawings
-      );
+      const files = await mailFiles({ inquiryId: id }, input);
       await mail.sendMail({
         documentType: "inquiry",
         documentId: id,
@@ -1659,8 +1698,8 @@ export function createPurchaseService(
         cc: input.cc,
         subject: input.subject,
         message: input.message,
-        attachments: dedupeAttachmentFilenames([attachment, ...extra]),
-        attachDrawings: input.attachDrawings,
+        attachments: dedupeAttachmentFilenames([attachment, ...files.attachments]),
+        attachedFiles: files.attachedFiles,
         sender: mailSender(senderId, documentLanguageOf(inquiry.supplierLanguage)),
       });
       // The mail has gone: a status that moved meanwhile is no error — the
@@ -2198,10 +2237,16 @@ export function createPurchaseService(
       return result.order;
     },
 
-    async getPurchaseOrderPdf(orderId: string) {
+    async listPurchaseOrderDocumentFiles(orderId: string) {
+      if (!(await repo.findPurchaseOrderById(orderId))) throw new PurchaseOrderNotFoundError(orderId);
+      return documentFiles({ purchaseOrderId: orderId });
+    },
+
+    // fileKeys omitted = the article cards' choice (Inköp).
+    async getPurchaseOrderPdf(orderId: string, fileKeys?: string[]) {
       const order = await repo.findPurchaseOrderById(orderId);
       if (!order) throw new PurchaseOrderNotFoundError(orderId);
-      return renderPurchaseOrderPdf(order);
+      return withPrintedFiles(await renderPurchaseOrderPdf(order), { purchaseOrderId: orderId }, fileKeys);
     },
 
     // Several orders as one document, in the order the ids were given — the
@@ -2225,17 +2270,15 @@ export function createPurchaseService(
     // has confirmed the dates, which only Bekräfta records); before
     // 2026-11-23, mailing a draft made it confirmed. A later status is left
     // as it is.
-    // Lego rows' drawings are ALWAYS attached (the subcontractor cannot work
-    // without them): the article's own drawings when the operation says
-    // "use article drawings", otherwise the file uploaded on the operation.
-    // The attachDrawings checkbox keeps governing the other rows only.
+    // Lego rows' drawings are ALWAYS attached; the other files are the
+    // dialog's choice (documentFiles above).
     // Mottagare (input.to) omitted = the supplier's E-post för inköpsorder,
     // else its huvudkontakt's address, else the supplier's E-post — the same
     // address GET /purchase-orders/:id gives the dialog (defaultRecipient).
     // Kopia (input.cc) is sent as Cc and logged, so Skicka om sends the same.
     async sendPurchaseOrderEmail(
       orderId: string,
-      input: Omit<SendDocumentEmailInput, "to"> & { to?: string; cc?: string[] },
+      input: Omit<SendDocumentEmailInput, "to"> & { to?: string; cc?: string[]; files?: DocumentFileSelection },
       senderId: string | null = null
     ) {
       const order = await repo.findPurchaseOrderById(orderId);
@@ -2249,11 +2292,7 @@ export function createPurchaseService(
       if (!to) throw new PurchaseOrderRecipientMissingError();
       const attachment = await renderPurchaseOrderPdf(order);
 
-      const extra = await legoAwareAttachments(
-        await repo.subcontractDrawingSources({ purchaseOrderId: orderId }),
-        (await repo.listRowsByOrder(orderId)).map((r) => r.articleId),
-        input.attachDrawings
-      );
+      const files = await mailFiles({ purchaseOrderId: orderId }, input);
 
       await mail.sendMail({
         documentType: "purchase_order",
@@ -2262,8 +2301,8 @@ export function createPurchaseService(
         cc: input.cc,
         subject: input.subject,
         message: input.message,
-        attachments: dedupeAttachmentFilenames([attachment, ...extra]),
-        attachDrawings: input.attachDrawings,
+        attachments: dedupeAttachmentFilenames([attachment, ...files.attachments]),
+        attachedFiles: files.attachedFiles,
         sender: mailSender(senderId, documentLanguageOf(order.supplierLanguage)),
       });
       // The mail has gone: a status that moved meanwhile (cancelled,
@@ -2327,7 +2366,6 @@ export function createPurchaseService(
         subject,
         message,
         attachments: [await renderPurchaseOrderPdf(order)],
-        attachDrawings: false,
         sender: mailSender(sender?.id ?? null, language),
       });
       await audit.log({
