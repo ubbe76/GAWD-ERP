@@ -206,7 +206,7 @@ Grunduppgifterna är grupperade i sektioner:
 - **Identitet** — artikelnummer, typ, benämning, **Extra benämning** (flerradig fritext, max 2 000 tecken), **Varugrupp**, den skrivskyddade **Momssats** som följer varugruppen, **Artikelkod**, fantomflagga, **Ytbehandling** och **Färg** (fria textfält, max 200 tecken), **Streckkod (EAN)** och aktiv/inaktiv.
 - **Enheter** — grundenhet och inköpsenhet. Försäljningsenheten ställs in på fliken [Försäljning](#fliken-forsaljning).
 - **Material och form** — vilket **Material** artikeln är gjord av, dess **Form** (plåt, plåtdetalj, stång, rör eller balk) med måtten i millimeter, och **Vikt per meter (kg/m)**. gawd räknar fram artikelns teoretiska och verkliga vikt ur dem, se [Material och form på artikeln](#material-och-form-pa-artikeln).
-- **Vikt & mått** — **Vikt (kg)** per grundenhet och måtten **Längd**, **Bredd** och **Höjd** i millimeter (nettovikt och yttermått, för volym och transport).
+- **Vikt & mått** — **Vikt (kg)** per grundenhet och måtten **Längd**, **Bredd** och **Höjd** i millimeter (nettovikt och yttermått, för volym och transport). På en tillverkad artikel kan vikten räknas ut ur de ingående delarna, se [Räkna ut vikten ur strukturen](#rakna-ut-vikten-ur-strukturen).
 - **Förpackning** — **Antal per kolli** (i artikelns grundenhet, t.ex. 48 st per pall) och **Kollityp** som väljs ur kollityp-registret under [Grunddata](/hjalp/grunddata) (t.ex. EUR-pall). Används för kolliförslaget vid transportbokning (se **Frakt** nedan).
 - **Frakt** — styr hur artikeln blir kollin på en [försändelse](/hjalp/forsaljning#frakt) (se nedan).
 - **Kalkyl** — standardkostnad.
@@ -232,6 +232,33 @@ Streckkoden är tillverkarens kod på förpackningen (EAN/GTIN, 8, 12, 13 eller 
 - Fältet kan också fyllas i med artikelimportens kolumn **EAN**.
 
 > **Exempel:** Kartongen med tätningslisten 1031 har UPC-A-koden 012345678905, och på artikeln står den som EAN-13: 0012345678905. Skannern läser de 12 siffrorna, och gawd hittar ändå 1031. Försöker någon ge en annan artikel koden 012345678905 nekas det.
+
+#### Räkna ut vikten ur strukturen
+
+En tillverkad artikel har knappen **Räkna ut ur strukturen…** bredvid **Vikt (kg)**. Den summerar vikten på delarna i artikelns [Beredning](#beredning):
+
+1. Klicka på **Räkna ut ur strukturen…**. gawd visar en lista över de ingående delarna med antal och vikt.
+2. Bocka ur det som inte ska räknas med, till exempel råmaterial som delvis blir spill. **Vikt per** grundenhet längst ned räknas om direkt.
+3. Klicka på **Använd som vikt**. Summan hamnar i fältet **Vikt (kg)**.
+4. Spara med **Spara**.
+
+**Vikt (kg)** är fortfarande ett vanligt fält. Du kan ändra siffran för hand före eller efter att du har sparat, och gawd ändrar den aldrig av sig själv. Ändras strukturen eller en dels vikt räknar du ut vikten på nytt.
+
+Delens vikt hämtas från det första av följande som finns:
+
+| Vikten tas från | När |
+|---|---|
+| Antalet | raden eller delens grundenhet är i kg, g eller ton — antalet är då redan vikten |
+| Delens **Vikt (kg)** | fältet är ifyllt och större än 0 |
+| [Material och form](#material-och-form-pa-artikeln) | delen har en form som ger en verklig vikt. Raden visar *ur material och form* |
+| Delens egen struktur | delen är själv tillverkad. Raden visar *ur sin struktur*, och dess delar visas indragna under den så att du kan bocka ur dem var för sig |
+
+- En del som ingen av källorna ger en vikt är märkt **Saknar vikt**. En varning överst räknar upp de delarna, som inte är med i summan. Fyll i deras **Vikt (kg)**, bocka ur dem, eller använd summan ändå och justera den för hand.
+- Bockar du ur en del följer dess egna delar med. Bockar du ur allt i en del som inte har en egen vikt varnar gawd för den i stället.
+- Kryssrutan i rubrikraden bockar i eller ur alla delar.
+- Rader märkta **Kalkyl** och tjänster är inte med i listan, eftersom de inte finns i den färdiga produkten.
+
+> **Exempel:** Arbetsbordet 3002 består av en bänkskiva, ett underrede, ett hyllplan och 12 skruvar. Bänkskivan har ingen egen vikt, så den räknas ur sin struktur: en halv plåt 1002 à 23,7 kg, alltså 11,85 kg. Underredet väger 15,77 kg och skruvarna 0,072 kg. Hyllplanets plåt 1001 saknar vikt, så gawd visar 27,692 kg och varnar för 1001. Plåtens vikt räknas med spill. Därför fyller du i den färdiga bänkskivans vikt, 10,9 kg, på dess artikelkort och räknar ut bordet på nytt.
 
 #### Frakt
 

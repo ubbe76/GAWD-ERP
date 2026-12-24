@@ -15,6 +15,7 @@ import {
 } from "../../lib/types";
 import { EnheterSection } from "./EnheterSection";
 import { MaterialFormSection } from "./MaterialFormSection";
+import { StructureWeightDialog } from "./StructureWeightDialog";
 import { profileDraftOf, profileFromDraft, type ProfileDraft } from "../../lib/articleProfile";
 import { PriceHistoryButton } from "./PriceHistoryButton";
 import styles from "./ArticleForm.module.css";
@@ -48,6 +49,9 @@ export function AllmantTab({
   const [articleCodeId, setArticleCodeId] = useState(article.articleCodeId ?? "");
   const [articleCodes, setArticleCodes] = useState<RegisterEntry[]>([]);
   const [weight, setWeight] = useState(article.weight ?? "");
+  const [structureWeightOpen, setStructureWeightOpen] = useState(false);
+  // The parts unticked in Räkna ut ur strukturen, while the card is open.
+  const [unweighedParts, setUnweighedParts] = useState<ReadonlySet<string>>(() => new Set());
   const [weightPerMeter, setWeightPerMeter] = useState(article.weightPerMeter ?? "");
   // Material och form (0242).
   const [materialId, setMaterialId] = useState(article.materialId ?? "");
@@ -390,7 +394,15 @@ export function AllmantTab({
           <SectionHeading>Vikt & mått</SectionHeading>
           <div className={styles.grid}>
             <Field label="Vikt (kg)" htmlFor="weight">
-              <Input id="weight" type="number" size="xs" min="0" step="0.001" value={weight} onChange={(e) => setWeight(e.target.value)} />
+              <div className={styles.weightUse}>
+                <Input id="weight" type="number" size="xs" min="0" step="0.001" value={weight} onChange={(e) => setWeight(e.target.value)} />
+                {/* Only a manufactured article has a structure (Beredning). */}
+                {type === "manufactured" && (
+                  <Button type="button" variant="secondary" size="small" onClick={() => setStructureWeightOpen(true)}>
+                    Räkna ut ur strukturen…
+                  </Button>
+                )}
+              </div>
             </Field>
             <Field label="Längd (mm)" htmlFor="length">
               <Input id="length" type="number" size="xs" min="0" step="0.01" value={length} onChange={(e) => setLength(e.target.value)} />
@@ -403,6 +415,14 @@ export function AllmantTab({
             </Field>
           </div>
           <FormHint>Vikt (kg) är nettovikten per {baseUnitCode} och måtten är yttermått — för transport och volym.</FormHint>
+          <StructureWeightDialog
+            articleId={article.id}
+            open={structureWeightOpen}
+            onClose={() => setStructureWeightOpen(false)}
+            excluded={unweighedParts}
+            onExcludedChange={setUnweighedParts}
+            onUse={setWeight}
+          />
         </section>
 
         <section className={styles.section}>
