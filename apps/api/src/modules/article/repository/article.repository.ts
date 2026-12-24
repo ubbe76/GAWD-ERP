@@ -65,7 +65,9 @@ import { applyInformation, copyArticleParts, readCopySource } from "./article-co
 import { articleVatRateSql } from "./article-vat-rate.js";
 import { getOrCreateDefaultUnitId } from "./default-unit.js";
 import { assertBarcodeFree } from "./article-barcode.js";
-import { BOM_STRUCTURE_LOCK_SQL, bomReaches } from "./bom-write.js";
+import { BOM_STRUCTURE_LOCK_SQL, bomReaches, insertBomRows, type BomRowInsert } from "./bom-write.js";
+import { drawingBomArticles, drawingBomCandidates } from "./drawing-bom.js";
+import type { BomLookupKeys } from "../service/drawing-bom/match.js";
 import { structureWeightSources } from "./structure-weight-sources.js";
 import { clearCopiedArticles, listCopiedArticleIds, listCopiedArticleRows, removeCopiedArticles, setCopiedArticles } from "./copied-articles.js";
 import { articleNumberRangesCondition } from "../../costing/repository/pre-calculation-batch.repository.js";
@@ -811,6 +813,48 @@ export function createArticleRepository(db: Db) {
         return row!;
       });
     },
+
+    // Läs in från ritning: the reviewed rows in ONE transaction under the
+    // structure lock — the new articles first, then every row in the list's
+    // order. A row's component is an article or the index of a new one. The
+    // cycle check comes before anything is written: `cycle` = the component
+    // that contains the parent, nothing is written.
+    async addBomRows(
+      parentArticleId: string,
+      newArticles: InsertArticleInput[],
+      rows: (Omit<BomRowInsert, "componentArticleId"> & { component: { articleId: string } | { newArticle: number } })[]
+    ): Promise<{ cycle: string } | { created: { id: string; articleNumber: string }[] }> {
+      return db.transaction(async (tx) => {
+        await tx.execute(BOM_STRUCTURE_LOCK_SQL);
+        const existing = new Set(rows.flatMap((row) => ("articleId" in row.component ? row.component.articleId : [])));
+        for (const articleId of existing) if (await bomReaches(tx, articleId, parentArticleId)) return { cycle: articleId };
+        const created: { id: string; articleNumber: string }[] = [];
+        for (const input of newArticles) {
+          const article = (await insertArticle(tx, input))!;
+          await pluginEvents.emit(tx, { type: "article.created", entityId: article.id, entityNumber: article.articleNumber });
+          created.push({ id: article.id, articleNumber: article.articleNumber });
+        }
+        await insertBomRows(
+          tx,
+          parentArticleId,
+          rows.map(({ component, ...row }) => ({
+            ...row,
+            componentArticleId: "articleId" in component ? component.articleId : created[component.newArticle]!.id,
+          }))
+        );
+        return { created };
+      });
+    },
+
+    // Which of the numbers articles already have (exactly as written).
+    async takenArticleNumbers(numbers: string[]): Promise<string[]> {
+      if (numbers.length === 0) return [];
+      const rows = await db.select({ articleNumber: articles.articleNumber }).from(articles).where(inArray(articles.articleNumber, numbers));
+      return rows.map((row) => row.articleNumber);
+    },
+
+    drawingBomCandidates: (keys: BomLookupKeys) => drawingBomCandidates(db, keys),
+    drawingBomArticles: (ids: string[]) => drawingBomArticles(db, ids),
 
     // Is `targetArticleId` reachable walking down from `articleId`'s
     // structure (itself included)? Read without the lock — the configurator's

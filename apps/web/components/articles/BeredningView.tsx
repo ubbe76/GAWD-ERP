@@ -8,10 +8,11 @@ import { SegmentedToggle } from "../ui/SegmentedToggle";
 import { Table } from "../ui/Table";
 import { RowMenu } from "../ui/RowMenu";
 import { Modal } from "../ui/Modal";
-import { FormError, FormNotice } from "../ui/Form";
+import { FormError, FormHint, FormNotice } from "../ui/Form";
 import { NewArticleForm } from "./NewArticleForm";
 import { OperationModal } from "./OperationModal";
 import { BomComponentModal } from "./BomComponentModal";
+import { DrawingBomDialog } from "./DrawingBomDialog";
 import { LegoInquiryModal } from "./LegoInquiryModal";
 import { ArticleLink } from "./ArticleLink";
 import { useCan } from "../PermissionsProvider";
@@ -36,6 +37,8 @@ interface BeredningViewProps {
   groups: ArticleGroup[];
   // Parent reloads tree + view data after any mutation.
   onChanged: () => void;
+  // A drawing uploaded from Läs in från ritning.
+  onFilesChanged: () => void;
 }
 
 // Beredning i två tabeller (2026-12-17, användarens val): Operationer with a
@@ -73,9 +76,11 @@ export function BeredningView({
   workCenters,
   groups,
   onChanged,
+  onFilesChanged,
 }: BeredningViewProps) {
   // Lego inquiries are Inköp writes (POST /inquiries).
-  const canInkop = useCan()(["inkop"]);
+  const can = useCan();
+  const canInkop = can(["inkop"]);
   const sortedOps = [...routing].sort((a, b) => a.sequenceNo - b.sequenceNo);
   // The same material on several rows is allowed (0176) but flagged — a
   // notice over the list and a badge on each such row.
@@ -95,6 +100,9 @@ export function BeredningView({
     presetOperationId: string;
   }>({ open: false, editing: null, presetOperationId: "" });
   const [newArticleOpen, setNewArticleOpen] = useState(false);
+  // Läs in från ritning, and what it added.
+  const [drawingOpen, setDrawingOpen] = useState(false);
+  const [drawingNotice, setDrawingNotice] = useState<string | null>(null);
   const [legoModal, setLegoModal] = useState<{ open: boolean; op: RoutingOperation | null }>({
     open: false,
     op: null,
@@ -449,6 +457,19 @@ export function BeredningView({
                   Kopiera komponenterna
                 </Button>
               )}
+              {can(["artiklar"]) && (
+                <Button
+                  type="button"
+                  size="small"
+                  variant="secondary"
+                  onClick={() => {
+                    setDrawingNotice(null);
+                    setDrawingOpen(true);
+                  }}
+                >
+                  Läs in från ritning
+                </Button>
+              )}
               <Button
                 type="button"
                 size="small"
@@ -466,6 +487,11 @@ export function BeredningView({
 
       <FormError>{copyError}</FormError>
       {copyNotice && <FormNotice>{copyNotice}</FormNotice>}
+      {drawingNotice && (
+        <FormHint role="status" className={styles.addedNotice}>
+          {drawingNotice}
+        </FormHint>
+      )}
 
       {duplicates.length > 0 && (
         <FormNotice className={styles.duplicateNotice}>
@@ -513,6 +539,19 @@ export function BeredningView({
         onNewArticle={() => {
           setCompModal({ open: false, editing: null, presetOperationId: "" });
           setNewArticleOpen(true);
+        }}
+      />
+
+      <DrawingBomDialog
+        articleId={articleId}
+        bom={bom}
+        open={drawingOpen}
+        onClose={() => setDrawingOpen(false)}
+        onFilesChanged={onFilesChanged}
+        onAdded={(notice) => {
+          setDrawingOpen(false);
+          setDrawingNotice(notice);
+          onChanged();
         }}
       />
 

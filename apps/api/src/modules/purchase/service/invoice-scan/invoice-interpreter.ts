@@ -1,6 +1,7 @@
 import type { InvoiceScanAiModel } from "@navet/shared";
 import type { AiInvoiceFields } from "./ai-fields.js";
 import type { AiOrderConfirmationFields } from "../order-confirmation/ai-fields.js";
+import type { AiDrawingBomRow } from "../../../article/service/drawing-bom/ai-fields.js";
 
 // Fakturaskanning — the ONE seam between Nav and an AI interpretation
 // (spec §3.5). The inbox service only ever speaks this format;
@@ -41,9 +42,18 @@ export interface AiOrderConfirmationInterpretation {
   truncated: boolean;
 }
 
+// Läs in från ritning (Beredning): the parts list on a drawing. Only the file
+// leaves the server.
+export interface AiDrawingBomInterpretation {
+  rows: AiDrawingBomRow[];
+  // Cut off at max_tokens: the complete rows survived.
+  truncated: boolean;
+}
+
 export interface InvoiceInterpreter {
   interpret(file: InvoiceInterpreterFile, context: InvoiceInterpreterContext): Promise<AiInterpretation>;
   interpretOrderConfirmation(file: InvoiceInterpreterFile, context: InvoiceInterpreterContext): Promise<AiOrderConfirmationInterpretation>;
+  interpretDrawingBom(file: InvoiceInterpreterFile): Promise<AiDrawingBomInterpretation>;
   // Testa anslutning: a minimal call with the key and model; throws
   // InvoiceInterpreterError on any failure.
   testConnection(): Promise<void>;

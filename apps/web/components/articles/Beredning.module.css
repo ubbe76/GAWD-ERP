@@ -120,7 +120,13 @@
 
 .headingActions {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+/* What Läs in från ritning added: a receipt, nothing to act on. */
+.addedNotice {
+  margin: 0 0 10px;
 }
 
 /* Tree geometry: the text starts at the button's 4px top padding and its

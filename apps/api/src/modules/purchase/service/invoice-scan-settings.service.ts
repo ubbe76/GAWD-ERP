@@ -1,4 +1,5 @@
 import {
+  DRAWING_AI_MODES,
   INVOICE_SCAN_AI_MODEL_DEFAULT,
   INVOICE_SCAN_AI_MODELS,
   INVOICE_SCAN_AI_MODES,
@@ -8,6 +9,7 @@ import {
   INVOICE_SCAN_MAIL_PROCESSED_FOLDER_DEFAULT,
   INVOICE_SCAN_MAIL_FOLDERS_EQUAL_TEXT,
   sameMailFolder,
+  type DrawingAiMode,
   type InvoiceScanAiMode,
   type InvoiceScanAiModel,
   type InvoiceScanSettingsView,
@@ -33,6 +35,8 @@ export const INVOICE_SCAN_SETTING_KEYS = {
   aiMode: "invoice_scan_ai_mode",
   // Ordererkännanden: their own AI mode, the same key and model.
   orderConfirmationAiMode: "invoice_scan_order_confirmation_ai_mode",
+  // Läs in från ritning (Beredning): Av or Bara med knappen, the same key and model.
+  drawingAiMode: "invoice_scan_drawing_ai_mode",
   aiApiKey: "invoice_scan_ai_api_key",
   aiModel: "invoice_scan_ai_model",
   poMatching: "invoice_scan_po_matching",
@@ -119,6 +123,7 @@ export type MailboxSettingsRead = MailboxSettings & { mailLastError: string | nu
 export interface InvoiceScanSettings {
   aiMode: InvoiceScanAiMode;
   orderConfirmationAiMode: InvoiceScanAiMode;
+  drawingAiMode: DrawingAiMode;
   aiApiKey: string | null;
   aiModel: InvoiceScanAiModel;
   poMatching: boolean;
@@ -217,10 +222,12 @@ export function createInvoiceScanSettingsService(deps: {
     const raw = await repo.readSettings();
     const mode = raw.get(K.aiMode);
     const ocMode = raw.get(K.orderConfirmationAiMode);
+    const drawingMode = raw.get(K.drawingAiMode);
     const model = raw.get(K.aiModel);
     return {
       aiMode: (INVOICE_SCAN_AI_MODES as readonly string[]).includes(mode ?? "") ? (mode as InvoiceScanAiMode) : "off",
       orderConfirmationAiMode: (INVOICE_SCAN_AI_MODES as readonly string[]).includes(ocMode ?? "") ? (ocMode as InvoiceScanAiMode) : "off",
+      drawingAiMode: (DRAWING_AI_MODES as readonly string[]).includes(drawingMode ?? "") ? (drawingMode as DrawingAiMode) : "off",
       aiApiKey: blankToNull(raw.get(K.aiApiKey)),
       aiModel: (INVOICE_SCAN_AI_MODELS as readonly string[]).includes(model ?? "") ? (model as InvoiceScanAiModel) : INVOICE_SCAN_AI_MODEL_DEFAULT,
       // Matcha mot inköpsorder: on unless explicitly turned off.
@@ -231,10 +238,11 @@ export function createInvoiceScanSettingsService(deps: {
   }
 
   async function view(): Promise<InvoiceScanSettingsView> {
-    const { aiApiKey, orderConfirmationMail, aiMode, orderConfirmationAiMode, aiModel, poMatching, ...box } = await read();
+    const { aiApiKey, orderConfirmationMail, aiMode, orderConfirmationAiMode, drawingAiMode, aiModel, poMatching, ...box } = await read();
     return {
       aiMode,
       orderConfirmationAiMode,
+      drawingAiMode,
       aiApiKeySet: aiApiKey !== null,
       aiModel,
       poMatching,
@@ -269,6 +277,7 @@ export function createInvoiceScanSettingsService(deps: {
 
       if (input.aiMode !== undefined) await set(K.aiMode, input.aiMode);
       if (input.orderConfirmationAiMode !== undefined) await set(K.orderConfirmationAiMode, input.orderConfirmationAiMode);
+      if (input.drawingAiMode !== undefined) await set(K.drawingAiMode, input.drawingAiMode);
       await secret(K.aiApiKey, input.aiApiKey);
       if (input.aiModel !== undefined) await set(K.aiModel, input.aiModel);
       if (input.poMatching !== undefined) await set(K.poMatching, String(input.poMatching));

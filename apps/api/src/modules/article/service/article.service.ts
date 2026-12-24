@@ -16,8 +16,11 @@ export { CopiedArticlesTooManyError };
 import { DuplicateArticleBarcodeError } from "../repository/article-barcode.js";
 import {
   articleCopyPartAllowed,
+  createArticleSchema,
   deriveLoadingMeters,
   toBaseQuantity,
+  type AddBomRowsInput,
+  type AddBomRowsResult,
   type ArticleCopyPart,
   type ArticleType,
   type CreateArticleDrawingInput,
@@ -62,7 +65,11 @@ export type BatchUpdateResult =
   | { id: string; ok: false; error: { code: string; message: string } };
 
 export class BomCycleError extends Error {
-  constructor(message = "Adding this component would create a circular BOM structure") {
+  constructor(
+    message = "Adding this component would create a circular BOM structure",
+    // The component, when several were added at once.
+    public readonly articleNumber: string | null = null
+  ) {
     super(message);
     this.name = "BomCycleError";
   }
@@ -131,7 +138,7 @@ function throwIfMaterialGone(err: unknown) {
 }
 
 export class DuplicateArticleNumberError extends Error {
-  constructor(articleNumber: string) {
+  constructor(public readonly articleNumber: string) {
     super(`An article with number "${articleNumber}" already exists`);
     this.name = "DuplicateArticleNumberError";
   }
@@ -1386,6 +1393,69 @@ export function createArticleService(
       });
       if (!row) throw new BomCycleError();
       return row;
+    },
+
+    // Läs in från ritning: the reviewed list — every row or none. A new
+    // article gets the defaults Ny artikel gives (*** and "st"); the same
+    // number on several rows is one article. Without a number it takes the
+    // next one in the default series, claimed before the transaction as in
+    // createArticle.
+    async addBomRows(parentArticleId: string, input: AddBomRowsInput): Promise<AddBomRowsResult> {
+      const parent = await repo.findById(parentArticleId);
+      if (!parent) throw new ArticleNotFoundError(parentArticleId);
+      const wanted = input.rows.flatMap((row) => row.newArticle ?? []);
+      const numbers = [...new Set(wanted.flatMap((article) => article.articleNumber ?? []))];
+      const [taken] = await repo.takenArticleNumbers(numbers);
+      if (taken !== undefined) throw new DuplicateArticleNumberError(taken);
+
+      const newArticles: Parameters<ArticleRepository["addBomRows"]>[1] = [];
+      const indexByNumber = new Map<string, number>();
+      const defaults = wanted.length > 0 ? { unitId: await repo.getOrCreateDefaultUnitId(), defaultLocationId: await repo.getOrCreateFallbackLocationId() } : null;
+      const rows: Parameters<ArticleRepository["addBomRows"]>[2] = [];
+      for (const row of input.rows) {
+        const position = row.position ?? null;
+        if (row.newArticle) {
+          const { name, type, unitId } = row.newArticle;
+          let index = row.newArticle.articleNumber === null ? undefined : indexByNumber.get(row.newArticle.articleNumber);
+          if (index === undefined) {
+            if (unitId && !(await repo.findUnitById(unitId))) throw new InvalidUnitError("Unknown unit");
+            let articleNumber = row.newArticle.articleNumber ?? (await repo.claimArticleNumber(DEFAULT_ARTICLE_SERIES_KEY));
+            // The series' next number may be one written on another row.
+            while (row.newArticle.articleNumber === null && articleNumber !== null && numbers.includes(articleNumber)) {
+              articleNumber = await repo.claimArticleNumber(DEFAULT_ARTICLE_SERIES_KEY);
+            }
+            if (articleNumber === null) throw new InvalidReferenceError("Unknown article number series");
+            index = newArticles.push({ ...createArticleSchema.parse({ name, type }), ...defaults!, ...(unitId ? { unitId } : {}), articleNumber }) - 1;
+            indexByNumber.set(articleNumber, index);
+          }
+          rows.push({ component: { newArticle: index }, quantity: row.quantity, unitId: null, unitFactor: null, routingOperationId: null, position });
+          continue;
+        }
+        const componentId = row.componentArticleId!;
+        if (!(await repo.findById(componentId))) throw new ArticleNotFoundError(componentId);
+        const selection = await this.resolveUnitSelection(componentId, row.unitId);
+        rows.push({
+          component: { articleId: componentId },
+          quantity: toBaseQuantity(row.quantity, selection.unitFactor),
+          unitId: selection.unitId,
+          unitFactor: selection.unitFactor === null ? null : String(selection.unitFactor),
+          routingOperationId: null,
+          position,
+        });
+      }
+
+      try {
+        const result = await repo.addBomRows(parentArticleId, newArticles, rows);
+        if ("cycle" in result) throw new BomCycleError(undefined, (await repo.findById(result.cycle))?.articleNumber ?? null);
+        return { added: rows.length, created: result.created };
+      } catch (err) {
+        // Someone took a number between the check and the insert.
+        if (isUniqueViolation(err, ARTICLE_NUMBER_UNIQUE)) {
+          const all = newArticles.map((article) => article.articleNumber);
+          throw new DuplicateArticleNumberError((await repo.takenArticleNumbers(all))[0] ?? all[0]!);
+        }
+        throw err;
+      }
     },
 
     // Is `candidateAncestorId` reachable by walking down from `articleId`'s BOM

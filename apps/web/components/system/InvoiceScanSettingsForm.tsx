@@ -12,6 +12,7 @@ import { useUnsavedGuard } from "../../lib/unsavedGuard";
 import {
   INVOICE_SCAN_AI_MODE_LABELS,
   INVOICE_SCAN_AI_MODEL_LABELS,
+  type DrawingAiMode,
   type InvoiceScanAiMode,
   type InvoiceScanAiModel,
   type InvoiceScanSettings,
@@ -46,6 +47,8 @@ export function InvoiceScanSettingsForm({ initial }: { initial: InvoiceScanSetti
   const [aiMode, setAiMode] = useState<InvoiceScanAiMode>(initial.aiMode);
   // Ordererkännanden: their own mode, the same key and model.
   const [ocAiMode, setOcAiMode] = useState<InvoiceScanAiMode>(initial.orderConfirmationAiMode);
+  // Läs in från ritning (Beredning): the same key and model too.
+  const [drawingAiMode, setDrawingAiMode] = useState<DrawingAiMode>(initial.drawingAiMode);
   const [aiApiKey, setAiApiKey] = useState("");
   const [aiApiKeySet, setAiApiKeySet] = useState(initial.aiApiKeySet);
   const [aiModel, setAiModel] = useState<InvoiceScanAiModel>(initial.aiModel);
@@ -64,6 +67,7 @@ export function InvoiceScanSettingsForm({ initial }: { initial: InvoiceScanSetti
   const dirty =
     aiMode !== base.aiMode ||
     ocAiMode !== base.orderConfirmationAiMode ||
+    drawingAiMode !== base.drawingAiMode ||
     aiApiKey !== "" ||
     aiModel !== base.aiModel ||
     poMatching !== base.poMatching ||
@@ -75,6 +79,7 @@ export function InvoiceScanSettingsForm({ initial }: { initial: InvoiceScanSetti
     setBase(updated);
     setAiMode(updated.aiMode);
     setOcAiMode(updated.orderConfirmationAiMode);
+    setDrawingAiMode(updated.drawingAiMode);
     setAiApiKeySet(updated.aiApiKeySet);
     setAiModel(updated.aiModel);
     setPoMatching(updated.poMatching);
@@ -104,6 +109,7 @@ export function InvoiceScanSettingsForm({ initial }: { initial: InvoiceScanSetti
         body: JSON.stringify({
           aiMode,
           orderConfirmationAiMode: ocAiMode,
+          drawingAiMode,
           // "" keeps the stored key / password.
           aiApiKey: aiApiKey.trim(),
           aiModel,
@@ -169,8 +175,9 @@ export function InvoiceScanSettingsForm({ initial }: { initial: InvoiceScanSetti
             <div className={cardStyles.label}>AI-tolkning</div>
             <div className={cardStyles.description}>
               Reglerna läser alltid PDF:ens textlager lokalt. AI-tolkning är ett tillägg som läser fakturor och
-              ordererkännanden reglerna inte klarar, foton och inskannade PDF utan textlager. Fakturor och
-              ordererkännanden har var sitt läge men samma modell och API-nyckel. Utan en API-nyckel lämnar ingen fil gawd.
+              ordererkännanden reglerna inte klarar, foton och inskannade PDF utan textlager. Den kan också läsa
+              stycklistan på en ritning (Läs in från ritning på artikelkortet). Fakturor, ordererkännanden och ritningar har
+              var sitt läge men samma modell och API-nyckel. Utan en API-nyckel lämnar ingen fil gawd.
             </div>
           </div>
           <FormRow>
@@ -194,6 +201,15 @@ export function InvoiceScanSettingsForm({ initial }: { initial: InvoiceScanSetti
             </Field>
           </FormRow>
           <FormRow>
+            <Field label="Läge för stycklistor på ritningar" htmlFor="scanDrawingAiMode">
+              <Select id="scanDrawingAiMode" value={drawingAiMode} onChange={(e) => setDrawingAiMode(e.target.value as DrawingAiMode)}>
+                {(["off", "manual"] as const).map((mode) => (
+                  <option key={mode} value={mode}>
+                    {INVOICE_SCAN_AI_MODE_LABELS[mode]}
+                  </option>
+                ))}
+              </Select>
+            </Field>
             <Field label="Modell" htmlFor="scanAiModel">
               <Select id="scanAiModel" value={aiModel} onChange={(e) => setAiModel(e.target.value as InvoiceScanAiModel)}>
                 {(Object.keys(INVOICE_SCAN_AI_MODEL_LABELS) as InvoiceScanAiModel[]).map((model) => (
@@ -244,7 +260,8 @@ export function InvoiceScanSettingsForm({ initial }: { initial: InvoiceScanSetti
           <FormNotice>
             Det som skickas till AI-tjänsten (Anthropic) är fakturafilen och företagets namn och organisationsnummer —
             inget annat. Leverantörsregistret och inköpsordrarna lämnar aldrig gawd; leverantören och inköpsordern
-            matchas lokalt på svaret. Inget skickas utan företagets egen API-nyckel, och inget skickas i läget Av.
+            matchas lokalt på svaret. För en stycklista skickas bara ritningsfilen, och bara när någon trycker på Tolka
+            med AI — kontrollera att kundens ritningar får lämnas ut innan läget slås på. Inget skickas utan företagets egen API-nyckel, och inget skickas i läget Av.
           </FormNotice>
 
           <SectionHeading spaced>Inköpsorder</SectionHeading>

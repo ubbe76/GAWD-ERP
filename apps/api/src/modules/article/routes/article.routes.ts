@@ -10,6 +10,7 @@ import {
   createArticleRevisionSchema,
   createArticleSchema,
   createArticleUnitSchema,
+  addBomRowsSchema,
   batchUpdateArticlesSchema,
   createBomComponentSchema,
   createDrawingRevisionSchema,
@@ -333,6 +334,23 @@ export async function articleRoutes(app: FastifyInstance, opts: { service: Artic
         return reply.code(409).send(errorBody(err));
       }
       if (err instanceof InvalidUnitError) return reply.code(400).send(errorBody(err));
+      throw err;
+    }
+  });
+
+  // Läs in från ritning: the reviewed list, every row or none. The number in
+  // the answer says which row was refused.
+  app.post<{ Params: { id: string } }>("/articles/:id/bom/batch", async (req, reply) => {
+    const input = addBomRowsSchema.parse(req.body);
+    try {
+      return await reply.code(201).send(await service.addBomRows(req.params.id, input));
+    } catch (err) {
+      if (err instanceof ArticleNotFoundError) return reply.code(404).send(errorBody(err));
+      if (err instanceof BomCycleError || err instanceof DuplicateArticleNumberError) {
+        return reply.code(409).send({ ...errorBody(err), articleNumber: err.articleNumber });
+      }
+      if (err instanceof SeriesExhaustedError) return reply.code(409).send(errorBody(err));
+      if (err instanceof InvalidUnitError || err instanceof InvalidReferenceError) return reply.code(400).send(errorBody(err));
       throw err;
     }
   });

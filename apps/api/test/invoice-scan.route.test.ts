@@ -229,6 +229,7 @@ describe("/settings/invoice-scan", () => {
     expect(defaults.json()).toEqual({
       aiMode: "off",
       orderConfirmationAiMode: "off",
+      drawingAiMode: "off",
       aiApiKeySet: false,
       aiModel: "claude-opus-5-5",
       poMatching: true,

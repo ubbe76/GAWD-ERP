@@ -77,3 +77,7 @@ Spec `private/superpowers/specs/2026-11-05-e-faktura-mottagning-design.md`; jobb
 - **Momskoden skriver över den tolkade momssatsen** på granskningssidan när leverantörens momskod laddas — samma beteende som Ny leverantörsfaktura.
 - **Ordningen i `prepareCreate`** (leverantör + kurs före transaktionen) står kvar; en leverantör som ändras mellan prepare och tx syns först vid nästa skapande.
 - **Brev som fastnar permanent:** ett brev vars flytt alltid misslyckas läses varje körning (nyckeln hindrar nya poster, loggen får `duplicate`, `last_error` står kvar) — ingen räknare som ger upp.
+
+## Ritningarnas stycklistor (Läs in från ritning, 2026-12-24)
+
+Artikelkortets **Läs in från ritning** (`article.md`) lånar `withPdfDocument` (`pdf-text.ts`: tidsgräns, nedtagning, allt fel blir `PdfUnreadableError`), nyckeln, modellen och sömmen `InvoiceInterpreter` (`interpretDrawingBom` — bara filen skickas, inget företagsnamn). Läget är eget, `invoice_scan_drawing_ai_mode` = `off`/`manual` (`DRAWING_AI_MODES`, aldrig `fallback`). En ändring i PDF-läsningen eller sömmen ska köras mot `drawing-bom`-testerna också.

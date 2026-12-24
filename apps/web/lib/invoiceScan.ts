@@ -212,6 +212,8 @@ export const INVOICE_SCAN_AI_MODE_LABELS: Record<InvoiceScanAiMode, string> = {
   fallback: "Automatiskt när reglerna inte räcker",
   manual: "Bara med knappen",
 };
+// Stycklistor on drawings (Läs in från ritning): never asked by itself.
+export type DrawingAiMode = "off" | "manual";
 export type InvoiceScanAiModel = "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
 export const INVOICE_SCAN_AI_MODEL_LABELS: Record<InvoiceScanAiModel, string> = {
   "claude-opus-5-5": "Claude Opus 5.5 (noggrannast)",
@@ -241,6 +243,7 @@ export interface MailboxSettings {
 export interface InvoiceScanSettings {
   aiMode: InvoiceScanAiMode;
   orderConfirmationAiMode: InvoiceScanAiMode;
+  drawingAiMode: DrawingAiMode;
   aiApiKeySet: boolean;
   aiModel: InvoiceScanAiModel;
   poMatching: boolean;

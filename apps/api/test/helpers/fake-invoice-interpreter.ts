@@ -1,5 +1,6 @@
 import type { AiInvoiceFields } from "../../src/modules/purchase/service/invoice-scan/ai-fields.js";
 import type { AiOrderConfirmationFields } from "../../src/modules/purchase/service/order-confirmation/ai-fields.js";
+import type { AiDrawingBomRow } from "../../src/modules/article/service/drawing-bom/ai-fields.js";
 import {
   InvoiceInterpreterError,
   type AiInterpretation,
@@ -22,10 +23,13 @@ export interface FakeInterpreter {
   calls: { config: InvoiceInterpreterConfig; file: InvoiceInterpreterFile; context: InvoiceInterpreterContext }[];
   // Ordererkännanden: the interpretOrderConfirmation calls, on their own.
   orderConfirmationCalls: { config: InvoiceInterpreterConfig; file: InvoiceInterpreterFile; context: InvoiceInterpreterContext }[];
+  // Läs in från ritning: the interpretDrawingBom calls.
+  drawingBomCalls: { config: InvoiceInterpreterConfig; file: InvoiceInterpreterFile }[];
   tests: InvoiceInterpreterConfig[];
   state: {
     fields: AiInvoiceFields;
     orderConfirmationFields: AiOrderConfirmationFields;
+    drawingBomRows: AiDrawingBomRow[];
     truncated: boolean;
     error: Error | null;
     testError: Error | null;
@@ -96,10 +100,12 @@ export function sampleAiOrderConfirmationFields(overrides: Partial<AiOrderConfir
 export function createFakeInvoiceInterpreter(): FakeInterpreter {
   const calls: FakeInterpreter["calls"] = [];
   const orderConfirmationCalls: FakeInterpreter["orderConfirmationCalls"] = [];
+  const drawingBomCalls: FakeInterpreter["drawingBomCalls"] = [];
   const tests: InvoiceInterpreterConfig[] = [];
   const state: FakeInterpreter["state"] = {
     fields: sampleAiFields(),
     orderConfirmationFields: sampleAiOrderConfirmationFields(),
+    drawingBomRows: [],
     truncated: false,
     error: null,
     testError: null,
@@ -126,6 +132,11 @@ export function createFakeInvoiceInterpreter(): FakeInterpreter {
       if (state.error) throw state.error;
       return { fields: structuredClone(state.orderConfirmationFields), truncated: state.truncated };
     },
+    async interpretDrawingBom(file) {
+      drawingBomCalls.push({ config, file });
+      if (state.error) throw state.error;
+      return { rows: structuredClone(state.drawingBomRows), truncated: state.truncated };
+    },
     async testConnection() {
       tests.push(config);
       if (state.testError) throw state.testError;
@@ -136,6 +147,7 @@ export function createFakeInvoiceInterpreter(): FakeInterpreter {
     factory,
     calls,
     orderConfirmationCalls,
+    drawingBomCalls,
     tests,
     state,
     hold() {

@@ -497,7 +497,8 @@ Rader från **Sandbox** märks **Testläge (sandlåda)**.
 Reglerna läser PDF:ens textlager helt lokalt och används alltid. **AI-tolkning** är ett tillägg för:
 
 - fakturor som reglerna inte klarar
-- foton och inskannade PDF utan textlager (gawd har ingen lokal teckenigenkänning).
+- foton och inskannade PDF utan textlager (gawd har ingen lokal teckenigenkänning)
+- stycklistor på ritningar som reglerna inte kan läsa, se [Läs in från ritning](/hjalp/artiklar#las-in-fran-ritning).
 
 Utan API-nyckel lämnar ingen fil gawd.
 
@@ -508,8 +509,9 @@ Fälten:
   - **Automatiskt när reglerna inte räcker** — AI körs på inkomna fakturor där reglerna inte hittar leverantör, fakturanummer, datum och belopp med säkerhet, eller som saknar textlager. För e-post bara när avsändaren är känd och verifierad, se nedan.
   - **Bara med knappen** — AI körs bara när någon trycker **Tolka med AI** på en faktura.
 - **Läge för ordererkännanden**: samma val för leverantörernas ordererkännanden (Inköp → Ordererkännanden, se [Ordererkännanden](/hjalp/inkop#ordererkannanden)). **Automatiskt när reglerna inte räcker** tolkar ett ordererkännande som är ett foto eller en inskannad PDF, eller där reglerna inte hittade inköpsordern eller leveransdatumet. Samma API-nyckel och modell som för fakturorna, och samma tak per dag.
+- **Läge för stycklistor på ritningar**: **Av** (förvalt) eller **Bara med knappen**. Med **Bara med knappen** visas **Tolka med AI** i dialogen **Läs in struktur från ritning** på artikelkortet. En ritning tolkas aldrig av AI automatiskt.
 - **API-nyckel**: företagets egen nyckel hos Anthropic. Nyckeln visas aldrig igen: ett tomt fält behåller den sparade (fältet visar **Nyckel sparad**). **Ta bort nyckel** frågar först och raderar den; osparade ändringar i övriga fält rörs inte.
-- **Modell**: vilken modell som tolkar fakturorna — **Claude Opus 5.5 (noggrannast)**, **Claude Sonnet 5.5** eller **Claude Haiku 5.5 (snabbast, billigast)**.
+- **Modell**: vilken modell som tolkar — **Claude Opus 5.5 (noggrannast)**, **Claude Sonnet 5.5** eller **Claude Haiku 5.5 (snabbast, billigast)**.
 - **Testa anslutning** gör ett litet anrop med nyckeln i fältet (är det tomt testas den sparade) och vald modell, och visar om det fungerade. Inget sparas av testet.
 
 **Automatisk AI på e-post.** En faktura från e-postlådan tolkas automatiskt bara när båda villkoren gäller:
@@ -528,9 +530,10 @@ Ett brev utan sådan verifiering, eller med en avsändare som bara utger sig fö
 
 **Vad som skickas.** Till AI-tjänsten skickas **fakturafilen och företagets namn och organisationsnummer** — inget annat.
 
-- Leverantörsregistret och inköpsordrarna skickas aldrig. Leverantören och inköpsordern matchas i gawd på svaret.
+- För en stycklista skickas bara ritningsfilen, och bara när någon trycker på **Tolka med AI**. Ritningar är ofta kundens. Kontrollera att de får lämnas ut innan du slår på läget.
+- Leverantörsregistret, artikelregistret och inköpsordrarna skickas aldrig. Leverantören och inköpsordern matchas i gawd på svaret.
 - Inget skickas utan företagets egen API-nyckel, och inget skickas i läget **Av**.
-- AI:ns svar är bara ett förslag som en människa granskar innan leverantörsfakturan skapas.
+- AI:ns svar är bara ett förslag som en människa granskar innan något skapas.
 
 ### Inköpsorder
 

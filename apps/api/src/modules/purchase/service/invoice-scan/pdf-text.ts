@@ -27,7 +27,7 @@ const CELL_GAP = 12;
 // full-width forms — becomes "-" in the lines, so "559900–1236" (a word
 // processor's en dash) reads as an organisationsnummer, and so do bankgiro,
 // plusgiro and dates. The amounts read "-" as a minus as before.
-const DASHES = /[‐-―−﹘﹣－]/g;
+export const DASHES = /[‐-―−﹘﹣－]/g;
 
 export interface PdfTextCell {
   text: string;
@@ -116,12 +116,17 @@ function loadPdfJs(): Promise<PdfJs> {
   return pdfjsPromise;
 }
 
-export async function extractPdfText(
+type PdfDocument = Awaited<ReturnType<PdfJs["getDocument"]>["promise"]>;
+
+// Opens the PDF under the safety rules above, hands it to `read` and tears
+// it down — at most `timeoutMs` in all. Anything thrown, by pdfjs or by the
+// reader, is PdfUnreadableError. Shared with the drawings' reader
+// (article/service/drawing-bom/page-content.ts).
+export async function withPdfDocument<T>(
   data: Buffer,
-  opts: { maxPages?: number; timeoutMs?: number } = {}
-): Promise<PdfText> {
-  const maxPages = opts.maxPages ?? PDF_MAX_PAGES;
-  const timeoutMs = opts.timeoutMs ?? PDF_TIMEOUT_MS;
+  timeoutMs: number,
+  read: (doc: PdfDocument, pdfjs: PdfJs) => Promise<T>
+): Promise<T> {
   const pdfjs = await loadPdfJs();
   // pdfjs takes ownership of (and may detach) the array it gets — a copy.
   const task = pdfjs.getDocument({
@@ -138,7 +143,7 @@ export async function extractPdfText(
     timer = setTimeout(() => reject(new PdfUnreadableError()), timeoutMs);
   });
   try {
-    return await Promise.race([read(), timeout]);
+    return await Promise.race([task.promise.then((doc) => read(doc, pdfjs)), timeout]);
   } catch {
     throw new PdfUnreadableError();
   } finally {
@@ -147,9 +152,14 @@ export async function extractPdfText(
     // then it finishes (or not) on its own.
     await settleWithin(task.destroy(), PDF_DESTROY_TIMEOUT_MS);
   }
+}
 
-  async function read(): Promise<PdfText> {
-    const doc = await task.promise;
+export async function extractPdfText(
+  data: Buffer,
+  opts: { maxPages?: number; timeoutMs?: number } = {}
+): Promise<PdfText> {
+  const maxPages = opts.maxPages ?? PDF_MAX_PAGES;
+  return withPdfDocument(data, opts.timeoutMs ?? PDF_TIMEOUT_MS, async (doc) => {
     const pageCount = doc.numPages;
     const pages: { lines: PdfTextLine[] }[] = [];
     let charCount = 0;
@@ -167,7 +177,7 @@ export async function extractPdfText(
       page.cleanup();
     }
     return { pages, charCount, pageCount, truncated: pageCount > maxPages };
-  }
+  });
 }
 
 // Waits for the promise at most `ms` (its rejection swallowed); true when it
