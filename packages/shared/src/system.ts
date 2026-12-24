@@ -3,6 +3,7 @@ import { costingMaterialSourceSchema, costingPreMaterialSourceSchema, costingSup
 import { deliveryDayModeSchema, transitDaysSchema } from "./delivery.js";
 import { themeIdSchema } from "./themes.js";
 import { blankSafe, INT4_MAX } from "./coerce.js";
+import { FILE_DOCUMENT_AREAS, fileDocumentAreaSchema } from "./document-files.js";
 import { mailSignatureCompanyFieldsSchema } from "./mail-signature.js";
 
 // Materialbrist vid rapportering — see updateSystemSettingsSchema below.
@@ -101,6 +102,9 @@ const systemSettingsFieldsSchema = z.object({
     // The documents that print the article's Extra benämning under the name
     // (the whole list; [] = none).
     extraDescriptionDocuments: z.array(extraDescriptionDocumentSchema).max(EXTRA_DESCRIPTION_DOCUMENTS.length).optional(),
+    // Nya filer: the documents a new article file or drawing follows until
+    // someone changes it on the article card (the whole list; [] = none).
+    newFileDocuments: z.array(fileDocumentAreaSchema).max(FILE_DOCUMENT_AREAS.length).optional(),
     // E-postsignatur: the company details every user's signature carries
     // (Företagsinfo), in the catalog's order; never set = the default.
     mailSignatureCompanyFields: mailSignatureCompanyFieldsSchema.optional(),

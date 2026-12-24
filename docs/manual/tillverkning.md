@@ -1163,7 +1163,11 @@ Underlaget innehåller:
 - Raden **Kundorder:** med kundorderns ordernummer och kundens namn, när ordern är skapad från en kundorderrad (se [Skapa från kundorder](#skapa-fran-kundorder) ovan).
 - Raden med revisionerna ordern byggs efter under artikeln, t.ex. *Revision B · Ritningar: R-1001 rev 2, R-1002-SVETS rev A* (se [Ritningar och revisioner](#ritningar-och-revisioner)), och under en operation med valda ritningar eller filer raden *Ritning: R-1002-SVETS rev A · Fil: monteringsanvisning.pdf*.
 - **Operationer** och **Material**, se nedan.
-- **Ritningarna** sist i dokumentet — PDF:er som extra sidor, JPEG/PNG som en sida var: filerna på de ritningsrevisioner ordern byggs efter och artikelns filer under fliken Filer (se [Artiklar](/hjalp/artiklar#filer)). En äldre revisions fil skrivs inte ut, och inte heller en DXF.
+- **Filerna** sist i dokumentet, PDF:er som extra sidor och JPEG/PNG som en sida var: ritningarna och de andra filerna som är ikryssade för **Tillverkning** på artikelkortet (se [Filer som följer med på dokument](/hjalp/artiklar#filer-som-foljer-med-pa-dokument)), i den revision ordern byggs efter. En DXF skrivs inte ut. Går en fil inte att läsa står det *Filen kunde inte skrivas ut* på en egen sida.
+
+**Välj andra filer för en utskrift.** I gruppen **Ritningar** på kortet står hur många filer som följer med, till exempel *2 filer följer med utskriften · Ändra*. Klicka på den, kryssa i eller ur och välj **Skriv ut** eller **Ladda ner PDF**. Valet gäller bara den utskriften. Nästa gång följer filerna från artikelkortet med igen.
+
+> **Exempel:** Lisa ska montera om TO-1042 och behöver även provningsprotokollet, som inte är ikryssat för **Tillverkning**. Du klickar på **Ändra**, kryssar i protokollet och skriver ut. Artikelns val är oförändrat.
 
 **Operationer** med ställtid, stycktid, beräknad tid och en signaturkolumn att bocka av i:
 

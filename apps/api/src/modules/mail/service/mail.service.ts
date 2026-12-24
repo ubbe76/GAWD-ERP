@@ -71,7 +71,10 @@ export interface OutgoingMail {
   html?: string;
   // The document PDF first, then any article drawings.
   attachments?: { filename: string; content: Buffer }[];
-  attachDrawings?: boolean;
+  // The files chosen to follow the document, as keys (loggedFileKeys) —
+  // logged so Skicka om sends the same choice. Omitted = a document that
+  // carries no files.
+  attachedFiles?: string[];
   // Konfigurator 4b: Visa tilläggspriser as resolved for THIS send (quote/
   // order confirmation only) — logged so Skicka om renders the same
   // attachment. Omitted/null = not applicable to the document type.
@@ -174,7 +177,8 @@ export function createMailService(
           cc,
           subject: mail.subject,
           message: mail.message,
-          attachDrawings: mail.attachDrawings ?? false,
+          attachDrawings: (mail.attachedFiles?.length ?? 0) > 0,
+          attachedFiles: mail.attachedFiles ?? null,
           showConfigurationPrices: mail.showConfigurationPrices ?? null,
           includeDetails: mail.includeDetails ?? null,
           senderId,
@@ -192,7 +196,8 @@ export function createMailService(
         cc,
         subject: mail.subject,
         message: mail.message,
-        attachDrawings: mail.attachDrawings ?? false,
+        attachDrawings: (mail.attachedFiles?.length ?? 0) > 0,
+        attachedFiles: mail.attachedFiles ?? null,
         showConfigurationPrices: mail.showConfigurationPrices ?? null,
         includeDetails: mail.includeDetails ?? null,
         senderId,

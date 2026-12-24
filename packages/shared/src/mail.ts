@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { documentFileKeysSchema } from "./document-files.js";
 import { listQuerySchema, sortParam, statusListParam } from "./list.js";
 
 // Outbound email — documents are always sent as PDF attachments; the body is
@@ -40,8 +41,11 @@ export const sendDocumentEmailSchema = z.object({
   to: z.string().trim().email().max(255),
   subject: z.string().trim().min(1).max(255),
   message: z.string().trim().max(5000).default(""),
-  // Attach the drawings (article files) of every article on the order.
+  // Files from the order's articles (document-files.ts). fileKeys = exactly
+  // those; without it attachDrawings: true attaches the ones preselected on
+  // the article cards and false none. A lego row's drawing is always sent.
   attachDrawings: z.boolean().default(false),
+  fileKeys: documentFileKeysSchema.optional(),
 });
 export type SendDocumentEmailInput = z.infer<typeof sendDocumentEmailSchema>;
 
@@ -77,8 +81,7 @@ export const sendPurchaseReminderSchema = z
     subject: z.string().trim().min(1).max(255).optional(),
     message: z.string().trim().max(5000).optional(),
   })
-  // Not strict, like the other sends: the shared send form also posts
-  // attachDrawings (a reminder never attaches drawings).
+  // Not strict, like the other sends (a reminder never carries files).
   .refine((v) => (v.subject === undefined) === (v.message === undefined), {
     message: "Ämne och meddelande skickas tillsammans",
     path: ["message"],

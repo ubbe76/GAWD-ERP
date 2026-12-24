@@ -3,7 +3,8 @@ import { and, asc, count, desc, eq, getTableColumns, inArray, notExists, sql } f
 import { alias } from "drizzle-orm/pg-core";
 import { listSortOrder } from "../../system/repository/list-sort.js";
 import { pluginEvents } from "../../system/service/plugin-events.js";
-import { currentArticleFileCondition, drawingFilesWithData, type DrawingFileRef } from "./drawing-files.js";
+import { articleFileContents, currentFilesOfArticles, drawingFiles, type DrawingFileRef } from "./drawing-files.js";
+import { newFileChoice } from "./new-file-choice.js";
 import { articleSearchCondition, articleSearchMatchSql } from "./article-search.js";
 import {
   claimArticleNumber,
@@ -45,6 +46,7 @@ import {
   type UpdateBomComponentInput,
   type ListArticlesQuery,
   type UpdateArticleDrawingInput,
+  type UpdateArticleFileInput,
   type UpdateArticleGroupInput,
   type UpdateArticleInput,
   type UpdateArticleRevisionInput,
@@ -961,7 +963,8 @@ export function createArticleRepository(db: Db) {
     // responses. downloadFile() is the only reader that fetches the bytes.
     // With the drawing revision a file belongs to (null = a loose file):
     // the Filer tab shows which files are a drawing's and whether that
-    // revision is the one in force.
+    // revision is the one in force. with… = the documents the file follows
+    // (Filer på dokument): the drawing's choice for a revision's file.
     async listFiles(articleId: string) {
       return db
         .select({
@@ -975,6 +978,9 @@ export function createArticleRepository(db: Db) {
           drawingNumber: articleDrawings.drawingNumber,
           revision: articleDrawingRevisions.revision,
           revisionActive: articleDrawingRevisions.isActive,
+          withManufacturing: sql<boolean>`coalesce(${articleDrawings.withManufacturing}, ${articleFiles.withManufacturing})`,
+          withPurchase: sql<boolean>`coalesce(${articleDrawings.withPurchase}, ${articleFiles.withPurchase})`,
+          withSales: sql<boolean>`coalesce(${articleDrawings.withSales}, ${articleFiles.withSales})`,
         })
         .from(articleFiles)
         .leftJoin(articleDrawingRevisions, eq(articleDrawingRevisions.id, articleFiles.drawingRevisionId))
@@ -998,7 +1004,7 @@ export function createArticleRepository(db: Db) {
         if (input.drawingRevisionId) {
           await tx.delete(articleFiles).where(eq(articleFiles.drawingRevisionId, input.drawingRevisionId));
         }
-        const [row] = await tx.insert(articleFiles).values(input).returning({
+        const [row] = await tx.insert(articleFiles).values({ ...input, ...(await newFileChoice(tx)) }).returning({
           id: articleFiles.id,
           articleId: articleFiles.articleId,
           filename: articleFiles.filename,
@@ -1014,10 +1020,20 @@ export function createArticleRepository(db: Db) {
     // Ritningsrevisionens fil from the article's loose files: the loose file
     // moves onto the revision and a file the revision had is deleted. The
     // file row is locked first, so two revisions can't take the same file.
+    // From then on the drawing's choice of documents applies; a drawing that
+    // has no file yet takes over the file's, so a file unticked for Inköp
+    // isn't quietly ticked again by being linked.
     async linkFileToDrawingRevision(articleId: string, drawingRevisionId: string, fileId: string) {
       return db.transaction(async (tx) => {
         const [file] = await tx
-          .select({ id: articleFiles.id, drawingRevisionId: articleFiles.drawingRevisionId, contentType: articleFiles.contentType })
+          .select({
+            id: articleFiles.id,
+            drawingRevisionId: articleFiles.drawingRevisionId,
+            contentType: articleFiles.contentType,
+            withManufacturing: articleFiles.withManufacturing,
+            withPurchase: articleFiles.withPurchase,
+            withSales: articleFiles.withSales,
+          })
           .from(articleFiles)
           .where(and(eq(articleFiles.id, fileId), eq(articleFiles.articleId, articleId)))
           .for("update");
@@ -1026,15 +1042,71 @@ export function createArticleRepository(db: Db) {
         if (file.drawingRevisionId !== null) return { kind: "not-loose" as const };
         // A revision's file is a drawing (article.service.ts DXF_CONTENT_TYPE).
         if (file.contentType === "application/dxf") return { kind: "not-drawing" as const };
+        const [revision] = await tx
+          .select({ drawingId: articleDrawingRevisions.drawingId })
+          .from(articleDrawingRevisions)
+          .where(eq(articleDrawingRevisions.id, drawingRevisionId));
+        const [drawingFile] = await tx
+          .select({ id: articleFiles.id })
+          .from(articleFiles)
+          .innerJoin(articleDrawingRevisions, eq(articleDrawingRevisions.id, articleFiles.drawingRevisionId))
+          .where(eq(articleDrawingRevisions.drawingId, revision!.drawingId))
+          .limit(1);
+        if (!drawingFile) {
+          await tx
+            .update(articleDrawings)
+            .set({ withManufacturing: file.withManufacturing, withPurchase: file.withPurchase, withSales: file.withSales })
+            .where(eq(articleDrawings.id, revision!.drawingId));
+        }
         await tx.delete(articleFiles).where(eq(articleFiles.drawingRevisionId, drawingRevisionId));
         await tx.update(articleFiles).set({ drawingRevisionId }).where(eq(articleFiles.id, fileId));
         return { kind: "linked" as const };
       });
     },
 
-    // The files in force for an order/operation (drawing-files.ts).
-    async drawingFilesWithData(ref: DrawingFileRef) {
-      return drawingFilesWithData(db, ref);
+    // Which documents the file follows (Filer på dokument). A drawing
+    // revision's file: the choice is the drawing's, so it is written there
+    // and a new revision inherits it.
+    async updateFileChoice(articleId: string, fileId: string, input: UpdateArticleFileInput) {
+      return db.transaction(async (tx) => {
+        const [file] = await tx
+          .select({ id: articleFiles.id, drawingRevisionId: articleFiles.drawingRevisionId })
+          .from(articleFiles)
+          .where(and(eq(articleFiles.id, fileId), eq(articleFiles.articleId, articleId)))
+          .for("update");
+        if (!file) return false;
+        if (file.drawingRevisionId === null) {
+          await tx.update(articleFiles).set(input).where(eq(articleFiles.id, fileId));
+        } else {
+          await tx
+            .update(articleDrawings)
+            .set(input)
+            .where(
+              inArray(
+                articleDrawings.id,
+                tx
+                  .select({ id: articleDrawingRevisions.drawingId })
+                  .from(articleDrawingRevisions)
+                  .where(eq(articleDrawingRevisions.id, file.drawingRevisionId))
+              )
+            );
+        }
+        return true;
+      });
+    },
+
+    // The files in force for an order/operation, and for several articles
+    // without one (drawing-files.ts).
+    async drawingFiles(ref: DrawingFileRef) {
+      return drawingFiles(db, ref);
+    },
+
+    async currentFilesOfArticles(articleIds: readonly string[]) {
+      return currentFilesOfArticles(db, articleIds);
+    },
+
+    async articleFileContents(fileIds: readonly string[]) {
+      return articleFileContents(db, fileIds);
     },
 
     async findDrawingRevision(drawingId: string, revisionId: string) {
@@ -1070,18 +1142,6 @@ export function createArticleRepository(db: Db) {
         .where(and(eq(articleFiles.id, fileId), eq(articleFiles.articleId, articleId)))
         .returning({ id: articleFiles.id });
       return row ?? null;
-    },
-
-    // Bytes included — for the order mails' attachments: the files in force
-    // (loose ones and the drawings' active revisions'), never an older
-    // revision's (drawing-files.ts).
-    async filesWithData(articleIds: string[]) {
-      if (articleIds.length === 0) return [];
-      return db
-        .select()
-        .from(articleFiles)
-        .where(and(inArray(articleFiles.articleId, articleIds), currentArticleFileCondition))
-        .orderBy(asc(articleFiles.filename));
     },
 
     // --- Artikelrevisioner ---
@@ -1221,7 +1281,7 @@ export function createArticleRepository(db: Db) {
     async createDrawing(articleId: string, input: CreateArticleDrawingInput) {
       const [row] = await db
         .insert(articleDrawings)
-        .values({ articleId, drawingNumber: input.drawingNumber })
+        .values({ articleId, drawingNumber: input.drawingNumber, ...(await newFileChoice(db)) })
         .returning();
       return row!;
     },

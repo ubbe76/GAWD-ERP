@@ -40,6 +40,10 @@ export const emailLog = pgTable("email_log", {
   message: text("message").notNull().default(""),
   // Whether article drawings were attached — reused on resend.
   attachDrawings: boolean("attach_drawings").notNull().default(false),
+  // The chosen files' keys (0260): the drawing's id for a revision's file,
+  // the file's own id for a loose one — Skicka om sends the same choice, with
+  // the revision in force then. Null = logged before 0260, or not applicable.
+  attachedFiles: text("attached_files").array(),
   // Visa tilläggspriser as sent (quote/order confirmation only; null = not
   // applicable) — reused on resend (configurator 4b).
   showConfigurationPrices: boolean("show_configuration_prices"),

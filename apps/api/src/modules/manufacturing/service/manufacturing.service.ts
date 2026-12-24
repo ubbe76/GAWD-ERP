@@ -62,7 +62,7 @@ import { documentLanguageOf, localized } from "@navet/shared";
 import { documentTexts } from "../../mail/service/document-texts.js";
 import { extraDescriptionFor, formatBatchLabel, formatSerialInfo } from "../../mail/service/document-pdf.js";
 import { appendFilesToPdf, mergePdfs } from "../../mail/service/pdf-merge.js";
-import { isPrintableFile } from "../../article/repository/drawing-files.js";
+import { printFileSelection, selectDocumentFiles, toDocumentFile, withContents } from "../../article/service/document-files.js";
 import { ArticleNotFoundError, assertOrderableArticle, type ArticleFileReader, type ArticleUnitReader } from "../../article/service/article.service.js";
 import type { MaterialRow, OperationEditResult, OperationRowView } from "../repository/order-edit.js";
 import { cancelOrderInTx, unlinkSalesRowsInTx } from "../repository/order-follow-up.js";
@@ -2842,7 +2842,8 @@ export function createManufacturingService(
 
     // Several TO printouts as one document, in the order the ids were given
     // — the behovsberäkning prints every TO it just created in one go.
-    // Drawings ride along per order exactly as in the single printout.
+    // Files ride along per order exactly as in the single printout: the ones
+    // the article card has chosen for Tillverkning.
     async getManufacturingOrdersPdf(moIds: string[]) {
       const documents: Buffer[] = [];
       for (const moId of moIds) {
@@ -2889,18 +2890,31 @@ export function createManufacturingService(
       return file;
     },
 
-    // Shop-floor printout handed to the operator: order header, operations
-    // and material, with the drawings the order is built from appended as
-    // extra pages — the snapshot's revisions' files and the loose files
-    // (drawing-files.ts), never an older revision's.
-    async getManufacturingOrderPdf(moId: string) {
+    // Filer på dokument: the files that can follow the TO printout — of those
+    // the order is built from (the snapshot's revisions' files and the loose
+    // files, drawing-files.ts), the ones a page can show. A DXF rides along
+    // to the laser by e-mail, never here.
+    async listDocumentFiles(moId: string) {
       const order = await repo.findManufacturingOrderById(moId);
       if (!order) throw new ManufacturingOrderNotFoundError(moId);
+      const files = await articleFiles.drawingFiles({ articleId: order.articleId, moId });
+      return files
+        .map((file) => toDocumentFile(file, { id: order.articleId, articleNumber: order.articleNumber }, "manufacturing"))
+        .filter((file) => file.printable);
+    },
 
-      const [operations, materials, drawings, salesOrderRow, revisions] = await Promise.all([
+    // Shop-floor printout handed to the operator: order header, operations
+    // and material, with the chosen files appended as extra pages. fileKeys
+    // omitted = the article card's choice (Tillverkning).
+    async getManufacturingOrderPdf(moId: string, fileKeys?: string[]) {
+      const order = await repo.findManufacturingOrderById(moId);
+      if (!order) throw new ManufacturingOrderNotFoundError(moId);
+      const files = selectDocumentFiles(await this.listDocumentFiles(moId), printFileSelection(fileKeys));
+
+      const [operations, materials, contents, salesOrderRow, revisions] = await Promise.all([
         repo.listOperations(moId),
         repo.listMaterialConsumptions(moId),
-        articleFiles.drawingFilesWithData({ articleId: order.articleId, moId }),
+        articleFiles.fileContents(files.map((file) => file.fileId)),
         order.salesOrderRowId ? salesOrders.findRowForManufacturing(order.salesOrderRowId) : Promise.resolve(null),
         repo.orderRevisions(moId),
       ]);
@@ -2974,9 +2988,7 @@ export function createManufacturingService(
           }),
       });
 
-      // Only what a page can show (a DXF rides along to the laser, not here).
-      const printable = drawings.filter(isPrintableFile);
-      const content = await appendFilesToPdf(base, printable);
+      const content = await appendFilesToPdf(base, withContents(files, contents));
       return { filename: `${order.orderNumber}.pdf`, content };
     },
 

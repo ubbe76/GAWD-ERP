@@ -85,9 +85,7 @@ export function CreatedInquiriesPanel({
       )}
 
       {/* Same dialog as the inköpsorder card's "Skicka via e-post". Held back
-          until the recipient lookup resolves so the address is prefilled.
-          drawingCount is 0: lego rows attach their drawings server-side
-          regardless of what's picked here. */}
+          until the recipient lookup resolves so the address is prefilled. */}
       {mailTarget && mailTo !== null && (
         <SendEmailModal
           open
@@ -96,6 +94,7 @@ export function CreatedInquiriesPanel({
             label: "Maila",
             modalTitle: `Skicka ${mailTarget.inquiryNumber} via e-post`,
             endpoint: `/api/v1/inquiries/${mailTarget.id}/send-email`,
+            filesHref: `/api/v1/inquiries/${mailTarget.id}/document-files`,
             ccSupplierId: mailTarget.supplierId,
             mail: {
               kind: "inquiry",
@@ -104,7 +103,6 @@ export function CreatedInquiriesPanel({
             },
           }}
           defaultTo={mailTo}
-          drawingCount={0}
           onSuccess={() => {
             setSentIds((prev) => [...prev, mailTarget.id]);
             setMailTarget(null);

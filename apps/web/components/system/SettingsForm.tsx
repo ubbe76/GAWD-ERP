@@ -18,6 +18,7 @@ import {
   terminalPrintWorkOrderOf,
   type TerminalPrintWorkOrder,
 } from "../../lib/terminalPrint";
+import { FILE_DOCUMENT_AREAS, FILE_DOCUMENT_AREA_LABELS, type FileDocumentArea } from "../../lib/documentFiles";
 import styles from "./SettingsForm.module.css";
 import { apiErrorMessage } from "../../lib/errorMessages";
 import { DEFAULT_LEAD_TIME_DECIMALS, QUEUE_TIME_DECIMALS, parsePlanningSettingDays } from "../../lib/planningSettingDays";
@@ -49,6 +50,8 @@ export function SettingsForm({
   const [extraDescriptionDocuments, setExtraDescriptionDocuments] = useState<ExtraDescriptionDocument[]>(
     settings.extraDescriptionDocuments
   );
+  // Nya filer följer med på (Filer på dokument).
+  const [newFileDocuments, setNewFileDocuments] = useState<FileDocumentArea[]>(settings.newFileDocuments);
   // "" = ingen gräns (null on the API).
   const [overReceiptPercent, setOverReceiptPercent] = useState(formatPercent(settings.purchaseOverReceiptPercent));
   const [overDeliveryPercent, setOverDeliveryPercent] = useState(formatPercent(settings.salesOverDeliveryPercent));
@@ -172,6 +175,14 @@ export function SettingsForm({
     );
     const updated = await save({ extraDescriptionDocuments: next });
     if (updated) setExtraDescriptionDocuments(updated.extraDescriptionDocuments);
+  }
+
+  async function toggleNewFileDocument(area: FileDocumentArea) {
+    const next = FILE_DOCUMENT_AREAS.filter((a) =>
+      a === area ? !newFileDocuments.includes(a) : newFileDocuments.includes(a)
+    );
+    const updated = await save({ newFileDocuments: next });
+    if (updated) setNewFileDocuments(updated.newFileDocuments);
   }
 
   // badInput: Firefox lets letters into a number field and then reports the
@@ -630,6 +641,27 @@ export function SettingsForm({
                 onChange={() => toggleExtraDescriptionDocument(kind)}
               />
               {EXTRA_DESCRIPTION_DOCUMENT_LABELS[kind]}
+            </label>
+          ))}
+        </div>
+      </div>
+      <div className={styles.section}>
+        <div className={styles.texts}>
+          <div className={styles.label}>Nya filer följer med på</div>
+          <div className={styles.description}>
+            Vad som är ikryssat när en fil eller ett ritningsnummer läggs till på en artikel. Styr både utskrifter och
+            mejl, och ändras per fil på artikelkortet under Filer. Filer som redan finns ändras inte.
+          </div>
+        </div>
+        <div className={styles.checkGrid}>
+          {FILE_DOCUMENT_AREAS.map((area) => (
+            <label key={area} className={styles.check}>
+              <Checkbox
+                checked={newFileDocuments.includes(area)}
+                disabled={pending}
+                onChange={() => toggleNewFileDocument(area)}
+              />
+              {FILE_DOCUMENT_AREA_LABELS[area]}
             </label>
           ))}
         </div>

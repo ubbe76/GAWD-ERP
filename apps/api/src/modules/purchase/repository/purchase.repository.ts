@@ -2014,21 +2014,21 @@ export function createPurchaseRepository(db: Db, periods: PostingPeriodReader = 
         .orderBy(asc(purchaseOrderRows.createdAt), asc(purchaseOrderRows.id));
     },
 
-    // The lego rows' drawings for the order email: one entry per lego row —
-    // either "use the article's drawings" (resolved by the service through
-    // ArticleFileReader) or the single file uploaded on the routing
-    // operation, fetched with data here (an explicit fetch like
-    // filesWithData, not a list query).
+    // The lego rows' drawings: one entry per lego row — either "use the
+    // article's drawings" (resolved by the service through ArticleFileReader)
+    // or the single file uploaded on the routing operation, by name here and
+    // with its bytes from operationFileContents.
     // Works for a purchase order (lego rows reach the routing operation via
     // the MO snapshot) and for an inquiry (lego rows carry the routing
     // operation directly, TO or not).
     async subcontractDrawingSources(ref: { purchaseOrderId: string } | { inquiryId: string }) {
       const drawingColumns = {
         useArticleDrawing: routingOperations.useArticleDrawing,
-        fileFilename: routingOperationFiles.filename,
-        // Only rows that actually use the operation file get its bytes —
-        // never ship a 20 MB blob just to discard it in the service.
-        fileData: sql<Buffer | null>`case when ${routingOperations.useArticleDrawing} = false then ${routingOperationFiles.data} end`,
+        articleNumber: articles.articleNumber,
+        operationFileId: routingOperationFiles.id,
+        operationFilename: routingOperationFiles.filename,
+        operationFileContentType: routingOperationFiles.contentType,
+        operationFileSizeBytes: routingOperationFiles.sizeBytes,
       };
       // moId + routingOperationId: which drawings and revisions the
       // "article's drawings" are (drawing-files.ts) — the TO's snapshot and
@@ -2043,6 +2043,7 @@ export function createPurchaseRepository(db: Db, periods: PostingPeriodReader = 
             ...drawingColumns,
           })
           .from(inquiryRows)
+          .innerJoin(articles, eq(articles.id, inquiryRows.articleId))
           .leftJoin(moOperations, eq(moOperations.id, inquiryRows.moOperationId))
           .leftJoin(routingOperations, eq(routingOperations.id, inquiryRows.routingOperationId))
           .leftJoin(routingOperationFiles, eq(routingOperationFiles.routingOperationId, routingOperations.id))
@@ -2051,7 +2052,8 @@ export function createPurchaseRepository(db: Db, periods: PostingPeriodReader = 
               eq(inquiryRows.inquiryId, ref.inquiryId),
               or(isNotNull(inquiryRows.moOperationId), isNotNull(inquiryRows.routingOperationId))
             )
-          );
+          )
+          .orderBy(asc(inquiryRows.createdAt), asc(inquiryRows.id));
       }
       return db
         .select({
@@ -2062,10 +2064,23 @@ export function createPurchaseRepository(db: Db, periods: PostingPeriodReader = 
           ...drawingColumns,
         })
         .from(purchaseOrderRows)
+        .innerJoin(articles, eq(articles.id, purchaseOrderRows.articleId))
         .innerJoin(moOperations, eq(moOperations.id, purchaseOrderRows.moOperationId))
         .leftJoin(routingOperations, eq(routingOperations.id, moOperations.routingOperationId))
         .leftJoin(routingOperationFiles, eq(routingOperationFiles.routingOperationId, routingOperations.id))
-        .where(eq(purchaseOrderRows.purchaseOrderId, ref.purchaseOrderId));
+        .where(eq(purchaseOrderRows.purchaseOrderId, ref.purchaseOrderId))
+        .orderBy(asc(purchaseOrderRows.createdAt), asc(purchaseOrderRows.id));
+    },
+
+    // The operations' own files with bytes, by file id — only for a lego
+    // row's file about to be printed or sent.
+    async operationFileContents(fileIds: string[]): Promise<Map<string, Buffer>> {
+      if (fileIds.length === 0) return new Map();
+      const rows = await db
+        .select({ id: routingOperationFiles.id, data: routingOperationFiles.data })
+        .from(routingOperationFiles)
+        .where(inArray(routingOperationFiles.id, fileIds));
+      return new Map(rows.map((row) => [row.id, row.data]));
     },
 
     // Atomic: locks the row, validates order status + remaining quantity,

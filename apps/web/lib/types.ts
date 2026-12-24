@@ -3,6 +3,7 @@ import type { EInvoiceAutoSendOutcome } from "./einvoice";
 import type { ManufacturingOrderConfiguration, OrderRowConfiguration, VariantOf } from "./configurator";
 import type { ArticleSearchMatch } from "./articleSearchMatch";
 import type { DocumentRateSourceValue } from "./currency";
+import type { FileDocumentArea } from "./documentFiles";
 import type { DocumentLanguage } from "./documentLanguage";
 import type { MailSignatureCompanyField } from "./mailSignature";
 import type { Permission } from "./permissions";
@@ -3919,6 +3920,8 @@ export interface SystemSettings {
   // Documents that print the article's Extra benämning under the name, in
   // EXTRA_DESCRIPTION_DOCUMENTS order (empty = none).
   extraDescriptionDocuments: ExtraDescriptionDocument[];
+  // Nya filer: the documents a new article file or drawing follows.
+  newFileDocuments: FileDocumentArea[];
   // E-postsignatur: the company details every user's signature carries
   // (Företagsinformation), in MAIL_SIGNATURE_COMPANY_FIELDS order.
   mailSignatureCompanyFields: MailSignatureCompanyField[];
@@ -4185,6 +4188,11 @@ export interface ArticleFile {
   drawingNumber?: string | null;
   revision?: string | null;
   revisionActive?: boolean | null;
+  // Filer på dokument (0260): the printouts and mails the file follows — for
+  // a drawing revision's file the drawing number's choice.
+  withManufacturing: boolean;
+  withPurchase: boolean;
+  withSales: boolean;
 }
 
 // A drawing revision's file (one at most).

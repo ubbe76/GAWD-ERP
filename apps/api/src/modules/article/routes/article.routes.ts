@@ -25,6 +25,7 @@ import {
   updateDrawingRevisionSchema,
   updateStandardCostSchema,
   articleFileUploadQuerySchema,
+  updateArticleFileSchema,
   linkDrawingRevisionFileSchema,
 } from "@navet/shared";
 import { registerListCsvRoute } from "../../system/routes/csv-export.js";
@@ -427,6 +428,18 @@ export async function articleRoutes(app: FastifyInstance, opts: { service: Artic
       // inline: drawings open straight in the browser's viewer.
       reply.header("Content-Disposition", contentDisposition(file.filename, "inline"));
       return reply.send(file.data);
+    } catch (err) {
+      if (err instanceof ArticleFileNotFoundError) return reply.code(404).send(errorBody(err));
+      throw err;
+    }
+  });
+
+  // Filer på dokument: the printouts and mails the file follows
+  // (Tillverkning / Inköp / Försäljning).
+  app.patch<{ Params: { id: string; fileId: string } }>("/articles/:id/files/:fileId", async (req, reply) => {
+    const input = updateArticleFileSchema.parse(req.body);
+    try {
+      return await service.updateFile(req.params.id, req.params.fileId, input);
     } catch (err) {
       if (err instanceof ArticleFileNotFoundError) return reply.code(404).send(errorBody(err));
       throw err;

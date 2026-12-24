@@ -11,7 +11,7 @@ import { UndoDeliveryButton } from "../sales/UndoDeliveryDialog";
 import { BookTransportButton } from "../shipping/BookTransportButton";
 import { apiGet } from "../../lib/api";
 import { salesDocumentKind, salesDocumentPath, type SalesDocumentKind } from "../../lib/salesDocumentKind";
-import { countDrawings, getDefaultRecipient, getDocumentEmails } from "../../lib/mail";
+import { getDefaultRecipient, getDocumentEmails } from "../../lib/mail";
 import type {
   Customer,
   CustomerDeliveryAddress,
@@ -73,7 +73,10 @@ export async function SalesOrderCardPage({ id, route }: { id: string; route: Sal
     apiGet<RegisterEntry[]>("/api/v1/carriers", cookieHeader),
   ]);
   const defaultTo = await getDefaultRecipient("customers", order.customerId, customer?.email ?? null, cookieHeader);
-  const drawingCount = await countDrawings(rows.map((r) => r.articleId), cookieHeader);
+  // Filer på dokument: the quote and the order confirmation take the same
+  // files; the invoice, plocklistan and följesedeln none.
+  const filesHref = `/api/v1/sales-orders/${order.id}/document-files`;
+  const filesVersion = rows.map((r) => r.articleId).join();
   // Has the orderbekräftelse been sent? Derived from the e-mail log (readable
   // with the office permission only): null on any error = no line, never a
   // false "Inte skickad".
@@ -115,6 +118,7 @@ export async function SalesOrderCardPage({ id, route }: { id: string; route: Sal
         },
       },
       extraBody: { variant: "quote" },
+      filesHref,
     });
   }
   let confirmationButton: SendButtonConfig | null = null;
@@ -135,6 +139,7 @@ export async function SalesOrderCardPage({ id, route }: { id: string; route: Sal
         },
       },
       extraBody: { variant: "confirmation" },
+      filesHref,
     };
     sendButtons.push(confirmationButton);
   }
@@ -167,7 +172,6 @@ export async function SalesOrderCardPage({ id, route }: { id: string; route: Sal
               ? {
                   config: confirmationButton,
                   defaultTo,
-                  drawingCount,
                   configurationPrices: hasConfiguredRows ? (customer?.showConfigurationPrices ?? false) : null,
                   history: confirmationStatus,
                 }
@@ -280,7 +284,12 @@ export async function SalesOrderCardPage({ id, route }: { id: string; route: Sal
             order.status === "lost"
               ? []
               : [
-            { label: "Offert (PDF)", href: `/api/v1/sales-orders/${order.id}/pdf?variant=quote`, configurationPrices: true },
+            {
+              label: "Offert (PDF)",
+              href: `/api/v1/sales-orders/${order.id}/pdf?variant=quote`,
+              configurationPrices: true,
+              files: { href: filesHref, title: `Filer till offert ${quoteNumber ?? order.orderNumber}`, version: filesVersion },
+            },
             // Only on the order card — a quote has neither an order
             // confirmation nor anything to pick.
             ...(kind === "order"
@@ -289,6 +298,7 @@ export async function SalesOrderCardPage({ id, route }: { id: string; route: Sal
                     label: "Orderbekräftelse (PDF)",
                     href: `/api/v1/sales-orders/${order.id}/pdf?variant=confirmation`,
                     configurationPrices: true,
+                    files: { href: filesHref, title: `Filer till orderbekräftelse ${order.orderNumber}`, version: filesVersion },
                   },
                   { label: "Plocklista (PDF)", href: `/api/v1/sales-orders/${order.id}/pick-list` },
                 ]
@@ -298,7 +308,6 @@ export async function SalesOrderCardPage({ id, route }: { id: string; route: Sal
               : []),
           ]}
           showDocumentColumn
-          drawingCount={drawingCount}
         />
               ),
             },

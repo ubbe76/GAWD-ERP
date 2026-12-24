@@ -30,6 +30,7 @@ export * from "./pre-calculation-batch.js";
 export * from "./post-calculation-batch.js";
 export * from "./csv.js";
 export * from "./delivery.js";
+export * from "./document-files.js";
 export * from "./document-language.js";
 export * from "./manufacturing.js";
 export * from "./oauth.js";

@@ -110,8 +110,8 @@ export async function copyArticleParts(
     // Drawing numbers only — without Ritningsrevisioner the revisions stay
     // behind.
     await tx.execute(sql`
-      INSERT INTO article_drawings (article_id, drawing_number)
-      SELECT ${targetId}, drawing_number FROM article_drawings WHERE article_id = ${sourceId} ORDER BY created_at, id`);
+      INSERT INTO article_drawings (article_id, drawing_number, with_manufacturing, with_purchase, with_sales)
+      SELECT ${targetId}, drawing_number, with_manufacturing, with_purchase, with_sales FROM article_drawings WHERE article_id = ${sourceId} ORDER BY created_at, id`);
   }
   if (parts.includes("beredning")) await copyBeredning(tx, sourceId, targetId, copiedFiles);
   if (parts.includes("inkop")) await copySupplierCatalogInTx(tx, sourceId, targetId);
@@ -124,16 +124,22 @@ export async function copyArticleParts(
 // drawn up front in a materialized CTE, so ONE statement copies the bytes
 // (they never leave the database) and still says which copy is whose — the
 // operations' file links follow by id, not by file name (two files in force
-// may share a name).
+// may share a name). A copy follows the same documents as its source (Filer
+// på dokument): a revision's file takes its drawing's choice with it.
 async function copyCurrentFiles(tx: Tx, sourceId: string, targetId: string): Promise<Map<string, string>> {
   const result = await tx.execute(sql`
     WITH pairs AS MATERIALIZED (
       SELECT f.id AS from_id, gen_random_uuid() AS to_id, f.created_at, f.id AS sort_id
       FROM article_files f WHERE f.article_id = ${sourceId} AND ${currentArticleFileSql}
     ), copied AS (
-      INSERT INTO article_files (id, article_id, filename, content_type, size_bytes, data)
-      SELECT p.to_id, ${targetId}, f.filename, f.content_type, f.size_bytes, f.data
+      INSERT INTO article_files (id, article_id, filename, content_type, size_bytes, data,
+                                 with_manufacturing, with_purchase, with_sales)
+      SELECT p.to_id, ${targetId}, f.filename, f.content_type, f.size_bytes, f.data,
+             coalesce(d.with_manufacturing, f.with_manufacturing), coalesce(d.with_purchase, f.with_purchase),
+             coalesce(d.with_sales, f.with_sales)
       FROM pairs p JOIN article_files f ON f.id = p.from_id
+      LEFT JOIN article_drawing_revisions r ON r.id = f.drawing_revision_id
+      LEFT JOIN article_drawings d ON d.id = r.drawing_id
       ORDER BY p.created_at, p.sort_id
       RETURNING id
     )
@@ -156,16 +162,18 @@ async function copyFilesWithRevisions(tx: Tx, sourceId: string, targetId: string
       SELECT f.id AS from_id, gen_random_uuid() AS to_id, f.created_at, f.id AS sort_id
       FROM article_files f WHERE f.article_id = ${sourceId} AND f.drawing_revision_id IS NULL
     ), copied AS (
-      INSERT INTO article_files (id, article_id, filename, content_type, size_bytes, data)
-      SELECT p.to_id, ${targetId}, f.filename, f.content_type, f.size_bytes, f.data
+      INSERT INTO article_files (id, article_id, filename, content_type, size_bytes, data,
+                                 with_manufacturing, with_purchase, with_sales)
+      SELECT p.to_id, ${targetId}, f.filename, f.content_type, f.size_bytes, f.data,
+             f.with_manufacturing, f.with_purchase, f.with_sales
       FROM pairs p JOIN article_files f ON f.id = p.from_id
       ORDER BY p.created_at, p.sort_id
       RETURNING id
     )
     SELECT p.from_id, p.to_id FROM pairs p JOIN copied c ON c.id = p.to_id`);
   await tx.execute(sql`
-    INSERT INTO article_drawings (article_id, drawing_number)
-    SELECT ${targetId}, drawing_number FROM article_drawings WHERE article_id = ${sourceId} ORDER BY created_at, id`);
+    INSERT INTO article_drawings (article_id, drawing_number, with_manufacturing, with_purchase, with_sales)
+    SELECT ${targetId}, drawing_number, with_manufacturing, with_purchase, with_sales FROM article_drawings WHERE article_id = ${sourceId} ORDER BY created_at, id`);
   await tx.execute(sql`
     INSERT INTO article_drawing_revisions (drawing_id, revision, comment, is_active, created_at)
     SELECT td.id, r.revision, r.comment, r.is_active, r.created_at

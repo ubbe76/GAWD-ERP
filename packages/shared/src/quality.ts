@@ -235,7 +235,7 @@ export type ListDeviationsQuery = z.infer<typeof listDeviationsQuerySchema>;
 export const deviationPdfQuerySchema = z.object({ details: flagParam });
 
 // POST /deviations/:id/email — the document mail with the same choice.
-export const sendDeviationEmailSchema = sendDocumentEmailSchema.omit({ attachDrawings: true }).extend({
+export const sendDeviationEmailSchema = sendDocumentEmailSchema.omit({ attachDrawings: true, fileKeys: true }).extend({
   includeDetails: z.boolean().default(false),
 });
 export type SendDeviationEmailInput = z.infer<typeof sendDeviationEmailSchema>;

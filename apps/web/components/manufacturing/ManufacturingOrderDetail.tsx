@@ -372,7 +372,9 @@ export function ManufacturingOrderDetail({
             Planera om strukturen…
           </Button>
         )}
-        {/* Shop-floor printout — the article's drawings are appended. */}
+        {/* Shop-floor printout — with the files the article card has chosen
+            for Tillverkning; Ritningar below says how many and changes them
+            for one printout. */}
         <PrintButton href={`/api/v1/manufacturing-orders/${order.id}/pdf`} label="Skriv ut TO" size="default" />
         <a
           href={`/api/v1/manufacturing-orders/${order.id}/pdf`}
@@ -509,6 +511,7 @@ export function ManufacturingOrderDetail({
       {/* Ritningar: the revisions the order is built from (0200). */}
       <OrderRevisionsSection
         orderId={order.id}
+        orderNumber={order.orderNumber}
         canRefresh={canEditLines}
         onRefreshed={() => setHistoryKey((k) => k + 1)}
       />

@@ -98,6 +98,7 @@ Det här tar de fyra kryssrutorna med:
 **Ritningar och filer** — ritningsnummer och bifogade filer.
 
 - Filerna under fliken Filer och de aktiva ritningsrevisionernas filer kopieras som vanliga filer på den nya artikeln.
+- Vilka dokument filerna följer med på kopieras också (se [Filer som följer med på dokument](#filer-som-foljer-med-pa-dokument)).
 - Utan **Ritningsrevisioner** kopieras revisionerna inte, och inte heller äldre revisioners filer.
 - Kopieras **Beredning** samtidigt följer operationernas valda ritningar med via ritningsnumret, och de valda filerna som kopian av samma fil.
 - Eftersom ritningsnumren kopieras utan revisioner får en operation med en vald ritning också kopian av ritningens aktiva revisions fil som vald fil. Operationen visar då samma filer i terminalen och på tillverkningsorderns utskrift som förlagans.
@@ -951,7 +952,7 @@ Väljs en **legoresurs** i operationsdialogens **Resurs**-lista (resurserna är 
 
 > **Exempel:** Stativet 2008 pulverlackeras hos en lackerare. Operationen har **Ställpris** 500 kr, **Styckpris** 40 kr och **Transportkostnad (kr)** 300 kr. En order på 50 stativ ger legokostnaden 500 + 300 + 40 × 50 = 2 800 kr före LO-påslaget, och raden på legoinköpsordern visar ställpriset 800 kr.
 
-**Ritningen till legoleverantören.** Legoinköpets mejl bifogar **alltid** ritning till legoraderna, oberoende av mejldialogens **Bifoga ritningar**-kryss. Vilken ritning beror på **Använd artikelns ritningar**:
+**Ritningen till legoleverantören.** Legoinköpet får **alltid** ritningen till legoraderna, både på utskriften och i mejlet. I listan över filer är den ikryssad och går inte att kryssa ur. Vilken ritning det är beror på **Använd artikelns ritningar**:
 
 - Ikryssad: operationens valda ritningar och filer (se [Ritningar i beredningen](#ritningar-i-beredningen)) i den revision tillverkningsordern byggs efter. Utan val alla artikelns gällande ritningar och filerna under fliken Filer.
 - Inte ikryssad: en fil (PDF/JPEG/PNG, max 20 MB) som laddas upp här på operationen. En redan uppladdad ritning kan öppnas, ersättas med en ny uppladdning eller tas bort.
@@ -1335,12 +1336,37 @@ Ritningar och andra dokument som hör till artikeln.
 Regler:
 
 - Tillåtna format: **PDF, JPEG, PNG och DXF**, max **20 MB** per fil.
-- Filerna följer automatiskt med när tillverkningsordern skrivs ut (se [Tillverkning](/hjalp/tillverkning#skriv-ut-to)) — PDF:er läggs som extra sidor, bilder som en sida var. En fil som hör till en äldre ritningsrevision följer inte med.
-- När en förfrågan, inköpsorder, offert eller orderbekräftelse mejlas kan artiklarnas ritningar bifogas (se [Inköp](/hjalp/inkop) och [Försäljning](/hjalp/forsaljning)).
+- Vilka utskrifter och mejl en fil följer med på väljer du med kryssrutorna i listan, se [Filer som följer med på dokument](#filer-som-foljer-med-pa-dokument).
 
-**DXF-filer.** En **DXF**, till exempel den utbredda plåten för en [plåtdetalj](#platdetalj-och-dxf), bifogas i mejlen och skickas till legoleverantören som de andra filerna. Den skrivs däremot inte ut med tillverkningsordern och visas inte i terminalen, och den kan inte vara en ritningsrevisions fil.
+**DXF-filer.** En **DXF**, till exempel den utbredda plåten för en [plåtdetalj](#platdetalj-och-dxf), bifogas i mejlen och skickas till legoleverantören som de andra filerna. Den kan däremot inte skrivas ut, visas inte i terminalen och kan inte vara en ritningsrevisions fil. Därför har den ingen kryssruta i kolumnen **Tillverkning**.
 
 Webbläsaren kan inte visa en DXF. Klickar du på namnet öppnar gawd i stället en egen bild av ritningen, med **Area utan hål**, **Yttermått**, **Hål** och skikten som i [Läs in DXF](#platdetalj-och-dxf). **Ladda ner** sparar filen och **Stäng** stänger bilden. Det gäller också DXF-filerna i panelen **Ritningar och filer** i beredningen och på raden **Ritningar** i artikelöversikten.
+
+#### Filer som följer med på dokument
+
+I listan under **Filer** kryssar du i vilka dokument varje fil ska följa med på. Valet görs en gång på artikeln och gäller sedan varje order.
+
+| Kolumn | Filen följer med på |
+| --- | --- |
+| **Tillverkning** | tillverkningsorderns utskrift, även arbetsordern i terminalen |
+| **Inköp** | förfrågan och inköpsorder, på utskriften och i mejlet |
+| **Försäljning** | offert och orderbekräftelse, på utskriften och i mejlet |
+
+- Ett kryss sparas direkt.
+- På utskriften ligger filerna sist, i samma PDF som ordern. En PDF:s sidor behåller sin storlek, så en ritning i A3 förblir A3, och en bild blir en sida.
+- I mejlet bifogas filerna var för sig.
+- Ligger artikeln på flera rader kommer filen med en gång.
+- En ritnings val hör till **ritningsnumret**. Nästa revision får därför samma val som den förra. Bara den gällande revisionens fil följer med, och en äldre revisions fil visar *–* i kolumnerna.
+- Plocklista, följesedel och faktura får aldrig några filer.
+- Kryssen styr inte vad du kan öppna. Terminalens ritningsknappar och listan på tillverkningsordern visar alla filer som gäller för ordern.
+
+**Från början** är **Tillverkning** och **Inköp** ikryssade och **Försäljning** inte, så att en ritning aldrig går till en kund utan att ni har valt det. Vad som är ikryssat på nya filer och nya ritningsnummer ändras under **Nya filer följer med på** (se [System](/hjalp/system#dokument)).
+
+**Ändra för en enskild utskrift eller ett mejl.** Bredvid orderns **Skriv ut** står till exempel *2 filer följer med utskriften · Ändra*. Klicka på den, kryssa i eller ur och välj **Skriv ut** eller **Ladda ner PDF**. I mejldialogen finns samma lista. Ändringen gäller bara den utskriften eller det mejlet och sparas varken på ordern eller på artikeln.
+
+**Legorader** får alltid sin ritning, på utskriften och i mejlet, vad du än har kryssat i. Se [Lego-operationer](#lego-operationer).
+
+> **Exempel:** Diskbänken 3004 har ritningen R-3004, *monteringsanvisning.pdf* och *kalkylunderlag.pdf*. På kalkylunderlaget kryssar du ur både **Tillverkning** och **Inköp**, och på R-3004 kryssar du i **Försäljning**. Tillverkningsordern skrivs nu ut med ritningen och monteringsanvisningen, och kunden får bara ritningen med orderbekräftelsen. När R-3004 får revision 3 följer den med på samma dokument.
 
 ## Kopierat
 

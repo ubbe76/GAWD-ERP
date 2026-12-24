@@ -27,6 +27,7 @@ import type {
   SalesOrderListOutlook,
   SalesOrderStatus,
   SendDocumentEmailInput,
+  DocumentFile,
   SendSalesOrderEmailInput,
   SetRowConfigurationInput,
   UpdateContactInput,
@@ -118,6 +119,16 @@ import {
   stockholmToday,
 } from "../../system/service/delivery-days.js";
 import type { ArticleFileReader, ArticleRevisionReader, ArticleUnitReader } from "../../article/service/article.service.js";
+import {
+  loggedFileKeys,
+  mailFileSelection,
+  printFileSelection,
+  selectDocumentFiles,
+  withContents,
+  type DocumentFileSelection,
+} from "../../article/service/document-files.js";
+import { appendFilesToPdf } from "../../mail/service/pdf-merge.js";
+import { dedupeAttachmentFilenames } from "../../mail/service/attachment-names.js";
 import { ArticleGroupNotFoundError, ArticleNotFoundError, assertOrderableArticle } from "../../article/service/article.service.js";
 import {
   extraDescriptionFor,
@@ -1011,10 +1022,17 @@ export function createSalesService(
     if (!showRevisionsOnDocuments) return null;
     return articleFiles.activeRevisionInfo([...new Set(articleIds)]);
   }
-  // Drawings for every distinct article on the order, as extra attachments.
-  async function drawingAttachments(articleIds: string[]) {
-    const files = await articleFiles.filesWithData([...new Set(articleIds)]);
-    return files.map((f) => ({ filename: f.filename, content: f.data }));
+  // Filer på dokument: the files that can follow the quote and the order
+  // confirmation — the rows' articles' files in force, preselected by the
+  // article card's Försäljning (off until someone ticks it).
+  async function documentFiles(orderId: string) {
+    return articleFiles.documentFiles(
+      (await repo.listRowsByOrder(orderId)).map((row) => row.articleId),
+      "sales"
+    );
+  }
+  async function contentsOf(files: DocumentFile[]) {
+    return withContents(files, await articleFiles.fileContents(files.map((file) => file.fileId)));
   }
   // Order rows may be entered in one of the article's alternative units —
   // resolve the factor snapshot and store quantity/price in the base unit.
@@ -2729,8 +2747,19 @@ export function createSalesService(
       return updated;
     },
 
-    // showConfigurationPrices omitted ⇒ the customer's Visa tilläggspriser.
-    async getSalesOrderPdf(orderId: string, variant: "quote" | "confirmation", showConfigurationPrices?: boolean) {
+    async listDocumentFiles(orderId: string) {
+      if (!(await repo.findSalesOrderById(orderId))) throw new SalesOrderNotFoundError(orderId);
+      return documentFiles(orderId);
+    },
+
+    // showConfigurationPrices omitted ⇒ the customer's Visa tilläggspriser;
+    // fileKeys omitted ⇒ the article cards' choice (Försäljning).
+    async getSalesOrderPdf(
+      orderId: string,
+      variant: "quote" | "confirmation",
+      showConfigurationPrices?: boolean,
+      fileKeys?: string[]
+    ) {
       const order = await repo.findSalesOrderById(orderId);
       if (!order) throw new SalesOrderNotFoundError(orderId);
       // A lost quote is closed like a cancelled order: no documents (spec).
@@ -2738,7 +2767,14 @@ export function createSalesService(
         throw new InvalidStatusTransitionError(`Cannot print an order in status "${order.status}"`);
       }
       const customer = await repo.findCustomerById(order.customerId);
-      return renderSalesOrderPdf(order, variant, showConfigurationPrices ?? customer!.showConfigurationPrices, customer);
+      const document = await renderSalesOrderPdf(
+        order,
+        variant,
+        showConfigurationPrices ?? customer!.showConfigurationPrices,
+        customer
+      );
+      const files = selectDocumentFiles(await documentFiles(orderId), printFileSelection(fileKeys)).filter((file) => file.printable);
+      return { ...document, content: await appendFilesToPdf(document.content, await contentsOf(files)) };
     },
 
     // Plocklista — remaining quantities per row plus where the stock is.
@@ -2810,7 +2846,12 @@ export function createSalesService(
     // only when SMTP succeeded (sendMail throws otherwise). Sending the
     // quote never changes status, and later statuses are plain resends.
     // senderId: the user sending (their E-postsignatur, email_log.sender_id).
-    async sendSalesOrderEmail(orderId: string, input: SendSalesOrderEmailInput, senderId: string | null = null) {
+    // files: Skicka om's choice, read from the log (resendFileSelection).
+    async sendSalesOrderEmail(
+      orderId: string,
+      input: SendSalesOrderEmailInput & { files?: DocumentFileSelection },
+      senderId: string | null = null
+    ) {
       const order = await repo.findSalesOrderById(orderId);
       if (!order) throw new SalesOrderNotFoundError(orderId);
       if (order.status === "cancelled" || order.status === "lost") {
@@ -2827,6 +2868,9 @@ export function createSalesService(
       // after the customer's setting changes.
       const customer = await repo.findCustomerById(order.customerId);
       const showPrices = input.showConfigurationPrices ?? customer!.showConfigurationPrices;
+      // The files are decided before a number is reserved: a file that is
+      // gone refuses the send.
+      const files = selectDocumentFiles(await documentFiles(orderId), input.files ?? mailFileSelection(input));
       // Offerter (0138): the confirmation that confirms an OF- numbered quote
       // is the order's first document — it carries the KO- number the
       // confirmation will keep, reserved before the send (the status still
@@ -2841,17 +2885,15 @@ export function createSalesService(
         showPrices,
         customer
       );
-      const drawings = input.attachDrawings
-        ? await drawingAttachments((await repo.listRowsByOrder(orderId)).map((r) => r.articleId))
-        : [];
+      const attached = (await contentsOf(files)).map((file) => ({ filename: file.filename, content: file.data }));
       await mail.sendMail({
         documentType: input.variant === "quote" ? "quote" : "order_confirmation",
         documentId: orderId,
         to: input.to,
         subject: input.subject,
         message: input.message,
-        attachments: [attachment, ...drawings],
-        attachDrawings: input.attachDrawings,
+        attachments: dedupeAttachmentFilenames([attachment, ...attached]),
+        attachedFiles: loggedFileKeys(files),
         showConfigurationPrices: showPrices,
         sender: mailSender(senderId, documentLanguageOf(customer!.language)),
         // The revision of the order as read and rendered above — Skicka om
@@ -3039,6 +3081,7 @@ export function createSalesService(
       return renderInvoicePdf(order);
     },
 
+    // An invoice carries no files (Filer på dokument).
     async sendInvoiceEmail(orderId: string, input: SendDocumentEmailInput, senderId: string | null = null) {
       const order = await repo.findSalesOrderById(orderId);
       if (!order) throw new SalesOrderNotFoundError(orderId);
@@ -3047,17 +3090,13 @@ export function createSalesService(
       }
       const customer = await repo.findCustomerById(order.customerId);
       const attachment = await renderInvoicePdf(order, customer);
-      const drawings = input.attachDrawings
-        ? await drawingAttachments((await repo.listRowsByOrder(orderId)).map((r) => r.articleId))
-        : [];
       await mail.sendMail({
         documentType: "invoice",
         documentId: orderId,
         to: input.to,
         subject: input.subject,
         message: input.message,
-        attachments: [attachment, ...drawings],
-        attachDrawings: input.attachDrawings,
+        attachments: [attachment],
         sender: mailSender(senderId, documentLanguageOf(customer?.language)),
       });
       return order;

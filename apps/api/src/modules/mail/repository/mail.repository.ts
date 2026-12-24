@@ -18,6 +18,8 @@ export interface NewEmailLogEntry {
   subject: string;
   message: string;
   attachDrawings: boolean;
+  // The chosen files' keys (document-files.ts); null = not applicable.
+  attachedFiles?: string[] | null;
   // Konfigurator 4b: Visa tilläggspriser as sent; null = not applicable.
   showConfigurationPrices: boolean | null;
   // Avvikelser: the reklamationsrapport's details choice; null = not applicable.

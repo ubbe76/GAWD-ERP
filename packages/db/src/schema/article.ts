@@ -279,6 +279,10 @@ export const articleUnits = pgTable(
 // one per revision); null = a loose file. Only the active revisions' files
 // and the loose ones ride along on their own — see
 // article/repository/drawing-files.ts.
+// with_manufacturing / with_purchase / with_sales (0260): the documents a
+// LOOSE file follows — the TO; the inquiry and purchase order; the quote and
+// order confirmation. A drawing revision's file follows its drawing's own
+// three (article_drawings), so a new revision inherits the choice.
 export const articleFiles = pgTable(
   "article_files",
   {
@@ -293,6 +297,9 @@ export const articleFiles = pgTable(
     drawingRevisionId: uuid("drawing_revision_id").references(() => articleDrawingRevisions.id, {
       onDelete: "cascade",
     }),
+    withManufacturing: boolean("with_manufacturing").notNull().default(true),
+    withPurchase: boolean("with_purchase").notNull().default(true),
+    withSales: boolean("with_sales").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -333,6 +340,11 @@ export const articleDrawings = pgTable(
       .notNull()
       .references(() => articles.id, { onDelete: "cascade" }),
     drawingNumber: varchar("drawing_number", { length: 50 }).notNull(),
+    // Which documents the drawing's file in force follows (0260, see
+    // article_files).
+    withManufacturing: boolean("with_manufacturing").notNull().default(true),
+    withPurchase: boolean("with_purchase").notNull().default(true),
+    withSales: boolean("with_sales").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [unique("article_drawings_article_number_unique").on(table.articleId, table.drawingNumber)]

@@ -1193,9 +1193,7 @@ export function ProposalsPageClient({ pageSize, area }: { pageSize: number; area
 
       {/* Same dialog as the inköpsorder card's "Skicka via e-post", opened
           straight from the result list. Held back until the recipient lookup
-          resolves so the address is prefilled. drawingCount is 0: the count
-          belongs to the order card, and lego rows attach their drawings
-          server-side regardless. */}
+          resolves so the address is prefilled. */}
       {mailTarget && mailTo !== null && (
         <SendEmailModal
           open
@@ -1204,6 +1202,7 @@ export function ProposalsPageClient({ pageSize, area }: { pageSize: number; area
             label: "Maila",
             modalTitle: `Skicka ${mailTarget.orderNumber} via e-post`,
             endpoint: `/api/v1/purchase-orders/${mailTarget.id}/send-email`,
+            filesHref: `/api/v1/purchase-orders/${mailTarget.id}/document-files`,
             ccSupplierId: mailTarget.supplierId,
             mail: {
               kind: "purchaseOrder",
@@ -1212,7 +1211,6 @@ export function ProposalsPageClient({ pageSize, area }: { pageSize: number; area
             },
           }}
           defaultTo={mailTo}
-          drawingCount={0}
           onSuccess={() => {
             setSentOrderIds((prev) => [...prev, mailTarget.id]);
             setMailTarget(null);

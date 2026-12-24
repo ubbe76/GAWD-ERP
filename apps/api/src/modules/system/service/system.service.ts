@@ -15,12 +15,13 @@ import type {
   UpdateNumberSeriesInput,
   UpdateSystemSettingsInput,
 } from "@navet/shared";
-import { DEFAULT_MAIL_SIGNATURE_COMPANY_FIELDS, EXTRA_DESCRIPTION_DOCUMENTS, MAIL_SIGNATURE_COMPANY_FIELDS, round2 } from "@navet/shared";
+import { DEFAULT_MAIL_SIGNATURE_COMPANY_FIELDS, EXTRA_DESCRIPTION_DOCUMENTS, FILE_DOCUMENT_AREAS, MAIL_SIGNATURE_COMPANY_FIELDS, round2 } from "@navet/shared";
 import { randomUUID } from "node:crypto";
 import { DEFAULT_ARTICLE_SERIES_KEY, documentSeriesTarget, formatSeriesNumber } from "./number-series.js";
 import { DEFAULT_SERIAL_SERIES_KEY } from "../../stock/service/serial-numbers.js";
 import type { SystemRepository } from "../repository/system.repository.js";
 import { createDatabaseBackup } from "./backup.js";
+import { decodeNewFileDocuments, NEW_FILE_DOCUMENTS_KEY } from "./new-file-documents.js";
 import { decodeDeliveryDefaults, DELIVERY_SETTING_KEYS, type DeliveryDefaults } from "./delivery-days.js";
 import {
   codeSetting,
@@ -408,6 +409,7 @@ export function createSystemService(repo: SystemRepository, audit: AuditWriter =
       showOrderRevisionOnDocuments: get(SHOW_ORDER_REVISION_ON_DOCUMENTS_KEY) !== "false",
       purchaseOrderBarcode: get(PURCHASE_ORDER_BARCODE_KEY) !== "false",
       extraDescriptionDocuments: decodeExtraDescriptionDocuments(get(EXTRA_DESCRIPTION_DOCUMENTS_KEY)),
+      newFileDocuments: decodeNewFileDocuments(get(NEW_FILE_DOCUMENTS_KEY)),
       mailSignatureCompanyFields: decodeMailSignatureCompanyFields(get(MAIL_SIGNATURE_COMPANY_FIELDS_KEY)),
       atfMinutesPerWeek: get(ATF_MINUTES_PER_WEEK_KEY) === null ? 0 : Number(get(ATF_MINUTES_PER_WEEK_KEY)),
       scheduleBalancing: get(SCHEDULE_BALANCING_KEY) === "true",
@@ -807,6 +809,10 @@ export function createSystemService(repo: SystemRepository, audit: AuditWriter =
             EXTRA_DESCRIPTION_DOCUMENTS_KEY,
             JSON.stringify(EXTRA_DESCRIPTION_DOCUMENTS.filter((kind) => chosen.has(kind)))
           );
+        }
+        if (input.newFileDocuments !== undefined) {
+          const chosen = new Set(input.newFileDocuments);
+          await set(NEW_FILE_DOCUMENTS_KEY, JSON.stringify(FILE_DOCUMENT_AREAS.filter((area) => chosen.has(area))));
         }
         if (input.mailSignatureCompanyFields !== undefined) {
           const chosen = new Set(input.mailSignatureCompanyFields);

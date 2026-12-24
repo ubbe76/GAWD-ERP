@@ -103,6 +103,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "invalid-logo-file-type": "Logotypen måste vara en bild (PNG, JPEG …).",
   "article-unit-not-found": "Enheten finns inte längre på artikeln — ladda om sidan.",
   "article-file-not-found": "Filen finns inte längre.",
+  "document-file-missing": serverMessage("En av de valda filerna finns inte längre på orderns artiklar."),
   "article-revision-not-found": "Revisionen finns inte längre — ladda om sidan.",
   "article-drawing-not-found": "Ritningen finns inte längre — ladda om sidan.",
   "article-group-not-found": "Varugruppen finns inte längre — ladda om sidan.",

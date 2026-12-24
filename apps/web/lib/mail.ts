@@ -1,16 +1,6 @@
 import { apiFetch, apiGet } from "./api";
 import { documentLanguageOf, type DocumentLanguage } from "./documentLanguage";
-import type { ArticleFile, Customer, EmailLogEntry, Paged, PartnerContact, PurchaseOrder, Supplier } from "./types";
-
-// How many drawings the order's articles carry — the send dialog offers to
-// attach them when there are any.
-export async function countDrawings(articleIds: string[], cookieHeader: string | undefined): Promise<number> {
-  const unique = [...new Set(articleIds)];
-  const lists = await Promise.all(
-    unique.map((id) => apiGet<ArticleFile[]>(`/api/v1/articles/${id}/files`, cookieHeader).catch(() => []))
-  );
-  return lists.reduce((sum, files) => sum + files.length, 0);
-}
+import type { Customer, EmailLogEntry, Paged, PartnerContact, PurchaseOrder, Supplier } from "./types";
 
 // Send history for one document card, newest first.
 export async function getDocumentEmails(documentId: string, cookieHeader: string | undefined): Promise<EmailLogEntry[]> {

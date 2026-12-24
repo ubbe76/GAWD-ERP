@@ -11,7 +11,7 @@ import { DeviationsSection } from "../../../../components/quality/DeviationsSect
 import { AuditTrailSection } from "../../../../components/system/AuditTrailSection";
 import { documentLanguageOf } from "../../../../lib/documentLanguage";
 import { apiGet } from "../../../../lib/api";
-import { countDrawings, getDocumentEmails } from "../../../../lib/mail";
+import { getDocumentEmails } from "../../../../lib/mail";
 import type {
   PurchaseDispatch,
   PurchaseOrder,
@@ -42,7 +42,6 @@ export default async function PurchaseOrderDetailPage(props: { params: Promise<{
   // The server's rule: E-post för inköpsorder, else the huvudkontakt's
   // address, else the supplier's E-post.
   const defaultTo = order.defaultRecipient ?? "";
-  const drawingCount = await countDrawings(rows.map((r) => r.articleId), cookieHeader);
   // A closed order can still be sent: the last receipt closes it now.
   const mailable = order.status !== "cancelled";
 
@@ -104,6 +103,7 @@ export default async function PurchaseOrderDetailPage(props: { params: Promise<{
                     label: "Skicka via e-post",
                     modalTitle: `Skicka ${order.orderNumber} via e-post`,
                     endpoint: `/api/v1/purchase-orders/${order.id}/send-email`,
+                    filesHref: `/api/v1/purchase-orders/${order.id}/document-files`,
                     ccSupplierId: order.supplierId,
                     mail: {
                       kind: "purchaseOrder",
@@ -119,8 +119,17 @@ export default async function PurchaseOrderDetailPage(props: { params: Promise<{
                 ]
               : []
           }
-          pdfLinks={[{ label: "Ladda ner PDF", href: `/api/v1/purchase-orders/${order.id}/pdf` }]}
-          drawingCount={drawingCount}
+          pdfLinks={[
+            {
+              label: "Ladda ner PDF",
+              href: `/api/v1/purchase-orders/${order.id}/pdf`,
+              files: {
+                href: `/api/v1/purchase-orders/${order.id}/document-files`,
+                title: `Filer till ${order.orderNumber}`,
+                version: rows.map((r) => r.articleId).join(),
+              },
+            },
+          ]}
         />
         </>
               ),

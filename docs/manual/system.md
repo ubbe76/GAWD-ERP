@@ -1007,6 +1007,10 @@ Texten läses från artikeln när dokumentet skrivs ut. En faktura arkiveras nä
 
 > **Exempel:** Artikeln 1012 heter *Plåt 1,5 mm* och har extra benämningen *EN 1.4301, 2B, folierad*. Kryssar ni i **Inköpsorder** och **Plocklista** står materialbeteckningen under namnet där, men inte på kundens faktura.
 
+**Nya filer följer med på** — kryssrutorna **Tillverkning**, **Inköp** och **Försäljning**. **Tillverkning** och **Inköp** är ikryssade från början. Inställningen avgör vad som är ikryssat när en fil eller ett ritningsnummer läggs till på en artikel. Filer som redan finns ändras inte. Kryssen per fil ändras på artikelkortet, se [Filer som följer med på dokument](/hjalp/artiklar#filer-som-foljer-med-pa-dokument).
+
+> **Exempel:** Ni skickar alltid med ritningen till kunden. Kryssa i **Försäljning** här, så följer varje ny ritning med på offerten och orderbekräftelsen utan att någon behöver tänka på det.
+
 ### Antal vid inleverans, utleverans och rapportering
 
 **Rest som förslag i antalsfältet** — en kryssruta per rutin. Ikryssad: antalsfältet fylls i med det som återstår på raden eller operationen. Inte ikryssad: fältet börjar tomt, inte med 0, och rader som lämnas tomma hoppas över.

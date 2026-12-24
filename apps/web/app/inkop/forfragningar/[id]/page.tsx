@@ -6,7 +6,7 @@ import { InquiryDetail } from "../../../../components/purchase/InquiryDetail";
 import { MailSection } from "../../../../components/mail/MailSection";
 import { documentLanguageOf } from "../../../../lib/documentLanguage";
 import { apiGet } from "../../../../lib/api";
-import { countDrawings, getDefaultRecipient, getDocumentEmails } from "../../../../lib/mail";
+import { getDefaultRecipient, getDocumentEmails } from "../../../../lib/mail";
 import type { Inquiry, InquiryRow, RegisterEntry, Supplier } from "../../../../lib/types";
 import { HelpLink } from "../../../../components/ui/HelpLink";
 
@@ -26,7 +26,6 @@ export default async function InquiryDetailPage(props: { params: Promise<{ id: s
     apiGet<RegisterEntry[]>("/api/v1/carriers", cookieHeader),
   ]);
   const defaultTo = await getDefaultRecipient("suppliers", inquiry.supplierId, supplier?.email ?? null, cookieHeader);
-  const drawingCount = await countDrawings(rows.map((r) => r.articleId), cookieHeader);
   const mailable = inquiry.status !== "ordered" && inquiry.status !== "cancelled";
 
   return (
@@ -55,6 +54,7 @@ export default async function InquiryDetailPage(props: { params: Promise<{ id: s
                     label: "Skicka via e-post",
                     modalTitle: `Skicka ${inquiry.inquiryNumber} via e-post`,
                     endpoint: `/api/v1/inquiries/${inquiry.id}/send-email`,
+                    filesHref: `/api/v1/inquiries/${inquiry.id}/document-files`,
                     ccSupplierId: inquiry.supplierId,
                     mail: {
                       kind: "inquiry",
@@ -69,8 +69,17 @@ export default async function InquiryDetailPage(props: { params: Promise<{ id: s
                 ]
               : []
           }
-          pdfLinks={[{ label: "Ladda ner PDF", href: `/api/v1/inquiries/${inquiry.id}/pdf` }]}
-          drawingCount={drawingCount}
+          pdfLinks={[
+            {
+              label: "Ladda ner PDF",
+              href: `/api/v1/inquiries/${inquiry.id}/pdf`,
+              files: {
+                href: `/api/v1/inquiries/${inquiry.id}/document-files`,
+                title: `Filer till ${inquiry.inquiryNumber}`,
+                version: rows.map((r) => r.articleId).join(),
+              },
+            },
+          ]}
         />
               ),
             },
