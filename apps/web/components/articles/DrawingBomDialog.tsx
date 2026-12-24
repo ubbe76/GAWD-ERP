@@ -36,6 +36,7 @@ import {
 } from "../../lib/drawingBom";
 import { apiErrorMessage } from "../../lib/errorMessages";
 import { formatQuantity } from "../../lib/format";
+import { aiModelName } from "../../lib/invoiceScan";
 import { ARTICLE_TYPE_LABELS, type Article, type ArticleFile, type ArticleType, type ArticleUnit, type BomComponent } from "../../lib/types";
 import styles from "./DrawingBomDialog.module.css";
 
@@ -495,6 +496,7 @@ function DrawingBomReview({
       ) : (
         <>
           <p className={styles.read} role="status">
+            {proposal?.aiModel && `Tolkad av AI (${aiModelName(proposal.aiModel)}). `}
             {readText(rows, existing)} Jämför med ritningen, bocka ur det som inte ska med och ändra det som behövs.
           </p>
           <div ref={listRef} className={styles.list}>

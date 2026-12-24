@@ -1,6 +1,8 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
 import { INVOICE_SCAN_AI_MODELS, INVOICE_SCAN_AI_MODEL_DEFAULT, type InvoiceScanAiModel } from "@navet/shared";
 import { createClaudeInterpreter } from "../src/modules/purchase/service/invoice-scan/claude-interpreter.js";
+import { newestModel } from "../src/modules/purchase/service/invoice-scan/claude-models.js";
 import { interpretAiAnswer } from "../src/modules/purchase/service/invoice-scan/ai-postprocess.js";
 import { FAKE_BUYER, FAKE_OCR, FAKE_SUPPLIER, invoicePdf } from "./helpers/invoice-pdf.js";
 
@@ -18,7 +20,13 @@ const TODAY = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Stockho
 
 describe.skipIf(!KEY)(`Claude-tolkningen mot API:t (${MODEL})`, () => {
   it("godkänner nyckeln (Testa anslutning)", async () => {
-    await createClaudeInterpreter({ apiKey: KEY!, model: MODEL }).testConnection();
+    expect(await createClaudeInterpreter({ apiKey: KEY!, model: MODEL }).testConnection()).toMatch(/^claude-/);
+  }, 60_000);
+
+  it("hittar den nyaste modellen i varje sort (modellistans form)", async () => {
+    const client = new Anthropic({ apiKey: KEY! });
+    const { data } = await client.models.list({ limit: 100 });
+    for (const line of ["opus", "sonnet", "haiku"] as const) expect(newestModel(data, line)).toMatch(new RegExp(`^claude-${line}-`));
   }, 60_000);
 
   it("avvisar en ogiltig nyckel som unauthorized", async () => {

@@ -46,6 +46,8 @@ export const supplierOrderConfirmations = pgTable(
     // 3 of the spec; here so it needs no migration of its own).
     aiStartedAt: timestamp("ai_started_at", { withTimezone: true }),
     aiError: varchar("ai_error", { length: 200 }),
+    // The model that gave the latest AI result, as on invoice_scans.
+    aiModel: varchar("ai_model", { length: 100 }),
     // The card's button sets it at upload; the inbox when applied.
     purchaseOrderId: uuid("purchase_order_id").references(() => purchaseOrders.id, { onDelete: "restrict" }),
     appliedAt: timestamp("applied_at", { withTimezone: true }),

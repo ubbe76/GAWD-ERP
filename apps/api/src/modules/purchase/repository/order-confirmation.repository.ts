@@ -345,7 +345,7 @@ export function createOrderConfirmationRepository(db: Db) {
           result: write.result,
           hasTextLayer: write.hasTextLayer,
           pageCount: write.pageCount,
-          ...(write.interpreted ? { status: "interpreted" as const, interpretedBy: write.interpretedBy, interpretedAt: new Date() } : {}),
+          ...(write.interpreted ? { status: "interpreted" as const, interpretedBy: write.interpretedBy, interpretedAt: new Date(), aiModel: null } : {}),
           updatedAt: new Date(),
         })
         .where(and(eq(supplierOrderConfirmations.id, id), inArray(supplierOrderConfirmations.status, PENDING)))
@@ -380,7 +380,7 @@ export function createOrderConfirmationRepository(db: Db) {
     async writeAiResult(
       id: string,
       reservedAt: Date,
-      write: { result: unknown; aiError: string | null; hasTextLayer: boolean | null; pageCount: number | null }
+      write: { result: unknown; aiError: string | null; aiModel: string; hasTextLayer: boolean | null; pageCount: number | null }
     ): Promise<OrderConfirmationRow | null> {
       const now = new Date();
       const [row] = await db
@@ -393,6 +393,7 @@ export function createOrderConfirmationRepository(db: Db) {
           interpretedBy: "ai",
           interpretedAt: now,
           aiError: write.aiError,
+          aiModel: write.aiModel.slice(0, 100),
           aiStartedAt: null,
           updatedAt: now,
         })

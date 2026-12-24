@@ -83,7 +83,7 @@ export function createDrawingBomService(deps: {
   }
 
   async function byAi(file: { contentType: string; data: Buffer }, config: { apiKey: string; model: InvoiceScanAiModel }) {
-    const failed = (aiError: string) => ({ rows: [] as BomTableRow[], uncertain: new Set<BomTableRow>(), aiError });
+    const failed = (aiError: string) => ({ rows: [] as BomTableRow[], uncertain: new Set<BomTableRow>(), aiError, aiModel: null as string | null });
     if (file.contentType !== "application/pdf") {
       if (base64Length(file.data.length) > AI_IMAGE_MAX_BASE64_CHARS) return failed(AI_TEXTS.imageTooLarge);
     } else {
@@ -103,6 +103,7 @@ export function createDrawingBomService(deps: {
         rows: read.map((r) => r.row),
         uncertain: new Set(read.filter((r) => r.uncertain).map((r) => r.row)),
         aiError: answer.truncated ? DRAWING_AI_TEXTS.truncated : read.length === 0 ? DRAWING_AI_TEXTS.noRows : null,
+        aiModel: answer.model,
       };
     } catch (err) {
       // Never the provider's text: only the kind reaches the log.
@@ -123,9 +124,10 @@ export function createDrawingBomService(deps: {
       let outcome: DrawingBomOutcome;
       let uncertain: ReadonlySet<BomTableRow> = new Set();
       let aiError: string | null = null;
+      let aiModel: string | null = null;
       if (engine === "ai") {
         if (!aiAvailable) throw new DrawingBomAiNotConfiguredError();
-        ({ rows, uncertain, aiError } = await byAi(file, { apiKey: config.aiApiKey!, model: config.aiModel }));
+        ({ rows, uncertain, aiError, aiModel } = await byAi(file, { apiKey: config.aiApiKey!, model: config.aiModel }));
         outcome = rows.length > 0 ? "rows" : "no_table";
       } else ({ outcome, rows } = await byRules(file));
 
@@ -140,6 +142,7 @@ export function createDrawingBomService(deps: {
         outcome,
         aiAvailable,
         aiError,
+        aiModel,
         rows: rows.map((row, i) => {
           const match = matches[i]!;
           const self = match.articleId === articleId || (row.articleNumber !== null && row.articleNumber.toUpperCase() === own);

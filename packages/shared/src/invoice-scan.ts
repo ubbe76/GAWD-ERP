@@ -233,8 +233,31 @@ export type InvoiceScanAiMode = (typeof INVOICE_SCAN_AI_MODES)[number];
 // AI is never asked without a press of the button.
 export const DRAWING_AI_MODES = ["off", "manual"] as const;
 export type DrawingAiMode = (typeof DRAWING_AI_MODES)[number];
-export const INVOICE_SCAN_AI_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"] as const;
+// The versions Nav's calls are tested with, newest first within a line. A
+// model ID is a pinned version, never a pointer to the newest one.
+export const INVOICE_SCAN_AI_TESTED = {
+  opus: ["claude-opus-5-6", "claude-opus-5-5"],
+  sonnet: ["claude-sonnet-5-6", "claude-sonnet-5-5"],
+  haiku: ["claude-haiku-5-5"],
+} as const;
+export type InvoiceScanAiLine = keyof typeof INVOICE_SCAN_AI_TESTED;
+// The setting: a line's newest model (looked up in Anthropic's model list
+// when used, claude-models.ts) or one version.
+export const INVOICE_SCAN_AI_LATEST = {
+  "latest-opus": "opus",
+  "latest-sonnet": "sonnet",
+  "latest-haiku": "haiku",
+} as const satisfies Record<string, InvoiceScanAiLine>;
+export const INVOICE_SCAN_AI_MODELS = [
+  "latest-opus",
+  "latest-sonnet",
+  "latest-haiku",
+  ...INVOICE_SCAN_AI_TESTED.opus,
+  ...INVOICE_SCAN_AI_TESTED.sonnet,
+  ...INVOICE_SCAN_AI_TESTED.haiku,
+] as const;
 export type InvoiceScanAiModel = (typeof INVOICE_SCAN_AI_MODELS)[number];
+// A version, so nothing changes for a company that has not chosen.
 export const INVOICE_SCAN_AI_MODEL_DEFAULT: InvoiceScanAiModel = "claude-opus-5-5";
 export const INVOICE_SCAN_MAIL_PORT_DEFAULT = 993;
 export const INVOICE_SCAN_MAIL_FOLDER_DEFAULT = "INBOX";

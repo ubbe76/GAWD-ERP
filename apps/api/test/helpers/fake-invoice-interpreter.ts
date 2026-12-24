@@ -33,6 +33,8 @@ export interface FakeInterpreter {
     truncated: boolean;
     error: Error | null;
     testError: Error | null;
+    // The model that answers; null = the one the call was made with.
+    model: string | null;
     // While set, interpret() waits for release() before answering.
     gate: Promise<void> | null;
   };
@@ -109,9 +111,11 @@ export function createFakeInvoiceInterpreter(): FakeInterpreter {
     truncated: false,
     error: null,
     testError: null,
+    model: null,
     gate: null,
   };
   let entered: (() => void) | null = null;
+  const answeredBy = (config: InvoiceInterpreterConfig) => state.model ?? config.model;
 
   const factory: InvoiceInterpreterFactory = (config): InvoiceInterpreter => ({
     async interpret(file, context): Promise<AiInterpretation> {
@@ -121,7 +125,7 @@ export function createFakeInvoiceInterpreter(): FakeInterpreter {
         await state.gate;
       }
       if (state.error) throw state.error;
-      return { fields: structuredClone(state.fields), truncated: state.truncated };
+      return { model: answeredBy(config), fields: structuredClone(state.fields), truncated: state.truncated };
     },
     async interpretOrderConfirmation(file, context) {
       orderConfirmationCalls.push({ config, file, context });
@@ -130,16 +134,17 @@ export function createFakeInvoiceInterpreter(): FakeInterpreter {
         await state.gate;
       }
       if (state.error) throw state.error;
-      return { fields: structuredClone(state.orderConfirmationFields), truncated: state.truncated };
+      return { model: answeredBy(config), fields: structuredClone(state.orderConfirmationFields), truncated: state.truncated };
     },
     async interpretDrawingBom(file) {
       drawingBomCalls.push({ config, file });
       if (state.error) throw state.error;
-      return { rows: structuredClone(state.drawingBomRows), truncated: state.truncated };
+      return { model: answeredBy(config), rows: structuredClone(state.drawingBomRows), truncated: state.truncated };
     },
     async testConnection() {
       tests.push(config);
       if (state.testError) throw state.testError;
+      return answeredBy(config);
     },
   });
 

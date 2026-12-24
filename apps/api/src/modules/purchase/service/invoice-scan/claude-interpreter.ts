@@ -7,12 +7,14 @@ import type { AiDrawingBomRow } from "../../../article/service/drawing-bom/ai-fi
 import {
   InvoiceInterpreterError,
   type AiDrawingBomInterpretation,
+  type AiInterpretation,
   type AiOrderConfirmationInterpretation,
   type InvoiceInterpreter,
   type InvoiceInterpreterConfig,
   type InvoiceInterpreterContext,
   type InvoiceInterpreterFile,
 } from "./invoice-interpreter.js";
+import { createModelDirectory, type ModelDirectory, type ModelInfo } from "./claude-models.js";
 
 // Fakturaskanning — the Claude implementation of the InvoiceInterpreter seam
 // (spec §3.5). The ONLY file that imports the Anthropic SDK.
@@ -44,11 +46,12 @@ const MAX_TOKENS = 16_000;
 const TIMEOUT_MS = 120_000;
 const MAX_RETRIES = 2;
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+const MODEL_LIST_TIMEOUT_MS = 10_000;
 
-// Claude Haiku 5.5 has no server-side refusal fallback ("default" would
-// leave a refusal declined) — the parameter goes with the others only.
-function wantsFallback(model: InvoiceScanAiModel): boolean {
-  return model !== "claude-haiku-5-5";
+// The Haiku line has no server-side refusal fallback ("default" would leave a
+// refusal declined) — the parameter goes with the others only.
+function wantsFallback(setting: InvoiceScanAiModel): boolean {
+  return setting !== "latest-haiku" && !setting.startsWith("claude-haiku-");
 }
 
 // --- The wire format ---
@@ -446,6 +449,8 @@ function fileBlock(file: InvoiceInterpreterFile): Anthropic.Beta.BetaContentBloc
   return { type: "image", source: { type: "base64", media_type: file.contentType, data } };
 }
 
+const stoppedOnSchema = (response: Anthropic.Beta.BetaMessage) => (response.stop_reason as string | null) === "schema_enforcement_failed";
+
 // The SDK's typed errors, most specific first. Only the class name and the
 // HTTP status reach the log — never the provider's message.
 export function toInterpreterError(err: unknown): InvoiceInterpreterError {
@@ -476,19 +481,35 @@ export function toInterpreterError(err: unknown): InvoiceInterpreterError {
   return new InvoiceInterpreterError("unexpected", detail);
 }
 
-// `fetch` only for the tests of the request's shape (no network).
-export function createClaudeInterpreter(config: InvoiceInterpreterConfig, opts: { fetch?: typeof fetch } = {}): InvoiceInterpreter {
+// Shared by every interpreter of the process: the factory makes a new one per
+// interpretation, the model list lives longer (claude-models.ts).
+const sharedDirectory = createModelDirectory();
+
+// `fetch` and `directory` only for the tests of the request's shape (no
+// network, no list left from another test).
+export function createClaudeInterpreter(
+  config: InvoiceInterpreterConfig,
+  opts: { fetch?: typeof fetch; directory?: ModelDirectory } = {}
+): InvoiceInterpreter {
+  const directory = opts.directory ?? sharedDirectory;
   const client = new Anthropic({ apiKey: config.apiKey, timeout: TIMEOUT_MS, maxRetries: MAX_RETRIES, ...(opts.fetch ? { fetch: opts.fetch } : {}) });
   const fallback = wantsFallback(config.model);
 
-  // One structured-output call: the file before the instruction, the answer
-  // constrained to `schema`. A refusal (even after the fallback) throws;
-  // otherwise the answer's text and whether it was cut off at max_tokens.
-  async function call(schema: object, system: string, file: InvoiceInterpreterFile, text: string) {
-    let response: Anthropic.Beta.BetaMessage;
+  async function listModels(): Promise<ModelInfo[]> {
+    const page = await client.models.list({ limit: 100 }, { timeout: MODEL_LIST_TIMEOUT_MS, maxRetries: 0 });
+    return page.data;
+  }
+
+  // The chosen version, or the newest of the line with the tested ones behind
+  // it. `read` runs inside, so an answer that can't be read counts too.
+  async function onModel<T>(read: (model: string) => Promise<T>): Promise<T> {
+    return directory.run(await directory.candidates(config.model, config.apiKey, listModels), config.apiKey, read);
+  }
+
+  async function request(model: string, schema: object, system: string, file: InvoiceInterpreterFile, text: string) {
     try {
-      response = await client.beta.messages.create({
-        model: config.model,
+      return await client.beta.messages.create({
+        model,
         max_tokens: MAX_TOKENS,
         ...(fallback ? { betas: [FALLBACK_BETA], fallbacks: "default" as const } : {}),
         output_config: { effort: "medium", format: { type: "json_schema", schema: schema as { [key: string]: unknown } } },
@@ -498,6 +519,18 @@ export function createClaudeInterpreter(config: InvoiceInterpreterConfig, opts: 
     } catch (err) {
       throw toInterpreterError(err);
     }
+  }
+
+  // One structured-output call: the file before the instruction, the answer
+  // constrained to `schema`. A refusal (even after the fallback) throws;
+  // otherwise the answer's text and whether it was cut off at max_tokens.
+  async function call(model: string, schema: object, system: string, file: InvoiceInterpreterFile, text: string) {
+    let response = await request(model, schema, system, file, text);
+    // From 5.6 a model may stop when its answer never fits the schema. That
+    // answer is thrown away; asking again often works. (The SDK's type does
+    // not know the reason yet.)
+    if (stoppedOnSchema(response)) response = await request(model, schema, system, file, text);
+    if (stoppedOnSchema(response)) throw new InvoiceInterpreterError("invalid_response", `${response.model} schema_enforcement_failed`);
     // Declined even after the fallback: nothing to read.
     if (response.stop_reason === "refusal") throw new InvoiceInterpreterError("refusal", response.model);
     const answer = response.content
@@ -508,57 +541,62 @@ export function createClaudeInterpreter(config: InvoiceInterpreterConfig, opts: 
   }
 
   return {
-    async interpret(file, context) {
-      const { text, cutOff, model } = await call(WIRE_JSON_SCHEMA, SYSTEM_PROMPT, file, userText(context));
-      const fields = parseAnswer(text);
-      if (fields) return { fields, truncated: false };
-      if (cutOff) {
-        const head = salvageHead(text);
-        if (!head) throw new InvoiceInterpreterError("truncated", model);
-        return { fields: head, truncated: true };
-      }
-      throw new InvoiceInterpreterError("invalid_response", model);
-    },
+    interpret: (file, context) =>
+      onModel(async (tried): Promise<AiInterpretation> => {
+        const { text, cutOff, model } = await call(tried, WIRE_JSON_SCHEMA, SYSTEM_PROMPT, file, userText(context));
+        const fields = parseAnswer(text);
+        if (fields) return { model, fields, truncated: false };
+        if (cutOff) {
+          const head = salvageHead(text);
+          if (!head) throw new InvoiceInterpreterError("truncated", model);
+          return { model, fields: head, truncated: true };
+        }
+        throw new InvoiceInterpreterError("invalid_response", model);
+      }),
 
     // Ordererkännanden: the same call with the order confirmation's format.
-    async interpretOrderConfirmation(file, context): Promise<AiOrderConfirmationInterpretation> {
-      const { text, cutOff, model } = await call(OC_WIRE_JSON_SCHEMA, ORDER_CONFIRMATION_PROMPT, file, orderConfirmationText(context));
-      const fields = parseOrderConfirmationAnswer(text);
-      if (fields) return { fields, truncated: false };
-      if (cutOff) {
-        const head = salvageOrderConfirmationHead(text);
-        if (!head) throw new InvoiceInterpreterError("truncated", model);
-        return { fields: head, truncated: true };
-      }
-      throw new InvoiceInterpreterError("invalid_response", model);
-    },
+    interpretOrderConfirmation: (file, context) =>
+      onModel(async (tried): Promise<AiOrderConfirmationInterpretation> => {
+        const { text, cutOff, model } = await call(tried, OC_WIRE_JSON_SCHEMA, ORDER_CONFIRMATION_PROMPT, file, orderConfirmationText(context));
+        const fields = parseOrderConfirmationAnswer(text);
+        if (fields) return { model, fields, truncated: false };
+        if (cutOff) {
+          const head = salvageOrderConfirmationHead(text);
+          if (!head) throw new InvoiceInterpreterError("truncated", model);
+          return { model, fields: head, truncated: true };
+        }
+        throw new InvoiceInterpreterError("invalid_response", model);
+      }),
 
     // Läs in från ritning: the same call with the parts list's format.
-    async interpretDrawingBom(file): Promise<AiDrawingBomInterpretation> {
-      const { text, cutOff, model } = await call(DRAWING_BOM_WIRE_JSON_SCHEMA, DRAWING_BOM_PROMPT, file, "Read the parts list on the attached drawing.");
-      const rows = parseDrawingBomAnswer(text);
-      if (rows) return { rows, truncated: false };
-      if (cutOff) {
-        const complete = salvageDrawingBomRows(text);
-        if (!complete) throw new InvoiceInterpreterError("truncated", model);
-        return { rows: complete, truncated: true };
-      }
-      throw new InvoiceInterpreterError("invalid_response", model);
-    },
+    interpretDrawingBom: (file) =>
+      onModel(async (tried): Promise<AiDrawingBomInterpretation> => {
+        const { text, cutOff, model } = await call(tried, DRAWING_BOM_WIRE_JSON_SCHEMA, DRAWING_BOM_PROMPT, file, "Read the parts list on the attached drawing.");
+        const rows = parseDrawingBomAnswer(text);
+        if (rows) return { model, rows, truncated: false };
+        if (cutOff) {
+          const complete = salvageDrawingBomRows(text);
+          if (!complete) throw new InvoiceInterpreterError("truncated", model);
+          return { model, rows: complete, truncated: true };
+        }
+        throw new InvoiceInterpreterError("invalid_response", model);
+      }),
 
     // Testa anslutning: a minimal text call with this key and model.
-    async testConnection() {
-      try {
-        await client.beta.messages.create({
-          model: config.model,
-          max_tokens: 32,
-          output_config: { effort: "low" },
-          messages: [{ role: "user", content: "Svara med ordet OK." }],
-        });
-      } catch (err) {
-        throw toInterpreterError(err);
-      }
-    },
+    testConnection: () =>
+      onModel(async (model) => {
+        try {
+          const response = await client.beta.messages.create({
+            model,
+            max_tokens: 32,
+            output_config: { effort: "low" },
+            messages: [{ role: "user", content: "Svara med ordet OK." }],
+          });
+          return response.model;
+        } catch (err) {
+          throw toInterpreterError(err);
+        }
+      }),
   };
 }
 

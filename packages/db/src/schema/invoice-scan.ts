@@ -84,6 +84,9 @@ export const invoiceScans = pgTable(
     // (step 2 of the spec; created here so it needs no migration of its own).
     aiStartedAt: timestamp("ai_started_at", { withTimezone: true }),
     aiError: varchar("ai_error", { length: 200 }),
+    // The model that gave the latest AI result (Senaste Opus etc. picks it at
+    // the call). Null = the rules, or before 0261.
+    aiModel: varchar("ai_model", { length: 100 }),
     supplierInvoiceId: uuid("supplier_invoice_id")
       .unique()
       .references(() => supplierInvoices.id, { onDelete: "restrict" }),

@@ -91,6 +91,8 @@ export interface InvoiceScanListRow {
   interpretedAt: string | null;
   aiStartedAt: string | null;
   aiError: string | null;
+  // The model behind the AI result; null = the rules, or before 0261.
+  aiModel: string | null;
   supplierInvoiceId: string | null;
   emailFrom: string | null;
   emailSubject: string | null;
@@ -214,12 +216,35 @@ export const INVOICE_SCAN_AI_MODE_LABELS: Record<InvoiceScanAiMode, string> = {
 };
 // Stycklistor on drawings (Läs in från ritning): never asked by itself.
 export type DrawingAiMode = "off" | "manual";
-export type InvoiceScanAiModel = "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
-export const INVOICE_SCAN_AI_MODEL_LABELS: Record<InvoiceScanAiModel, string> = {
-  "claude-opus-5-5": "Claude Opus 5.5 (noggrannast)",
-  "claude-sonnet-5-5": "Claude Sonnet 5.5",
-  "claude-haiku-5-5": "Claude Haiku 5.5 (snabbast, billigast)",
+// The newest of a line, looked up when used, or one version. Mirrors
+// INVOICE_SCAN_AI_MODELS in @navet/shared.
+export const INVOICE_SCAN_AI_LATEST_LABELS = {
+  "latest-opus": "Senaste Opus (noggrannast)",
+  "latest-sonnet": "Senaste Sonnet",
+  "latest-haiku": "Senaste Haiku (snabbast, billigast)",
 };
+export const INVOICE_SCAN_AI_VERSIONS = [
+  "claude-opus-5-6",
+  "claude-opus-5-5",
+  "claude-sonnet-5-6",
+  "claude-sonnet-5-5",
+  "claude-haiku-5-5",
+] as const;
+export type InvoiceScanAiModel = keyof typeof INVOICE_SCAN_AI_LATEST_LABELS | (typeof INVOICE_SCAN_AI_VERSIONS)[number];
+
+// "claude-opus-5-6" → "Claude Opus 5.6"; an ID built any other way as it is.
+export function aiModelName(id: string): string {
+  const match = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?$/.exec(id);
+  if (!match) return id;
+  const [, line, major, minor] = match;
+  return `Claude ${line!.charAt(0).toUpperCase()}${line!.slice(1)} ${major}${minor ? `.${minor}` : ""}`;
+}
+
+// "Tolkad av …" on a scan: the model when it is known (since 0261).
+export function interpretedByText(row: { interpretedBy: InvoiceScanEngine | null; aiModel: string | null }): string {
+  if (row.interpretedBy !== "ai") return "Tolkad av reglerna";
+  return row.aiModel ? `Tolkad av AI (${aiModelName(row.aiModel)})` : "Tolkad av AI";
+}
 export const INVOICE_SCAN_MAIL_PORT_DEFAULT = 993;
 export const INVOICE_SCAN_MAIL_FOLDER_DEFAULT = "INBOX";
 export const INVOICE_SCAN_MAIL_PROCESSED_FOLDER_DEFAULT = "Nav/Inlästa";

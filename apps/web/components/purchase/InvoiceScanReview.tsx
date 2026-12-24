@@ -27,6 +27,7 @@ import { apiErrorMessage } from "../../lib/errorMessages";
 import { formatMoney, round2 } from "../../lib/format";
 import {
   fieldIsLow,
+  interpretedByText,
   invoiceScanDisplayStatus,
   isPendingScan,
   newSupplierHref,
@@ -331,7 +332,7 @@ function StatusLine({ scan }: { scan: InvoiceScanDetail }) {
       <span>Inkommen {formatStockholmDateTime(scan.emailReceivedAt ?? scan.createdAt)}</span>
       {scan.interpretedBy && (
         <span>
-          {scan.source === "einvoice" ? "Tolkad ur e-fakturan" : `Tolkad av ${scan.interpretedBy === "ai" ? "AI" : "reglerna"}`}
+          {scan.source === "einvoice" ? "Tolkad ur e-fakturan" : interpretedByText(scan)}
         </span>
       )}
       {scan.pageCount !== null && <span>{scan.pageCount} {scan.pageCount === 1 ? "sida" : "sidor"}</span>}

@@ -61,6 +61,8 @@ export interface DrawingBomProposal {
   aiAvailable: boolean;
   // Why Tolka med AI gave no rows, or only some (Swedish text).
   aiError: string | null;
+  // The model that answered; null for the rules and a failed call.
+  aiModel: string | null;
 }
 
 // The reviewed list, written in one go: every row or none. A row is an
