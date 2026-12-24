@@ -17,7 +17,7 @@
 #      Docker needs in an LXC container) that starts with the host and has
 #      its time zone, starts it and waits for its network,
 #   4. updates Debian in it and runs installera.sh there with --ja: Docker,
-#      the account naverp, Nav, the nightly backup and the `gawd` command —
+#      the account gawd, Nav, the nightly backup and the `gawd` command —
 #      its summary (address, one-time code, SECRETS_KEY) is shown as it is,
 #   5. gives the web interface's Console a root shell in the container
 #      (cmode shell — the way in, the container has no password; whoever
@@ -404,7 +404,7 @@ fi
 in_ct ln -sf /usr/local/bin/gawd /usr/sbin/gawd
 in_ct ln -sf /usr/local/bin/nav /usr/sbin/nav
 
-WEB_ORIGIN=$(in_ct sed -n 's/^WEB_ORIGIN=//p' /home/naverp/Nav-ERP/.env 2> /dev/null | head -1 || true)
+WEB_ORIGIN=$(in_ct sed -n 's/^WEB_ORIGIN=//p' /home/gawd/Nav-ERP/.env 2> /dev/null | head -1 || true)
 WEB_ORIGIN=${WEB_ORIGIN:-http://$CT_IP:${PORT:-3000}}
 pct set "$CTID" --description "# gawd|ERP
 

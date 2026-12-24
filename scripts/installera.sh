@@ -14,9 +14,9 @@
 #   1. checks the server (system, architecture, memory, disk, a free port),
 #   2. installs Docker Engine + the compose plugin from Docker's own apt
 #      repository when missing,
-#   3. creates the service account `naverp` (in the docker group) — the
+#   3. creates the service account `gawd` (in the docker group) — the
 #      README's setup, never root and never a personal account,
-#   4. clones the latest release (a v* tag) to /home/naverp/Nav-ERP,
+#   4. clones the latest release (a v* tag) to /home/gawd/Nav-ERP,
 #   5. writes .env itself: random database password, JWT_SECRET, SECRETS_KEY
 #      and one-time code, the address users open, COOKIE_SECURE=false for
 #      plain HTTP on the local network, free ports for the web, the API and
@@ -25,7 +25,7 @@
 #      starts the stack — or builds them on the server when the version has
 #      none (api, then web: one at a time needs half the memory),
 #   7. waits until Nav answers, sets up the nightly backup (cron, as
-#      naverp) and the `gawd` command (scripts/nav.sh),
+#      gawd) and the `gawd` command (scripts/nav.sh),
 #   8. shows the address, the one-time code and SECRETS_KEY to keep.
 #
 # Nav is set up for the local network. Nothing is opened towards the
@@ -48,7 +48,11 @@
 # server without access to ghcr.io).
 set -euo pipefail
 
-NAV_USER=naverp
+NAV_USER=gawd
+# The account was called naverp until 2026-12-24. An installation from then
+# keeps it: found here, so a second run stops at it below instead of making
+# another one next to it.
+[ ! -f /home/naverp/Nav-ERP/.env ] || NAV_USER=naverp
 NAV_HOME=/home/$NAV_USER
 NAV_DIR=$NAV_HOME/Nav-ERP
 REPO_URL=${NAV_REPO_URL:-https://github.com/ubbe76/GAWD-ERP.git}
