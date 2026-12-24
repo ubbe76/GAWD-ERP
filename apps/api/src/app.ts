@@ -8,6 +8,8 @@ import { createArticleRepository, insertArticle, writeStandardCostInTx } from ".
 import { insertBomRows } from "./modules/article/repository/bom-write.js";
 import { createArticleService, type AbcClassReader, type VariantOfReader } from "./modules/article/service/article.service.js";
 import { articleRoutes } from "./modules/article/routes/article.routes.js";
+import { drawingBomRoutes } from "./modules/article/routes/drawing-bom.routes.js";
+import { createDrawingBomService } from "./modules/article/service/drawing-bom/drawing-bom.service.js";
 import { createAuthRepository } from "./modules/auth/repository/auth.repository.js";
 import { createAuthService } from "./modules/auth/service/auth.service.js";
 import { createUserSettingsRepository } from "./modules/auth/repository/user-settings.repository.js";
@@ -300,7 +302,8 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
   // Variant av … on the card comes from the configurator, built below — the
   // article module must not depend on it, so bound late the same way.
   const variantOfRef: { current: VariantOfReader | null } = { current: null };
-  const articleService = createArticleService(createArticleRepository(database), auditRepository, {
+  const articleRepository = createArticleRepository(database);
+  const articleService = createArticleService(articleRepository, auditRepository, {
     abc: { abcClassByArticle: () => abcClassRef.current!.abcClassByArticle() },
     variantOf: { variantOf: (id) => variantOfRef.current!.variantOf(id) },
   });
@@ -541,6 +544,15 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
     repo: invoiceScanRepository,
     audit: auditRepository,
     interpreters: options.invoiceInterpreters,
+  });
+  // Läs in från ritning (Beredning): the invoice scan's PDF reader, AI key and
+  // model on the article's drawings.
+  const drawingBomService = createDrawingBomService({
+    articles: articleService,
+    repo: { candidates: articleRepository.drawingBomCandidates, articles: articleRepository.drawingBomArticles },
+    settings: invoiceScanSettingsService,
+    interpreters: options.invoiceInterpreters,
+    log: (msg, extra) => app.log.error(extra ?? {}, msg),
   });
   // Ordererkännanden: the supplier's order confirmation applied to the
   // purchase order in the purchase repository's one transaction; the invoice
@@ -1164,6 +1176,7 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
         // bevistoken while the setting is on (routes with terminalPinEmployee).
         protectedRoutes.addHook("preHandler", enforceTerminalPin(terminalPinService));
         await registerModule(protectedRoutes, articleRoutes, { service: articleService }, { read: office, write: ["artiklar"] });
+        await registerModule(protectedRoutes, drawingBomRoutes, { service: drawingBomService }, { read: office, write: ["artiklar"] });
         await registerModule(protectedRoutes, templateConfiguratorRoutes, { service: configuratorService }, { read: office, write: ["artiklar"] });
         await registerModule(protectedRoutes, materialRoutes, { service: materialService }, { read: office, write: ["artiklar"] });
         await registerModule(protectedRoutes, priceAdjustmentRoutes, { service: priceAdjustmentService }, { read: office, write: PRICE_ADJUSTMENT_WRITE });

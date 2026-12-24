@@ -229,6 +229,10 @@ export type RejectInvoiceScanInput = z.infer<typeof rejectInvoiceScanSchema>;
 
 export const INVOICE_SCAN_AI_MODES = ["off", "fallback", "manual"] as const;
 export type InvoiceScanAiMode = (typeof INVOICE_SCAN_AI_MODES)[number];
+// Läs in från ritning (Beredning): a drawing is often the customer's, so the
+// AI is never asked without a press of the button.
+export const DRAWING_AI_MODES = ["off", "manual"] as const;
+export type DrawingAiMode = (typeof DRAWING_AI_MODES)[number];
 export const INVOICE_SCAN_AI_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"] as const;
 export type InvoiceScanAiModel = (typeof INVOICE_SCAN_AI_MODELS)[number];
 export const INVOICE_SCAN_AI_MODEL_DEFAULT: InvoiceScanAiModel = "claude-opus-5-5";
@@ -282,6 +286,8 @@ export const updateInvoiceScanSettingsSchema = z
     aiMode: z.enum(INVOICE_SCAN_AI_MODES).optional(),
     // Ordererkännanden: Av, Manuellt or Automatiskt like the invoices.
     orderConfirmationAiMode: z.enum(INVOICE_SCAN_AI_MODES).optional(),
+    // Stycklistor på ritningar: Av or Bara med knappen, never on its own.
+    drawingAiMode: z.enum(DRAWING_AI_MODES).optional(),
     aiApiKey: secretSchema(500, "API-nyckeln får bara innehålla vanliga tecken"),
     aiModel: z.enum(INVOICE_SCAN_AI_MODELS).optional(),
     poMatching: z.boolean().optional(),
@@ -373,6 +379,7 @@ export interface MailboxSettingsView {
 export interface InvoiceScanSettingsView {
   aiMode: InvoiceScanAiMode;
   orderConfirmationAiMode: InvoiceScanAiMode;
+  drawingAiMode: DrawingAiMode;
   aiApiKeySet: boolean;
   aiModel: InvoiceScanAiModel;
   poMatching: boolean;

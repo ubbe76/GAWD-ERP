@@ -109,7 +109,11 @@ const MESSAGES: Record<string, MessageEntry> = {
   "stock-location-not-found": "Lagerplatsen finns inte längre — ladda om sidan.",
   "article-supplier-not-found": "Leverantörsraden finns inte längre på artikeln — ladda om sidan.",
   "supplier-not-found": "Leverantören finns inte längre.",
-  "bom-cycle": "Komponenten skulle skapa en cirkulär struktur — en artikel kan inte ingå i sig själv.",
+  // Läs in från ritning adds several at once and names the one refused.
+  "bom-cycle": (err) => {
+    const number = (err.body as { articleNumber?: string | null } | undefined)?.articleNumber;
+    return `${number ? `${number}` : "Komponenten"} skulle skapa en cirkulär struktur — en artikel kan inte ingå i sig själv.`;
+  },
   // Fliken Revisioner (artikelrevisioner, ritningsnummer och ritningsrevisioner).
   "duplicate-revision": "Den revisionen finns redan.",
   "duplicate-drawing-number": "Artikeln har redan det ritningsnumret.",
@@ -344,6 +348,8 @@ const MESSAGES: Record<string, MessageEntry> = {
   "order-confirmation-order-closed": "Inköpsordern är inte öppen längre — ordererkännanden läses bara in på öppna ordrar.",
   "order-confirmation-ai-not-configured":
     "AI-tolkning av ordererkännanden är inte inställd — välj läge och ange API-nyckel under System → Fakturaskanning.",
+  "drawing-bom-ai-not-configured":
+    "AI-tolkning av ritningar är inte inställd — välj läge och ange API-nyckel under System → Fakturaskanning.",
   "order-confirmation-busy": "En AI-tolkning av filen pågår redan — vänta tills den är klar och försök igen.",
   "order-confirmation-supplier-price": (err) => {
     const reason = (err.body as { reason?: string } | undefined)?.reason;
@@ -1144,7 +1150,12 @@ const MESSAGES: Record<string, MessageEntry> = {
   },
   // Dubbletter och "används redan" (granskningen 2026-11-11). API:ts felkropp
   // bär bara koden och den engelska texten, så numret/namnet nämns inte här.
-  "duplicate-article-number": "Artikelnumret används redan av en annan artikel.",
+  "duplicate-article-number": (err) => {
+    const number = (err.body as { articleNumber?: string } | undefined)?.articleNumber;
+    return number
+      ? `Artikelnumret ${number} finns redan — välj den befintliga artikeln på raden, eller skriv ett annat nummer.`
+      : "Artikelnumret används redan av en annan artikel.";
+  },
   "duplicate-customer-number": "Kundnumret används redan av en annan kund.",
   "duplicate-supplier-number": "Leverantörsnumret används redan av en annan leverantör.",
   "duplicate-supplier-invoice-number": "Leverantören har redan en faktura med det fakturanumret.",

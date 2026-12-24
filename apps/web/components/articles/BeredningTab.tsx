@@ -117,6 +117,8 @@ export function BeredningTab({
   // Bumped after every mutation so the effect refetches the selected
   // article's data; router.refresh() re-renders the tree from the server.
   const [version, setVersion] = useState(0);
+  // Bumped when a file was uploaded outside the panel Ritningar och filer.
+  const [filesVersion, setFilesVersion] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -199,6 +201,7 @@ export function BeredningTab({
             workCenters={workCenters}
             groups={groups}
             onChanged={handleChanged}
+            onFilesChanged={() => setFilesVersion((v) => v + 1)}
           />
         ) : (
           <p className={styles.loading}>Laddar…</p>
@@ -206,7 +209,7 @@ export function BeredningTab({
 
         {/* The selected article's drawings (Ritningar i Beredningen). */}
         <div className={styles.sectionGap}>
-          <DrawingsPanel key={`drawings-${selected.articleId}`} articleId={selected.articleId} onDrawings={setDrawings} />
+          <DrawingsPanel key={`drawings-${selected.articleId}-${filesVersion}`} articleId={selected.articleId} onDrawings={setDrawings} />
         </div>
       </div>
     </div>

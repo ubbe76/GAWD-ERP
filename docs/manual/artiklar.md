@@ -767,7 +767,46 @@ Antalet kan anges i en av **komponentens** enheter — t.ex. stål i kg per till
 
 > **Exempel:** Stativet 2008 har samma benrör på ritningens position 3 och 4. Du lägger in röret två gånger, med **Pos. (valfritt)** 3 och 4. Andra gången varnar dialogen att artikeln redan finns, och båda raderna får märket **Flera rader**.
 
+**Läs in från ritning** vid samma rubrik läser stycklistan på artikelns ritning och föreslår raderna, se [Läs in från ritning](#las-in-fran-ritning).
+
 Knappen **Kopiera komponenterna** vid rubriken **Material** lägger strukturens komponentartiklar, en gång var och i strukturens ordning, i din personliga lista **Kopierat** — se [Kopierat](#kopierat). Den kräver ingen skrivbehörighet.
+
+#### Läs in från ritning
+
+Har artikelns ritning en stycklista (BOM) kan gawd läsa den och föreslå strukturen. Klicka på **Läs in från ritning** vid rubriken **Material**. Ritningen läses direkt, och dialogen **Läs in struktur från ritning** visar raderna som en lista. Inget sparas förrän du klickar på knappen längst ner.
+
+**Vilken ritning som läses.** gawd börjar med de aktiva ritningsrevisionernas filer och tar sedan artikelns övriga filer, en PDF före en bild. Har artikeln flera väljer du i fältet **Ritning**. **Öppna ritningen** visar den i en ny flik, så att du kan jämföra. Saknar artikeln ritning väljer du en fil i dialogen. Den sparas på artikeln under **Ritningar och filer**.
+
+**Listan** har en rad per rad i stycklistan:
+
+- **Kryssrutan**: bocka ur det som inte ska in i strukturen.
+- **Pos.**: positionen på ritningen.
+- **På ritningen**: numret, benämningen, materialet och längden så som de står på ritningen.
+- **Artikel**: artikeln som läggs in. Du kan alltid välja en annan.
+- **Antal** och **Enhet**: går att ändra på varje rad.
+
+**Vilken artikel en rad får:**
+
+- **Artikelnumret finns i artikelregistret.** Artikeln kopplas direkt. Stora och små bokstäver spelar ingen roll.
+- **Något annat stämmer.** Numret kan vara skrivet med andra skiljetecken, vara artikelns ritningsnummer eller vara en leverantörs eller kunds artikelnummer. Benämningen kan också vara densamma. Då visas artikeln som ett förslag. Klicka på **Använd** följt av artikelnumret, välj en annan artikel i fältet eller klicka på **Skapa ny artikel**.
+- **Numret finns inte.** Raden blir en ny artikel med ritningens nummer och benämning. Ändra dem vid behov och välj typ (**Köpt**, **Tillverkad** eller **Tjänst**). Lämnar du numret tomt får artikeln nästa nummer i serien. **Välj befintlig artikel** kopplar i stället raden till en artikel som redan finns.
+
+**Antalet** tas från ritningen. Räknas artikeln i meter och stycklistan har en längd räknar gawd om det: 4 st à 1 250 mm blir 5 m. Så visas raden: *4 st × 1 250 mm*. Går antalet inte att räkna om till artikelns enhet står en gul text om det på raden. Kontrollera då antalet.
+
+**Rader som inte är ikryssade från början:**
+
+- Artikeln finns redan i strukturen.
+- Raden ingår i en annan rad på listan, till exempel position 1.1 under position 1. Den hör hemma i den artikelns struktur.
+
+En rad med röd kant saknar något, till exempel antal. Fyll i det eller bocka ur raden.
+
+Knappen längst ner säger vad som händer, till exempel **Lägg till 6 rader och skapa 3 nya artiklar**. Alla ikryssade rader läggs till på en gång. Går en rad inte att spara, till exempel för att numret redan är upptaget, läggs ingen till och dialogen säger varför. De nya artiklarna får grundenheten på raden och kan sedan kompletteras på sina egna artikelkort.
+
+> **Exempel:** Du har skapat arbetsbänken 3010 och laddat upp ritningen. Stycklistan har fem rader. Benstativet 3011 och röret 1040 finns redan och kopplas direkt, och röret som är 4 st à 1 250 mm får antalet 5 m. Gaveln R-3012 är ritningsnumret på artikel 3012, så du klickar på **Använd 3012**. Ställfoten 1061 finns inte och skapas som ny. Skruvarna bockar du ur. Sedan klickar du på **Lägg till 4 rader och skapa 1 ny artikel**.
+
+**När ritningen inte går att läsa.** gawd läser texten i PDF:en och letar efter en tabell med en kolumn för antal och en för artikelnummer eller benämning, på svenska, engelska eller tyska. En inskannad ritning, ett foto eller en PDF där texten är sparad som linjer har ingen text att läsa. Dialogen säger då det. En administratör kan slå på AI-tolkning för sådana ritningar, se [AI-tolkning](/hjalp/system#ai-tolkning). Då finns knappen **Tolka med AI**. Den skickar ritningen till AI-tjänsten, och svaret visas i samma lista. Rader som AI:n var osäker på är märkta *Osäker läsning. Jämför med ritningen.*
+
+Knappen kräver skrivbehörighet för Artiklar.
 
 #### Ritningar i beredningen
 
