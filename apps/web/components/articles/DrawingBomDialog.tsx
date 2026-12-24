@@ -7,6 +7,7 @@ import { Checkbox, Field, Input, Select } from "../ui/Field";
 import { FormActions, FormError, FormHint, FormNotice } from "../ui/Form";
 import { Modal } from "../ui/Modal";
 import { SelectAllCheckbox } from "../ui/SelectAllCheckbox";
+import { StatusPill } from "../ui/StatusPill";
 import { Table, TableSkeleton } from "../ui/Table";
 import { convertQuantityInput } from "../ui/UnitSelect";
 import { apiFetch } from "../../lib/api";
@@ -25,6 +26,8 @@ import {
   readText,
   rowNotes,
   rowProblem,
+  rowStatus,
+  statusSummary,
   submitLabel,
   SUGGESTION_TEXT,
   withArticle,
@@ -285,6 +288,7 @@ function DrawingBomReview({
     const number = row.printed.articleNumber ?? row.printed.name ?? "raden";
     const { suggestion } = row.printed;
     const problem = rowProblem(row);
+    const status = rowStatus(row, existing.get(row.id));
     return (
       <div className={styles.article}>
         {row.kind === "new" ? (
@@ -314,7 +318,31 @@ function DrawingBomReview({
         ) : (
           <ArticlePicker id={`drawingBomArticle-${row.id}`} value={row.article} excludeId={articleId} onChange={(article) => article && pick(row.id, article)} />
         )}
-        {problem?.field === "article" && (
+        <div className={styles.status} data-quiet={status.quiet || undefined} data-problem={status.kind === "choose" && problem ? "" : undefined}>
+          <StatusPill status={status.tone} quiet={status.quiet} label={status.label} />
+          {/* An article linked by its own number needs no way out: the row
+              can be unticked, or another article chosen in the field. */}
+          {row.kind === "new" ? (
+            <button type="button" className={styles.link} onClick={() => change(row.id, asExisting)}>
+              Välj befintlig artikel
+            </button>
+          ) : (
+            !(row.article && row.article === row.printed.article) && (
+              <>
+                {row.kind === "undecided" && suggestion && (
+                  <button type="button" className={styles.link} onClick={() => change(row.id, (r) => withArticle(r, suggestion.article))}>
+                    Använd {suggestion.article.articleNumber}
+                  </button>
+                )}
+                <button type="button" className={styles.link} onClick={() => change(row.id, asNew)}>
+                  Skapa ny artikel
+                </button>
+              </>
+            )
+          )}
+        </div>
+        {/* The mark Välj artikel already says it. */}
+        {problem?.field === "article" && status.kind !== "choose" && (
           <p className={styles.problem} data-problem>
             {problem.text}
           </p>
@@ -324,32 +352,11 @@ function DrawingBomReview({
             Förslag: {suggestion.article.articleNumber} {suggestion.article.name} ({SUGGESTION_TEXT[suggestion.via]})
           </p>
         )}
-        {rowNotes(row, existing.get(row.id)).map((note) => (
+        {rowNotes(row).map((note) => (
           <p key={note.text} className={styles.note} data-warn={(note.warn && row.include) || undefined}>
             {note.text}
           </p>
         ))}
-        {/* An article linked by its own number needs no way out: the row can
-            be unticked, or another article chosen in the field. */}
-        {!(row.kind === "article" && row.article && row.article === row.printed.article) && (
-          <p className={styles.note}>
-            {row.kind === "new" && "Skapas som ny artikel."}
-            {row.kind === "undecided" && suggestion && (
-              <button type="button" className={styles.link} onClick={() => change(row.id, (r) => withArticle(r, suggestion.article))}>
-                Använd {suggestion.article.articleNumber}
-              </button>
-            )}
-            {row.kind === "new" ? (
-              <button type="button" className={styles.link} onClick={() => change(row.id, asExisting)}>
-                Välj befintlig artikel
-              </button>
-            ) : (
-              <button type="button" className={styles.link} onClick={() => change(row.id, asNew)}>
-                Skapa ny artikel
-              </button>
-            )}
-          </p>
-        )}
       </div>
     );
   }
@@ -495,10 +502,17 @@ function DrawingBomReview({
         )
       ) : (
         <>
-          <p className={styles.read} role="status">
-            {proposal?.aiModel && `Tolkad av AI (${aiModelName(proposal.aiModel)}). `}
-            {readText(rows, existing)} Jämför med ritningen, bocka ur det som inte ska med och ändra det som behövs.
-          </p>
+          <div className={styles.read}>
+            <p className={styles.summary} role="status">
+              {proposal?.aiModel && <span>Tolkad av AI ({aiModelName(proposal.aiModel)}).</span>}
+              <span>{readText(rows)}</span>
+              {statusSummary(rows, existing).map((item) => (
+                <StatusPill key={item.kind} compact status={item.tone} quiet={item.quiet} label={item.label} />
+              ))}
+              {rows.length > selectable.length && <span>{rows.length - selectable.length} är artikeln själv</span>}
+            </p>
+            <p>Jämför med ritningen, bocka ur det som inte ska med och ändra det som behövs.</p>
+          </div>
           <div ref={listRef} className={styles.list}>
             <Table
               columns={COLUMNS.map((column) =>
@@ -522,7 +536,9 @@ function DrawingBomReview({
               )}
               rows={rows}
               renderCell={renderCell}
-              rowTone={(row) => (rowProblem(row) ? "bad" : row.include && rowNotes(row, existing.get(row.id)).some((note) => note.warn) ? "late" : null)}
+              rowTone={(row) =>
+                rowProblem(row) ? "bad" : row.include && (existing.has(row.id) || rowNotes(row).some((note) => note.warn)) ? "late" : null
+              }
             />
           </div>
         </>

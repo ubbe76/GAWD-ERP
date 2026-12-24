@@ -12,6 +12,8 @@ import {
   readText,
   rowNotes,
   rowProblem,
+  rowStatus,
+  statusSummary,
   submitLabel,
   withArticle,
   withLoadedUnits,
@@ -105,8 +107,9 @@ describe("what a row starts as", () => {
       ["new", false],
     ]);
     expect(rows.map(rowProblem)).toEqual([null, null, { field: "article", text: "Välj artikel, eller skapa en ny." }, null, null]);
-    expect(readText(rows, new Map())).toBe("5 rader lästa: 1 finns i artikelregistret, 2 är nya artiklar, 1 har ett förslag att ta ställning till och 1 är artikeln själv.");
-    expect(rowNotes(rows[4]!, undefined)).toEqual([{ text: "Ingår i pos. 1, som redan är med på listan.", warn: false }]);
+    expect(readText(rows)).toBe("5 rader lästa:");
+    expect(statusSummary(rows, new Map()).map((item) => item.label)).toEqual(["1 finns i registret", "2 nya artiklar", "1 att välja artikel för"]);
+    expect(rowNotes(rows[4]!)).toEqual([{ text: "Ingår i pos. 1, som redan är med på listan.", warn: false }]);
   });
 
   it("gives a new article the drawing's number and name, and a known unit", () => {
@@ -114,7 +117,7 @@ describe("what a row starts as", () => {
     expect(metre).toMatchObject({ newNumber: "7001", newName: "Benram", newType: "purchased", newUnitId: "unit-m", quantity: "2" });
     expect(draft({ articleNumber: null, name: "Skruv M8" })).toMatchObject({ newNumber: "", newName: "Skruv M8" });
     expect(draft({ name: null })).toMatchObject({ newName: "7001" });
-    expect(rowNotes(draft({ unit: "l" }), undefined)).toEqual([{ text: "Ritningen anger enheten l.", warn: true }]);
+    expect(rowNotes(draft({ unit: "l" }))).toEqual([{ text: "Ritningen anger enheten l.", warn: true }]);
   });
 
   it("leaves out what the structure already has, one row for one", () => {
@@ -122,7 +125,8 @@ describe("what a row starts as", () => {
     const once = draftRows([linked("1"), linked("5")], [structureRow("id-7001", "5")], []);
     // The same Pos. is the one that is there; the other is added.
     expect(once.map((row) => row.include)).toEqual([true, false]);
-    expect(rowNotes(once[1]!, structureRow("id-7001", "5"))).toEqual([{ text: "Finns redan i strukturen med 2 st.", warn: false }]);
+    // Said by the row's mark, not once more as a note.
+    expect(rowNotes(once[1]!)).toEqual([]);
     expect(draftRows([linked("1")], [structureRow("id-7001", null)], [])[0]!.include).toBe(false);
     expect(draftRows([linked("1"), linked("5")], [structureRow("id-7001", null), structureRow("id-7001", null)], []).map((r) => r.include)).toEqual([false, false]);
   });
@@ -137,6 +141,43 @@ describe("the same drawing read again", () => {
     // On another Pos., or without one, it is still a choice to make.
     expect(draftRows([suggested("4")], [structureRow("id-8001", "3")], [])[0]!.include).toBe(true);
     expect(draftRows([suggested(null)], [structureRow("id-8001", null)], [])[0]!.include).toBe(true);
+  });
+});
+
+// Användaren 2026-12-24: see at a glance which articles are in the structure
+// already, which are in the register and which are new.
+describe("where the row's article stands", () => {
+  const linked = draft({ article: article("8001") });
+  const suggested = draft({ suggestion: { article: article("8001"), via: "drawing" } });
+
+  it("is one of four marks, filled only where something should be looked at", () => {
+    expect(rowStatus(linked, undefined)).toEqual({ kind: "register", label: "Finns i registret", tone: "running", quiet: true });
+    expect(rowStatus(draft(), undefined)).toEqual({ kind: "new", label: "Ny artikel", tone: "done", quiet: false });
+    expect(rowStatus(suggested, undefined)).toEqual({ kind: "choose", label: "Välj artikel", tone: "stopped", quiet: false });
+    // An emptied choice is still to be made.
+    expect(rowStatus(asExisting(draft()), undefined).kind).toBe("choose");
+  });
+
+  it("puts the structure first, with its quantity, and warns when the row is added once more", () => {
+    const row = { ...linked, include: false };
+    expect(rowStatus(row, structureRow("id-8001", "1", "4"))).toEqual({ kind: "structure", label: "Redan i strukturen med 4 st", tone: "draft", quiet: true });
+    expect(rowStatus({ ...row, include: true }, structureRow("id-8001", "1", "4"))).toMatchObject({ kind: "structure", tone: "delayed", quiet: false });
+  });
+
+  it("goes quiet on a row that is not ticked, and follows the row when it changes", () => {
+    expect(rowStatus({ ...draft(), include: false }, undefined)).toMatchObject({ label: "Ny artikel", quiet: true });
+    expect(rowStatus({ ...suggested, include: false }, undefined)).toMatchObject({ label: "Välj artikel", quiet: true });
+    expect(rowStatus(withArticle(suggested, article("8001")), undefined).kind).toBe("register");
+    expect(rowStatus(asNew(suggested), undefined).kind).toBe("new");
+  });
+
+  it("is counted above the list in the same words, one mark per kind", () => {
+    const rows = [linked, draft(), suggested].map((row, index) => ({ ...row, id: String(index) }));
+    expect(statusSummary(rows, new Map())).toEqual([
+      { kind: "register", label: "1 finns i registret", tone: "running", quiet: true },
+      { kind: "new", label: "1 ny artikel", tone: "done", quiet: false },
+      { kind: "choose", label: "1 att välja artikel för", tone: "stopped", quiet: false },
+    ]);
   });
 });
 
@@ -160,10 +201,10 @@ describe("changing a row", () => {
 
   it("takes in the article's other units without undoing the user", () => {
     const picked = withArticle(draft({ quantity: 2, unit: "m" }), article("8001"));
-    expect(rowNotes(picked, undefined)[0]).toMatchObject({ warn: true });
+    expect(rowNotes(picked)[0]).toMatchObject({ warn: true });
     const loaded = withLoadedUnits(picked, "id-8001", [unit("m", 6)]);
     expect(loaded).toMatchObject({ unitId: "u-m", quantity: "2" });
-    expect(rowNotes(loaded, undefined)).toEqual([]);
+    expect(rowNotes(loaded)).toEqual([]);
     expect(withLoadedUnits({ ...picked, include: false }, "id-8001", [unit("m", 6)]).include).toBe(false);
     expect(withLoadedUnits({ ...picked, quantity: "9", quantityTouched: true }, "id-8001", [unit("m", 6)])).toMatchObject({ quantity: "9", unitId: "" });
     // The user has gone on to another article.
@@ -176,7 +217,7 @@ describe("changing a row", () => {
     expect(rowProblem({ ...draft(), newName: " " })).toEqual({ field: "article", text: "Fyll i benämning." });
     expect(rowProblem({ ...draft(), kind: "article", article: null })).toEqual({ field: "article", text: "Välj artikel." });
     expect(rowProblem({ ...draft({ quantity: null }), include: false })).toBeNull();
-    expect(rowNotes(withArticle(draft({ uncertain: true }), article("8001", [unit("st")], { active: false })), undefined).map((n) => n.text)).toEqual([
+    expect(rowNotes(withArticle(draft({ uncertain: true }), article("8001", [unit("st")], { active: false }))).map((n) => n.text)).toEqual([
       "Artikeln är inaktiv.",
       "Osäker läsning. Jämför med ritningen.",
     ]);
@@ -209,11 +250,11 @@ describe("what is sent and said", () => {
     expect(submitLabel(summary)).toBe("Lägg till 4 rader och skapa 2 nya artiklar");
     expect(submitLabel({ rows: 1, newArticles: 0 })).toBe("Lägg till 1 rad");
     expect(submitLabel({ rows: 0, newArticles: 0 })).toBe("Lägg till");
-    expect(readText(rows, new Map())).toBe("4 rader lästa: 1 finns i artikelregistret och 3 är nya artiklar.");
+    expect(statusSummary(rows, new Map()).map((item) => item.label)).toEqual(["1 finns i registret", "3 nya artiklar"]);
     expect(addedText(1, [])).toBe("1 rad lades till från ritningen.");
     expect(addedText(4, ["7001", "1042"])).toBe("4 rader lades till från ritningen. 2 nya artiklar skapades: 7001, 1042.");
     // A row the structure already has is counted there, and only there.
-    expect(readText(rows, existingRows(rows, [structureRow("id-8001", "4")]))).toBe("4 rader lästa: 3 är nya artiklar och 1 finns redan i strukturen.");
+    expect(statusSummary(rows, existingRows(rows, [structureRow("id-8001", "4")])).map((item) => item.label)).toEqual(["1 redan i strukturen", "3 nya artiklar"]);
   });
 
   it("offers the active drawings first, then loose files, never a DXF or an old revision", () => {

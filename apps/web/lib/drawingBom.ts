@@ -241,21 +241,58 @@ export function asExisting(row: DraftRow): DraftRow {
 
 // --- Vad raden säger ---
 
+// Where the row's article stands: already in the structure, in the register,
+// a new one, or not chosen yet. Every row has exactly one (the user's wish
+// 2026-12-24: tell them apart at a glance), as a mark in the same place, and
+// the line above the list counts the same marks.
+export type RowStatusKind = "structure" | "register" | "new" | "choose";
+export interface RowStatus {
+  kind: RowStatusKind;
+  label: string;
+  // StatusPill's colour: green = finns, blue = blir till, red = saknas, and
+  // yellow for a part about to be added to the structure once more.
+  tone: "running" | "done" | "stopped" | "delayed" | "draft";
+  // A dot and plain text: nothing to look at (web-theme.md).
+  quiet: boolean;
+}
+
+export function rowStatus(row: DraftRow, existing: StructureRow | undefined): RowStatus {
+  if (existing) {
+    const quantity = `${formatQuantity(toUnitQuantity(Number(existing.quantity), existing.unitFactor))} ${existing.unitCode}`;
+    return { kind: "structure", label: `Redan i strukturen med ${quantity}`, tone: row.include ? "delayed" : "draft", quiet: !row.include };
+  }
+  if (row.kind === "new") return { kind: "new", label: "Ny artikel", tone: "done", quiet: !row.include };
+  if (row.kind === "article" && row.article) return { kind: "register", label: "Finns i registret", tone: "running", quiet: true };
+  return { kind: "choose", label: "Välj artikel", tone: row.include ? "stopped" : "draft", quiet: !row.include };
+}
+
+const SUMMARY: Record<RowStatusKind, Pick<RowStatus, "tone" | "quiet"> & { one: string; many: string }> = {
+  structure: { tone: "draft", quiet: true, one: "redan i strukturen", many: "redan i strukturen" },
+  register: { tone: "running", quiet: true, one: "finns i registret", many: "finns i registret" },
+  new: { tone: "done", quiet: false, one: "ny artikel", many: "nya artiklar" },
+  choose: { tone: "stopped", quiet: false, one: "att välja artikel för", many: "att välja artikel för" },
+};
+
+// The line above the list: how many rows of each kind, as the list stands
+// now. The article's own row is none of them.
+export function statusSummary(rows: DraftRow[], existing: Map<string, StructureRow>): RowStatus[] {
+  const kinds = rows.filter((row) => !row.printed.self).map((row) => rowStatus(row, existing.get(row.id)).kind);
+  return (Object.keys(SUMMARY) as RowStatusKind[]).flatMap((kind) => {
+    const n = kinds.filter((k) => k === kind).length;
+    const { one, many, tone, quiet } = SUMMARY[kind];
+    return n > 0 ? [{ kind, label: `${n} ${n === 1 ? one : many}`, tone, quiet }] : [];
+  });
+}
+
 export interface RowNote {
   text: string;
   warn: boolean;
 }
 
-export function rowNotes(row: DraftRow, existing: StructureRow | undefined): RowNote[] {
+export function rowNotes(row: DraftRow): RowNote[] {
   const notes: RowNote[] = [];
   const { printed } = row;
   if (printed.partOf !== null) notes.push({ text: `Ingår i pos. ${printed.partOf}, som redan är med på listan.`, warn: false });
-  if (existing) {
-    notes.push({
-      text: `Finns redan i strukturen med ${formatQuantity(toUnitQuantity(Number(existing.quantity), existing.unitFactor))} ${existing.unitCode}.`,
-      warn: row.include,
-    });
-  }
   if (row.kind === "article" && row.article) {
     if (!row.article.active) notes.push({ text: "Artikeln är inaktiv.", warn: true });
     // Only while the row still shows what was worked out.
@@ -299,28 +336,7 @@ export function draftSummary(rows: DraftRow[]): { rows: number; newArticles: num
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-// "8 rader lästa: 2 finns i artikelregistret, 4 är nya artiklar, 1 har ett
-// förslag att ta ställning till och 1 finns redan i strukturen." Every row is
-// counted once, as it stands in the list now.
-export function readText(rows: DraftRow[], existing: Map<string, unknown>): string {
-  const listed = rows.filter((row) => !row.printed.self);
-  const of = (kind: DraftRow["kind"]) => listed.filter((row) => row.kind === kind && !existing.has(row.id));
-  const linked = of("article").filter((row) => row.article).length;
-  const undecided = of("undecided").length;
-  const unchosen = of("article").length - linked;
-  const created = of("new").length;
-  const own = rows.length - listed.length;
-  const parts = [
-    linked > 0 ? `${linked} finns i artikelregistret` : null,
-    created > 0 ? `${created} är ${created === 1 ? "en ny artikel" : "nya artiklar"}` : null,
-    undecided > 0 ? `${undecided} har ett förslag att ta ställning till` : null,
-    unchosen > 0 ? `${unchosen} saknar artikel` : null,
-    existing.size > 0 ? `${existing.size} finns redan i strukturen` : null,
-    own > 0 ? `${own} är artikeln själv` : null,
-  ].filter((part): part is string => part !== null);
-  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} och ${parts.at(-1)}` : parts[0];
-  return `${count(rows.length, "rad läst", "rader lästa")}: ${list}.`;
-}
+export const readText = (rows: DraftRow[]): string => `${count(rows.length, "rad läst", "rader lästa")}:`;
 
 export function submitLabel(summary: { rows: number; newArticles: number }): string {
   if (summary.rows === 0) return "Lägg till";
