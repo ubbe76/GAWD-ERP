@@ -111,6 +111,10 @@ Bilderna visar påhittade exempeldata. Klicka på en bild för full storlek.
       <a href="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-flikar.png"><img src="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-flikar.png" alt="Fyra funktioner öppna i flikar med kundordern framme bredvid listan"></a>
       <br><sub><b>Flikar</b> — flera funktioner öppna samtidigt</sub>
     </td>
+    <td width="50%">
+      <a href="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-delad-vy.png"><img src="https://github.com/ubbe76/GAWD-ERP/raw/main/docs/assets/screenshot-delad-vy.png" alt="Kundordern till vänster och en av dess tillverkningsordrar till höger i samma flik"></a>
+      <br><sub><b>Delad vy</b> — kundordern och dess tillverkningsorder sida vid sida</sub>
+    </td>
   </tr>
 </table>
 
