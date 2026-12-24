@@ -379,16 +379,17 @@ och skapa sedan servicekontot (en rad: `sudo` slänger rader som klistrats in
 efter den när det frågar efter lösenordet):
 
 ```bash
-sudo adduser --disabled-password --gecos "gawd|ERP" naverp && sudo usermod -aG docker naverp
+sudo adduser --disabled-password --gecos "gawd|ERP" gawd && sudo usermod -aG docker gawd
 ```
 
 (Andra distributioner: se [Docker Engines officiella installationsguide](https://docs.docker.com/engine/install/).)
 
-**Vilken användare kör gawd|ERP?** Ett eget servicekonto, här `naverp` —
+**Vilken användare kör gawd|ERP?** Ett eget servicekonto, här `gawd` —
 inte root och inte ditt personliga konto. Kontot äger katalogen med koden,
-`.env` och säkerhetskopiorna, och det är som `naverp` du kör `docker compose`,
+`.env` och säkerhetskopiorna, och det är som `gawd` du kör `docker compose`,
 uppdateringar och backupens cron. Administratörer arbetar som kontot med
-`sudo -iu naverp`.
+`sudo -iu gawd`. (I äldre installationer heter kontot `naverp`. Det fungerar
+som förut — byt inte namn på det.)
 
 Medlemskap i gruppen `docker` är **i praktiken root-behörighet** på servern:
 den som får styra Docker kan starta en container som når hela värdens
@@ -401,10 +402,10 @@ där även Docker-tjänsten körs utan root — det är inte provat med gawd|ERP
 Byt till servicekontot:
 
 ```bash
-sudo -iu naverp
+sudo -iu gawd
 ```
 
-och kör sedan, som `naverp`:
+och kör sedan, som `gawd`:
 
 ```bash
 git clone https://github.com/ubbe76/GAWD-ERP.git Nav-ERP
@@ -413,7 +414,7 @@ cp .env.example .env
 chmod 600 .env
 ```
 
-`chmod 600` gör att bara `naverp` kan läsa `.env` — filen innehåller
+`chmod 600` gör att bara `gawd` kan läsa `.env` — filen innehåller
 databasens lösenord, `JWT_SECRET`, som räcker för att logga in som vem
 som helst, och `SECRETS_KEY`, som låser upp de lagrade API-nycklarna och
 lösenorden.
@@ -644,7 +645,7 @@ företagslogotypen — ligger i Postgres räcker en databasdump för att flytta 
 
 **På den nya servern** — installera Docker och skapa servicekontot (se
 [steg 0](#0-installera-docker-och-skapa-ett-servicekonto)), sätt upp stacken
-som `naverp` och återställ dumpen:
+som `gawd` och återställ dumpen:
 
 ```bash
 git clone https://github.com/ubbe76/GAWD-ERP.git Nav-ERP && cd Nav-ERP
@@ -669,11 +670,11 @@ som tomma och måste skrivas in igen under System.
 kraschar. Volymen `erp_postgres_data` säkerhetskopieras inte i sig — använd
 [`scripts/backup-db.sh`](scripts/backup-db.sh) via cron för nattliga
 `pg_dump`-dumpar (30 dagars historik som standard). Lägg raden i
-servicekontots crontab (`crontab -e` som `naverp`), så hamnar dumparna i
-`/home/naverp/backups/nav-erp/`:
+servicekontots crontab (`crontab -e` som `gawd`), så hamnar dumparna i
+`/home/gawd/backups/nav-erp/`:
 
 ```
-30 2 * * * /home/naverp/Nav-ERP/scripts/backup-db.sh >> /home/naverp/backups/nav-erp/backup.log 2>&1
+30 2 * * * /home/gawd/Nav-ERP/scripts/backup-db.sh >> /home/gawd/backups/nav-erp/backup.log 2>&1
 ```
 
 Återställ med

@@ -15,9 +15,9 @@
 #
 # (On a Mac without sudo: Nav belongs to the logged-in user there.)
 #
-# Runs as the account that owns the installation (naverp on Linux): started
-# by root or with sudo it switches to it, so files and the docker group are
-# always the owner's.
+# Runs as the account that owns the installation (gawd on Linux, naverp on a
+# server installed before 2026-12-24): started by root or with sudo it
+# switches to it, so files and the docker group are always the owner's.
 #
 # Written for bash 3.2 and the BSD tools as well as GNU (a Mac): no sed -i,
 # stat, readlink -f, getent or sort -V outside the Linux-only paths, no

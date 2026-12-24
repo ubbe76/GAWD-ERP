@@ -205,6 +205,46 @@ describe("installationsskriptet", () => {
   });
 });
 
+// The user 2026-12-24: the account is called gawd in new installations. One
+// made before keeps naverp — its cron, files and backups belong to it.
+describe("servicekontot", () => {
+  const dir = mkdtempSync(join(tmpdir(), "nav-account-"));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  // The script's own lines, with a directory of the test's as /home.
+  const start = installer.indexOf("\nNAV_USER=");
+  const lines = installer.slice(start, installer.indexOf("\nREPO_URL=", start)).replaceAll("/home/", `${dir}/`);
+  const chosen = () => {
+    const result = spawnSync("bash", ["-c", `set -euo pipefail\n${lines}\necho "$NAV_USER $NAV_DIR"`], { encoding: "utf8" });
+    expect(result.status, result.stderr).toBe(0);
+    return result.stdout.trim();
+  };
+
+  it("is gawd in a new installation, also next to an account naverp without one", () => {
+    expect(chosen()).toBe(`gawd ${dir}/gawd/Nav-ERP`);
+    mkdirSync(join(dir, "naverp"), { recursive: true });
+    expect(chosen()).toBe(`gawd ${dir}/gawd/Nav-ERP`);
+  });
+
+  it("stays naverp where gawd is installed under it, so a second run finds that installation", () => {
+    mkdirSync(join(dir, "naverp", "Nav-ERP"), { recursive: true });
+    writeFileSync(join(dir, "naverp", "Nav-ERP", ".env"), "NAV_VERSION=0.8.56\n");
+    expect(chosen()).toBe(`naverp ${dir}/naverp/Nav-ERP`);
+    expect(installer.indexOf('if [ -f "$NAV_DIR/.env" ]; then')).toBeLessThan(installer.indexOf("useradd"));
+  });
+
+  it("has the same name in the installers, the README and the manual", () => {
+    expect(proxmoxInstaller).toContain("/home/gawd/Nav-ERP/.env");
+    expect(read("README.md")).toContain("sudo usermod -aG docker gawd");
+    const manual = read("docs/manual/drift-utveckling.md");
+    // Not `cd /home/gawd/Nav-ERP && …`: Ubuntu's home directories are closed
+    // to other accounts, so an administrator's cd is refused.
+    expect(manual).not.toMatch(/^cd \/home\//m);
+    for (const command of ["sudo docker compose --project-directory /home/gawd/Nav-ERP down", "sudo crontab -u gawd -r", "sudo userdel --remove gawd"]) {
+      expect(manual).toContain(command);
+    }
+  });
+});
+
 describe("exempeldata och börja om (gawd)", () => {
   // The user 2026-12-10: exempeldata out of the web app, into a command.
   const build = read("apps/api/build.mjs");

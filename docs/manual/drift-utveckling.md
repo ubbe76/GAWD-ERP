@@ -40,8 +40,8 @@ Skriptet frågar bara efter adressen som användarna ska öppna gawd på. Förva
 
 1. Kontrollerar servern: operativsystem, minne (minst 1 GB fritt, gärna 2 GB), disk och att porten är ledig (3000, annars föreslås en annan).
 2. Installerar Docker från Dockers eget paketförråd om det saknas.
-3. Skapar servicekontot `naverp`, som äger programmet, inställningarna och säkerhetskopiorna.
-4. Hämtar den senaste versionen av gawd till `/home/naverp/Nav-ERP`.
+3. Skapar servicekontot `gawd`, som äger programmet, inställningarna och säkerhetskopiorna.
+4. Hämtar den senaste versionen av gawd till `/home/gawd/Nav-ERP`.
 5. Skriver inställningsfilen `.env` med nya slumpade lösenord och nycklar — inget behöver redigeras.
 6. Hämtar det färdigbyggda programmet (omkring 1 GB) och startar gawd. Den första starten skapar databasen och tar några minuter.
 7. Lägger upp en säkerhetskopia av databasen varje natt kl. 02.30 och installerar kommandot `gawd`.
@@ -205,9 +205,11 @@ En installation som gjorts med skriptet sköts med kommandot `gawd`. Du behöver
 
 Får kommandot inte lägga till namnet på en Mac visar `nav status` raden du ska köra, med `sudo` framför.
 
+**Servicekontot på en server heter `gawd`, men `naverp` i äldre installationer.** Kontot fungerar likadant och ska inte döpas om. De sista raderna i `sudo gawd hjälp` visar vilket konto och vilken mapp din installation har. Står det `naverp` där skriver du `naverp` i stället för `gawd` när manualen nämner kontot eller mappen `/home/gawd`. Kommandot heter `gawd` i båda fallen.
+
 Vid en uppdatering körs databasens ändringar automatiskt när gawd startar. Gick något fel finns det här kvar:
 
-- Säkerhetskopian från före uppdateringen, i `/home/naverp/backups/nav-erp` (på en Mac `~/backups/nav-erp`, på en Synology `docker/nav-erp-backups`).
+- Säkerhetskopian från före uppdateringen, i `/home/gawd/backups/nav-erp` (på en Mac `~/backups/nav-erp`, på en Synology `docker/nav-erp-backups`).
 - På en Mac och en Synology dessutom den förra versionens filer, i en mapp med `.forra` efter namnet (`~/Nav-ERP.forra`, `docker/nav-erp.forra`). De ligger kvar till nästa uppdatering.
 
 > **Exempel:** En ny version av gawd har släppts. Anna loggar in på servern och kör `sudo gawd uppdatera`. Kommandot tar först en säkerhetskopia, hämtar den nya versionen och väntar tills gawd svarar igen. Efteråt visar `sudo gawd status` den nya versionen och att tjänsterna är igång.
@@ -230,7 +232,7 @@ Bokföringslagen kräver att räkenskapsinformationen bevaras i sju år efter ut
 
 1. Ladda ner en sista säkerhetskopia under **System → Säkerhetskopiering** (**Ladda ner säkerhetskopia**). Den innehåller hela databasen, även ritningar, underlag och arkiverade fakturor, och kan läsas in i en ny installation av gawd senare (se [Backup](#backup)).
 2. Spara krypteringsnyckeln `SECRETS_KEY` med den, om den inte redan finns i en lösenordshanterare. Utan nyckeln går API-nycklarna och lösenorden i kopian inte att läsa; resten av datan påverkas inte. Nyckeln står i `.env`:
-   - på en server: `sudo grep SECRETS_KEY /home/naverp/Nav-ERP/.env`
+   - på en server: `sudo grep SECRETS_KEY /home/gawd/Nav-ERP/.env` (i en äldre installation `/home/naverp/Nav-ERP/.env`)
    - på en Mac: `grep SECRETS_KEY ~/Nav-ERP/.env`
    - på en Synology: `sudo grep SECRETS_KEY /volume1/docker/nav-erp/.env`
 3. Ladda också ner en SIE-fil för varje räkenskapsår under **Ekonomi & lön → SIE-filer**. Den kan läsas av andra bokföringsprogram, utan gawd.
@@ -243,10 +245,12 @@ Förvara kopiorna utanför servern. En [krypterad extern backup](#krypterad-exte
 
 Kör kommandona på servern som en administratör, i två omgångar. I en Debian utan `sudo`, där du redan är root, skriver du dem utan `sudo`.
 
+Se först efter vad servicekontot heter: de sista raderna i `sudo gawd hjälp` visar mappen och kontot. Kommandona nedan gäller kontot `gawd`. Heter det `naverp` (en äldre installation) byter du `/home/gawd` mot `/home/naverp` i den första raden, och `gawd` mot `naverp` i raderna med `crontab` och `userdel`.
+
 Kör först den här raden. `sudo` frågar efter ditt lösenord:
 
 ```bash
-cd /home/naverp/Nav-ERP && sudo docker compose down --volumes --rmi all && cd
+sudo docker compose --project-directory /home/gawd/Nav-ERP down --volumes --rmi all
 ```
 
 Den stoppar gawd och tar bort containrarna, databasen och programmen.
@@ -254,14 +258,14 @@ Den stoppar gawd och tar bort containrarna, databasen och programmen.
 Kör sedan resten. (Klistras allt in på en gång slänger `sudo` raderna efter den första när det frågar efter lösenordet.)
 
 ```bash
-sudo crontab -u naverp -r
+sudo crontab -u gawd -r
 sudo rm -f /usr/local/bin/gawd /usr/local/bin/nav /var/log/nav-installera.log
-sudo userdel --remove naverp
+sudo userdel --remove gawd
 ```
 
-1. `crontab -u naverp -r` tar bort den nattliga säkerhetskopian (och den externa, om den är uppsatt). `userdel` gör det inte.
+1. `crontab -u gawd -r` tar bort den nattliga säkerhetskopian (och den externa, om den är uppsatt). `userdel` gör det inte.
 2. `rm` tar bort kommandot `gawd`, dess gamla namn `nav` och installationens logg.
-3. `userdel --remove` tar bort kontot `naverp` med hemkatalogen: programmets filer, `.env` och säkerhetskopiorna i `backups/nav-erp`. Att kontot saknar *mail spool* gör inget.
+3. `userdel --remove` tar bort kontot `gawd` med hemkatalogen: programmets filer, `.env` och säkerhetskopiorna i `backups/nav-erp`. Fanns kontot redan före installationen, till exempel för att du själv loggar in med det, kör du inte raden. Ta i stället bort mapparna `Nav-ERP` och `backups/nav-erp` i hemkatalogen. Att kontot saknar *mail spool* gör inget.
 
 Docker finns kvar. Installerade skriptet Docker och ingenting annat på servern använder det, tar du bort det med de två kommandona, ett i taget. (`apt` frågar om du vill fortsätta.)
 
@@ -390,10 +394,10 @@ Databasen dumpas varje natt av `scripts/backup-db.sh`, som körs via cron.
 
 Installationsskriptet för en server lägger in det själv, kl. 02.30. På en Mac sköter installationsskriptet det också (med macOS egen schemaläggare), och på en Synology lägger du in uppgiften i DSM (se [Installera på Synology NAS](#installera-pa-synology-nas)).
 
-Har du installerat för hand lägger du raden i crontab för servicekontot som kör gawd|ERP (i README:ns installation heter det `naverp`; `crontab -e` som det kontot):
+Har du installerat för hand lägger du raden i crontab för servicekontot som kör gawd|ERP (i README:ns installation heter det `gawd`; `crontab -e` som det kontot):
 
 ```
-30 2 * * * /home/naverp/Nav-ERP/scripts/backup-db.sh >> "$HOME/backups/nav-erp/backup.log" 2>&1
+30 2 * * * /home/gawd/Nav-ERP/scripts/backup-db.sh >> "$HOME/backups/nav-erp/backup.log" 2>&1
 ```
 
 Kör aldrig gawd|ERP:s skript som root, och lägg bara servicekontot i gruppen `docker` — medlemskap i den gruppen är i praktiken root-behörighet på servern. Undantaget är en Synology, där gawd hör till root och både `gawd` och den schemalagda säkerhetskopian körs som root (se [Installera på Synology NAS](#installera-pa-synology-nas)).
@@ -402,7 +406,7 @@ Kör aldrig gawd|ERP:s skript som root, och lägg bara servicekontot i gruppen `
 - Varje körning loggas i `backup.log` med tid, filnamn och storlek. Kontrollera den ibland: en misslyckad dump skriver `FEL:` och lämnar ingen halvfärdig fil efter sig.
 - Katalog, retention och databasnamn kan styras med miljövariablerna `ERP_BACKUP_DIR`, `ERP_BACKUP_RETENTION_DAYS` och `ERP_DB_NAME`.
 
-> **Exempel:** På måndagsmorgonen kontrollerar Anna att säkerhetskopiorna går. `sudo gawd status` visar när den senaste togs, och i `/home/naverp/backups/nav-erp/backup.log` står en rad per natt med tid, filnamn och storlek. Står det `FEL:` på någon rad tar hon reda på varför samma dag.
+> **Exempel:** På måndagsmorgonen kontrollerar Anna att säkerhetskopiorna går. `sudo gawd status` visar när den senaste togs, och i `/home/gawd/backups/nav-erp/backup.log` står en rad per natt med tid, filnamn och storlek. Står det `FEL:` på någon rad tar hon reda på varför samma dag.
 
 ### Ladda ner en kopia på begäran
 
@@ -418,7 +422,7 @@ En administratör kan när som helst hämta en färsk, komplett dump via **Syste
 scripts/restore-db.sh ~/backups/nav-erp/erp-2026-07-20_0230.sql.gz
 ```
 
-På en Linux-server som är installerad med skriptet kör du det som servicekontot `naverp`, i katalogen `/home/naverp/Nav-ERP`. Kontot blir du med `sudo -iu naverp`, och sedan går du till katalogen med `cd Nav-ERP`.
+På en Linux-server som är installerad med skriptet kör du det som servicekontot `gawd`, i katalogen `/home/gawd/Nav-ERP`. Kontot blir du med `sudo -iu gawd`, och sedan går du till katalogen med `cd Nav-ERP`.
 
 > **Exempel:** En felaktig import på eftermiddagen den 20 juli har ställt till det i artikelregistret, och ni bestämmer er för att gå tillbaka till nattens kopia. Ni kör kommandot ovan med filen `erp-2026-07-20_0230.sql.gz` och skriver `ÅTERSTÄLL`. Allt som registrerades i gawd efter 02.30 den natten är då borta och måste göras om.
 
@@ -462,7 +466,7 @@ Varje fil har en `.sha256`-fil bredvid sig. **Sätt upp från grunden**, som ser
 scripts/offsite-backup-setup.sh
 ```
 
-Efter en installation med skriptet på en server blir det `sudo -iu naverp /home/naverp/Nav-ERP/scripts/offsite-backup-setup.sh` (utan `sudo`, som i Proxmox LXC: `su - naverp -c /home/naverp/Nav-ERP/scripts/offsite-backup-setup.sh`). Installationsskriptet visade raden när det var klart.
+Efter en installation med skriptet på en server blir det `sudo -iu gawd /home/gawd/Nav-ERP/scripts/offsite-backup-setup.sh` (utan `sudo`, som i Proxmox LXC: `su - gawd -c /home/gawd/Nav-ERP/scripts/offsite-backup-setup.sh`). Installationsskriptet visade raden när det var klart.
 
 Skriptet
 
