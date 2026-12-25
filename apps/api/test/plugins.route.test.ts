@@ -97,7 +97,7 @@ beforeEach(async () => {
   await db.execute(TRUNCATE);
   await db.execute(DELETE_GROUPS);
   await db.delete(systemSettings).where(eq(systemSettings.key, "public_base_url"));
-  pluginEvents.invalidate();
+  pluginEvents.of(db).invalidate();
   received.length = 0;
   webhookStatus = 200;
   manifestBody = JSON.stringify(manifest());

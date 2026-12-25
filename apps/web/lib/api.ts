@@ -77,7 +77,10 @@ export async function getCurrentUser(cookieHeader: string | undefined): Promise<
     headers: { cookie: cookieHeader },
     cache: "no-store",
   });
-  if (!res.ok) return null;
+  if (res.status === 401) return null;
+  // Not "logged out": while gawd starts the API answers 503, and the page then
+  // shows Försök igen (app/error.tsx) instead of the login page.
+  if (!res.ok) throw new ApiError("The API did not answer with the user", res.status);
   return res.json();
 }
 

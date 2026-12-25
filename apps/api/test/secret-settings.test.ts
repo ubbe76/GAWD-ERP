@@ -11,6 +11,7 @@ import { readExchangeRateSettings, writeExchangeRateSetting } from "../src/modul
 import { createPluginsRepository } from "../src/modules/system/repository/plugins.repository.js";
 import {
   onUnreadableSecret,
+  openPluginSecret,
   openSetting,
   sealStoredSecrets,
   SECRET_SETTING_KEYS,
@@ -200,13 +201,39 @@ describe("secret settings in the database", () => {
     expect(await createSystemService(createSystemRepository(db)).getSettings()).toMatchObject({ smtpPasswordSet: false });
     expect(logged).toContain("invoice_scan_ai_api_key");
     expect(logged.join(" ")).not.toContain(PLAIN);
-    await sealStoredSecrets(db);
+    // At start it names every one, for a line that says whose they are, and
+    // the readings that follow are then silent.
+    await db.update(systemSettings).set({ value: sealSecret(parseSecretsKey(TEST_KEY), "ny", "system_settings:smtp_password") }).where(eq(systemSettings.key, "smtp_password"));
+    logged.length = 0;
+    expect((await sealStoredSecrets(db)).unreadable).toEqual(["invoice_scan_ai_api_key", "smtp_password"]);
+    expect(await createSystemRepository(db).getSetting("smtp_password")).toBeNull();
+    expect(logged).toEqual([]);
     expect(await rawSetting("invoice_scan_ai_api_key")).toBe(sealed);
 
     // The right key again: nothing was lost.
     process.env.SECRETS_KEY = TEST_KEY;
     resetSecretsKeyCache();
     expect(openSetting("invoice_scan_ai_api_key", await rawSetting("invoice_scan_ai_api_key"))).toBe(PLAIN);
+  });
+
+  it("logs each stored value once, so another company's under the same key is not silent", async () => {
+    // Two databases' rows, sealed apart with a key the installation no longer has.
+    const rows = ["bolag-ett-1234", "bolag-tva-5678"].map((secret) =>
+      sealSecret(parseSecretsKey(OTHER_KEY), secret, "system_settings:freight_api_key")
+    );
+    const logged: string[] = [];
+    onUnreadableSecret((...args: unknown[]) => logged.push(args.join(" ")));
+    for (let reading = 0; reading < 3; reading++) {
+      for (const stored of rows) expect(openSetting("freight_api_key", stored)).toBeNull();
+    }
+    // One line per value: the key's name, and nothing of the value, sealed or not.
+    expect(logged).toEqual(["freight_api_key", "freight_api_key"]);
+
+    // The plugins' webhook secrets the same way.
+    logged.length = 0;
+    const secrets = ["ett", "tva"].map((secret) => ({ webhookSecret: sealSecret(parseSecretsKey(OTHER_KEY), secret, "plugins:webhook_secret") }));
+    for (const row of [...secrets, ...secrets]) expect(openPluginSecret(row).webhookSecret).toBe("");
+    expect(logged).toEqual(["plugins.webhook_secret", "plugins.webhook_secret"]);
   });
 
   it("seals the secrets stored in plain text at start, once, and leaves the other settings alone", async () => {
@@ -216,14 +243,14 @@ describe("secret settings in the database", () => {
       { key: "riksbank_api_key", value: "" },
     ]);
     const plugin = await insertPlugin("klartext-hemlighet");
-    expect(await sealStoredSecrets(db)).toEqual({ settings: 2, plugins: 1 });
+    expect(await sealStoredSecrets(db)).toEqual({ settings: 2, plugins: 1, unreadable: [] });
     expect(isSealed((await rawSetting("smtp_password"))!)).toBe(true);
     expect(await rawSetting("riksbank_api_key")).toBe("");
     expect(await createSystemRepository(db).getSetting("smtp_password")).toBe(PLAIN);
     const [row] = await db.select({ secret: plugins.webhookSecret }).from(plugins).where(eq(plugins.id, plugin));
     expect(isSealed(row!.secret)).toBe(true);
     expect((await createPluginsRepository(db).get(plugin))!.plugin.webhookSecret).toBe("klartext-hemlighet");
-    expect(await sealStoredSecrets(db)).toEqual({ settings: 0, plugins: 0 });
+    expect(await sealStoredSecrets(db)).toEqual({ settings: 0, plugins: 0, unreadable: [] });
   });
 });
 

@@ -1,6 +1,6 @@
 import { effectivePermissions, PLUGIN_TEST_EVENT_TYPE, pluginEventDef } from "@navet/shared";
 import type { ClaimedDelivery, PluginsRepository } from "../repository/plugins.repository.js";
-import { pluginEvents } from "./plugin-events.js";
+import type { PluginEventsOfDatabase } from "./plugin-events.js";
 import {
   buildWebhookBody,
   CLAIM_MS,
@@ -42,6 +42,8 @@ const CLEANUP_EVERY_MS = 60 * 60_000;
 
 export function createPluginDispatcher(deps: {
   repo: PluginsRepository;
+  // This database's outbox (pluginEvents.of).
+  events: PluginEventsOfDatabase;
   fetch?: WebhookFetch;
   now?: () => Date;
   log?: (msg: string, extra?: unknown) => void;
@@ -176,13 +178,13 @@ export function createPluginDispatcher(deps: {
 
     // The real server only: emits nudge a run shortly after their commit.
     enableKick() {
-      pluginEvents.setKickHandler(() => {
+      deps.events.setKickHandler(() => {
         run().catch((err) => log("Plugin webhook run failed", { error: err instanceof Error ? err.message : String(err) }));
       });
     },
 
     disableKick() {
-      pluginEvents.setKickHandler(null);
+      deps.events.setKickHandler(null);
     },
 
     // Waits for a run in progress (server shutdown).

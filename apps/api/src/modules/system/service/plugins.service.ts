@@ -33,7 +33,7 @@ import type { DeliveryRow, PluginsRepository, PluginWithAccess } from "../reposi
 import { sha256Hex } from "../../auth/service/auth.service.js";
 import { isUniqueViolation } from "./db-errors.js";
 import type { PluginDispatcher, WebhookFetch } from "./plugin-dispatcher.js";
-import { pluginEvents } from "./plugin-events.js";
+import type { PluginEventsOfDatabase } from "./plugin-events.js";
 import { CLAIM_MS, newPluginApiKey, newWebhookSecret, pluginContextKey, WEBHOOK_TIMEOUT_MS } from "./plugin-webhook.js";
 import {
   PluginAccessDeniedError,
@@ -142,6 +142,11 @@ export function createPluginsService(deps: {
   dispatcher: PluginDispatcher;
   // Nav's own web origin(s) — a plugin may never share their host name.
   webOrigins: string[];
+  // The addresses of every company in the installation (flera företag): the
+  // browser sends their session cookies to a plugin on the same host name too.
+  otherAddresses?: () => Promise<string[]>;
+  // This database's outbox (pluginEvents.of).
+  events: PluginEventsOfDatabase;
   fetch?: WebhookFetch;
   now?: () => Date;
 }) {
@@ -155,7 +160,7 @@ export function createPluginsService(deps: {
   // web origin).
   async function navHosts(): Promise<Set<string>> {
     const hosts = new Set<string>();
-    for (const url of [await settings.publicBaseUrl(), ...deps.webOrigins]) {
+    for (const url of [await settings.publicBaseUrl(), ...deps.webOrigins, ...((await deps.otherAddresses?.()) ?? [])]) {
       const host = url ? hostNameOf(url) : null;
       if (host) hosts.add(host);
     }
@@ -327,7 +332,7 @@ export function createPluginsService(deps: {
         if (isUniqueViolation(err) && (await repo.keyExists(manifest.key))) throw new PluginKeyTakenError(manifest.key);
         throw err;
       }
-      pluginEvents.invalidate();
+      deps.events.invalidate();
       await audit.log({
         entityType: "plugin",
         entityId: manifest.key,
@@ -366,7 +371,7 @@ export function createPluginsService(deps: {
         status: input.status,
       });
       if (!row) throw new PluginNotFoundError(id);
-      pluginEvents.invalidate();
+      deps.events.invalidate();
 
       const beforePermissions = effectivePermissions("user", before.groupPermissions);
       const changedFields: string[] = [];
@@ -395,7 +400,7 @@ export function createPluginsService(deps: {
           userId,
         });
         // Aktivera: the deliveries that waited go out on the next run.
-        if (input.status === "active") pluginEvents.kick();
+        if (input.status === "active") deps.events.kick();
       }
       return getDetail(id);
     },
@@ -439,7 +444,7 @@ export function createPluginsService(deps: {
       await existing(id);
       if (!(await repo.findDelivery(id, deliveryId))) throw new PluginDeliveryNotFoundError(deliveryId);
       if (!(await repo.retryDelivery(id, deliveryId, now()))) throw new PluginDeliveryNotRetryableError();
-      pluginEvents.kick();
+      deps.events.kick();
       return deliveryRow((await repo.findDelivery(id, deliveryId))!);
     },
 
@@ -448,7 +453,7 @@ export function createPluginsService(deps: {
     async uninstall(id: string, userId: string | null): Promise<void> {
       const removed = await repo.uninstall(id);
       if (!removed) throw new PluginNotFoundError(id);
-      pluginEvents.invalidate();
+      deps.events.invalidate();
       await audit.log({
         entityType: "plugin",
         entityId: removed.key,

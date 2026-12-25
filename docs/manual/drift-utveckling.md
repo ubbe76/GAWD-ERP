@@ -187,7 +187,7 @@ En installation som gjorts med skriptet sköts med kommandot `gawd`. Du behöver
 |---|---|
 | `sudo gawd status` | Version, adress, tjänsternas läge och senaste säkerhetskopian |
 | `sudo gawd uppdatera` | Uppdaterar till senaste versionen — säkerhetskopierar databasen först |
-| `sudo gawd uppdatera 0.8.42` | Uppdaterar till, eller går tillbaka till, en viss version. Databasens ändringar backas inte: har en nyare version ändrat databasen, återställ i stället säkerhetskopian från före uppdateringen (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)) |
+| `sudo gawd uppdatera 0.8.42` | Uppdaterar till en viss version, eller går tillbaka till den. Har en nyare version hunnit ändra databasen stannar kommandot utan att ha ändrat något, och visar hur du går tillbaka ändå (se [Gå tillbaka till en äldre version](#ga-tillbaka-till-en-aldre-version)) |
 | `sudo gawd version` | Visar vilken version som körs |
 | `sudo gawd säkerhetskopia` | Tar en säkerhetskopia av databasen nu |
 | `sudo gawd loggar` | Visar loggarna (`sudo gawd loggar api` bara API:ts); Ctrl+C avslutar |
@@ -402,7 +402,7 @@ Har du installerat för hand lägger du raden i crontab för servicekontot som k
 
 Kör aldrig gawd|ERP:s skript som root, och lägg bara servicekontot i gruppen `docker` — medlemskap i den gruppen är i praktiken root-behörighet på servern. Undantaget är en Synology, där gawd hör till root och både `gawd` och den schemalagda säkerhetskopian körs som root (se [Installera på Synology NAS](#installera-pa-synology-nas)).
 
-- Dumparna hamnar i `~/backups/nav-erp/` (i hemkatalogen för användaren som kör skriptet) som `erp-ÅÅÅÅ-MM-DD_TTMM.sql.gz` och sparas i **30 dagar** (äldre rensas automatiskt).
+- Dumparna hamnar i `~/backups/nav-erp/` (i hemkatalogen för användaren som kör skriptet) som `erp-ÅÅÅÅ-MM-DD_TTMM.sql.gz` och sparas i **30 dagar** (äldre rensas automatiskt). Tas två kopior samma minut slutar den andra på `-2.sql.gz`.
 - Varje körning loggas i `backup.log` med tid, filnamn och storlek. Kontrollera den ibland: en misslyckad dump skriver `FEL:` och lämnar ingen halvfärdig fil efter sig.
 - Katalog, retention och databasnamn kan styras med miljövariablerna `ERP_BACKUP_DIR`, `ERP_BACKUP_RETENTION_DAYS` och `ERP_DB_NAME`.
 
@@ -437,6 +437,29 @@ gunzip -c ~/backups/nav-erp/erp-2026-07-20_0230.sql.gz | docker compose exec -T 
 Både `public` och `drizzle` måste bort: dumpen innehåller migrationsjournalen `drizzle.__drizzle_migrations`, och den skapas redan när `api`-containern startar.
 
 Vill du bara titta i en dump utan att röra driften — återställ den i en engångsdatabas i stället (`CREATE DATABASE erp_kontroll;` och kör `ERP_DB_NAME=erp_kontroll scripts/restore-db.sh <fil> --yes`).
+
+### Gå tillbaka till en äldre version
+
+`sudo gawd uppdatera <version>` går också bakåt, så länge databasen passar den äldre versionen. Kommandot jämför innan det ändrar något.
+
+Databasens ändringar går inte att backa. Har en nyare version ändrat databasen stannar kommandot, och gawd fortsätter att köras som förut. Vill du gå tillbaka ändå läser du in säkerhetskopian från före uppdateringen. **Allt som skrivits in i gawd efter den kopian försvinner.**
+
+Kommandot visar raderna färdiga att köra, med rätt mapp och rätt säkerhetskopia. Kör dem en i taget, precis som de står, i den här ordningen:
+
+1. **Stoppa gawd men låt databasen vara igång** (`docker compose … stop api web`). Använd inte `gawd stoppa` här: det stoppar databasen också, och då går kopian inte att läsa in.
+2. **Spara databasen som den är nu** med `sudo gawd säkerhetskopia`. Då finns det senaste kvar i en fil.
+3. **Läs in kopian från före uppdateringen** med `restore-db.sh`, och skriv `ÅTERSTÄLL` när skriptet frågar.
+4. **Kör samma `sudo gawd uppdatera <version>` igen.** Nu passar databasen, och gawd startar med den äldre versionen.
+
+Starta inte gawd mellan steg 3 och 4. Den nyare versionen ändrar databasen så fort den startar, och då får du börja om från steg 1. Ångrar du dig före steg 3 startar du gawd som vanligt med `sudo gawd starta`.
+
+På en server börjar raderna med `sudo`. Det går bra här, trots regeln att inte köra gawds skript som root: `restore-db.sh` skriver inga filer på servern.
+
+Säkerhetskopiorna på servern sparas i 30 dagar. Är kopian från före uppdateringen borttagen, och har du den inte någon annanstans, går det inte att gå tillbaka.
+
+Går databasen inte att läsa stannar kommandot också när du går bakåt, eftersom det då inte vet om databasen passar. En uppdatering framåt stoppas inte av det.
+
+> **Exempel:** Anna uppdaterar från 0.8.57 till 0.8.58 på morgonen och vill gå tillbaka en timme senare. `sudo gawd uppdatera 0.8.57` svarar att 0.8.57 är för gammal för databasen, och visar de fyra raderna. Hon kör dem i tur och ordning och läser in kopian som togs när hon uppdaterade. Den enda order som hann läggas in under timmen lägger hon in på nytt.
 
 ### Krypteringsnyckeln
 

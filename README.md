@@ -208,9 +208,11 @@ docker compose up -d postgres
 npm run db:migrate
 ```
 
-Det här steget behövs bara i det lokala utvecklingsläget, där `api` körs på
-värdmaskinen med `npm run dev:api`. Kör du hela stacken i Docker migrerar
-`api`-containern själv vid start (se nedan) och du kan hoppa över det.
+En tom databas fyller `npm run dev:api` själv. Finns det nya migrationer till
+en databas som redan används stannar den och ber dig köra kommandot ovan, så
+att en gren med nya migrationer aldrig ändrar databasen av sig själv. Kör du
+hela stacken i Docker migrerar `api` alltid själv vid start (se nedan) och du
+kan hoppa över steget.
 
 ### Starta utveckling
 
@@ -494,18 +496,17 @@ docker compose up -d --build
 Det är allt som krävs för att få igång stacken — **inget migreringssteg**.
 Första gången bygger Compose produktionsimages för `api` och `web` från
 grunden (flerstegs-Dockerfiles, se `apps/api/Dockerfile`/
-`apps/web/Dockerfile`) — räkna med några minuters byggtid. `api`-
-containerns startkommando (`CMD` i `apps/api/Dockerfile`) kör
-migrationerna innan servern startar, och `depends_on`-kedjan väntar på
-hälsokontroller: `web` startar inte förrän `api` svarar friskt, som i sin
-tur väntar på att Postgres är frisk. Drizzle håller reda på vad som redan
-körts, så migreringen är en tom operation vid varje omstart efter den
-första.
+`apps/web/Dockerfile`) — räkna med några minuters byggtid. `api` kör
+migrationerna när det startar och svarar 503 tills de är klara, och
+`depends_on`-kedjan väntar på hälsokontroller: `web` startar inte förrän
+`api` svarar friskt, som i sin tur väntar på att Postgres är frisk. Drizzle
+håller reda på vad som redan körts, så migreringen är en tom operation vid
+varje omstart efter den första.
 
 På en tom databas *är* migrationerna installationen: de skapar schemat och
 seedar företagsinformationsraden, nummerserierna och grundenheterna.
 Verifierat end-to-end mot en databas med noll tabeller. Misslyckas en
-migrering startar containern inte — bättre än att servera mot fel schema.
+migrering avslutas containern — bättre än att servera mot fel schema.
 Felet syns med `docker compose logs api`.
 
 ### 3. Skapa första användaren

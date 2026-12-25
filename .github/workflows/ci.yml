@@ -93,3 +93,31 @@ jobs:
 
       - name: Kör API-testerna
         run: npm run test --workspace apps/api
+
+  # The api image as an installation runs it: docker-compose.yml as it is
+  # (read-only, no capabilities, its own health check), upgraded from the
+  # released version, with a second company's empty database beside it. The
+  # tests above never start the bundle, so a file it cannot find in the image
+  # (the migrations, 2026-12-25) would otherwise show first at a release.
+  image:
+    name: Imagen startar och uppgraderar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          load: true
+          tags: ghcr.io/ubbe76/nav-erp-api:prov
+          cache-from: type=gha,scope=ci-api
+          cache-to: type=gha,mode=max,scope=ci-api
+
+      - name: Prova imagen
+        run: scripts/lib/prova-image.sh prov latest

@@ -210,6 +210,42 @@ describe("the calls", () => {
     expect((await interpreter(fake, "latest-opus", directory, "sk-other").interpretDrawingBom(file)).model).toBe("claude-opus-5-6");
   });
 
+  it("keeps one list, and its refused models, per API key", async () => {
+    // Two companies with a key each, taking turns.
+    const directory = createModelDirectory();
+    const one = api({ "claude-opus-6-0": [{ status: 400 }] });
+    const two = api({}, LIST.slice(1));
+    const read = (fake: ReturnType<typeof api>, apiKey: string) => interpreter(fake, "latest-opus", directory, apiKey).interpretDrawingBom(file);
+    for (let turn = 0; turn < 3; turn++) {
+      expect((await read(one, "sk-one")).model).toBe("claude-opus-5-6");
+      expect((await read(two, "sk-two")).model).toBe("claude-opus-5-6");
+    }
+    expect([one.lists(), two.lists()]).toEqual([1, 1]);
+    // The refusal was remembered for the first key, and only there.
+    expect(one.calls).toEqual(["claude-opus-6-0", "claude-opus-5-6", "claude-opus-5-6", "claude-opus-5-6"]);
+    const three = api({});
+    expect((await read(three, "sk-three")).model).toBe("claude-opus-6-0");
+  });
+
+  it("drops the lists that are too old when another key comes", async () => {
+    let now = 0;
+    const directory = createModelDirectory(() => now);
+    const list = async () => infos(...LIST);
+    const down = async () => Promise.reject(new Error("down"));
+    const newest = async (apiKey: string, read: () => Promise<ModelInfo[]>) => (await directory.candidates("latest-opus", apiKey, read))[0];
+    await newest("sk-replaced", list);
+    now = MODEL_LIST_TTL_MS / 2;
+    await newest("sk-in-use", list);
+    now = MODEL_LIST_TTL_MS;
+    // Reading a key's own list again drops nobody's.
+    await newest("sk-in-use", list);
+    expect(await newest("sk-replaced", down)).toBe("claude-opus-6-0");
+    await newest("sk-new", list);
+    // Gone: with the list out of reach only the tested models are left.
+    expect(await newest("sk-replaced", down)).toBe("claude-opus-5-6");
+    expect(await newest("sk-in-use", down)).toBe("claude-opus-6-0");
+  });
+
   it("asks once more after schema_enforcement_failed", async () => {
     const stopped: Answer = { stop: "schema_enforcement_failed", text: '{"rows":[' };
     const again = api({ "claude-opus-5-6": [stopped, ok] });

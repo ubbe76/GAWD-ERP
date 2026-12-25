@@ -4,11 +4,12 @@ import { pipeline, Transform, type Readable } from "node:stream";
 
 // Timestamped, sortable name, e.g. erp-2026-07-24_0905.sql.gz. UTC-based so it
 // is deterministic (and matches the nightly cron script's naming style).
-export function backupFilename(now: Date): string {
+// `name` is the database's: a further company's copy says whose it is.
+export function backupFilename(now: Date, name = "erp"): string {
   const iso = now.toISOString(); // 2026-07-24T09:05:12.345Z
   const date = iso.slice(0, 10); // 2026-07-24
   const time = iso.slice(11, 16).replace(":", ""); // 0905
-  return `erp-${date}_${time}.sql.gz`;
+  return `${name}-${date}_${time}.sql.gz`;
 }
 
 export interface DatabaseBackup {
@@ -26,9 +27,14 @@ const spawnPgDump: SpawnDump = (databaseUrl) => spawn("pg_dump", [databaseUrl], 
 // A complete logical backup of the whole database (schema + rows, including the
 // bytea drawings and company logo) as a gzipped plain-SQL dump — the same
 // format as scripts/backup-db.sh, restorable with psql. Requires pg_dump in the
-// image (see apps/api/Dockerfile) and connects via the DATABASE_URL connection
-// string.
-export function createDatabaseBackup(databaseUrl: string, now: Date, spawnDump: SpawnDump = spawnPgDump): DatabaseBackup {
+// image (see apps/api/Dockerfile) and connects with the company's own
+// connection string.
+export function createDatabaseBackup(
+  databaseUrl: string,
+  now: Date,
+  spawnDump: SpawnDump = spawnPgDump,
+  name?: string
+): DatabaseBackup {
   const dump = spawnDump(databaseUrl);
   const gzip = createGzip();
 
@@ -71,5 +77,5 @@ export function createDatabaseBackup(databaseUrl: string, now: Date, spawnDump: 
     if (!gzip.readableEnded && dump.exitCode === null && dump.signalCode === null) dump.kill("SIGTERM");
   });
 
-  return { filename: backupFilename(now), stream: gzip };
+  return { filename: backupFilename(now, name), stream: gzip };
 }

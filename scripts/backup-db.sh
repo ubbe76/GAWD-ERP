@@ -42,6 +42,14 @@ timestamp="$(date +%F_%H%M)"
 # The time in the log, in a format BSD date (macOS) also has.
 now() { date '+%Y-%m-%dT%H:%M:%S%z'; }
 target="${BACKUP_DIR}/${DB_NAME}-${timestamp}.sql.gz"
+# A second copy within the same minute gets a number (…_0230-2.sql.gz) and never
+# replaces the first: going back a version (nav.sh) takes one copy before the
+# restore and one after it.
+number=2
+while [ -e "$target" ]; do
+  target="${BACKUP_DIR}/${DB_NAME}-${timestamp}-${number}.sql.gz"
+  number=$((number + 1))
+done
 
 mkdir -p "$BACKUP_DIR"
 

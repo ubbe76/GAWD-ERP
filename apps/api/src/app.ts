@@ -1,3 +1,4 @@
+import { hostname } from "node:os";
 import fastifyCookie from "@fastify/cookie";
 import fastifyCors from "@fastify/cors";
 import fastifyMultipart from "@fastify/multipart";
@@ -15,7 +16,7 @@ import { createAuthService } from "./modules/auth/service/auth.service.js";
 import { createUserSettingsRepository } from "./modules/auth/repository/user-settings.repository.js";
 import { createUserSettingsService } from "./modules/auth/service/user-settings.service.js";
 import { authRoutes, type CredentialThrottles } from "./modules/auth/routes/auth.routes.js";
-import { createLoginThrottle } from "./modules/auth/service/login-throttle.js";
+import { createLoginThrottle, type LoginThrottle } from "./modules/auth/service/login-throttle.js";
 import { trustProxyFromEnv } from "./modules/auth/service/trust-proxy.js";
 import { createSetupCode } from "./modules/auth/service/setup-code.js";
 import { createPermissionGroupRepository } from "./modules/auth/repository/permission-group.repository.js";
@@ -24,6 +25,7 @@ import { permissionGroupRoutes } from "./modules/auth/routes/permission-group.ro
 import { PRICE_ADJUSTMENT_WRITE } from "./modules/auth/middleware/access-rules.js";
 import { requireAuth } from "./modules/auth/middleware/auth.middleware.js";
 import { rejectMalformedIds } from "./modules/system/middleware/reject-malformed-ids.js";
+import { safeContent } from "./modules/system/middleware/safe-content.js";
 import {
   enforceAccess,
   registerModule,
@@ -219,6 +221,7 @@ import { createThemesRepository } from "./modules/system/repository/themes.repos
 import { createThemesService } from "./modules/system/service/themes.service.js";
 import { themeBootRoutes, themeRoutes } from "./modules/system/routes/themes.routes.js";
 import { createPluginsRepository } from "./modules/system/repository/plugins.repository.js";
+import { pluginEvents } from "./modules/system/service/plugin-events.js";
 import { createPluginDispatcher } from "./modules/system/service/plugin-dispatcher.js";
 import { createPluginsService } from "./modules/system/service/plugins.service.js";
 import { pluginKitRoutes, pluginRoutes } from "./modules/system/routes/plugins.routes.js";
@@ -235,6 +238,16 @@ import { createQualityRepository } from "./modules/quality/repository/quality.re
 import { createQualityService } from "./modules/quality/service/quality.service.js";
 import { qualityRoutes } from "./modules/quality/routes/quality.routes.js";
 import { errorAnswer } from "./error-answer.js";
+import { FIRST_COMPANY_CODE, firstCompany, type CompanyContext } from "./companies/company-context.js";
+
+declare module "fastify" {
+  interface FastifyInstance {
+    // The company's own cookie name (auth.middleware.ts sessionCookieOf).
+    sessionCookie: string;
+    // System → Inställningar's gawds adress ("" when not set).
+    publicBaseUrl: () => Promise<string>;
+  }
+}
 
 // External seams a test can replace without touching the network: the
 // Fakturainkorg's AI interpretation (Claude by default) and its e-mail box.
@@ -251,15 +264,36 @@ export interface BuildAppOptions {
   // The outgoing mail transport (nodemailer by default) — the tests send
   // through a fake and read what went out.
   mailTransport?: MailTransportFactory;
+  // Flera företag (companies/): which company this app serves. The one in
+  // the environment by default — the installation's only company, and the
+  // tests.
+  company?: CompanyContext;
+  // The count of failed logins per client address, shared by the companies.
+  ipThrottle?: LoginThrottle;
+  // The addresses the installation's other companies are opened on: a plugin
+  // may never share a host name with any of them.
+  otherAddresses?: () => Promise<string[]>;
 }
 
 export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
   const trustProxy = trustProxyFromEnv();
-  const app = Fastify({ logger: true, trustProxy });
+  const company = options.company ?? firstCompany();
+  // A further company's log lines carry its code, and so do its request ids.
+  let requests = 0;
+  const app = Fastify(
+    company.code === FIRST_COMPANY_CODE
+      ? { logger: true, trustProxy }
+      : {
+          logger: { base: { pid: process.pid, hostname: hostname(), company: company.code } },
+          genReqId: () => `${company.code}-req-${(++requests).toString(36)}`,
+          trustProxy,
+        }
+  );
+  app.decorate("sessionCookie", company.sessionCookie);
   const credentialThrottles: CredentialThrottles = {
     account: createLoginThrottle({ maxFailures: 10 }),
     // Higher: several people behind one office NAT share the address.
-    ip: trustProxy === false ? null : createLoginThrottle({ maxFailures: 30 }),
+    ip: trustProxy === false ? null : options.ipThrottle ?? createLoginThrottle({ maxFailures: 30 }),
   };
 
   app.register(fastifyCookie);
@@ -273,22 +307,23 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
   // 20MB covers article drawings (PDF/JPEG/PNG); the logo route caps itself
   // at 2MB per request.
   app.register(fastifyMultipart, { limits: { fileSize: 20 * 1024 * 1024 } });
+  app.addHook("onSend", safeContent()); // no answer can run a script when it is opened directly
 
   app.setErrorHandler((err, _req, reply) => {
     const { status, body } = errorAnswer(err, (e) => app.log.error(e));
     return reply.code(status).send(body);
   });
 
-  // Dev-only fallback, same pattern as @navet/db's local DATABASE_URL default —
-  // production deployments must set a real JWT_SECRET.
-  const jwtSecret = process.env.JWT_SECRET ?? "dev-secret-change-me";
+  const { jwtSecret } = company;
 
   // Append-only audit trail (G1). Constructed first — payroll/timereport
   // (below) and auth/stock-count/manufacturing/system (block G1) all need
   // it, and it only depends on `database`.
   const auditRepository = createAuditRepository(database);
 
-  const setupCode = createSetupCode();
+  // SETUP_CODE in .env is for the installation's first user. A further
+  // company's /register has a code nobody is told: closed.
+  const setupCode = createSetupCode(company.code === FIRST_COMPANY_CODE ? process.env.SETUP_CODE : "");
   const authRepository = createAuthRepository(database);
   const authService = createAuthService(authRepository, jwtSecret, auditRepository, setupCode);
   const permissionGroupService = createPermissionGroupService(createPermissionGroupRepository(database));
@@ -335,7 +370,8 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
   // Shared base data (leveransvillkor/betalningsvillkor/speditörer) —
   // referenced from both customers and suppliers.
   const registerService = createRegisterService(createRegisterRepository(database));
-  const systemService = createSystemService(createSystemRepository(database), auditRepository);
+  const systemService = createSystemService(createSystemRepository(database), auditRepository, { company });
+  app.decorate("publicBaseUrl", async () => (await systemService.getSettings()).publicBaseUrl);
   // E-postmallar (Mina inställningar): stored as a user setting, {företag}
   // from Företagsinformation.
   const mailTemplatesService = createMailTemplatesService({
@@ -351,6 +387,7 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
   const pluginsRepository = createPluginsRepository(database);
   const pluginDispatcher = createPluginDispatcher({
     repo: pluginsRepository,
+    events: pluginEvents.of(database),
     log: (msg, extra) => app.log.error(extra ?? {}, msg),
   });
   app.decorate("pluginDispatcher", pluginDispatcher);
@@ -359,6 +396,8 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
     audit: auditRepository,
     dispatcher: pluginDispatcher,
     webOrigins: [process.env.WEB_ORIGIN ?? "http://localhost:3000"],
+    otherAddresses: options.otherAddresses,
+    events: pluginEvents.of(database),
     settings: {
       publicBaseUrl: async () => (await systemService.getSettings()).publicBaseUrl,
       themeFor: async (userId) => {
@@ -435,6 +474,7 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
     repo: shippingRepository,
     settings: freightSettingsService,
     audit: auditRepository,
+    log: (msg, extra) => app.log.error(extra ?? {}, msg),
   });
   // Frakt etapp 2 — tracking, shared by "Uppdatera spårning" and the
   // in-process scheduler (started from server.ts only, never in tests).
@@ -776,6 +816,7 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
     },
     company: systemService,
     audit: auditRepository,
+    log: (msg, extra) => app.log.error(extra ?? {}, msg),
   });
   const einvoiceStatusService = createEinvoiceStatusService({
     repo: einvoiceRepository,

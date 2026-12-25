@@ -26,7 +26,7 @@ import {
   WrongCurrentPasswordError,
 } from "../service/auth.service.js";
 import type { UserSettingsService } from "../service/user-settings.service.js";
-import { crossSiteGuard, requireAuth, requireRole, SESSION_COOKIE } from "../middleware/auth.middleware.js";
+import { crossSiteGuard, requireAuth, requireRole, sessionCookieOf } from "../middleware/auth.middleware.js";
 import { errorBody } from "../../system/service/error-body.js";
 import { rejectMalformedIds } from "../../system/middleware/reject-malformed-ids.js";
 import { UnknownThemeError } from "../../system/service/themes.errors.js";
@@ -60,7 +60,7 @@ export async function authRoutes(
   const { service, settings, throttles } = opts;
 
   function setSessionCookie(req: FastifyRequest, reply: FastifyReply, token: string) {
-    reply.setCookie(SESSION_COOKIE, token, {
+    reply.setCookie(sessionCookieOf(req), token, {
       httpOnly: true,
       path: "/",
       sameSite: "lax",
@@ -110,8 +110,8 @@ export async function authRoutes(
   });
 
   // Never behind requireAuth, so a read-only account can always log out.
-  app.post("/auth/logout", { preHandler: crossSiteGuard }, async (_req, reply) => {
-    reply.clearCookie(SESSION_COOKIE, { path: "/" });
+  app.post("/auth/logout", { preHandler: crossSiteGuard }, async (req, reply) => {
+    reply.clearCookie(sessionCookieOf(req), { path: "/" });
     return reply.code(204).send();
   });
 

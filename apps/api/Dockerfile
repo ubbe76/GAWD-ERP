@@ -8,7 +8,8 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 COPY apps/api/package.json ./apps/api/package.json
 COPY apps/web/package.json ./apps/web/package.json
-COPY packages/db/package.json ./packages/db/package.json
+# patch-postgres.mjs is run by npm ci.
+COPY packages/db/package.json packages/db/patch-postgres.mjs ./packages/db/
 COPY packages/shared/package.json ./packages/shared/package.json
 
 RUN npm ci
@@ -38,7 +39,8 @@ RUN apk add --no-cache postgresql16-client
 COPY package.json package-lock.json* ./
 COPY apps/api/package.json ./apps/api/package.json
 COPY apps/web/package.json ./apps/web/package.json
-COPY packages/db/package.json ./packages/db/package.json
+# patch-postgres.mjs is run by npm ci.
+COPY packages/db/package.json packages/db/patch-postgres.mjs ./packages/db/
 COPY packages/shared/package.json ./packages/shared/package.json
 
 RUN npm ci --omit=dev
@@ -59,7 +61,10 @@ USER node
 
 EXPOSE 4000
 
-# Migrate before serving. Drizzle records what it has applied, so this is a
-# no-op on every start after the first — see docker-compose.yml for why that
-# makes `docker compose up -d` on an empty database the whole install.
-CMD ["sh", "-c", "node packages/db/dist/migrate.js && node apps/api/dist/server.js"]
+# The server migrates each company's database before it serves it
+# (src/companies/company-runtime.ts), from packages/db/drizzle above. Drizzle
+# records what it has applied, so this is a no-op on every start after the
+# first — and makes `docker compose up -d` on an empty database the whole
+# install. Node itself is the container's first process, so `docker compose
+# stop` reaches it (SIGTERM) and it can close down in order.
+CMD ["node", "apps/api/dist/server.js"]

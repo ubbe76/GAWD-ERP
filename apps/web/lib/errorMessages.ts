@@ -98,9 +98,14 @@ const MESSAGES: Record<string, MessageEntry> = {
   "duplicate-article-barcode": "En annan artikel har redan den streckkoden (EAN).",
   "invalid-file-type": "Filen måste vara en PDF, JPEG, PNG eller DXF.",
   "drawing-revision-file-type": "En ritningsrevisions fil ska vara en PDF, JPEG eller PNG — lägg DXF-filen under Filer.",
+  // Flera företag: the server's own answers before a company has the call.
+  "company-unavailable": serverMessage("Databasen går inte att öppna just nu. Försök igen om en stund."),
+  "company-not-found": serverMessage("Företaget finns inte i den här installationen."),
+  "company-not-stated": serverMessage("Installationen har flera företag, och sidan sa inte vilket. Ladda om sidan."),
   // Företagsinfo's logo upload.
   "logo-file-missing": "Välj en bildfil att ladda upp.",
-  "invalid-logo-file-type": "Logotypen måste vara en bild (PNG, JPEG …).",
+  "logo-file-too-large": "Logotypen får vara högst 2 MB.",
+  "invalid-logo-file-type": "Logotypen måste vara en PNG- eller JPEG-bild som går att läsa.",
   "article-unit-not-found": "Enheten finns inte längre på artikeln — ladda om sidan.",
   "article-file-not-found": "Filen finns inte längre.",
   "document-file-missing": serverMessage("En av de valda filerna finns inte längre på orderns artiklar."),
