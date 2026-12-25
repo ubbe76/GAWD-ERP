@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
   changeOwnPasswordSchema,
   createUserSchema,
@@ -31,20 +31,9 @@ import { errorBody } from "../../system/service/error-body.js";
 import { rejectMalformedIds } from "../../system/middleware/reject-malformed-ids.js";
 import { UnknownThemeError } from "../../system/service/themes.errors.js";
 import { LoginThrottledError, type LoginThrottle } from "../service/login-throttle.js";
+import { sessionCookieSecure } from "../service/session-cookie.js";
 
 const COOKIE_MAX_AGE_SECONDS = 8 * 60 * 60; // matches the JWT's 8h expiry
-
-// Production containers set NODE_ENV=production, so defaulting Secure to that
-// check is right most of the time — but the app is also reached over plain
-// HTTP on the LAN (no TLS terminator in front of it there), where a Secure
-// cookie would silently stop being sent and login would appear to fail with
-// no error. COOKIE_SECURE lets ops override the default explicitly per
-// deployment instead of us guessing from NODE_ENV alone.
-function isCookieSecure(): boolean {
-  const override = process.env.COOKIE_SECURE;
-  if (override !== undefined) return override === "true";
-  return process.env.NODE_ENV === "production";
-}
 
 // Brute-force guard for the credential endpoints (login here, the OAuth2
 // token endpoint in the oauth module). `account` counts failures per e-mail
@@ -70,12 +59,12 @@ export async function authRoutes(
 ) {
   const { service, settings, throttles } = opts;
 
-  function setSessionCookie(reply: FastifyReply, token: string) {
+  function setSessionCookie(req: FastifyRequest, reply: FastifyReply, token: string) {
     reply.setCookie(SESSION_COOKIE, token, {
       httpOnly: true,
       path: "/",
       sameSite: "lax",
-      secure: isCookieSecure(),
+      secure: sessionCookieSecure(req.headers.origin),
       maxAge: COOKIE_MAX_AGE_SECONDS,
     });
   }
@@ -86,7 +75,7 @@ export async function authRoutes(
     const input = registerSchema.parse(req.body);
     try {
       const { user, token } = await service.register(input);
-      setSessionCookie(reply, token);
+      setSessionCookie(req, reply, token);
       return reply.code(201).send(user);
     } catch (err) {
       if (err instanceof RegistrationClosedError) return reply.code(403).send(errorBody(err));
@@ -107,7 +96,7 @@ export async function authRoutes(
       // Only the account key: clearing the IP key on success would let an
       // attacker with one valid account reset the counter between guesses.
       throttles.account.recordSuccess(accountKey);
-      setSessionCookie(reply, token);
+      setSessionCookie(req, reply, token);
       return user;
     } catch (err) {
       if (err instanceof LoginThrottledError) return sendThrottled(reply, err);
@@ -177,7 +166,7 @@ export async function authRoutes(
       await service.changeOwnPassword(userId, input.currentPassword, input.newPassword);
       throttles.account.recordSuccess(key);
       const token = await service.sessionTokenFor(userId);
-      if (token) setSessionCookie(reply, token);
+      if (token) setSessionCookie(req, reply, token);
       return reply.code(204).send();
     } catch (err) {
       if (err instanceof LoginThrottledError) {
@@ -244,7 +233,7 @@ export async function authRoutes(
         // acting admin who changed their own keeps working on a fresh one.
         if (input.password !== undefined && id === req.user!.id) {
           const token = await service.sessionTokenFor(id);
-          if (token) setSessionCookie(reply, token);
+          if (token) setSessionCookie(req, reply, token);
         }
         return updated;
       } catch (err) {

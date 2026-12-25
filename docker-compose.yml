@@ -94,8 +94,8 @@ services:
       # the server — a lost key means entering every key and password again.
       SECRETS_KEY: ${SECRETS_KEY:?SECRETS_KEY måste sättas i .env — generera med openssl rand -hex 32 och spara en kopia utanför servern}
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
-      # Unset by default — the api derives Secure from NODE_ENV then. Set to
-      # "false" to force a non-Secure cookie on a plain-HTTP LAN deployment.
+      # Unset by default — Secure then follows the address the person signs in
+      # from (https or not, session-cookie.ts). "true"/"false" forces it.
       COOKIE_SECURE: ${COOKIE_SECURE:-}
       # Unset by default: the per-IP login throttle stays off, because every
       # request reaches the api from the web container and the

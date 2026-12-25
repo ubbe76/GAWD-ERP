@@ -447,12 +447,14 @@ POSTGRES_PASSWORD måste sättas i .env — se .env.example
 ```
 
 
-- **`COOKIE_SECURE`** — lämna osatt som standard (följer `NODE_ENV`, dvs.
-  `Secure` i produktionscontainern). Driftsätter du på ett rent HTTP-LAN
-  utan TLS-terminering framför stacken, sätt `COOKIE_SECURE=false` —
-  annars skickar webbläsaren aldrig sessionscookien över okrypterad HTTP
-  (webbläsarregeln för `Secure`-cookies), och inloggningen ser ut att
-  misslyckas helt tyst, utan något felmeddelande.
+- **`COOKIE_SECURE`** — styr om sessionscookien får `Secure`, så att
+  webbläsaren bara skickar den över https. Tom följer den adressen man loggar
+  in från: `Secure` på https, inte på vanlig http i det lokala nätet. Når alla
+  gawd över https, sätt `COOKIE_SECURE=true`. Med `true` på vanlig http
+  slänger webbläsaren cookien, och inloggningen misslyckas utan
+  felmeddelande. `false` ger aldrig `Secure`; installationsskripten sätter
+  den så för det lokala nätet. (Till och med 0.8.57 gav en tom rad aldrig
+  `Secure`. Sätt `true` om gawd nås över https i en sådan version.)
 - **`WEB_ORIGIN`** — sätt till adressen användarna öppnar i webbläsaren
   (t.ex. `https://erp.example.se` eller `http://din-server-ip:3000`), inte
   `localhost`. API:et validerar CORS mot den, så fel värde ger inloggning
