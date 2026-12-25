@@ -48,6 +48,7 @@ import { companyChoicesIn, sharedStateIn, type StateKind } from "./helpers/share
 // companies cannot meet in it. An entry that no longer matches fails too.
 
 const ALLOWED: Record<string, { kind: StateKind; why: string }> = {
+  "companies/command.ts#console": { kind: "written", why: "only the commands in src/cli call runCommand: a process of their own that serves no company" },
   "modules/article/service/drawing-bom/labels.ts#BY_WORD": { kind: "table", why: "the headings of a parts list, built from the constant above it" },
   "modules/auth/service/auth.service.ts#dummyHash": { kind: "let", why: "the hash of a random value, compared with when the account does not exist" },
   "modules/auth/service/trust-proxy.ts#LOCAL": { kind: "factory", why: "the private address ranges, filled in as the file loads" },
@@ -109,6 +110,10 @@ describe("state shared by the companies in the process", () => {
 
   it("nothing imports server.ts", () => {
     expect(Object.keys(sources).filter((file) => /["'](?:\.\.?\/)+server\.js["']/.test(sources[file]!))).toEqual([]);
+  });
+
+  it("only the commands take over the process's output", () => {
+    expect(Object.keys(sources).filter((file) => /\brunCommand\b/.test(sources[file]!) && !file.startsWith("cli/"))).toEqual(["companies/command.ts"]);
   });
 });
 

@@ -249,7 +249,8 @@ Vill du prova systemet utan egna register skapar `sudo gawd exempeldata` (en
 installation gjord med skriptet) eller `docker compose exec api node
 apps/api/dist/exempeldata.js` ett påhittat företag med artiklar, struktur och
 operationer, kunder, leverantörer och lagersaldon. Det går bara på en tom
-installation; `sudo gawd börja-om` tömmer databasen när du vill börja på riktigt.
+installation; `sudo gawd börja-om` tömmer databasen när du vill börja på riktigt
+(det som fanns före sparas i en fil).
 
 Föredrar du curl framför webbgränssnittet fungerar samma engångsanrop
 direkt mot API:et:
@@ -643,27 +644,29 @@ företagslogotypen — ligger i Postgres räcker en databasdump för att flytta 
 
 **På den gamla servern** — ta en färsk säkerhetskopia, antingen i appen
 (**System → Säkerhetskopiering → Ladda ner säkerhetskopia**) eller på servern
-(`scripts/backup-db.sh`, dumpen hamnar i `~/backups/nav-erp/`). Kopiera
-`.sql.gz`-filen till den nya servern.
+(`sudo gawd säkerhetskopia`, eller `scripts/backup-db.sh` i en installation för
+hand; filen hamnar i `~/backups/nav-erp/`). Kopiera `.sql.gz`-filen till den nya
+servern.
 
-**På den nya servern** — installera Docker och skapa servicekontot (se
-[steg 0](#0-installera-docker-och-skapa-ett-servicekonto)), sätt upp stacken
-som `gawd` och återställ dumpen:
+**På den nya servern** — har du installerat gawd med installationsskriptet läser
+`sudo gawd återställ <fil>` in kopian. För hand: installera Docker och skapa
+servicekontot (se [steg 0](#0-installera-docker-och-skapa-ett-servicekonto)),
+sätt upp stacken som `gawd` och läs in kopian:
 
 ```bash
 git clone https://github.com/ubbe76/GAWD-ERP.git Nav-ERP && cd Nav-ERP
 cp .env.example .env && chmod 600 .env   # sätt POSTGRES_PASSWORD, JWT_SECRET, SECRETS_KEY, WEB_ORIGIN
 docker compose up -d --build
-scripts/restore-db.sh erp-2026-07-20_0230.sql.gz
+scripts/nav.sh återställ erp-2026-07-20_0230.sql.gz
 ```
 
-`restore-db.sh` läser in både schema och data ur dumpen, så du behöver inte köra
-`migrate` separat. Att `api`-containern redan migrerat den tomma databasen vid
-start gör ingen skada — skriptet rensar både `public`- och `drizzle`-schemat
-innan det läser in dumpen, så det den skapade ersätts i sin helhet. Observera att ett nytt
-`JWT_SECRET` gör gamla inloggningssessioner och OAuth2-klienttokens ogiltiga —
-användare loggar in igen och konfiguratorns klienttokens hämtas på nytt.
-Använd **samma `SECRETS_KEY`** som på den gamla servern: dumpen innehåller
+(`scripts/nav.sh` är kommandot `gawd`, som bara installationsskripten lägger på
+servern.) Skapa ingen användare först: användarna följer med kopian. Kommandot
+läser in kopian bredvid databasen, gör om den till den installerade versionen,
+visar vad den innehåller och byter först efter ditt svar. Du behöver alltså inte
+köra `migrate` separat. Alla loggar in igen efteråt. Med ett nytt `JWT_SECRET`
+hämtas också konfiguratorns OAuth2-klienttokens på nytt.
+Använd **samma `SECRETS_KEY`** som på den gamla servern: kopian innehåller
 API-nycklarna och lösenorden krypterade med den. Med en ny nyckel läses de
 som tomma och måste skrivas in igen under System.
 
@@ -680,8 +683,10 @@ servicekontots crontab (`crontab -e` som `gawd`), så hamnar dumparna i
 30 2 * * * /home/gawd/Nav-ERP/scripts/backup-db.sh >> /home/gawd/backups/nav-erp/backup.log 2>&1
 ```
 
-Återställ med
-`gunzip -c dump.sql.gz | docker compose exec -T postgres psql -U erp -d erp`.
+Läs in en kopia med `sudo gawd återställ <fil>`, eller
+`scripts/nav.sh återställ <fil>` i en installation för hand. Kommandot stoppar
+gawd i ungefär en minut och sparar det som fanns före i en egen fil. Se manualens
+[Återställa en säkerhetskopia](docs/manual/drift-utveckling.md#återställa-en-säkerhetskopia).
 
 De nattliga dumparna ligger på **samma disk** som databasen. Bokföringslagen
 kräver att räkenskapsinformationen bevaras på ett betryggande sätt i sju år,

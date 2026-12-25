@@ -121,3 +121,10 @@ jobs:
 
       - name: Prova imagen
         run: scripts/lib/prova-image.sh prov latest
+
+      # The same image under the installation's own commands (scripts/nav.sh):
+      # backup, restore and starting over with two companies, answered as a
+      # person does. The API tests run those scripts with a stand-in for
+      # Docker only.
+      - name: Prova säkerhetskopior och återställning
+        run: scripts/lib/prova-drift.sh prov
