@@ -27,10 +27,11 @@ function assertTestName(name: string) {
 }
 
 // migrated: a clone of the suite's migrated template with an identity of its
-// own — a clone has the original's company_info.id, which copy keeps.
-export async function createCompanyDatabase(company: CompanyContext, kind: "migrated" | "copy" = "migrated"): Promise<void> {
+// own — a clone has the original's company_info.id, which copy keeps. empty:
+// no tables at all.
+export async function createCompanyDatabase(company: CompanyContext, kind: "migrated" | "copy" | "empty" = "migrated"): Promise<void> {
   assertTestName(company.databaseName);
-  const template = new URL(process.env.TEST_BASE_DATABASE_URL!).pathname.slice(1);
+  const template = kind === "empty" ? "template1" : new URL(process.env.TEST_BASE_DATABASE_URL!).pathname.slice(1);
   await onServer(async (sql) => {
     await sql.unsafe(`DROP DATABASE IF EXISTS "${company.databaseName}" WITH (FORCE)`);
     await sql.unsafe(`CREATE DATABASE "${company.databaseName}" TEMPLATE "${template}"`);

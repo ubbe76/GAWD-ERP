@@ -27,9 +27,10 @@ export function BackupSection() {
 
         <FormHint>
           Filen innehåller alla uppgifter i systemet, inklusive lösenord och andra hemligheter —
-          förvara den säkert. Återställning och flytt till en annan server görs enligt drift-guiden
-          (se <a href="/hjalp/drift-utveckling">Drift &amp; utveckling</a>). En automatisk
-          säkerhetskopia körs dessutom varje natt på servern.
+          förvara den säkert. Den läses in på servern med kommandot <code>gawd återställ</code>, även
+          när du flyttar till en annan server (se{" "}
+          <a href="/hjalp/drift-utveckling">Drift &amp; utveckling</a>). En automatisk säkerhetskopia
+          körs dessutom varje natt på servern.
         </FormHint>
       </FormStack>
     </Card>

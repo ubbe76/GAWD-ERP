@@ -1,7 +1,5 @@
 import { spawnSync } from "node:child_process";
 import {
-  chmodSync,
-  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -19,6 +17,7 @@ import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { cleanEnv, copyScripts, DUMP_END, executable } from "./helpers/installation-scripts";
 
 // `gawd uppdatera <older version>` (scripts/nav.sh): the api only migrates
 // forwards, and an older program starts against a newer database without a
@@ -57,6 +56,10 @@ for arg in "$@"; do
 done
 newest() { awk -F '\\t' '/^COPY / { rows = /drizzle/; next } rows && NF == 3 { print $3 }' | tail -1; }
 case " $* " in
+  # What backup-db.sh asks. It gets its answer also when nav.sh's own questions
+  # do not: a server that is down stops the backup, and so every update.
+  *datistemplate*) (cd "$FAKE/db" && ls) ;;
+  *public.users*) echo t ;;
   *" psql "*)
     [ ! -e "$FAKE/psql-fails" ] || { echo "psql: error: connection refused" >&2; exit 2; }
     case "$last" in
@@ -69,12 +72,16 @@ case " $* " in
     [ ! -e "$FAKE/pg_dump-fails" ] || exit 1
     printf 'CREATE TABLE drizzle.__drizzle_migrations ();\\nCOPY drizzle.__drizzle_migrations (id, hash, created_at) FROM stdin;\\n'
     printf '1\\tabc\\t1780000000000\\n2\\tdef\\t%s\\n\\\\.\\n' "$(cat "$FAKE/db/$last")"
-    printf 'COPY public.articles (id, name, weight) FROM stdin;\\n1\\tx\\t9999999999999\\n\\\\.\\n' ;;
+    printf 'COPY public.articles (id, name, weight) FROM stdin;\\n1\\tx\\t9999999999999\\n\\\\.\\n'
+    cat "$FAKE/dump-end" ;;
   *" up -d "* | *" restart "*)
     program=$(sed -n 's/.*"when": \\([0-9]*\\).*/\\1/p' ${JOURNAL} 2> /dev/null | tail -1 || true)
     for file in "$FAKE"/db/*; do
       if [ "\${program:-0}" -gt "$(cat "$file")" ]; then echo "$program" > "$file"; fi
     done ;;
+  # What the new version's api says about its companies; nothing from a
+  # version before them.
+  *" wget "*) cat "$FAKE/health" 2> /dev/null || true ;;
   *" ps -q "*) echo "id-$last" ;;
   *" config --images "*) echo "ghcr.io/example/gawd-api:test" ;;
   *" inspect -f "*) echo healthy ;;
@@ -84,11 +91,7 @@ esac
 const dirs: string[] = [];
 let releases = "";
 
-// The caller's environment without what would steer the scripts or git.
-const gitEnv: NodeJS.ProcessEnv = { ...process.env };
-for (const key of Object.keys(gitEnv)) if (/^(ERP_|NAV_|GIT_)/.test(key)) delete gitEnv[key];
-gitEnv.GIT_CONFIG_GLOBAL = "/dev/null";
-gitEnv.GIT_CONFIG_NOSYSTEM = "1";
+const gitEnv: NodeJS.ProcessEnv = { ...cleanEnv(), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
 const git = (cwd: string, ...args: string[]) => {
   const result = spawnSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", ...args], {
     cwd,
@@ -99,17 +102,8 @@ const git = (cwd: string, ...args: string[]) => {
   return result.stdout.trim();
 };
 
-const executable = (path: string, content: string) => {
-  writeFileSync(path, content);
-  chmodSync(path, 0o755);
-};
-
 const writeVersion = (dir: string, version: string, newest: number | null) => {
-  mkdirSync(join(dir, "scripts"), { recursive: true });
-  for (const script of ["nav.sh", "backup-db.sh", "restore-db.sh"]) {
-    copyFileSync(new URL(`scripts/${script}`, root), join(dir, "scripts", script));
-    chmodSync(join(dir, "scripts", script), 0o755);
-  }
+  copyScripts(dir, ["nav.sh", "backup-db.sh", "restore-db.sh"]);
   // What update_archive looks for in a version it can go to.
   writeFileSync(join(dir, "scripts", "installera-mac.sh"), "");
   writeFileSync(join(dir, ".gitignore"), ".env\n");
@@ -163,6 +157,7 @@ const install = (kind: Kind, version: string, databases: Record<string, number |
     if (newest !== null) writeFileSync(join(fake, "db", name), `${newest}\n`);
   }
   writeFileSync(join(fake, "calls"), "");
+  writeFileSync(join(fake, "dump-end"), DUMP_END);
   executable(join(bin, "docker"), DOCKER);
   // `sudo` and `sg docker -c` just run the command.
   executable(join(bin, "sudo"), '#!/usr/bin/env bash\nexec "$@"\n');
@@ -177,6 +172,10 @@ const install = (kind: Kind, version: string, databases: Record<string, number |
     NAV_LINK_DIRS: bin,
     NAV_ARCHIVE_URL: `file://${releases}/{ref}.tar.gz`,
     NAV_RELEASES_API: `file://${releases}/latest.json`,
+    // The waits for a company to open, made short.
+    NAV_LOOK_EVERY: "0.1",
+    NAV_FAILED_PATIENCE: "1",
+    NAV_OPEN_LIMIT: "5",
   };
   const shell = (line: string, input = "") => {
     const result = spawnSync("bash", ["-c", line], { cwd: home, encoding: "utf8", env, input });
@@ -364,7 +363,8 @@ describe.each<Kind>(["git", "arkiv"])("gawd uppdatera <version> (%s)", (kind) =>
       const newer = readdirSync(installation.backups).filter(
         (file) => file.startsWith(`${name}-`) && gunzipSync(readFileSync(join(installation.backups, file))).toString().includes(String(MIDDLE))
       );
-      expect(newer, name).toHaveLength(1);
+      // Without ERP_DB_NAME the first line saves every company.
+      expect(newer.length, name).toBeGreaterThanOrEqual(1);
     }
   });
 
@@ -391,6 +391,54 @@ describe.each<Kind>(["git", "arkiv"])("gawd uppdatera <version> (%s)", (kind) =>
     }
     expect(installation.version()).toBe("0.9.0");
     expect(installation.database("erp")).toBe(OLD);
+  });
+
+  it("keeps old copies through step 2 when the one to read in is older than four weeks, in its one line", () => {
+    const installation = install(kind, "0.9.1", { erp: OLD, foretag_b2: OLD });
+    expect(installation.shell("gawd säkerhetskopia").status).toBe(0);
+    const old = readdirSync(installation.backups).find((file) => file.startsWith("foretag_b2-"))!;
+    const time = new Date(Date.now() - 29 * 24 * 60 * 60 * 1000);
+    utimesSync(join(installation.backups, old), time, time);
+    for (const name of ["erp", "foretag_b2"]) writeFileSync(join(installation.fake, "db", name), `${MIDDLE}\n`);
+    const lines = commandsIn(installation.shell("gawd uppdatera 0.9.0").stderr);
+    // One line saves every company; one line per company reads its copy in.
+    expect(lines.filter((line) => line.includes("säkerhetskopia"))).toEqual(["sudo env ERP_BACKUP_RETENTION_DAYS=9999 gawd säkerhetskopia"]);
+    expect(lines.filter((line) => line.includes("restore-db.sh"))).toHaveLength(2);
+    expect(lines.some((line) => line.includes("återställ"))).toBe(false);
+  });
+
+  it("keeps the previous version's images and says which company when one does not open after the update", () => {
+    const installation = install(kind, "0.9.0", { erp: OLD, foretag_b2: OLD });
+    const health = (b2: string) =>
+      writeFileSync(join(installation.fake, "health"), `{"status":"ok","version":"0.9.1","companies":[{"code":"1","state":"open"},{"code":"b2","state":"${b2}"}]}`);
+    health("failed");
+    const run = installation.shell("gawd uppdatera 0.9.1");
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain("Version 0.9.1 är installerad, men företag b2 gick inte att öppna med den. De andra företagen är igång.");
+    expect(run.stderr).toContain("Se varför med: sudo gawd loggar api");
+    expect(run.stderr).toContain(`säkerhetskopian från före uppdateringen ligger i ${installation.backups}`);
+    expect(run.stdout).not.toContain("gawd är uppdaterat");
+    expect(installation.calls()).not.toMatch(/image (rm|prune)/);
+    // The lock is let go of.
+    expect(existsSync(join(installation.backups, ".gawd-las"))).toBe(false);
+
+    health("open");
+    const up = installation.shell("gawd uppdatera 0.9.2");
+    expect(up.status, up.output).toBe(0);
+    expect(installation.calls()).toMatch(/image prune/);
+  });
+
+  it("does not update while a restore holds the lock", () => {
+    const installation = install(kind, "0.9.0", { erp: OLD });
+    const lock = join(installation.backups, ".gawd-las");
+    mkdirSync(lock, { recursive: true });
+    writeFileSync(join(lock, "agare"), `${process.pid}\n\n2026-12-25 02:30\nsudo gawd återställ\n`);
+    const before = installation.state();
+    const run = installation.shell("gawd uppdatera 0.9.1");
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain("sudo gawd återställ körs redan, sedan 2026-12-25 02:30. Vänta tills det är klart.");
+    expect(installation.state()).toEqual(before);
+    expect(installation.calls()).not.toMatch(/pg_dump| up -d /);
   });
 
   it("says so when no backup is old enough", () => {

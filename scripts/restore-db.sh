@@ -2,8 +2,12 @@
 # Restore the Nav-ERP Postgres database from a logical backup (.sql.gz) created
 # by scripts/backup-db.sh or by System → Säkerhetskopiering.
 #
-# WARNING: this REPLACES everything in the target database. Used both for
-# disaster recovery and for moving the ERP to a new server.
+# WARNING: this REPLACES everything in the target database, in place and with
+# no way back. An installation is restored with `gawd återställ <fil>`
+# (scripts/lib/aterstall.sh), which reads the copy in beside the database,
+# checks it and saves what was there. This script is what remains for going
+# back a version, where the api must not start on the copy (nav.sh shows the
+# line), and for a Postgres that is not an installation's.
 set -euo pipefail
 
 # Resolve the postgres container through the compose SERVICE name — the

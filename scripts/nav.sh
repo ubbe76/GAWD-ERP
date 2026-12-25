@@ -11,7 +11,10 @@
 #
 #   sudo gawd status | uppdatera [version] | säkerhetskopia | loggar [tjänst]
 #   sudo gawd starta | stoppa | omstart | kod | adress | version | hjälp
-#   sudo gawd exempeldata | börja-om
+#   sudo gawd återställ [företag] <fil> | exempeldata | börja-om
+#
+# The databases and their backup files are lib/databaser.sh's, and replacing a
+# database by a copy (återställ, börja-om) is lib/aterstall.sh's.
 #
 # (On a Mac without sudo: Nav belongs to the logged-in user there.)
 #
@@ -62,19 +65,26 @@ add_gawd_links() {
   done
 }
 
-# The name to show: `gawd` once its link exists, until then `nav`.
+# The name the command has here: `gawd` once its link exists, until then
+# `nav`, and nothing on an installation made by hand, which has no link.
 command_name() {
-  local dir
-  for dir in $LINK_DIRS; do
-    if links_here "$dir/gawd"; then
-      echo gawd
-      return 0
-    fi
+  local dir name
+  for name in gawd nav; do
+    for dir in $LINK_DIRS; do
+      if links_here "$dir/$name"; then
+        echo "$name"
+        return 0
+      fi
+    done
   done
-  echo nav
 }
 add_gawd_links
-NAME=$(command_name)
+LINKED_NAME=$(command_name)
+NAME=${LINKED_NAME:-gawd}
+# What is typed to run it. Every line shown to the person is built from this
+# (NAV_CMD below, with sudo where that is how it is run), never a literal
+# "sudo gawd": without a link a command by that name does not exist.
+COMMAND=${LINKED_NAME:-\"$SCRIPT\"}
 
 IS_MAC=0
 IS_SYNOLOGY=0
@@ -84,33 +94,88 @@ if [ "$IS_MAC" = 1 ]; then
   # Docker Desktop's command line, also when its link in /usr/local/bin is
   # missing.
   PATH="$PATH:/usr/local/bin:$HOME/.docker/bin:/Applications/Docker.app/Contents/Resources/bin"
-  NAV_CMD="$NAME"
+  ADMIN=""
   WHERE="den här datorn"
 elif [ "$IS_SYNOLOGY" = 1 ]; then
   # Container Manager's docker, also when /usr/local/bin is missing from
   # sudo's PATH, and DSM's synopkg. Nav belongs to root there.
   PATH="$PATH:/usr/local/bin:/var/packages/ContainerManager/target/usr/bin:/usr/syno/bin:/usr/syno/sbin"
-  NAV_CMD="sudo $NAME"
+  ADMIN="sudo "
   WHERE="den här NAS:en"
 else
   # Without sudo (a minimal Debian used as root, the Proxmox container) the
   # command is typed as root, plainly.
-  NAV_CMD="sudo $NAME"
-  command -v sudo > /dev/null 2>&1 || NAV_CMD="$NAME"
+  ADMIN="sudo "
+  command -v sudo > /dev/null 2>&1 || ADMIN=""
   WHERE="den här servern"
 fi
+NAV_CMD="$ADMIN$COMMAND"
+
+# A file or directory named to `återställ` is given from where the person
+# stands, and this script soon stands somewhere else — as another account.
+case "${1:-}" in
+  återställ | aterstall)
+    if [ $# -ge 2 ]; then
+      NAMED=${!#}
+      case "$NAMED" in
+        /* | -*) ;;
+        *) if [ -e "$NAMED" ]; then set -- "${@:1:$#-1}" "$PWD/$NAMED"; fi ;;
+      esac
+    fi
+    ;;
+esac
+
+# The owner's home, and where its backups are (BACKUP_DIR below, for root).
+owner_home() { getent passwd "$NAV_USER" | cut -d: -f6; }
+as_owner() { runuser -u "$NAV_USER" -- "$@"; }
+
+# Decided here, by root: once the script runs as the owner, a file in the
+# administrator's closed home directory cannot be told from a misspelt name.
+# Says the one line that puts the file where the owner reads it.
+refuse_unreadable_copy() {
+  local named=${!#} backups
+  [ -e "$named" ] || return 0
+  if [ -d "$named" ]; then
+    if as_owner test -r "$named" && as_owner test -x "$named"; then return 0; fi
+  elif as_owner test -r "$named"; then
+    return 0
+  fi
+  backups=$(sed -n 's/^NAV_BACKUP_DIR=//p' "$NAV_DIR/.env" 2> /dev/null | sed -n 1p)
+  backups=${backups:-$(owner_home)/backups/nav-erp}
+  as_owner mkdir -p "$backups" 2> /dev/null || true
+  {
+    if [ -d "$named" ]; then
+      printf 'Kontot %s, som kör gawd, kan inte läsa katalogen %s.\n' "$NAV_USER" "$named"
+      printf 'Lägg en kopia av den där kontot kommer åt den:\n'
+      printf '   %scp -R "%s" "%s/" && %schown -R %s "%s/%s"\n' "$ADMIN" "$named" "$backups" "$ADMIN" "$NAV_USER" "$backups" "$(basename "$named")"
+      printf 'och kör sedan:\n   %s återställ --alla "%s/%s"\n' "$NAV_CMD" "$backups" "$(basename "$named")"
+    else
+      printf 'Kontot %s, som kör gawd, kan inte läsa filen %s.\n' "$NAV_USER" "$named"
+      printf 'Lägg den bland säkerhetskopiorna:\n'
+      printf '   %sinstall -o %s -m 600 "%s" "%s/"\n' "$ADMIN" "$NAV_USER" "$named" "$backups"
+      # With its whole path: the person still stands next to the file that
+      # cannot be read, and a bare name would mean that one again.
+      set -- "${@:1:$#-1}"
+      printf 'och kör sedan:\n   %s %s "%s/%s"\n' "$NAV_CMD" "$*" "$backups" "$(basename "$named")"
+    fi
+  } >&2
+  exit 1
+}
 
 if [ "$(id -un)" != "$NAV_USER" ]; then
   if [ "$(id -u)" = 0 ]; then
     if command -v runuser > /dev/null 2>&1; then
-      exec runuser -u "$NAV_USER" -- env HOME="$(getent passwd "$NAV_USER" | cut -d: -f6)" "$SCRIPT" "$@"
+      case "${1:-}" in
+        återställ | aterstall) if [ $# -ge 2 ]; then refuse_unreadable_copy "$@"; fi ;;
+      esac
+      exec runuser -u "$NAV_USER" -- env HOME="$(owner_home)" "$SCRIPT" "$@"
     fi
     exec sudo -u "$NAV_USER" -H "$SCRIPT" "$@"
   fi
   if [ "$IS_MAC" = 1 ]; then
     echo "gawd är installerat för kontot $NAV_USER — kör kommandot när du är inloggad som $NAV_USER." >&2
   else
-    echo "Kör kommandot med sudo (sudo $NAME $*) eller som $NAV_USER." >&2
+    echo "Kör kommandot med sudo (sudo $COMMAND $*) eller som $NAV_USER." >&2
   fi
   exit 1
 fi
@@ -128,13 +193,25 @@ die() {
   exit 1
 }
 
-env_value() { sed -n "s/^$1=//p" .env | head -1; }
+# The first such line. Not `head`: under pipefail a reader that stops early
+# ends the script by the writer's SIGPIPE.
+env_value() { sed -n "s/^$1=//p" .env | sed -n 1p; }
 
 # Where the dumps go: NAV_BACKUP_DIR in .env (a Synology: on the volume —
 # root's home is on DSM's small system partition), else ~/backups/nav-erp.
 # backup-db.sh reads the same key.
 BACKUP_DIR=$(env_value NAV_BACKUP_DIR 2> /dev/null || true)
 BACKUP_DIR=${BACKUP_DIR:-$HOME/backups/nav-erp}
+
+# The installation's databases and files (lib/databaser.sh), and replacing a
+# database by a copy (lib/aterstall.sh). nav.sh runs as the owner, which has
+# the docker group: no `sg`.
+REPO_DIR=$NAV_DIR
+DOCKER_DIRECT=1
+# shellcheck source=scripts/lib/databaser.sh
+. "$NAV_DIR/scripts/lib/databaser.sh"
+# shellcheck source=scripts/lib/aterstall.sh
+. "$NAV_DIR/scripts/lib/aterstall.sh"
 
 # KEY=value in .env in place (or appended). Written back into the same file,
 # so it keeps its owner and mode 600 — no sed -i, which differs between GNU
@@ -247,7 +324,39 @@ latest_release() {
   fi
 }
 
+# The newest regular copy of a database, as a line for `status`: nothing when
+# all is well but the copy's name; warns when there is none, or none from the
+# last two days — the nightly backup has then stopped without anyone noticing.
+copy_line() {
+  local database=$1 whose=$2 last
+  last=$(copies_of "$database" | sed -n 1p)
+  if [ -z "$last" ]; then
+    warn "Ingen säkerhetskopia$whose än — ta en med: $NAV_CMD säkerhetskopia"
+  elif [ -n "$(find "$last" -mmin +2880 2> /dev/null)" ]; then
+    warn "Senaste säkerhetskopia$whose är äldre än två dygn: $(basename "$last") — se efter att den nattliga säkerhetskopian körs, och ta en nu med: $NAV_CMD säkerhetskopia"
+  else
+    ok "Senaste säkerhetskopia$whose: $(basename "$last") ($(du -h "$last" | cut -f1))"
+  fi
+}
+
+# Backup files here of a company that has no database here: after a move to a
+# new server, the companies that are not read in yet.
+copies_without_database() {
+  local file database seen=""
+  for file in "$BACKUP_DIR"/*.sql.gz; do
+    [ -f "$file" ] || continue
+    database=$(database_of_copy "$file")
+    [ -n "$database" ] && [ "$(database_group "$database")" = foretag ] || continue
+    if has_name "$(company_databases | tr ' ' '\n')" "$database" || has_name "$seen" "$database"; then continue; fi
+    seen="$seen
+$database"
+    warn "Här finns säkerhetskopior av företag $(company_of_database "$database"), som inte finns i gawd på $WHERE."
+    printf '  Det läggs till med: %s återställ "%s"\n' "$NAV_CMD" "$(copies_of "$database" | sed -n 1p)"
+  done
+}
+
 cmd_status() {
+  local code database states facts state
   printf '%sgawd|ERP%s version %s\n' "$BOLD" "$RESET" "$(current_version)"
   printf 'Adress:  %s\n' "$(env_value WEB_ORIGIN)"
   printf 'Katalog: %s\n\n' "$NAV_DIR"
@@ -255,13 +364,31 @@ cmd_status() {
   docker compose ps --format 'table {{.Service}}\t{{.Status}}' 2> /dev/null || docker compose ps
   echo
   if wait_healthy_once; then ok "gawd svarar"; else warn "gawd svarar inte just nu — se: $NAV_CMD loggar"; fi
-  local last
-  last=$(ls -1t "$BACKUP_DIR"/erp-*.sql.gz 2> /dev/null | head -1 || true)
-  if [ -n "$last" ]; then
-    ok "Senaste säkerhetskopia: $(basename "$last") ($(du -h "$last" | cut -f1))"
+  COMPANIES=$(read_companies 2> /dev/null && printf '%s\n' "$COMPANIES") || COMPANIES=""
+  if [ "$(printf '%s\n' "$COMPANIES" | grep -c .)" -le 1 ]; then
+    copy_line "$FIRST_DB" ""
   else
-    warn "Ingen säkerhetskopia än — ta en med: $NAV_CMD säkerhetskopia"
+    MANY=1
+    states=$(company_states)
+    # shellcheck disable=SC2046 # one word per database
+    facts=$(api_run kopia.js uppgifter $(company_databases) 2> /dev/null) || facts=""
+    echo
+    echo "Företagen:"
+    while IFS=' ' read -r code database <&4; do
+      state=$(printf '%s\n' "$states" | awk -v code="$code" '$1 == code { print $2 }')
+      case "$state" in
+        open) state="öppet" ;;
+        starting) state="startar" ;;
+        failed) state="går inte att öppna" ;;
+        *) state="svarar inte" ;;
+      esac
+      printf '  %s%-10s%s %s — %s\n' "$BOLD" "$code" "$RESET" "$(fact "$facts" "$database" 5)" "$state"
+      printf '    '
+      copy_line "$database" ""
+    done 4< <(printf '%s\n' "$COMPANIES")
   fi
+  if [ -n "$COMPANIES" ]; then copies_without_database; fi
+  interrupted_restore || last_restore_result
   gawd_link_hint
 }
 
@@ -274,10 +401,9 @@ wait_healthy_once() { [ "$(health_of web)" = healthy ]; }
 # as if nothing were wrong. So `uppdatera` compares first (packages/db/src/
 # migrations.ts: a migration is known by its "when", stored as created_at).
 JOURNAL=packages/db/drizzle/meta/_journal.json
-# As backup-db.sh and restore-db.sh. Further companies are foretag_<kod> on
-# the same Postgres (apps/api/src/companies).
-DB_NAME=${ERP_DB_NAME:-erp}
-DB_USER=${ERP_DB_USER:-erp}
+# The first company's database (lib/databaser.sh). Further companies are
+# foretag_<kod> on the same Postgres (apps/api/src/companies).
+DB_NAME=$FIRST_DB
 COMPANIES_SQL="SELECT datname FROM pg_database WHERE datallowconn AND starts_with(datname, 'foretag_') ORDER BY datname"
 MIGRATED_SQL="SELECT coalesce(max(created_at), 0) FROM drizzle.__drizzle_migrations"
 # 1 when no version was named: the latest release is a way up.
@@ -315,8 +441,8 @@ newest_in_copy() {
     END { if (newest != "") print newest }' || true
 }
 
-# The newest backup of database $1 that a version whose newest migration is
-# $2 can run: normally the one the update took before it began.
+# The newest regular backup of database $1 that a version whose newest
+# migration is $2 can run: normally the one the update took before it began.
 fitting_copy() {
   local file newest
   while IFS= read -r file; do
@@ -325,21 +451,22 @@ fitting_copy() {
       printf '%s\n' "$file"
       return 0
     fi
-  done < <(ls -1t "$BACKUP_DIR/$1"-*.sql.gz 2> /dev/null || true)
+  done < <(copies_of "$1")
 }
 
 # How to go back all the same, as lines to run one at a time. The order
 # matters: an api that runs, or restarts by itself, migrates the copy as soon
 # as it is read in, so it is stopped first — but not with `gawd stoppa`, which
-# stops Postgres too, and the copy is read in through it.
+# stops Postgres too, and the copy is read in through it. And the copy is read
+# in with restore-db.sh, not `gawd återställ`: that one starts the api again,
+# the newer one, which would migrate the copy forwards once more.
 # Arguments: the version, its newest migration, the databases that are newer.
 how_to_go_back() {
-  local version=${1#v} program=$2 admin=${NAV_CMD%"$NAME"} db copy setting keep saves="" restores="" missing=0
+  local version=${1#v} program=$2 db copy setting keep="" restores="" missing=0
   shift 2
   for db in "$@"; do
     setting=""
-    [ "$db" = erp ] || setting="env ERP_DB_NAME=$db "
-    keep=$setting
+    [ "$db" = "$DB_NAME" ] || setting="env ERP_DB_NAME=$db "
     copy=$(fitting_copy "$db" "$program")
     if [ -z "$copy" ]; then
       missing=1
@@ -347,15 +474,14 @@ how_to_go_back() {
     elif [ -n "$(find "$copy" -mtime +28)" ]; then
       # Without a nightly backup a copy gets this old, and step 2 would clear
       # it away (backup-db.sh, 30 days) just before step 3 needs it.
-      keep="${setting:-env }ERP_BACKUP_RETENTION_DAYS=9999 "
+      keep="env ERP_BACKUP_RETENTION_DAYS=9999 "
     fi
-    # backup-db.sh takes one database at a time.
-    saves="$saves   $admin$keep$NAME säkerhetskopia"$'\n'
-    restores="$restores   $admin$setting\"$NAV_DIR/scripts/restore-db.sh\" \"$copy\""$'\n'
+    restores="$restores   $ADMIN$setting\"$NAV_DIR/scripts/restore-db.sh\" \"$copy\""$'\n'
   done
   printf '\nSå går du tillbaka till %s. Allt som skrivits in i gawd efter säkerhetskopian försvinner.\n' "$version"
-  printf '\n1. Stoppa gawd men låt databasen vara igång:\n   %sdocker compose --project-directory "%s" stop api web\n' "$admin" "$NAV_DIR"
-  printf '\n2. Spara databasen som den är nu:\n%s' "$saves"
+  printf '\n1. Stoppa gawd men låt databasen vara igång:\n   %sdocker compose --project-directory "%s" stop api web\n' "$ADMIN" "$NAV_DIR"
+  # One line: backup-db.sh takes every database in one run.
+  printf '\n2. Spara databasen som den är nu:\n   %s%s%s säkerhetskopia\n' "$ADMIN" "$keep" "$COMMAND"
   printf '\n3. Läs in säkerhetskopian från före uppdateringen, och skriv ÅTERSTÄLL när skriptet frågar:\n%s' "$restores"
   if [ "$missing" = 1 ]; then
     printf '   Ingen sådan kopia finns i %s (de sparas i 30 dagar). Har du den någon annanstans anger du den filen. Utan en kopia går det inte att gå tillbaka.\n' "$BACKUP_DIR"
@@ -398,9 +524,45 @@ refuse_newer_database() {
   die "Databasen går inte att läsa, så det går inte att se om den passar version ${target#v}. gawd går inte tillbaka utan att veta det. Ingenting är uppdaterat. Se efter att postgres är igång med: $NAV_CMD status"
 }
 
+# Every database (backup-db.sh), and from here on nothing else that starts,
+# stops or replaces a database: the lock is taken only now, when the update
+# is about to change something.
 backup_first() {
+  take_lock "$NAV_CMD uppdatera"
   echo "Säkerhetskopierar databasen först…"
   "$NAV_DIR/scripts/backup-db.sh" || die "Säkerhetskopian misslyckades — ingenting är uppdaterat."
+}
+
+# What an update that stops must not leave behind: a half new version, the lock.
+HALF_NEW=""
+update_cleanup() {
+  if [ -n "$HALF_NEW" ]; then rm -rf "$HALF_NEW"; fi
+  release_lock "$$"
+}
+
+# After the new version has started: every company must be open before the
+# previous version's images are removed. One whose database the new version
+# cannot migrate stays closed while the others run, and /health is 200.
+refuse_closed_company() {
+  local version=$1 states closed
+  states=$(company_states)
+  # A version from before the companies says nothing about them.
+  [ -n "$states" ] || return 0
+  # shellcheck disable=SC2046 # one word per company
+  closed=$(wait_open $(printf '%s\n' "$states" | cut -d ' ' -f 1) | tr '\n' ' ') || true
+  closed=${closed% }
+  [ -n "$closed" ] || return 0
+  {
+    if [ "$(printf '%s\n' "$states" | grep -c .)" -gt 1 ]; then
+      printf '%sVersion %s är installerad, men företag %s gick inte att öppna med den. De andra företagen är igång.%s\n' "$RED" "$version" "$closed" "$RESET"
+    else
+      printf '%sVersion %s är installerad, men gawd gick inte att öppna med den.%s\n' "$RED" "$version" "$RESET"
+    fi
+    printf 'Se varför med: %s loggar api\n' "$NAV_CMD"
+    printf 'gawd försöker igen varje minut; läget visas med: %s status\n' "$NAV_CMD"
+    printf 'Den förra versionens program är kvar på %s, och säkerhetskopian från före uppdateringen ligger i %s.\n' "$WHERE" "$BACKUP_DIR"
+  } >&2
+  exit 1
 }
 
 # Linux: the git checkout moves to the tag. What can stop the update comes
@@ -434,7 +596,7 @@ update_archive() {
   url=$(printf '%s' "$url" | sed "s#{ref}#$target#g")
   rm -rf "$new"
   # Whatever stops the update from here on leaves no half new version behind.
-  trap 'rm -rf "$NAV_DIR.ny"' EXIT
+  HALF_NEW=$new
   mkdir -p "$new"
   if ! curl -fsSL "$url" | tar -xzf - -C "$new" --strip-components 1; then
     die "Hittar inte version $target."
@@ -445,7 +607,7 @@ update_archive() {
   refuse_newer_database "$target" "$(newest_when 2> /dev/null < "$new/$JOURNAL" || true)"
   backup_first
   (umask 077 && cp .env "$new/.env")
-  trap - EXIT
+  HALF_NEW=""
   rm -rf "$old"
   mv "$NAV_DIR" "$old"
   mv "$new" "$NAV_DIR"
@@ -471,6 +633,7 @@ cmd_uppdatera() {
     git status --short --untracked-files=no
     die "Filerna ovan är ändrade i $NAV_DIR — uppdateringen skulle skriva över dem. Ta bort ändringarna (git checkout -- <fil>) och försök igen."
   fi
+  trap update_cleanup EXIT
   printf '%sUppdaterar gawd %s → %s%s\n' "$BOLD" "$current" "${target#v}" "$RESET"
   echo "Nyheterna i versionen: https://gawd.se/versioner/"
 
@@ -496,11 +659,11 @@ cmd_uppdatera() {
   fi
   docker compose up -d --no-build
   echo "Väntar på att gawd ska svara (nya databasändringar körs nu)…"
-  if wait_healthy; then
-    ok "gawd är uppdaterat till version ${target#v}."
-  else
+  if ! wait_healthy; then
     die "gawd svarar inte efter uppdateringen. Se: $NAV_CMD loggar api — säkerhetskopian före uppdateringen ligger i $BACKUP_DIR."
   fi
+  refuse_closed_company "${target#v}"
+  ok "gawd är uppdaterat till version ${target#v}."
   prune_old_images
 }
 
@@ -549,32 +712,6 @@ cmd_exempeldata() {
   ok "Klart. Logga in på $(env_value WEB_ORIGIN) och titta runt."
 }
 
-# Empties the database and starts Nav as a new installation: after trying
-# it with exempeldata, real use can start on the same installation. A
-# backup first, and the user must type RADERA on the terminal.
-cmd_borja_om() {
-  local answer=""
-  need_docker
-  { : < /dev/tty; } 2> /dev/null || die "$NAV_CMD börja-om frågar innan den tömmer databasen — kör kommandot i en terminal."
-  printf '%sDet här tömmer databasen helt.%s Alla artiklar, ordrar, kunder, leverantörer,\n' "$RED" "$RESET"
-  echo "bokföring, användare och filer i gawd tas bort, och gawd startar som en ny installation."
-  echo "En säkerhetskopia tas först och ligger kvar i $BACKUP_DIR."
-  printf 'Skriv RADERA för att fortsätta: ' > /dev/tty
-  IFS= read -r answer < /dev/tty || answer=""
-  [ "$answer" = RADERA ] || die "Avbrutet — ingenting har ändrats."
-
-  echo "Säkerhetskopierar databasen först…"
-  "$NAV_DIR/scripts/backup-db.sh" || die "Säkerhetskopian misslyckades — ingenting har ändrats."
-  # -v: the compose file's named volume, the database (erp_postgres_data).
-  docker compose down -v
-  docker compose up -d --no-build
-  echo "Väntar på att gawd ska svara (databasen skapas på nytt)…"
-  wait_healthy || die "gawd svarar inte efter omstarten. Se: $NAV_CMD loggar api"
-  ok "Databasen är tömd och gawd har startat som en ny installation."
-  echo "Skapa den första användaren på $(env_value WEB_ORIGIN)/register — engångskoden visas med: $NAV_CMD kod"
-  echo "Vill du prova med exempeldata igen: $NAV_CMD exempeldata"
-}
-
 # Without an argument the address users open; with one, a new address —
 # the server got another one (DHCP), a name instead of the IP address, or
 # https behind a proxy. The API reads WEB_ORIGIN when it starts, so the
@@ -602,6 +739,7 @@ cmd_adress() {
     return 0
   fi
   need_docker
+  refuse_while_locked
   set_env_value WEB_ORIGIN "$origin"
   docker compose up -d --no-build
   echo "Väntar på att gawd ska svara…"
@@ -624,7 +762,7 @@ cmd_kod() {
 # A Mac where /usr/local/bin is root's: the owner adds the link with sudo.
 gawd_link_hint() {
   local dir
-  [ "$NAME" = nav ] || return 0
+  [ "$LINKED_NAME" = nav ] || return 0
   for dir in $LINK_DIRS; do
     if links_here "$dir/nav" && [ ! -e "$dir/gawd" ] && [ ! -L "$dir/gawd" ]; then
       printf '\nKommandot heter numera gawd. Lägg till det (nav fungerar också i fortsättningen):\n'
@@ -642,6 +780,8 @@ ${BOLD}$NAME${RESET} — sköt gawd|ERP på $WHERE
   $NAV_CMD uppdatera           uppdatera till senaste versionen (säkerhetskopierar först)
   $NAV_CMD uppdatera 0.8.43    uppdatera till en viss version, eller gå tillbaka om databasen passar den
   $NAV_CMD säkerhetskopia      ta en säkerhetskopia av databasen nu
+  $NAV_CMD återställ           visa de senaste säkerhetskopiorna och hur en läses in
+  $NAV_CMD återställ <fil>     läs in en säkerhetskopia i stället för det som finns nu (frågar först)
   $NAV_CMD loggar [api|web]    visa loggarna (Ctrl+C avslutar)
   $NAV_CMD starta              starta gawd
   $NAV_CMD stoppa              stoppa gawd (datan finns kvar)
@@ -651,7 +791,7 @@ ${BOLD}$NAME${RESET} — sköt gawd|ERP på $WHERE
   $NAV_CMD adress <adress>     byt adressen (t.ex. när serverns adress har ändrats)
   $NAV_CMD version             versionen som körs
   $NAV_CMD exempeldata         skapa ett påhittat företag att prova med (bara på en tom installation)
-  $NAV_CMD börja-om            töm databasen och börja om från början (säkerhetskopierar först)
+  $NAV_CMD börja-om            töm databasen och börja om från början (det som fanns sparas i en fil)
 
 Programmet ligger i $NAV_DIR och ägs av kontot $NAV_USER.
 Manualen: Hjälp i gawd. Fler versioner: https://gawd.se/versioner/
@@ -663,15 +803,28 @@ case "${1:-hjälp}" in
   status) cmd_status ;;
   uppdatera | update) shift; cmd_uppdatera "${1:-}" ;;
   säkerhetskopia | sakerhetskopia | backup) cmd_sakerhetskopia ;;
+  återställ | aterstall) shift; cmd_aterstall "$@" ;;
   loggar | logs) shift; cmd_loggar "${1:-}" ;;
-  starta | start) need_docker; docker compose up -d --no-build && ok "gawd startar — se läget med: $NAV_CMD status" ;;
-  stoppa | stop) need_docker; docker compose stop && ok "gawd är stoppat. Starta igen med: $NAV_CMD starta" ;;
-  omstart | restart) need_docker; docker compose restart && ok "gawd startar om" ;;
+  starta | start)
+    need_docker
+    refuse_while_locked
+    docker compose up -d --no-build && ok "gawd startar — se läget med: $NAV_CMD status"
+    ;;
+  stoppa | stop)
+    need_docker
+    refuse_while_locked
+    docker compose stop && ok "gawd är stoppat. Starta igen med: $NAV_CMD starta"
+    ;;
+  omstart | restart)
+    need_docker
+    refuse_while_locked
+    docker compose restart && ok "gawd startar om"
+    ;;
   kod) cmd_kod ;;
   adress) shift; cmd_adress "${1:-}" ;;
   version) current_version ;;
   exempeldata) cmd_exempeldata ;;
-  börja-om | borja-om) cmd_borja_om ;;
+  börja-om | borja-om) shift; cmd_borja_om "${1:-}" ;;
   hjälp | hjalp | help | -h | --help) cmd_hjalp ;;
   *)
     echo "Okänt kommando: $1" >&2

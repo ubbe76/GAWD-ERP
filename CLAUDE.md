@@ -108,7 +108,7 @@ Varje fil har `paths:` i sin frontmatter och läses bara in när du läser en fi
 | `alerts.md` | aviseringarna och den dagliga sammanställningen |
 | `mail.md` | e-post, e-postloggen, dokumentutskick, PDF-fällor |
 | `messages.md` | meddelanden mellan användare, oläst härlett, terminalens anslagstavla, meddelanden till anställda |
-| `foretag.md` | flera företag i samma installation: en databas och en app per företag, mottagaren och adressen, företagets kod, nyckel och kaka, gemensamt tillstånd, `/health`, svar som inte kan köra skript |
+| `foretag.md` | flera företag i samma installation: en databas och en app per företag, mottagaren och adressen, företagets kod, nyckel och kaka, gemensamt tillstånd, `/health`, svar som inte kan köra skript, säkerhetskopior, `gawd återställ` och SIE per företag |
 | `register.md` | grunddata-registren, villkor på dokumenten, radering med kopplingsflytt |
 | `reports.md` | orderförteckning, offertuppföljning, leveransprecision per motpart |
 | `quality.md` | reklamationer och avvikelser, Avvikelseorsaker, genvägarnas `deviationId`, reklamationsrapporten |
