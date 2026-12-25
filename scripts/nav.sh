@@ -267,13 +267,152 @@ cmd_status() {
 
 wait_healthy_once() { [ "$(health_of web)" = healthy ]; }
 
-# Linux: the git checkout moves to the tag.
+# --- Before the version changes ---------------------------------------------
+
+# The api migrates the databases when it starts and never backwards: an older
+# version leaves what it does not know alone and runs against a newer database
+# as if nothing were wrong. So `uppdatera` compares first (packages/db/src/
+# migrations.ts: a migration is known by its "when", stored as created_at).
+JOURNAL=packages/db/drizzle/meta/_journal.json
+# As backup-db.sh and restore-db.sh. Further companies are foretag_<kod> on
+# the same Postgres (apps/api/src/companies).
+DB_NAME=${ERP_DB_NAME:-erp}
+DB_USER=${ERP_DB_USER:-erp}
+COMPANIES_SQL="SELECT datname FROM pg_database WHERE datallowconn AND starts_with(datname, 'foretag_') ORDER BY datname"
+MIGRATED_SQL="SELECT coalesce(max(created_at), 0) FROM drizzle.__drizzle_migrations"
+# 1 when no version was named: the latest release is a way up.
+TO_LATEST=0
+
+# The newest "when" of the journal on stdin; nothing when there is none.
+newest_when() {
+  tr ',' '\n' | sed -n 's/.*"when": *\([0-9][0-9]*\).*/\1/p' | sort -n | tail -1
+}
+
+# stdin from /dev/null: exec reads it even with -T.
+query_database() {
+  docker compose exec -T postgres psql -X -U "$DB_USER" -d "$1" -v ON_ERROR_STOP=1 -At -c "$2" < /dev/null 2> /dev/null
+}
+
+# True when version $1 is newer than $2 by the numbers (0.8.10 > 0.8.9). False
+# also when either is no version number, such as a branch's image tag.
+newer_version() {
+  awk -v a="${1#v}" -v b="${2#v}" 'BEGIN {
+    number = "^[0-9]+[.][0-9]+[.][0-9]+"
+    if (a !~ number || b !~ number) exit 1
+    split(a, x, "."); split(b, y, ".")
+    for (i = 1; i <= 3; i++) if (x[i] + 0 != y[i] + 0) exit (x[i] + 0 > y[i] + 0) ? 0 : 1
+    exit 1
+  }'
+}
+
+# The newest migration in a backup: pg_dump writes that table's rows first,
+# so only the beginning is unpacked.
+newest_in_copy() {
+  gunzip -c "$1" 2> /dev/null | awk -F '\t' '
+    /^COPY drizzle\.__drizzle_migrations / { rows = 1; next }
+    rows && $1 == "\\." { exit }
+    rows && $3 + 0 > newest + 0 { newest = $3 }
+    END { if (newest != "") print newest }' || true
+}
+
+# The newest backup of database $1 that a version whose newest migration is
+# $2 can run: normally the one the update took before it began.
+fitting_copy() {
+  local file newest
+  while IFS= read -r file; do
+    newest=$(newest_in_copy "$file")
+    if [ -n "$newest" ] && [ "$newest" -le "$2" ]; then
+      printf '%s\n' "$file"
+      return 0
+    fi
+  done < <(ls -1t "$BACKUP_DIR/$1"-*.sql.gz 2> /dev/null || true)
+}
+
+# How to go back all the same, as lines to run one at a time. The order
+# matters: an api that runs, or restarts by itself, migrates the copy as soon
+# as it is read in, so it is stopped first — but not with `gawd stoppa`, which
+# stops Postgres too, and the copy is read in through it.
+# Arguments: the version, its newest migration, the databases that are newer.
+how_to_go_back() {
+  local version=${1#v} program=$2 admin=${NAV_CMD%"$NAME"} db copy setting keep saves="" restores="" missing=0
+  shift 2
+  for db in "$@"; do
+    setting=""
+    [ "$db" = erp ] || setting="env ERP_DB_NAME=$db "
+    keep=$setting
+    copy=$(fitting_copy "$db" "$program")
+    if [ -z "$copy" ]; then
+      missing=1
+      copy="$BACKUP_DIR/$db-ÅÅÅÅ-MM-DD_TTMM.sql.gz"
+    elif [ -n "$(find "$copy" -mtime +28)" ]; then
+      # Without a nightly backup a copy gets this old, and step 2 would clear
+      # it away (backup-db.sh, 30 days) just before step 3 needs it.
+      keep="${setting:-env }ERP_BACKUP_RETENTION_DAYS=9999 "
+    fi
+    # backup-db.sh takes one database at a time.
+    saves="$saves   $admin$keep$NAME säkerhetskopia"$'\n'
+    restores="$restores   $admin$setting\"$NAV_DIR/scripts/restore-db.sh\" \"$copy\""$'\n'
+  done
+  printf '\nSå går du tillbaka till %s. Allt som skrivits in i gawd efter säkerhetskopian försvinner.\n' "$version"
+  printf '\n1. Stoppa gawd men låt databasen vara igång:\n   %sdocker compose --project-directory "%s" stop api web\n' "$admin" "$NAV_DIR"
+  printf '\n2. Spara databasen som den är nu:\n%s' "$saves"
+  printf '\n3. Läs in säkerhetskopian från före uppdateringen, och skriv ÅTERSTÄLL när skriptet frågar:\n%s' "$restores"
+  if [ "$missing" = 1 ]; then
+    printf '   Ingen sådan kopia finns i %s (de sparas i 30 dagar). Har du den någon annanstans anger du den filen. Utan en kopia går det inte att gå tillbaka.\n' "$BACKUP_DIR"
+  fi
+  printf '\n4. Kör samma kommando igen, utan att starta gawd emellan:\n   %s uppdatera %s\n' "$NAV_CMD" "$version"
+  printf '\nStartar gawd före steg 4 ändras databasen igen, och du får börja om från steg 1.\n'
+  printf 'Ångrar du dig före steg 3 startar du gawd som vanligt: %s starta\n' "$NAV_CMD"
+}
+
+# Stops when a database of the installation is newer than version $1, whose
+# newest migration is $2. Without an answer (Postgres is down, no migration
+# table, no journal) an update goes on as it always has, and only a step back
+# stops.
+refuse_newer_database() {
+  local target=$1 program=$2 current companies="" db newest newer="" unknown=""
+  current=$(current_version)
+  companies=$(query_database "$DB_NAME" "$COMPANIES_SQL") || unknown=1
+  for db in $DB_NAME $companies; do
+    newest=$(query_database "$db" "$MIGRATED_SQL") || newest=""
+    case "$newest" in
+      "" | *[!0-9]*) unknown=1 ;;
+      *) if [ -n "$program" ] && [ "$newest" -gt "$program" ]; then newer="$newer $db"; fi ;;
+    esac
+  done
+  if [ -n "$newer" ]; then
+    {
+      printf '%sVersion %s är för gammal för databasen, som en nyare version av gawd har ändrat. Ingenting är uppdaterat.%s\n' "$RED" "${target#v}" "$RESET"
+      [ -z "$companies" ] || printf 'Det gäller:%s\n' "$newer"
+      # shellcheck disable=SC2086 # one argument per database
+      how_to_go_back "$target" "$program" $newer
+    } >&2
+    exit 1
+  fi
+  if [ -n "$program" ] && [ -z "$unknown" ]; then return 0; fi
+  if newer_version "$target" "$current"; then return 0; fi
+  if [ "$TO_LATEST" = 1 ] && ! newer_version "$current" "$target"; then return 0; fi
+  if [ -z "$program" ]; then
+    die "Version ${target#v} saknar listan över databasens ändringar, så det går inte att se om databasen passar den. gawd går inte tillbaka utan att veta det. Ingenting är uppdaterat."
+  fi
+  die "Databasen går inte att läsa, så det går inte att se om den passar version ${target#v}. gawd går inte tillbaka utan att veta det. Ingenting är uppdaterat. Se efter att postgres är igång med: $NAV_CMD status"
+}
+
+backup_first() {
+  echo "Säkerhetskopierar databasen först…"
+  "$NAV_DIR/scripts/backup-db.sh" || die "Säkerhetskopian misslyckades — ingenting är uppdaterat."
+}
+
+# Linux: the git checkout moves to the tag. What can stop the update comes
+# before that, the quick answers before the backup.
 update_checkout() {
   local target=$1
   git fetch --quiet --depth 1 origin "refs/tags/$target:refs/tags/$target" || die "Hittar inte version $target."
   # A version before the installer has no command to come back with.
   git cat-file -e "$target:scripts/nav.sh" 2> /dev/null ||
     die "Version ${target#v} är äldre än installationsskriptet — $NAME kan inte gå tillbaka dit."
+  refuse_newer_database "$target" "$(git show "$target:$JOURNAL" 2> /dev/null | newest_when || true)"
+  backup_first
   git checkout --quiet "$target"
 }
 
@@ -294,16 +433,19 @@ update_archive() {
   url=${NAV_ARCHIVE_URL:-$default_url}
   url=$(printf '%s' "$url" | sed "s#{ref}#$target#g")
   rm -rf "$new"
+  # Whatever stops the update from here on leaves no half new version behind.
+  trap 'rm -rf "$NAV_DIR.ny"' EXIT
   mkdir -p "$new"
   if ! curl -fsSL "$url" | tar -xzf - -C "$new" --strip-components 1; then
-    rm -rf "$new"
     die "Hittar inte version $target."
   fi
   if [ ! -f "$new/scripts/$installer" ]; then
-    rm -rf "$new"
     die "Version ${target#v} är äldre än $platform-installationen — $NAME kan inte gå dit."
   fi
+  refuse_newer_database "$target" "$(newest_when 2> /dev/null < "$new/$JOURNAL" || true)"
+  backup_first
   (umask 077 && cp .env "$new/.env")
+  trap - EXIT
   rm -rf "$old"
   mv "$NAV_DIR" "$old"
   mv "$new" "$NAV_DIR"
@@ -315,7 +457,10 @@ cmd_uppdatera() {
   local target=${1:-} current
   need_docker
   current=$(current_version)
-  [ -n "$target" ] || target=$(latest_release)
+  if [ -z "$target" ]; then
+    target=$(latest_release)
+    TO_LATEST=1
+  fi
   [ -n "$target" ] || die "Hittar ingen version att uppdatera till — har datorn kontakt med internet?"
   case "$target" in v*) ;; *) target="v$target" ;; esac
   if [ "${target#v}" = "$current" ]; then
@@ -328,9 +473,6 @@ cmd_uppdatera() {
   fi
   printf '%sUppdaterar gawd %s → %s%s\n' "$BOLD" "$current" "${target#v}" "$RESET"
   echo "Nyheterna i versionen: https://gawd.se/versioner/"
-
-  echo "Säkerhetskopierar databasen först…"
-  "$NAV_DIR/scripts/backup-db.sh" || die "Säkerhetskopian misslyckades — ingenting är uppdaterat."
 
   if [ -d .git ]; then
     update_checkout "$target"
@@ -498,7 +640,7 @@ ${BOLD}$NAME${RESET} — sköt gawd|ERP på $WHERE
 
   $NAV_CMD status              läget: version, adress, tjänsterna, senaste säkerhetskopia
   $NAV_CMD uppdatera           uppdatera till senaste versionen (säkerhetskopierar först)
-  $NAV_CMD uppdatera 0.8.43    uppdatera (eller gå tillbaka) till en viss version
+  $NAV_CMD uppdatera 0.8.43    uppdatera till en viss version, eller gå tillbaka om databasen passar den
   $NAV_CMD säkerhetskopia      ta en säkerhetskopia av databasen nu
   $NAV_CMD loggar [api|web]    visa loggarna (Ctrl+C avslutar)
   $NAV_CMD starta              starta gawd

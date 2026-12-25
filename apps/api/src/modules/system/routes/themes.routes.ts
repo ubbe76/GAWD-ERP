@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { createThemeSchema, THEME_FILE_MAX_BYTES, updateThemeSchema, validateThemeBodySchema, type ThemeFile } from "@navet/shared";
 import type { AuthService } from "../../auth/service/auth.service.js";
 import type { UserSettingsService } from "../../auth/service/user-settings.service.js";
-import { SESSION_COOKIE } from "../../auth/middleware/auth.middleware.js";
+import { sessionCookieOf } from "../../auth/middleware/auth.middleware.js";
 import { contentDisposition } from "../service/content-disposition.js";
 import { errorBody } from "../service/error-body.js";
 import type { ThemesService } from "../service/themes.service.js";
@@ -31,7 +31,7 @@ export async function themeBootRoutes(
   const { service, auth, userSettings } = opts;
 
   app.get("/theme-boot", async (req, reply) => {
-    const token = req.cookies[SESSION_COOKIE];
+    const token = req.cookies[sessionCookieOf(req)];
     const user = token ? await auth.verifyToken(token) : null;
     const userTheme = !user ? undefined : (await userSettings.getSettings(user.id)).theme;
     reply.header("Cache-Control", "no-store");

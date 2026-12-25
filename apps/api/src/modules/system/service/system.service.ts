@@ -20,7 +20,8 @@ import { randomUUID } from "node:crypto";
 import { DEFAULT_ARTICLE_SERIES_KEY, documentSeriesTarget, formatSeriesNumber } from "./number-series.js";
 import { DEFAULT_SERIAL_SERIES_KEY } from "../../stock/service/serial-numbers.js";
 import type { SystemRepository } from "../repository/system.repository.js";
-import { createDatabaseBackup } from "./backup.js";
+import { FIRST_COMPANY_CODE, type CompanyContext } from "../../../companies/company-context.js";
+import { createDatabaseBackup, type SpawnDump } from "./backup.js";
 import { decodeNewFileDocuments, NEW_FILE_DOCUMENTS_KEY } from "./new-file-documents.js";
 import { decodeDeliveryDefaults, DELIVERY_SETTING_KEYS, type DeliveryDefaults } from "./delivery-days.js";
 import {
@@ -116,10 +117,6 @@ function percentSetting(value: string | null): number {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
 }
-
-// Same fallback as the DB client — the api container sets DATABASE_URL to the
-// postgres service host.
-const DATABASE_URL_FALLBACK = "postgresql://erp:erp_dev_password@localhost:5432/erp";
 
 const ALLOW_MULTIPLE_STAMPS_KEY = "allow_multiple_stamps";
 const SHOW_REVISIONS_ON_DOCUMENTS_KEY = "show_revisions_on_documents";
@@ -380,7 +377,14 @@ async function* zipStoredFiles(files: AsyncIterable<ExportedFile>): AsyncGenerat
   yield zip.finish();
 }
 
-export function createSystemService(repo: SystemRepository, audit: AuditWriter = NOOP_AUDIT) {
+export function createSystemService(
+  repo: SystemRepository,
+  audit: AuditWriter = NOOP_AUDIT,
+  // The company whose database Säkerhetskopiering copies, and pg_dump (the
+  // tests' own). Never read from the environment here: with several companies
+  // in one process that gave company 2's administrator company 1's data.
+  opts: { company?: CompanyContext; spawnDump?: SpawnDump } = {}
+) {
   // Typed view over the system_settings key–value rows. Absent keys fall
   // back to Monitor-like defaults: one stamp at a time, ATF off (0 min),
   // costing unchanged (standard cost, no markups). ONE query
@@ -628,7 +632,10 @@ export function createSystemService(repo: SystemRepository, audit: AuditWriter =
     // A complete gzipped pg_dump of the whole database, streamed to the
     // download. Admin-only at the route.
     createBackup() {
-      return createDatabaseBackup(process.env.DATABASE_URL ?? DATABASE_URL_FALLBACK, new Date());
+      const { company } = opts;
+      if (!company) throw new Error("createSystemService was not told which company's database to copy");
+      const name = company.code === FIRST_COMPANY_CODE ? undefined : company.databaseName;
+      return createDatabaseBackup(company.databaseUrl, new Date(), opts.spawnDump, name);
     },
 
     // Lagringsutrymme: the database size and the stored files per kind.

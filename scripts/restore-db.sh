@@ -19,6 +19,8 @@ if [ -z "$CONTAINER" ]; then
     exit 1
   fi
 fi
+# A format BSD date (macOS) also has, as in backup-db.sh.
+now() { date '+%Y-%m-%dT%H:%M:%S%z'; }
 DB_NAME="${ERP_DB_NAME:-erp}"
 DB_USER="${ERP_DB_USER:-erp}"
 
@@ -50,11 +52,11 @@ fi
 # ON_ERROR_STOP — which is what happens whenever the target has been migrated
 # before, and the api container migrates on start. IF EXISTS because older
 # installs may predate the drizzle schema.
-echo "$(date -Is) Rensar schemana i '${DB_NAME}'…"
+echo "$(now) Rensar schemana i '${DB_NAME}'…"
 $DOCKER exec -i "$CONTAINER" psql -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 \
   -c "DROP SCHEMA IF EXISTS drizzle CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
 
-echo "$(date -Is) Återställer från ${FILE}…"
+echo "$(now) Återställer från ${FILE}…"
 gunzip -c "$FILE" | $DOCKER exec -i "$CONTAINER" psql -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 >/dev/null
 
-echo "$(date -Is) OK: databasen '${DB_NAME}' återställd. Starta om vid behov: docker compose restart api web"
+echo "$(now) OK: databasen '${DB_NAME}' återställd. Starta om vid behov: docker compose restart api web"

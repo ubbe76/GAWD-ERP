@@ -39,7 +39,7 @@ Spec `docs/superpowers/specs/2026-12-17-prisjustering-design.md`. Artiklar → *
 
 ## Bakgrundsjobbet
 
-- `priceAdjustments.runDue()` i `server.ts` 5-minuterslista (aldrig `buildApp`). `lockNextDue`: `status = 'planned' AND valid_from <= stockholmToday()` FOR UPDATE **SKIP LOCKED** — reservationen; en justering per transaktion; en som fallerar läggs i `failedIds` och nästa tas. Audit (`applied`, `scheduled: true`) skrivs efter commit och får inte fälla körningen.
+- `priceAdjustments.runDue()` i `company-schedulers.ts` 5-minuterslista (aldrig `buildApp`). `lockNextDue`: `status = 'planned' AND valid_from <= stockholmToday()` FOR UPDATE **SKIP LOCKED** — reservationen; en justering per transaktion; en som fallerar läggs i `failedIds` och nästa tas. Audit (`applied`, `scheduled: true`) skrivs efter commit och får inte fälla körningen.
 
 ## Behörigheter
 

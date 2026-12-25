@@ -481,8 +481,9 @@ export function toInterpreterError(err: unknown): InvoiceInterpreterError {
   return new InvoiceInterpreterError("unexpected", detail);
 }
 
-// Shared by every interpreter of the process: the factory makes a new one per
-// interpretation, the model list lives longer (claude-models.ts).
+// Shared by every interpreter of the process, whichever company it reads for:
+// the factory makes a new one per interpretation, the model lists live longer,
+// one per API key (claude-models.ts).
 const sharedDirectory = createModelDirectory();
 
 // `fetch` and `directory` only for the tests of the request's shape (no

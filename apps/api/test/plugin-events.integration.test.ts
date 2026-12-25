@@ -135,7 +135,7 @@ afterAll(async () => {
   await db.execute(TRUNCATE);
   await db.execute(DELETE_GROUPS);
   await testSystemService.updateSettings({ ...DEFAULT_POSTING_SETTINGS });
-  pluginEvents.invalidate();
+  pluginEvents.of(db).invalidate();
 });
 
 describe("every catalogue event is sent by its path", () => {

@@ -214,7 +214,7 @@ Favoriterna står grupperade per modul som under **Ändra** i menyn. Pilarna vid
 **System → Företagsinformation** innehåller:
 
 - företagets namn, organisationsnummer, adress/postnummer, kontaktuppgifter och webbplats
-- **företagslogotyp** (uppladdning, max 2 MB).
+- **företagslogotyp** (uppladdning, max 2 MB). Bilden ska vara i formatet PNG eller JPEG. Andra format, till exempel SVG och WebP, tas inte emot, eftersom de inte går att skriva ut på dokumenten.
 
 Uppgifterna används på dokument som inköpsorder och ordererkännande.
 

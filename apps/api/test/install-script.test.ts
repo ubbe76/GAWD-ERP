@@ -255,7 +255,7 @@ describe("exempeldata och börja om (gawd)", () => {
     expect(build).toContain('outdir: "dist"');
     expect(existsSync(new URL("apps/api/src/cli/exempeldata.ts", root))).toBe(true);
     expect(dockerfile).toContain("COPY --from=build /app/apps/api/dist ./apps/api/dist");
-    expect(dockerfile).toContain("node apps/api/dist/server.js");
+    expect(dockerfile).toContain('CMD ["node", "apps/api/dist/server.js"]');
     expect(body(nav, "cmd_exempeldata")).toContain("docker compose exec -T api node apps/api/dist/exempeldata.js");
   });
 

@@ -263,7 +263,7 @@ export function CompanyInfoForm({ initial, children }: { initial: CompanyInfo; c
           )}
 
           <div className={styles.logoActions}>
-            <input ref={fileInputRef} type="file" accept="image/*" className={styles.fileInput} />
+            <input ref={fileInputRef} type="file" accept="image/png,image/jpeg" className={styles.fileInput} />
             <Button type="button" variant="secondary" onClick={handleLogoUpload} disabled={uploading}>
               {uploading ? "Laddar upp…" : "Ladda upp"}
             </Button>
