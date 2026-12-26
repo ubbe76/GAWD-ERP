@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
+import { displayCookie } from "../../../lib/displayCookie";
 import { FULL_NAV_COOKIE } from "../../../lib/mobile";
+import { OLD_COPY } from "../../../lib/oldCopy";
 
 // Öppna hela Nav (mobile part): remembers the choice for this browser
 // session and opens Nav's start. The proxy lets a phone or tablet through
@@ -12,6 +14,6 @@ export function GET() {
   const res = new NextResponse(null, { status: 307, headers: { Location: "/" } });
   // A session cookie (no maxAge): a new start opens the mobile part again.
   // Not httpOnly — AppShell's DeviceGuard reads it (lib/mobile.ts).
-  res.cookies.set(FULL_NAV_COOKIE, "1", { path: "/", sameSite: "lax" });
+  res.cookies.set(displayCookie(FULL_NAV_COOKIE, OLD_COPY), "1", { path: "/", sameSite: "lax" });
   return res;
 }

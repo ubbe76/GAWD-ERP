@@ -768,6 +768,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "duplicate-permission-group-code": "Det finns redan en behörighetsgrupp med den koden.",
   // Endast läsning
   "read-only-account": "Kontot kan bara läsa — ändringar är avstängda.",
+  "old-copy-read-only": "Det här är en gammal kopia. Här går det bara att titta.",
   "read-only-admin": "En administratör kan inte ha Endast läsning — välj rollen Användare eller Arbetsledare och en behörighetsgrupp.",
   // bankfiler
   "invalid-supplier-payment-details": serverMessage("Betalningsuppgifterna är ogiltiga."),

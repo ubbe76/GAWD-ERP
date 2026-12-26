@@ -33,6 +33,7 @@ import {
   type StoredRate,
 } from "../repository/exchange-rates.js";
 import { addDays, stockholmToday } from "./delivery-days.js";
+import { OLD_COPY } from "./old-copy.js";
 
 // Valutakurser (Valuta, spec §1) — the ONLY file that knows Sveriges
 // Riksbank's API (SWEA). Rates are SEK per 1 unit of the currency (Riksbanken
@@ -244,6 +245,8 @@ export function createExchangeRateService(deps: ExchangeRateServiceDeps) {
   // One SWEA observations call. `series` is the exchange rate's SEK{CCY}PMI
   // or the referensränta's SECBREFEFF; `currency` labels the log entry.
   async function fetchSeries(series: string, currency: string, from: string, to: string, apiKey: string | null): Promise<FetchResult> {
+    // An old copy has no way out: a call would only wait for the timeout.
+    if (OLD_COPY) return { ok: false, reason: "unavailable" };
     const path = `/Observations/${series}/${from}/${to}`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);

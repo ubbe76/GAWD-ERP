@@ -1,7 +1,11 @@
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import bcrypt from "bcryptjs";
 import postgres from "postgres";
 import { runMigrations } from "@navet/db";
+import { BCRYPT_ROUNDS } from "../../auth/service/bcrypt-rounds.js";
+import { SECRET_SETTING_KEYS } from "../repository/secret-settings.js";
 import { errorCode, oneLine, reasonOf, type CommandResult, type Say } from "./command-output.js";
 
 // dist/kopia.js (src/cli/kopia.ts): what `gawd återställ` needs to know about,
@@ -16,8 +20,12 @@ import { errorCode, oneLine, reasonOf, type CommandResult, type Say } from "./co
 //                         company's name
 //   forbered <databas>    migrates a copy, ends its sessions and answers with
 //                         the same line
+//   titta <databas>       after forbered, for `gawd titta`: makes the copy one
+//                         that is only looked at, with one account to sign in
+//                         with
 //
-// Never on the database in use: forbered only takes the name a copy has.
+// Never on the database in use: forbered and titta only take the name a copy
+// has.
 
 const COPY_DATABASE = "inlasning_erp";
 
@@ -30,17 +38,21 @@ export interface CopyCommandDeps {
   // packages/db/drizzle. Given by the entry: the bundle cannot find it itself.
   migrationsFolder: string;
   say: Say;
+  // GAWD_KOPIA_LOSENORD, for titta: an argument would be seen by every account
+  // on the server.
+  viewerPassword?: string;
   // The tests' databases have other names. Never given by the command.
   copyDatabase?: string;
 }
 
-const USAGE = ["Användning:", "  kopia.js uppgifter <databas>", "  kopia.js forbered <databas>"].join("\n");
+const USAGE = ["Användning:", "  kopia.js uppgifter <databas>", "  kopia.js forbered <databas>", "  kopia.js titta <databas>"].join("\n");
 
 export async function copyCommand(args: string[], deps: CopyCommandDeps): Promise<CommandResult> {
   const [verb, name, ...rest] = args;
   if (name !== undefined && rest.length === 0) {
     if (verb === "uppgifter") return describe(name, deps);
     if (verb === "forbered") return prepare(name, deps);
+    if (verb === "titta") return openForViewing(name, deps);
   }
   deps.say(USAGE);
   return { code: 1, stdout: "" };
@@ -107,18 +119,13 @@ async function readFacts(sql: postgres.Sql): Promise<Facts> {
 // --- forbered ---
 
 async function prepare(name: string, deps: CopyCommandDeps): Promise<CommandResult> {
-  const { say } = deps;
-  const refuse = (code: number, why: string): CommandResult => {
-    say(`${why} Ingenting har ändrats.`);
-    return { code, stdout: "" };
-  };
-
-  const copy = deps.copyDatabase ?? COPY_DATABASE;
-  if (name !== copy) return refuse(1, `Bara databasen ${copy} kan förberedas, inte ${oneLine(name) || "en utan namn"}.`);
+  const refuse = refusal(deps.say);
+  const wrongName = notACopy(name, deps);
+  if (wrongName) return refuse(1, wrongName);
 
   const known = migrationTimes(deps.migrationsFolder);
-  const refusal = await readDatabase(deps.databaseUrl, name, (sql) => copyRefusal(sql, known));
-  if (refusal) return refuse(refusal.exit, refusal.why);
+  const unusable = await readDatabase(deps.databaseUrl, name, (sql) => copyRefusal(sql, known));
+  if (unusable) return refuse(unusable.exit, unusable.why);
 
   const url = new URL(deps.databaseUrl);
   url.pathname = `/${name}`;
@@ -146,6 +153,57 @@ async function endSessions(sql: postgres.Sql): Promise<void> {
     update public.users
     set token_version = greatest(token_version + 1, extract(epoch from now() - timestamptz '2026-01-01T00:00:00Z')::int)
   `;
+}
+
+// --- titta ---
+
+// The account the script shows on the screen. The address is not one a company
+// has: it is under gawd's own name.
+const VIEWER = { email: "kopia@gawd.se", name: "Gammal kopia" };
+
+// Exit 0 and no data: the copy can be opened. All of it or nothing, so a copy
+// that still has something to sign in or call out with is never opened.
+async function openForViewing(name: string, deps: CopyCommandDeps): Promise<CommandResult> {
+  const refuse = refusal(deps.say);
+  const wrongName = notACopy(name, deps);
+  if (wrongName) return refuse(1, wrongName);
+  if (!deps.viewerPassword) return refuse(1, "Lösenordet till kopian saknas (GAWD_KOPIA_LOSENORD).");
+
+  // Nobody has it. The accounts are otherwise as they were: the copy shows who
+  // could sign in then, but one that has been closed since must not open it.
+  const nobodys = await bcrypt.hash(randomBytes(32).toString("base64url"), BCRYPT_ROUNDS);
+  const viewers = await bcrypt.hash(deps.viewerPassword, BCRYPT_ROUNDS);
+  return inDatabase(deps.databaseUrl, name, {}, async (sql) => {
+    await sql.begin(async (tx) => {
+      // The copy has a SECRETS_KEY of its own, but one from before 0.8.33 has
+      // its secrets in plain text.
+      await tx`delete from public.system_settings where key in ${tx([...SECRET_SETTING_KEYS])}`;
+      // Paused: their pages are not shown and their keys do not get in.
+      await tx`update public.plugins set webhook_secret = '', status = 'paused'`;
+      await tx`update public.users set password_hash = ${nobodys}`;
+      // full_nav_…: without them a phone and a tablet only get the mobile part,
+      // and in the copy nobody can tick them.
+      await tx`
+        insert into public.users (email, password_hash, name, role, full_nav_on_phone, full_nav_on_tablet)
+        values (${VIEWER.email}, ${viewers}, ${VIEWER.name}, 'admin', true, true)
+      `;
+    });
+    return { code: 0, stdout: "" };
+  });
+}
+
+// --- forbered and titta ---
+
+const refusal =
+  (say: Say) =>
+  (code: number, why: string): CommandResult => {
+    say(`${why} Ingenting har ändrats.`);
+    return { code, stdout: "" };
+  };
+
+function notACopy(name: string, deps: CopyCommandDeps): string | null {
+  const copy = deps.copyDatabase ?? COPY_DATABASE;
+  return name === copy ? null : `Bara databasen ${copy} kan förberedas, inte ${oneLine(name) || "en utan namn"}.`;
 }
 
 // --- both ---

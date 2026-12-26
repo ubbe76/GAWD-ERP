@@ -174,7 +174,7 @@
 
 .footer {
   position: sticky;
-  bottom: 0;
+  bottom: var(--old-copy-strip);
   /* Over the tables' pinned first column (Table.module.css). */
   z-index: 2;
   display: flex;
@@ -202,7 +202,7 @@
 /* What the marked types are exported as — in sight while they are marked. */
 .exportBar {
   position: sticky;
-  bottom: 0;
+  bottom: var(--old-copy-strip);
   display: flex;
   flex-direction: column;
   gap: 12px;

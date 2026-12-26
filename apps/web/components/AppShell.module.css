@@ -9,6 +9,14 @@
   min-height: 100vh;
 }
 
+/* No status bar there to keep the end of the page clear of an old copy's note
+   (--old-copy-strip, globals.css). */
+@media (max-width: 1024px) {
+  .frame {
+    padding-bottom: var(--old-copy-strip);
+  }
+}
+
 .body {
   display: flex;
   flex: 1;

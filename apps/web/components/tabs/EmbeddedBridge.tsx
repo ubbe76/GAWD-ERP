@@ -9,6 +9,7 @@ import { confirmLeave } from "../../lib/unsavedGuard";
 import shellStyles from "../AppShell.module.css";
 import { readPageTitle } from "../../lib/pageTitle";
 import { rememberPlace } from "../../lib/listReturn";
+import { windowTitle } from "../../lib/windowTitle";
 import { useDocumentTabs } from "./DocumentTabs";
 
 // The page's side of a tab (Programramen, flikar per funktion) — does
@@ -41,7 +42,7 @@ export function EmbeddedBridge() {
     };
     const read = () => {
       const title = readPageTitle(shellStyles.title);
-      wanted = title ? `${title} – gawd | ERP` : "gawd | ERP";
+      wanted = windowTitle(title ? `${title} – gawd | ERP` : "gawd | ERP");
       apply();
     };
     const timers = [setTimeout(read, 300), setTimeout(read, 1500)];

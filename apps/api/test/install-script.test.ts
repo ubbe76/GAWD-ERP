@@ -51,6 +51,8 @@ const nav = read("scripts/nav.sh");
 const backup = read("scripts/backup-db.sh");
 // What nav.sh sources: gawd återställ, the backup files' age and the lock.
 const restoreLib = read("scripts/lib/aterstall.sh");
+// gawd titta, which opens an old copy beside gawd.
+const lookLib = read("scripts/lib/titta.sh");
 // And gawd nödblad, the sheet to print.
 const sheetLib = read("scripts/lib/nodblad.sh");
 const compose = read("docker-compose.yml");
@@ -207,6 +209,7 @@ describe("installationsskriptet", () => {
         "uppdatera",
         "säkerhetskopia",
         "återställ",
+        "titta",
         "loggar",
         "starta",
         "stoppa",
@@ -289,7 +292,7 @@ describe("exempeldata och börja om (gawd)", () => {
     expect(backedUp).toBeGreaterThan(typed);
     expect(emptied).toBeGreaterThan(backedUp);
     // The only `down -v` in the scripts.
-    for (const script of [installer, macInstaller, synologyInstaller, nav.replace(reset, ""), backup, restoreLib]) expect(script).not.toContain("down -v");
+    for (const script of [installer, macInstaller, synologyInstaller, nav.replace(reset, ""), backup, restoreLib, lookLib]) expect(script).not.toContain("down -v");
   });
 
   it("removes the previous versions' images after an update, never the running ones", () => {
@@ -323,6 +326,7 @@ describe("installationen på Mac", () => {
     ["scripts/nav.sh", nav],
     ["scripts/backup-db.sh", backup],
     ["scripts/lib/aterstall.sh", restoreLib],
+    ["scripts/lib/titta.sh", lookLib],
     ["scripts/lib/nodblad.sh", sheetLib],
     // One of the lines nav.sh shows for going back a version.
     ["scripts/restore-db.sh", read("scripts/restore-db.sh")],
@@ -339,10 +343,10 @@ describe("installationen på Mac", () => {
     const switched = /if command -v runuser > \/dev\/null 2>&1; then\n([\s\S]*?)\n\s+exec runuser /.exec(nav);
     expect(switched).not.toBeNull();
     // Between the check and the switch: only the look at the file named to
-    // `återställ`, which the owner may not be able to read.
+    // `återställ` or `titta`, which the owner may not be able to read.
     expect(switched![1]!.split("\n").map((line) => line.trim())).toEqual([
       'case "${1:-}" in',
-      'återställ | aterstall) if [ $# = 2 ]; then refuse_unreadable_copy "$2"; fi ;;',
+      'återställ | aterstall | titta) if [ $# = 2 ]; then refuse_unreadable_copy "$1" "$2"; fi ;;',
       "esac",
     ]);
     // The helpers with Linux's commands are used by that look alone.
@@ -443,7 +447,7 @@ describe("installationen på Proxmox VE", () => {
     // (offsite-setup.test.ts runs it without sudo and without the link).
     const REPLACES = 'text=${text//sudo gawd/"$NAV_CMD"}';
     expect(body(nav, "show_offsite_lines")).toContain(`    ${REPLACES}\n`);
-    for (const script of [nav, restoreLib]) {
+    for (const script of [nav, restoreLib, lookLib]) {
       expect(
         code(script)
           .filter(({ line }) => /sudo (gawd|nav)\b/.test(line) && line.trim() !== REPLACES)

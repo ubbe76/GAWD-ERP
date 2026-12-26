@@ -1,8 +1,8 @@
 # shellcheck shell=bash
 # `gawd återställ`: the database is replaced by a backup, without the data that
 # was there ever being the only copy of itself. Also what the other commands
-# need of it: which backup files there are and how old they are, and the lock
-# the long commands share.
+# need of it: which backup files there are, how old they are and whether one is
+# whole, and the lock the long commands share.
 #
 # Sourced by nav.sh, never run. Uses nav.sh's ok, warn, die, need_docker,
 # ADMIN, NAV_CMD, WHERE, IS_SYNOLOGY and BACKUP_DIR, and stands in the
@@ -413,22 +413,45 @@ find_copy() {
 }
 
 # A browser or a Mac may have unpacked the file on its way here. It is not
-# damaged then, and one line makes it what it was.
+# damaged then, and one line makes it what it was. $2: the command it was
+# named to.
 refuse_unpacked() {
   case "$1" in *.gz) return 0 ;; esac
   tail -n 20 "$1" 2> /dev/null | grep '^-- PostgreSQL database dump complete$' > /dev/null 2>&1 || return 0
   {
     printf 'Filen %s är uppackad. Packa den igen:\n   %sgzip "%s"\n' "$1" "$ADMIN" "$1"
-    printf 'och kör sedan:\n   %s återställ "%s.gz"\n' "$NAV_CMD" "$1"
+    printf 'och kör sedan:\n   %s %s "%s.gz"\n' "$NAV_CMD" "$2" "$1"
   } >&2
   exit 1
 }
 
+# The backup file.
+FILE=""
+
+# Stops unless FILE is a whole dump, of one database.
+check_file() {
+  [ -r "$FILE" ] || die "Filen $FILE går inte att läsa."
+  dump_is_complete "$FILE" || die "Filen $FILE är inte en hel säkerhetskopia: den är skadad eller avbruten. Ingenting har ändrats."
+  if leaves_its_database "$FILE"; then
+    die "Filen ${FILE##*/} är en kopia av en hel databasserver, eller tagen med pg_dump --create. Den skriver i den databas den togs från i stället för bredvid, så den kan inte läsas in här. Ingenting har ändrats. Använd en kopia från $NAV_CMD säkerhetskopia eller System → Säkerhetskopiering."
+  fi
+}
+
+# How many bytes FILE takes on the disk while it is read in: its tables and
+# indexes take more room than the dump's text (1.3), and the write-ahead log
+# about as much again, up to its limit (1.5 GB).
+room_to_read_in() {
+  gzip -dc < "$FILE" | wc -c | awk '{
+    log_room = 1.2 * $1
+    if (log_room > 1610612736) log_room = 1610612736
+    printf "%.0f", 1.3 * $1 + log_room
+  }'
+}
+
 # --- Steps 1–4, in the foreground ---------------------------------------------------
 
-# The backup file, and what the api's program says about it and about the
-# database it replaces.
-FILE=""
+# What the api's program says about the copy, and about the database it
+# replaces.
 COPY_FACTS=""
 LIVE_FACTS=""
 # 1 while a copy that this run has read in is to be dropped if the run ends.
@@ -436,18 +459,11 @@ COPY_TO_DROP=0
 
 # Free space where Postgres keeps its data against what reading the copy in
 # takes. A full disk does not just fail the restore: Postgres stops, and
-# cannot start again. Tables and indexes take more room than the dump's text
-# (1.3), and the write-ahead log about as much again, up to its limit (1.5 GB).
-# The file that step 8 writes is added when the backups are on the same disk —
-# which is assumed when the two disks are equally large.
+# cannot start again. The file that step 8 writes is added when the backups are
+# on the same disk — which is assumed when the two disks are equally large.
 check_room() {
-  local bytes need answer total free here newest
-  bytes=$(gzip -dc < "$FILE" | wc -c | tr -d ' ')
-  need=$(awk -v bytes="$bytes" 'BEGIN {
-    log_room = 1.2 * bytes
-    if (log_room > 1610612736) log_room = 1610612736
-    printf "%.0f", 1.3 * bytes + log_room
-  }')
+  local need answer total free here newest
+  need=$(room_to_read_in)
   # shellcheck disable=SC2016 # the container's own variable
   answer=$(pg_run sh -c 'df -Pk "${PGDATA:-/var/lib/postgresql/data}"' < /dev/null 2> /dev/null | awk 'NR == 2 { print $2, $4 }') || answer=""
   total=${answer%% *}
@@ -498,11 +514,7 @@ prepare_copy() {
     } >&2
     exit 1
   fi
-  [ -r "$FILE" ] || die "Filen $FILE går inte att läsa."
-  dump_is_complete "$FILE" || die "Filen $FILE är inte en hel säkerhetskopia: den är skadad eller avbruten. Ingenting har ändrats."
-  if leaves_its_database "$FILE"; then
-    die "Filen ${FILE##*/} är en kopia av en hel databasserver, eller tagen med pg_dump --create. Den skriver i den databas den togs från i stället för bredvid, så den kan inte läsas in här. Ingenting har ändrats. Använd en kopia från $NAV_CMD säkerhetskopia eller System → Säkerhetskopiering."
-  fi
+  check_file
   # What is in gawd now, which also says at once if this version of gawd lacks
   # the program. A failure means that Postgres did not answer, and nothing is
   # concluded from that.
@@ -1198,20 +1210,28 @@ list_copies() {
   if [ "$count" -gt "$2" ]; then printf '  … och %s äldre\n' "$((count - $2))"; fi
 }
 
-# `gawd återställ` alone: the copies here, newest first, and the line to type.
-restore_show() {
-  local newest
-  newest=$(copies_like "$REGULAR_COPY" | sed -n 1p)
+# The copies here, newest first. Sets NEWEST to the newest one's name, or to
+# what is written where there is none.
+NEWEST=""
+show_copies() {
+  NEWEST=$(copies_like "$REGULAR_COPY" | sed -n 1p)
   printf 'Säkerhetskopiorna i %s:\n' "$BACKUP_DIR"
-  if [ -n "$newest" ]; then list_copies "$REGULAR_COPY" 10; else echo "  (inga än)"; fi
+  if [ -n "$NEWEST" ]; then list_copies "$REGULAR_COPY" 10; else echo "  (inga än)"; fi
   if [ -n "$(copies_like "$SAVED_BEFORE")" ]; then
     printf '\nDet som fanns före en återställning:\n'
     list_copies "$SAVED_BEFORE" 5
   fi
-  newest=${newest##*/}
-  printf '\nSå läser du in en av dem:\n   %s återställ %s\n' "$NAV_CMD" "${newest:-<fil>}"
+  NEWEST=${NEWEST##*/}
+  NEWEST=${NEWEST:-<fil>}
+}
+
+# `gawd återställ` alone: the copies, and the line to type.
+restore_show() {
+  show_copies
+  printf '\nSå läser du in en av dem:\n   %s återställ %s\n' "$NAV_CMD" "$NEWEST"
   printf 'Ligger filen någon annanstans anger du hela sökvägen till den.\n'
-  printf 'Ingenting ändras förrän du har fått se vad kopian innehåller och svarat ja.\n\n'
+  printf 'Ingenting ändras förrän du har fått se vad kopian innehåller och svarat ja.\n'
+  printf '\nVill du bara titta i en av dem, utan att röra gawd:\n   %s titta %s\n\n' "$NAV_CMD" "$NEWEST"
   need_docker
   interrupted_restore || true
 }
@@ -1239,7 +1259,7 @@ cmd_aterstall() {
   esac
   [ $# = 1 ] || die "För många ord. Har filens namn mellanslag skriver du det inom citattecken: $NAV_CMD återställ \"$*\""
   FILE=$(find_copy "$1")
-  refuse_unpacked "$FILE"
+  refuse_unpacked "$FILE" återställ
   # The questions need a terminal: asked for before any work is done.
   { : < "$NAV_TTY"; } 2> /dev/null || die "$NAV_CMD återställ frågar innan något ändras — kör kommandot i en terminal."
   exec 3< "$NAV_TTY"

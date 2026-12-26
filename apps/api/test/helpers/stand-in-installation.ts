@@ -23,6 +23,7 @@ const factLines = (facts: Facts) =>
   [`id=${facts.id}`, `users=${facts.users}`, `name=${facts.name}`, `changed=${facts.changed ?? "2026-12-24 16:12"}`, ...(facts.extra ?? [])].join("\n") + "\n";
 
 const DOCKER = readFileSync(fileURLToPath(new URL("./stand-in-docker.sh", import.meta.url)), "utf8");
+const DOCKER_TITTA = readFileSync(fileURLToPath(new URL("./stand-in-docker-titta.sh", import.meta.url)), "utf8");
 
 export const FIRST: Facts = { id: "id-verkstad", users: 3, name: "Verkstad AB" };
 
@@ -79,6 +80,7 @@ export function standInInstallation(databases: Record<string, Facts> = { erp: FI
   writeFileSync(join(fake, "calls"), "");
   writeFileSync(join(fake, "dump-end"), DUMP_END);
   executable(join(bin, "docker"), DOCKER);
+  executable(join(bin, "docker-titta"), DOCKER_TITTA);
   // `sudo` and `sg docker -c` just run the command.
   executable(join(bin, "sudo"), '#!/usr/bin/env bash\nexec "$@"\n');
   executable(join(bin, "sg"), '#!/usr/bin/env bash\nexec bash -c "$3"\n');

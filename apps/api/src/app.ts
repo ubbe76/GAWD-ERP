@@ -239,6 +239,8 @@ import { qualityRoutes } from "./modules/quality/routes/quality.routes.js";
 import { createMeasuringInstrumentService } from "./modules/quality/service/measuring-instrument.service.js";
 import { measuringInstrumentRoutes } from "./modules/quality/routes/measuring-instrument.routes.js";
 import { errorAnswer } from "./error-answer.js";
+import { oldCopyGuard } from "./modules/system/middleware/old-copy-guard.js";
+import { OLD_COPY } from "./modules/system/service/old-copy.js";
 
 // External seams a test can replace without touching the network: the
 // Fakturainkorg's AI interpretation (Claude by default) and its e-mail box.
@@ -266,6 +268,9 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
     ip: trustProxy === false ? null : createLoginThrottle({ maxFailures: 30 }),
   };
 
+  // Before the first register: a scope only inherits the hooks that are there
+  // when it is made.
+  if (OLD_COPY) app.addHook("preHandler", oldCopyGuard);
   app.register(fastifyCookie);
   app.register(fastifyCors, {
     origin: process.env.WEB_ORIGIN ?? "http://localhost:3000",

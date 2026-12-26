@@ -104,7 +104,6 @@
   .region {
     left: 16px;
     right: 16px;
-    bottom: 16px;
     max-width: none;
     align-items: stretch;
   }

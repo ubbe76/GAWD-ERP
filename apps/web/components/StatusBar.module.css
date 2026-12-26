@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   gap: 18px;
-  padding: 0 16px;
+  padding: 0 16px var(--old-copy-strip);
   background: var(--color-surface);
   border-top: 1px solid var(--color-border);
   font-family: var(--font-body);

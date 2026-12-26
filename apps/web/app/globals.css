@@ -13,7 +13,11 @@
      open (html[data-tabs], DocumentTabsProvider). */
   --app-tabstrip-height: 0px;
   --app-toolbar-height: calc(var(--app-toolbar-base) + var(--app-tabstrip-height));
-  --app-statusbar-height: 28px;
+  /* The strip at the bottom of the window with an old copy's note
+     (OldCopyMark), 0 in gawd itself. A part of the status bar's height, so what
+     keeps clear of the bar keeps clear of the note too. */
+  --old-copy-strip: 0px;
+  --app-statusbar-height: calc(28px + var(--old-copy-strip));
   --app-sidebar-width: 0px;
   /* The right half of a delad vy (components/beside), set while it is open. */
   --beside-width: 0px;
@@ -21,7 +25,7 @@
 @media (max-width: 1024px) {
   :root {
     --app-toolbar-base: 56px;
-    --app-statusbar-height: 0px;
+    --app-statusbar-height: var(--old-copy-strip);
   }
 }
 /* Täthet (Nav som program 2, förslag 1; användarens val 2026-11-28): the
@@ -98,6 +102,10 @@
 
 html[data-tabs] {
   --app-tabstrip-height: 36px;
+}
+
+html[data-old-copy]:not([data-embedded]) {
+  --old-copy-strip: 22px;
 }
 
 /* A page inside a tab (<html data-embedded> from the head script): no menu,

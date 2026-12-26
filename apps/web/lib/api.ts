@@ -14,9 +14,6 @@ export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 // back to API_URL when unset (local dev: both are the same localhost).
 const SERVER_API_URL = process.env.INTERNAL_API_URL ?? API_URL;
 
-// Must match SESSION_COOKIE in apps/api/src/modules/auth/middleware/auth.middleware.ts
-export const SESSION_COOKIE = "session";
-
 // Thrown by every API call that fails — carries the HTTP status, the
 // machine-readable `code` the API derives from the error class name (see
 // apps/api/src/modules/system/service/error-body.ts), and the raw parsed

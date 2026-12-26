@@ -7,6 +7,9 @@ import { ThemeBootProvider } from "../components/ThemeBootProvider";
 import { installPromptBootScript } from "../lib/installApp";
 import { embeddedBootScript } from "../lib/documentTabs";
 import { DocumentTabsProvider } from "../components/tabs/DocumentTabs";
+import { OldCopyMark } from "../components/OldCopyMark";
+import { OLD_COPY } from "../lib/oldCopy";
+import { windowTitle } from "../lib/windowTitle";
 
 // The two typefaces live in the repo (app/fonts, SIL Open Font License —
 // the licences beside them): next/font/google fetched them from Google at
@@ -28,7 +31,7 @@ const figtree = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "gawd | ERP",
+  title: windowTitle("gawd | ERP", OLD_COPY),
   description: "Produktions-ERP för svenska tillverkande företag",
   // A company's business system never belongs in a search engine (see
   // app/robots.ts): noindex on every page, for a crawler that ignores the
@@ -54,7 +57,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     // suppressHydrationWarning: the boot script sets data-theme on <html>
     // before React hydrates — this element's own attributes only.
-    <html lang="sv" suppressHydrationWarning>
+    <html lang="sv" data-old-copy={OLD_COPY ? "" : undefined} suppressHydrationWarning>
       <head>
         {/* Applies the stored colour theme before first paint (lib/themes.ts). */}
         {/* Server-built CSS for the custom themes (validated tokens only). */}
@@ -77,6 +80,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {/* The document tabs (punkt 5) live here, so they survive navigation. */}
           <DocumentTabsProvider>{children}</DocumentTabsProvider>
         </ThemeBootProvider>
+        <OldCopyMark />
       </body>
     </html>
   );

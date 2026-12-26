@@ -1,4 +1,4 @@
-// In-process scheduler (frakt etapp 2). Started from server.ts ONLY — never
+// In-process scheduler (frakt etapp 2). Started from server.ts ONLY (start-up.ts) — never
 // from buildApp, so the test suites (which build the app without listening)
 // never run jobs. Each job guards itself against running twice across
 // processes (the tracking job's lease); this module only ticks.

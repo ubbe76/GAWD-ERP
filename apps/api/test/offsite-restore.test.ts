@@ -347,7 +347,7 @@ describe("offsite-restore.sh", () => {
     const run = installation.restore(verb, `${LAGER}/daglig/${DAY}/${FILE}`, "hämtat");
     expect(run.status, run.output).toBe(0);
     const file = join(installation.home, "hämtat", FILE.replace(".gpg", ""));
-    expect(run.stdout).toBe(`Klar: ${file}\nLäs in den med: sudo gawd återställ "${file}"\n`);
+    expect(run.stdout).toBe(`Klar: ${file}\nTitta i den, utan att röra gawd, med: sudo gawd titta "${file}"\nLäs in den med: sudo gawd återställ "${file}"\n`);
     expect(readFileSync(file).subarray(0, 2)).toEqual(Buffer.from([0x1f, 0x8b]));
     expect(existsSync(`${file}.gpg`)).toBe(false);
 
