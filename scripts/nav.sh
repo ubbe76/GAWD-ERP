@@ -11,12 +11,13 @@
 #
 #   sudo gawd status | uppdatera [version] | säkerhetskopia | loggar [tjänst]
 #   sudo gawd starta | stoppa | omstart | kod | adress | version | hjälp
-#   sudo gawd återställ [fil] | exempeldata | börja-om
+#   sudo gawd återställ [fil] | titta [fil] | exempeldata | börja-om
 #   sudo gawd extern [sätt-upp | kopia | prov | lista | hämta <fil> | arkiv <år>]
 #   sudo gawd nödblad
 #
 # Replacing the database by a backup (återställ), the backup files and the lock
-# are lib/aterstall.sh's. The copies outside the server (extern) are the
+# are lib/aterstall.sh's, and opening an old one beside gawd (titta) is
+# lib/titta.sh's. The copies outside the server (extern) are the
 # offsite-*.sh scripts', which cron runs too, and the sheet to print (nödblad)
 # is lib/nodblad.sh's.
 #
@@ -115,10 +116,10 @@ else
 fi
 NAV_CMD="$ADMIN$COMMAND"
 
-# A file named to `återställ` is given from where the person stands, and this
-# script soon stands somewhere else — as another account.
+# A file named to `återställ` or `titta` is given from where the person stands,
+# and this script soon stands somewhere else — as another account.
 case "${1:-}" in
-  återställ | aterstall)
+  återställ | aterstall | titta)
     case "${2:-}" in
       "" | /* | -*) ;;
       *) if [ $# = 2 ] && [ -e "$2" ]; then set -- "$1" "$PWD/$2"; fi ;;
@@ -133,8 +134,8 @@ as_owner() { runuser -u "$NAV_USER" -- "$@"; }
 # Decided here, by root: once the script runs as the owner, a file in the
 # administrator's closed home directory cannot be told from a misspelt name.
 # Says the one line that puts the file where the owner reads it.
-refuse_unreadable_copy() {
-  local named=$1 backups
+refuse_unreadable_copy() { # <command> <file>
+  local named=$2 backups
   if [ ! -f "$named" ] || as_owner test -r "$named"; then return 0; fi
   backups=$(sed -n 's/^NAV_BACKUP_DIR=//p' "$NAV_DIR/.env" 2> /dev/null | sed -n 1p)
   backups=${backups:-$(owner_home)/backups/nav-erp}
@@ -145,7 +146,7 @@ refuse_unreadable_copy() {
     printf '   %sinstall -o %s -m 600 "%s" "%s/"\n' "$ADMIN" "$NAV_USER" "$named" "$backups"
     # With its whole path: the person still stands next to the file that
     # cannot be read, and a bare name would mean that one again.
-    printf 'och kör sedan:\n   %s återställ "%s/%s"\n' "$NAV_CMD" "$backups" "$(basename "$named")"
+    printf 'och kör sedan:\n   %s %s "%s/%s"\n' "$NAV_CMD" "$1" "$backups" "$(basename "$named")"
   } >&2
   exit 1
 }
@@ -177,7 +178,7 @@ if [ "$(id -un)" != "$NAV_USER" ]; then
   if [ "$(id -u)" = 0 ]; then
     if command -v runuser > /dev/null 2>&1; then
       case "${1:-}" in
-        återställ | aterstall) if [ $# = 2 ]; then refuse_unreadable_copy "$2"; fi ;;
+        återställ | aterstall | titta) if [ $# = 2 ]; then refuse_unreadable_copy "$1" "$2"; fi ;;
       esac
       exec runuser -u "$NAV_USER" -- env HOME="$(owner_home)" NAV_OTHER_ACCOUNT="$NAV_OTHER_ACCOUNT" "$SCRIPT" "$@"
     fi
@@ -215,6 +216,9 @@ BACKUP_DIR=${BACKUP_DIR:-$HOME/backups/nav-erp}
 # Replacing the database by a backup, the backup files and the lock.
 # shellcheck source=scripts/lib/aterstall.sh
 . "$NAV_DIR/scripts/lib/aterstall.sh"
+# Opening an old backup beside gawd, to look at.
+# shellcheck source=scripts/lib/titta.sh
+. "$NAV_DIR/scripts/lib/titta.sh"
 # The sheet to print and lock away.
 # shellcheck source=scripts/lib/nodblad.sh
 . "$NAV_DIR/scripts/lib/nodblad.sh"
@@ -347,6 +351,7 @@ cmd_status() {
   show_newest_copy
   offsite_status
   interrupted_restore || last_restore_result
+  titta_status
   gawd_link_hint
 }
 
@@ -616,6 +621,7 @@ take_copy() {
 # taken when the update is about to change something, and not before.
 backup_first() {
   take_lock "$NAV_CMD uppdatera"
+  titta_close
   echo "Säkerhetskopierar databasen först…"
   take_copy || die "Säkerhetskopian misslyckades — ingenting är uppdaterat."
 }
@@ -881,6 +887,8 @@ ${BOLD}$NAME${RESET} — sköt gawd|ERP på $WHERE
   $NAV_CMD återställ           visa säkerhetskopiorna och hur en läses in
   $NAV_CMD återställ <fil>     läs in en säkerhetskopia i stället för det som finns nu (frågar först)
   $NAV_CMD återställ --slutför gör klart en återställning som blev avbruten
+  $NAV_CMD titta <fil>         öppna en gammal säkerhetskopia bredvid gawd, bara för att titta i den
+  $NAV_CMD titta --stäng       stäng den kopia som är öppen
   $NAV_CMD loggar [api|web]    visa loggarna (Ctrl+C avslutar)
   $NAV_CMD starta              starta gawd
   $NAV_CMD stoppa              stoppa gawd (datan finns kvar)
@@ -905,9 +913,10 @@ case "${1:-hjälp}" in
   uppdatera | update) shift; cmd_uppdatera "${1:-}" ;;
   säkerhetskopia | sakerhetskopia | backup) cmd_sakerhetskopia ;;
   återställ | aterstall) shift; cmd_aterstall "$@" ;;
+  titta) shift; cmd_titta "$@" ;;
   loggar | logs) shift; cmd_loggar "${1:-}" ;;
   starta | start) need_docker; refuse_while_locked; docker compose up -d --no-build && ok "gawd startar — se läget med: $NAV_CMD status" ;;
-  stoppa | stop) need_docker; refuse_while_locked; docker compose stop && ok "gawd är stoppat. Starta igen med: $NAV_CMD starta" ;;
+  stoppa | stop) need_docker; refuse_while_locked; titta_close; docker compose stop && ok "gawd är stoppat. Starta igen med: $NAV_CMD starta" ;;
   omstart | restart) need_docker; refuse_while_locked; docker compose restart && ok "gawd startar om" ;;
   kod) cmd_kod ;;
   adress) shift; cmd_adress "${1:-}" ;;

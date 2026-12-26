@@ -31,6 +31,7 @@ import { UNSAVED_MESSAGE, confirmLeave } from "../../lib/unsavedGuard";
 import { listReturnHref } from "../../lib/listReturn";
 import { EMPTY_HISTORY, stayed, stepTarget, stepping, visited, type HistoryEntry, type PageHistory } from "../../lib/navHistory";
 import { API_URL, apiFetch } from "../../lib/api";
+import { windowTitle } from "../../lib/windowTitle";
 import styles from "./DocumentTabs.module.css";
 
 // Flikar per funktion (Programramen, 2026-11-20) — the rules are in
@@ -527,7 +528,7 @@ export function DocumentTabsProvider({ children }: { children: ReactNode }) {
     if (hereHref() !== activeTab.href) window.history.replaceState(null, "", activeTab.href);
     // Next writes the page's own <title> after hydration and on navigation;
     // the tab's name is put back whenever that happens.
-    const wanted = activeTab.title ? `${activeTab.title} – gawd | ERP` : "gawd | ERP";
+    const wanted = windowTitle(activeTab.title ? `${activeTab.title} – gawd | ERP` : "gawd | ERP");
     const apply = () => {
       if (document.title !== wanted) document.title = wanted;
     };

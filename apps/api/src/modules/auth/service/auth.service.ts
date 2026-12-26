@@ -8,6 +8,7 @@ import type { AuthRepository } from "../repository/auth.repository.js";
 // than their uuid — it stays readable across a soft delete (softDelete never
 // rewrites the email column, only deletedAt/active) and after a self-rename.
 import type { AuditWriter } from "../../system/repository/audit.repository.js";
+import { OLD_COPY } from "../../system/service/old-copy.js";
 import type { SetupCode } from "./setup-code.js";
 import { BCRYPT_ROUNDS } from "./bcrypt-rounds.js";
 
@@ -528,7 +529,10 @@ export function createAuthService(
       const user = await repo.findById(payload.sub);
       if (!user || !user.active || user.kind !== "person") return null;
       if ((payload.ver ?? 0) !== user.tokenVersion) return null;
-      return toPublicUser(user);
+      // In an old copy everyone only reads. The guard at the root refuses the
+      // changes (old-copy-guard.ts); this is for the reads that ask, and would
+      // fill in what the copy never had (GET /bank-accounts, GET /bank-rules).
+      return { ...toPublicUser(user), readOnly: user.readOnly || OLD_COPY };
     },
 
     // Tillägg: Authorization: Bearer nav_plg_… — the key's sha256 is looked

@@ -3,14 +3,16 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "../../lib/api";
+import { OLD_COPY } from "../../lib/oldCopy";
 import { loadMultipleWarehouses } from "../../lib/warehouseMode";
+import { windowTitle } from "../../lib/windowTitle";
 import { PermissionsProvider } from "../../components/PermissionsProvider";
 import { ReadOnlyBanner } from "../../components/ReadOnlyBanner";
 import { ConfirmDialogHost } from "../../components/ui/ConfirmDialogHost";
 import { NoticeHost } from "../../components/ui/NoticeHost";
 import { WarehouseModeProvider } from "../../components/stock/WarehouseMode";
 
-export const metadata: Metadata = { title: "nav mobil" };
+export const metadata: Metadata = { title: windowTitle("nav mobil", OLD_COPY) };
 
 // Mobildelen (lib/mobile.ts): Nav on a phone, without AppShell — every
 // screen draws its own header (MobileScreen). The providers AppShell would

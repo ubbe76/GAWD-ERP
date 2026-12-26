@@ -1,0 +1,40 @@
+/* Over everything on the page, and never in the way of a click. The note is in
+   the strip that --old-copy-strip (globals.css) keeps free. */
+.frame,
+.note {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+}
+
+.frame {
+  inset: 0;
+  border: 3px solid var(--status-delayed);
+}
+
+.note {
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  height: var(--old-copy-strip);
+  max-width: 100%;
+  padding: 0 12px;
+  border: 1px solid var(--status-delayed);
+  border-bottom-width: 3px;
+  border-radius: var(--radius-control-sm) var(--radius-control-sm) 0 0;
+  background: var(--status-delayed-bg);
+  color: var(--status-delayed-text);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: calc(var(--old-copy-strip) - 4px);
+  white-space: nowrap;
+}
+
+/* What is printed from the copy is the document itself. */
+@media print {
+  .frame,
+  .note {
+    display: none;
+  }
+}

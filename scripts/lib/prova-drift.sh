@@ -2,14 +2,15 @@
 # Provar kommandona för säkerhetskopior på riktigt (CI, och för hand före en
 # release): en tillfällig installation, och `gawd säkerhetskopia` och `gawd
 # återställ` körda som en människa kör dem. Och att `gawd uppdatera` stannar
-# när versionen är för gammal för databasen. Sist kopian utanför servern:
+# när versionen är för gammal för databasen, och att `gawd titta` öppnar en
+# kopia bredvid gawd och tar bort den igen. Sist kopian utanför servern:
 # kopia, årsarkiv, rapporten till gawd och återställningsprovet, mot en
 # lagring som är en katalog.
 #
 #   scripts/lib/prova-drift.sh <tagg>
 #
-#   <tagg>  API:ts image, ghcr.io/ubbe76/nav-erp-api:<tagg>. Den ska finnas på
-#           datorn redan.
+#   <tagg>  de två imagerna, ghcr.io/ubbe76/nav-erp-api:<tagg> och
+#           nav-erp-web:<tagg>. De ska finnas på datorn redan.
 #
 # Miljö:
 #   PROV_PORT, PROV_POSTGRES_PORT, PROV_WEB_PORT
@@ -20,10 +21,8 @@
 # docker-compose.yml, its own .env with random secrets, and a compose project
 # (containers, network, volume) named gawd-driftprov-<number>. An
 # installation in the same checkout is never touched: no command here runs
-# from it, and neither its .env nor its override file is read.
-#
-# The web is a stand-in that only answers, since the api's image is all that
-# is built where this runs.
+# from it, and neither its .env nor its override file is read. But the copy of
+# `gawd titta` has the same names whoever opens it: none may be open meanwhile.
 set -Eeuo pipefail
 
 tag="${1:?Ange taggen för imagen som ska provas}"
@@ -40,7 +39,7 @@ for name in $(compgen -e); do
 done
 
 port="${PROV_PORT:-4120}"
-image="ghcr.io/ubbe76/nav-erp-api:$tag"
+web_port="${PROV_WEB_PORT:-3120}"
 # Not a name that starts with gawd-prov-: those are the containers of the
 # monthly test, which offsite-backup.sh and offsite-restore.sh clear away.
 project="gawd-driftprov-$$"
@@ -58,6 +57,9 @@ out="$tmp/ut"
 typed="$tmp/skrivet"
 said=""
 front=""
+# The `gawd titta` that is running, and the terminal it waits at.
+viewer=""
+terminal="$tmp/terminal"
 
 dc() { docker compose -p "$project" --project-directory "$dir" "$@"; }
 
@@ -74,6 +76,13 @@ remains() {
   docker ps -aq --filter "label=com.docker.compose.project=$project"
   docker volume ls -q --filter "label=com.docker.compose.project=$project"
   docker network ls -q --filter "label=com.docker.compose.project=$project"
+  if [ -n "$viewer" ]; then of_the_copy; fi
+}
+
+# What `gawd titta` has in Docker.
+of_the_copy() {
+  docker ps -aq --filter label=gawd.titta
+  docker network ls -q --filter label=gawd.titta
 }
 
 # The temporary databases of the monthly test that are on this run's network.
@@ -102,6 +111,12 @@ cleanup() {
   worker="$(sed -n 1p "$copies/.gawd-las/agare" 2> /dev/null)"
   case "$worker" in "" | *[!0-9]*) ;; *) kill -9 -- "-$worker" 2> /dev/null || kill -9 "$worker" 2> /dev/null ;; esac
   if [ -n "$front" ]; then kill -9 "$front" 2> /dev/null; fi
+  # What it leaves is removed as the next `gawd status` would.
+  if [ -n "$viewer" ]; then
+    kill -9 "$viewer" 2> /dev/null
+    wait "$viewer" 2> /dev/null
+    library titta_sweep
+  fi
   # A monthly test that was cut off: its database is on this run's network.
   # shellcheck disable=SC2046 # one word per container
   docker rm -f -v $(test_containers) > /dev/null 2>&1
@@ -111,7 +126,7 @@ cleanup() {
     echo "provets containrar eller volym gick inte att ta bort (projektet $project)" > "$tmp/orsak"
   fi
   if [ "$status" = 0 ]; then
-    echo "OK: säkerhetskopia, återställning och kopian utanför servern fungerar ($SECONDS s)."
+    echo "OK: säkerhetskopia, återställning, gawd titta och kopian utanför servern fungerar ($SECONDS s)."
   else
     echo "FEL: $(cat "$tmp/orsak" 2> /dev/null || echo "avbrutet")"
   fi
@@ -162,12 +177,15 @@ saved_with() {
 
 # --- The installation, seen from outside ------------------------------------------
 
-# A function of scripts/lib/aterstall.sh in the temporary installation.
+# A function of scripts/lib/aterstall.sh or titta.sh in the temporary
+# installation.
 library() (
   # shellcheck disable=SC2034 # read by aterstall.sh
   BACKUP_DIR=$copies
   # shellcheck source=scripts/lib/aterstall.sh
   . "$dir/scripts/lib/aterstall.sh"
+  # shellcheck source=scripts/lib/titta.sh
+  . "$dir/scripts/lib/titta.sh"
   "$@"
 )
 
@@ -265,7 +283,9 @@ kill_after_swap() {
 
 # --- The run ----------------------------------------------------------------------
 
-docker image inspect "$image" > /dev/null 2>&1 || fail "imagen $image finns inte på datorn"
+for image in "ghcr.io/ubbe76/nav-erp-api:$tag" "ghcr.io/ubbe76/nav-erp-web:$tag"; do
+  docker image inspect "$image" > /dev/null 2>&1 || fail "imagen $image finns inte på datorn"
+done
 
 mkdir "$copies" "$tmp/bin"
 cp -R "$root/scripts" scripts
@@ -281,13 +301,13 @@ POSTGRES_PASSWORD=$(openssl rand -hex 24)
 JWT_SECRET=$(openssl rand -hex 32)
 SECRETS_KEY=$(openssl rand -hex 32)
 SETUP_CODE=$setup_code
-WEB_ORIGIN=http://localhost:${PROV_WEB_PORT:-3120}
+WEB_ORIGIN=http://localhost:$web_port
 COOKIE_SECURE=false
 NAV_VERSION=$tag
 NAV_BACKUP_DIR=$copies
 API_PORT=$port
 POSTGRES_PORT=${PROV_POSTGRES_PORT:-5436}
-WEB_PORT=${PROV_WEB_PORT:-3120}
+WEB_PORT=$web_port
 ENV
 )
 # Postgres without disk syncs: a migration and a copy read in take seconds
@@ -296,12 +316,9 @@ cat > docker-compose.override.yml << YML
 services:
   postgres:
     command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off
-  web:
-    image: $image
-    command: ["node", "-e", "process.on('SIGTERM', () => process.exit(0)); require('node:http').createServer((q, s) => s.end()).listen(3000)"]
 YML
 
-step "Startar en ny installation med imagen $tag"
+step "Startar en ny installation med imagerna $tag"
 dc up -d --wait --no-build > "$out" 2>&1 || fail "gawd startar inte"
 sign_in register ",\"name\":\"Prov Person\",\"setupCode\":\"$setup_code\""
 expect 201 "den första användaren"
@@ -337,6 +354,85 @@ says "/scripts/restore-db.sh\" \"$copy\""
 [ "$(ls -A "$tmp" "$copies"; cat .env)" = "$there" ] || fail "$said har ändrat eller lämnat något efter sig"
 unchanged_since "$started" Kopians-kund
 migrations "DELETE FROM drizzle.__drizzle_migrations WHERE hash = 'nyare'"
+
+# A browser that is signed in to gawd and to the copy at the same time: both are
+# on localhost, and a cookie does not know of ports. $1: gawd's port or the
+# copy's; then method, path and body.
+browse() {
+  local at=$1 method=$2 path=$3
+  local arguments=(-s --max-time 60 -o "$tmp/svar" -w '%{http_code}' -X "$method" -b "$tmp/webblasare" -c "$tmp/webblasare")
+  if [ $# -gt 3 ]; then arguments+=(-H 'content-type: application/json' --data-binary "$4"); fi
+  : > "$tmp/svar"
+  code="$(curl "${arguments[@]}" "http://localhost:$at$path")" || code=000
+}
+sees() { grep -qF -- "$1" "$tmp/svar" || fail "$2: $1 saknas i svaret: $(head -c 300 "$tmp/svar")"; }
+sees_not() { ! grep -qF -- "$1" "$tmp/svar" || fail "$2: $1 finns i svaret"; }
+
+# Opens the copy as a person at a terminal, who has not pressed Enter yet. A
+# pipe that is also open for writing here: it does not end by itself.
+open_copy() {
+  said="gawd titta"
+  NAV_LINK_DIRS="$tmp/bin" NAV_TTY="$terminal" "$tmp/bin/gawd" titta "$copy" > "$tmp/titta" 2>&1 < /dev/null &
+  viewer=$!
+  until grep -qF "Tryck Enter när du är klar." "$tmp/titta"; do
+    if ! kill -0 "$viewer" 2> /dev/null; then
+      cp "$tmp/titta" "$out"
+      fail "$said slutade innan kopian var öppen"
+    fi
+    sleep 0.2
+  done
+  copy_port="$(sed -n 's#^  Öppna     http://localhost:\([0-9]*\)$#\1#p' "$tmp/titta")"
+  copy_password="$(sed -n 's/^  Lösenord  //p' "$tmp/titta")"
+}
+copy_is_gone() { [ -z "$(of_the_copy)" ] || fail "$1: något av kopian finns kvar i Docker"; }
+
+step "gawd titta: kopian bredvid gawd, i samma webbläsare"
+[ -z "$(of_the_copy)" ] || fail "en kopia är redan öppen på datorn — stäng den först"
+mkfifo "$terminal"
+exec 8<> "$terminal"
+add_customer Efter-titten
+started="$(api_start)"
+open_copy
+browse "$web_port" POST /api/v1/auth/login "{\"email\":\"prov@example.com\",\"password\":\"$password\"}"
+expect 200 "inloggningen i gawd"
+browse "$copy_port" POST /api/v1/auth/login "{\"email\":\"kopia@gawd.se\",\"password\":\"$copy_password\"}"
+expect 200 "inloggningen i kopian"
+browse "$copy_port" GET /api/v1/customers
+expect 200 "kunderna i kopian"
+sees Kopians-kund "kopian"
+sees_not Efter-titten "kopian"
+browse "$copy_port" GET /artiklar
+expect 200 "sidan Artiklar i kopian"
+sees "Gammal kopia · " "sidan Artiklar i kopian"
+browse "$copy_port" POST /api/v1/customers '{"name":"Ska-inte-sparas"}'
+expect 403 "en ändring i kopian"
+sees old-copy-read-only "en ändring i kopian"
+browse "$web_port" GET /api/v1/customers
+expect 200 "kunderna i gawd"
+sees Efter-titten "gawd"
+sees_not Ska-inte-sparas "gawd"
+# The way out, had anything in the copy tried to take it.
+for name in gawd-titta-api gawd-titta-db; do
+  docker exec "$name" ip route > "$out" 2>&1 || fail "$name svarar inte"
+  says_not default
+done
+gawd_refuses "En kopia är redan öppen på http://localhost:$copy_port" "" titta "$copy"
+gawd_does "" status
+says "är öppen på http://localhost:$copy_port"
+echo >&8
+wait "$viewer" || fail "gawd titta slutade med $? efter Enter"
+copy_is_gone "efter Enter"
+unchanged_since "$started" Efter-titten
+
+step "gawd titta dödas: gawd status tar bort det som blev kvar"
+open_copy
+kill -9 "$viewer"
+wait "$viewer" 2> /dev/null || true
+[ -n "$(of_the_copy)" ] || fail "kopian försvann av sig själv, så städningen är inte provad"
+gawd_does "" status
+says_not "är öppen på"
+copy_is_gone "efter gawd status"
+unchanged_since "$started" Efter-titten
 
 step "gawd återställ: ändringen efter kopian försvinner, och finns i filen"
 add_customer Efter-kopian

@@ -193,6 +193,7 @@ En installation som gjorts med skriptet sköts med kommandot `gawd`. Du behöver
 | `sudo gawd återställ` | Visar säkerhetskopiorna och hur en läses in. Ändrar ingenting |
 | `sudo gawd återställ <fil>` | Läser in en säkerhetskopia i stället för det som finns nu — frågar först, och sparar det som fanns före i en fil (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)) |
 | `sudo gawd återställ --slutför` | Gör klart en återställning som blev avbruten |
+| `sudo gawd titta <fil>` | Öppnar en gammal säkerhetskopia bredvid gawd, bara för att titta i den (se [Titta i en kopia utan att röra gawd](#titta-i-en-kopia-utan-att-rora-gawd)). Utan fil visar det kopiorna som finns |
 | `sudo gawd extern` | Visar hur det går med säkerhetskopian utanför servern, och kommandona för den: `sätt-upp`, `kopia`, `prov`, `lista`, `hämta` och `arkiv` (se [Kommandona för kopian utanför servern](#kommandona-for-kopian-utanfor-servern)) |
 | `sudo gawd nödblad` | Visar ett blad att skriva ut, med allt som behövs när servern är borta (se [Nödbladet](#nodbladet)) |
 | `sudo gawd loggar` | Visar loggarna (`sudo gawd loggar api` bara API:ts); Ctrl+C avslutar |
@@ -410,7 +411,7 @@ Kör aldrig gawd|ERP:s skript som root, och lägg bara servicekontot i gruppen `
 - Dumparna hamnar i `~/backups/nav-erp/` (i hemkatalogen för användaren som kör skriptet) som `erp-ÅÅÅÅ-MM-DD_TTMM.sql.gz` (svensk tid, även om servern har en annan) och sparas i **30 dagar** (äldre rensas automatiskt). Filerna som `gawd återställ` sparar rensas på samma sätt. Vill du behålla en kopia längre flyttar du den till en annan katalog.
 - Varje körning loggas i `backup.log` med tid, filnamn och storlek. En misslyckad dump skriver `FEL:` och lämnar ingen halvfärdig fil efter sig.
 - `sudo gawd status` visar hur gammal den senaste kopian är, och **varnar när den är äldre än två dygn**. Då har säkerhetskopieringen slutat fungera. Varningen säger hur du tar en kopia nu och var loggen ligger. Åldern räknas från tiden i filens namn.
-- Katalog, retention och databasnamn kan styras med miljövariablerna `ERP_BACKUP_DIR`, `ERP_BACKUP_RETENTION_DAYS` och `ERP_DB_NAME`.
+- Mappen, hur många dagar kopiorna sparas och databasens namn går att ändra med miljövariablerna `ERP_BACKUP_DIR`, `ERP_BACKUP_RETENTION_DAYS` och `ERP_DB_NAME`.
 
 > **Exempel:** På måndagsmorgonen kontrollerar Anna att säkerhetskopiorna går. `sudo gawd status` visar *Senaste säkerhetskopia: erp-2026-12-28_0230.sql.gz (48M), 5 timmar gammal*. Hade den varit äldre än två dygn hade kommandot varnat. Då hade hon tagit en kopia med `sudo gawd säkerhetskopia`, letat efter `FEL:` i `/home/gawd/backups/nav-erp/backup.log` och tagit reda på varför samma dag.
 
@@ -514,18 +515,38 @@ Svarar databasen inte alls stannar kommandot åt båda hållen, utan att ha änd
 
 ### Titta i en kopia utan att röra gawd
 
-Vill du bara titta i en kopia läser du in den i en egen databas. Kör som servicekontot, i katalogen med `docker-compose.yml` (på en server `sudo -iu gawd` och sedan `cd Nav-ERP`):
+`sudo gawd titta <fil>` öppnar en gammal säkerhetskopia bredvid gawd. Du letar i den som i gawd, men **ingenting går att ändra**. Alla andra arbetar vidare i gawd under tiden.
 
-```bash
-docker compose exec -T postgres psql -U erp -d postgres -c 'CREATE DATABASE erp_kontroll;'
-ERP_DB_NAME=erp_kontroll scripts/restore-db.sh ~/backups/nav-erp/erp-2026-07-20_0230.sql.gz
-```
+1. Kör `sudo gawd titta` på servern. Då visas säkerhetskopiorna som finns, och raden som öppnar den senaste. Är kopian du vill ha äldre än 30 dagar hämtar du den först [från lagringen utanför servern](#kommandona-for-kopian-utanfor-servern).
+2. Kör `sudo gawd titta <fil>`. Det tar ungefär en halv minut, längre för en stor eller gammal kopia.
+3. Öppna adressen som visas, och logga in med e-posten och lösenordet som står under den. De gäller bara den här gången. Dina vanliga uppgifter fungerar inte i kopian. Börjar gawds adress med `https`, se [nedan](#titta-nar-gawd-har-https).
+4. Tryck **Enter** i terminalen när du är klar. Då tas kopian bort. Filen ligger kvar.
 
-**Kontrollera att skriptet säger `erp_kontroll`** innan du skriver `ÅTERSTÄLL`. Utan `ERP_DB_NAME` ersätter det gawds riktiga databas, och det går inte att ångra. Ta bort databasen när du är klar:
+Kopian har en ram runt hela fönstret, och längst ned på varje sida står till exempel *Gammal kopia · 2026-10-01 kl. 02.30 · bara att titta i*. Fliken i webbläsaren börjar med *KOPIA*. Du kan ha gawd och kopian öppna samtidigt i samma webbläsare.
 
-```bash
-docker compose exec -T postgres psql -U erp -d postgres -c 'DROP DATABASE erp_kontroll;'
-```
+Bra att veta:
+
+- **Knapparna finns kvar men sparar inget.** Trycker du på en svarar kopian *Det här är en gammal kopia. Här går det bara att titta.*
+- **Inget skickas från kopian**: ingen e-post, inga e-fakturor och inga fraktbokningar.
+- **Dagens datum gäller.** En faktura som var obetald när kopian togs kan därför stå som förfallen, fast den är betald i gawd.
+- **PDF-filerna ser ut som riktiga.** Skriv inte ut eller skicka en order eller faktura från kopian.
+- **Kopian visas i den version av gawd som är installerad nu**, inte som den såg ut då. Är kopian från en nyare version än den installerade stannar kommandot. Uppdatera gawd först.
+- **En kopia i taget kan vara öppen.** Glömmer du den stängs den av sig själv efter 8 timmar. `sudo gawd status` visar om någon är öppen. Når du inte längre terminalen där du öppnade den stänger du den med `sudo gawd titta --stäng`. `sudo gawd uppdatera` och `sudo gawd stoppa` stänger den också.
+- **Servern behöver ungefär 700 MB ledigt minne** och plats på disken. Räcker det inte säger kommandot det, och ingenting har ändrats.
+- **Öppnas inte sidan kan en brandvägg stå i vägen.** Kopian får en av de tjugo portarna efter gawds egen: 3001–3020 när gawd har 3000. De kan behöva släppas fram.
+
+> **Exempel:** En kund undrar vad som stod i ordern innan den ändrades i förrgår. Anna kör `sudo gawd titta erp-2026-12-26_0230.sql.gz` och öppnar adressen i en ny flik. Hon söker upp ordern i kopian och jämför med ordern i gawd. När hon har svarat kunden trycker hon Enter, och kopian är borta.
+
+#### Titta när gawd har https
+
+Då går kopian bara att öppna från själva servern. Vid en annan dator gör du så här:
+
+1. Låt fönstret med `gawd titta` vara. Trycker du Enter där stängs kopian.
+2. Öppna ett nytt fönster på din dator: **PowerShell** i Windows, **Terminal** på en Mac.
+3. Kör raden som börjar med `ssh -L` där, och logga in som du brukar på servern. Låt fönstret vara öppet. Leder namnet efter `@` någon annanstans än till servern skriver du serverns egen adress i stället.
+4. Öppna adressen som börjar med `http://localhost` i webbläsaren på din dator.
+
+**På en Synology** kan raden vara avstängd från början. Då öppnas inte sidan, och i fönstret med `ssh` står det *administratively prohibited*. Ändra `AllowTcpForwarding` från `no` till `yes` i filen `/etc/ssh/sshd_config`, och stäng av och slå på SSH under **Control Panel → Terminal & SNMP**. Det här har vi inte provat själva.
 
 ### Krypteringsnyckeln
 
@@ -591,9 +612,9 @@ Kör samma kommando igen när du vill byta lagring eller ändra hur många kopio
 
 I Proxmox LXC skriver du dem utan `sudo`. `satt-upp` och `hamta` utan prickar går också bra. Är gawd installerat för hand och kommandot `gawd` saknas skriver du `scripts/nav.sh extern …` som servicekontot, i katalogen med `docker-compose.yml`.
 
-**Hämta en enskild kopia.** Kör `sudo gawd extern lista` och kopiera hela raden med filen du vill ha. Kör sedan `sudo gawd extern hämta <fil>`. Kommandot hämtar filen, kontrollerar att den är hel, låser upp den och lägger den bland säkerhetskopiorna på servern (`/home/gawd/backups/nav-erp`). Till sist visar det raden som läser in den med `gawd återställ`.
+**Hämta en enskild kopia.** Kör `sudo gawd extern lista` och kopiera hela raden med filen du vill ha. Kör sedan `sudo gawd extern hämta <fil>`. Kommandot hämtar filen, kontrollerar att den är hel, låser upp den och lägger den bland säkerhetskopiorna på servern (`/home/gawd/backups/nav-erp`). Till sist visar det två rader: en som öppnar kopian bredvid gawd, för att titta i den (`gawd titta`), och en som läser in den i stället för det som finns i gawd nu (`gawd återställ`).
 
-> **Exempel:** I januari upptäcker ni att någon tog bort priserna på 40 artiklar i oktober. Säkerhetskopiorna på servern går bara 30 dagar tillbaka, men `sudo gawd extern lista` visar `lager:Nav-ERP/manad/2026-10/nav-erp-2026-10-01_0315.sql.gz.gpg`. Anna hämtar filen och läser in den i en egen databas, utan att röra gawd (se [Titta i en kopia utan att röra gawd](#titta-i-en-kopia-utan-att-rora-gawd)). Där ser hon de gamla priserna.
+> **Exempel:** I januari upptäcker ni att någon tog bort priserna på 40 artiklar i oktober. Säkerhetskopiorna på servern går bara 30 dagar tillbaka, men `sudo gawd extern lista` visar `lager:Nav-ERP/manad/2026-10/nav-erp-2026-10-01_0315.sql.gz.gpg`. Anna hämtar filen med `sudo gawd extern hämta` och öppnar den med `sudo gawd titta nav-erp-2026-10-01_0315.sql.gz`, bredvid gawd (se [Titta i en kopia utan att röra gawd](#titta-i-en-kopia-utan-att-rora-gawd)). Där ser hon de gamla priserna och skriver in dem igen i gawd. Alla andra arbetar som vanligt under tiden.
 
 #### Årsarkivet
 

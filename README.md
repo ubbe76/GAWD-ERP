@@ -659,7 +659,8 @@ scripts/nav.sh återställ erp-2026-07-20_0230.sql.gz
 Är gawd installerat med installationsskriptet heter kommandot
 `sudo gawd återställ <fil>`. Det läser in kopian bredvid databasen, visar vad den
 innehåller och byter först efter ditt ja. Det som fanns före sparas i en fil i
-`~/backups/nav-erp/`. En kopia från en äldre version görs om till den installerade,
+`~/backups/nav-erp/`. Vill du bara titta i en gammal kopia öppnar
+`sudo gawd titta <fil>` den bredvid gawd, utan att något ändras. En kopia från en äldre version görs om till den installerade,
 så du behöver inte köra `migrate` separat. Skapa ingen användare på den nya
 servern först: användarna följer med kopian. Observera att ett nytt
 `JWT_SECRET` gör gamla inloggningssessioner och OAuth2-klienttokens ogiltiga —

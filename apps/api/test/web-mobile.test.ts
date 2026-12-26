@@ -218,11 +218,11 @@ describe("mobileManualHtml", () => {
 
 describe("fullNavChosenIn", () => {
   it("reads the choice from a Cookie header or document.cookie", () => {
-    expect(fullNavChosenIn(`session=abc; ${FULL_NAV_COOKIE}=1; other=2`)).toBe(true);
-    expect(fullNavChosenIn(`${FULL_NAV_COOKIE}=1`)).toBe(true);
-    expect(fullNavChosenIn(`${FULL_NAV_COOKIE}=0`)).toBe(false);
-    expect(fullNavChosenIn(`x${FULL_NAV_COOKIE}=1`)).toBe(false);
-    expect(fullNavChosenIn(undefined)).toBe(false);
+    expect(fullNavChosenIn(`session=abc; ${FULL_NAV_COOKIE}=1; other=2`, FULL_NAV_COOKIE)).toBe(true);
+    expect(fullNavChosenIn(`${FULL_NAV_COOKIE}=1`, FULL_NAV_COOKIE)).toBe(true);
+    expect(fullNavChosenIn(`${FULL_NAV_COOKIE}=0`, FULL_NAV_COOKIE)).toBe(false);
+    expect(fullNavChosenIn(`x${FULL_NAV_COOKIE}=1`, FULL_NAV_COOKIE)).toBe(false);
+    expect(fullNavChosenIn(undefined, FULL_NAV_COOKIE)).toBe(false);
   });
 });
 

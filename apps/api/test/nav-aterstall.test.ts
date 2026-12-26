@@ -1302,6 +1302,7 @@ describe("the lines it shows are the lines to type", () => {
     expect(refused.stderr).toContain(`Kontot ${owner}, som kör gawd, kan inte läsa filen ${path}.`);
     const lines = [...refused.stderr.matchAll(/^ {3}(.+)$/gm)].map((match) => match[1]!);
     expect(lines).toEqual([`sudo install -o ${owner} -m 600 "${path}" "${made.backups}/"`, `sudo gawd återställ "${made.backups}/${FILE}"`]);
+    expect(made.run(`gawd titta ${FILE}`, [], hers).stderr).toContain(`   sudo gawd titta "${made.backups}/${FILE}"\n`);
     expect(called(made, / psql /)).toEqual([]);
     // A misspelt name is another thing.
     const missing = made.run("gawd återställ erp-2026-01-01_0230.sql.gz", YES, hers);

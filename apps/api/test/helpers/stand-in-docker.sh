@@ -41,6 +41,9 @@ if [ -s "$FAKE/die-at" ]; then
   esac
 fi
 
+# The containers and networks of a copy to look at (gawd titta).
+case "$all" in *gawd.titta* | *gawd-titta*) exec "${0%/*}/docker-titta" "$@" ;; esac
+
 value() { sed -n "s/^$2=//p" "$FAKE/db/$1" 2> /dev/null | head -n 1; }
 
 # The version in .env, which is the image's tag.
@@ -325,6 +328,7 @@ case "$all" in
     [ ! -e "$FAKE/one-off" ] || echo one-off-id
     [ -e "$FAKE/no-container" ] || echo api-id
     ;;
+  *" ps -a -q "*) [ -e "$FAKE/no-container" ] || echo "$last-id" ;;
   *" ps -q "*) echo "id-$last" ;;
   *" ps "*) echo "api   Up" ;;
   *"State.StartedAt"*)
@@ -353,6 +357,15 @@ case "$all" in
             *) echo "False running T$(cat "$FAKE/api-started") $(health)" ;;
           esac
           ;;
+      esac
+    done
+    ;;
+  *"{{.Image}}"*)
+    # The image of each container asked about.
+    for argument in "$@"; do
+      case "$argument" in
+        one-off-id) echo "True image-of-an-older-version" ;;
+        *-id) echo "False image-${argument%-id}" ;;
       esac
     done
     ;;

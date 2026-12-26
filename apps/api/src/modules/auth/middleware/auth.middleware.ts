@@ -2,9 +2,13 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { PLUGIN_API_KEY_PREFIX, type UserRole } from "@navet/shared";
 import type { AuthService, PublicUser, RequestPlugin } from "../service/auth.service.js";
 import { errorBody } from "../../system/service/error-body.js";
+import { OLD_COPY } from "../../system/service/old-copy.js";
 import { ForbiddenError } from "./permission.middleware.js";
 
-export const SESSION_COOKIE = "session";
+// Must match SESSION_COOKIE in apps/web/lib/oldCopy.ts. An old copy has a name
+// of its own: the ports of a host share their cookies, and with the same name
+// opening the copy signed the person out of gawd.
+export const SESSION_COOKIE = OLD_COPY ? "gawd_kopia" : "session";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -35,16 +39,21 @@ export class ReadOnlyAccountError extends Error {
   }
 }
 
-const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+export const READ_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);
 
-// True when the session user is read-only and this request may change
-// something: any method but GET/HEAD/OPTIONS on a route without readOnlySafe.
-export function readOnlyBlocks(req: FastifyRequest): boolean {
-  if (!req.user?.readOnly || READ_METHODS.has(req.method)) return false;
+// True when this request may change something: any method but
+// GET/HEAD/OPTIONS on a route without readOnlySafe.
+export function mayChange(req: FastifyRequest): boolean {
+  if (READ_METHODS.has(req.method)) return false;
   const safe = req.routeOptions.config.readOnlySafe;
   if (safe === true) return false;
   if (typeof safe === "function") return !safe(req);
   return true;
+}
+
+// The same, for a read-only session user.
+export function readOnlyBlocks(req: FastifyRequest): boolean {
+  return req.user?.readOnly === true && mayChange(req);
 }
 
 // Runs inside every session check (requireAuth here, requireAuthOrClient in

@@ -3,6 +3,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { List, Table2 } from "lucide-react";
+import { displayCookie } from "../../lib/displayCookie";
 import { LIST_VIEW_COOKIE, withListView, type ListView } from "../../lib/listView";
 import styles from "./SplitView.module.css";
 
@@ -16,10 +17,11 @@ export function TableView({ list, children }: { list: string; children: ReactNod
 }
 
 function readCookie(): string | undefined {
+  const cookie = displayCookie(LIST_VIEW_COOKIE);
   return document.cookie
     .split("; ")
-    .find((c) => c.startsWith(`${LIST_VIEW_COOKIE}=`))
-    ?.slice(LIST_VIEW_COOKIE.length + 1);
+    .find((c) => c.startsWith(`${cookie}=`))
+    ?.slice(cookie.length + 1);
 }
 
 // Sets the view for the list and shows its page in it (the page reads the
@@ -29,7 +31,7 @@ export function useSetListView(): (list: string, view: ListView, query?: string)
   const router = useRouter();
   return (list, view, query) => {
     const value = withListView(readCookie(), list, view);
-    document.cookie = `${LIST_VIEW_COOKIE}=${value}; path=/; max-age=31536000; samesite=lax`;
+    document.cookie = `${displayCookie(LIST_VIEW_COOKIE)}=${value}; path=/; max-age=31536000; samesite=lax`;
     router.push(query ? `${list}?${query}` : list);
     router.refresh();
   };

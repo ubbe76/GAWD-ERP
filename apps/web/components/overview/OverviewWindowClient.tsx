@@ -5,6 +5,7 @@ import { OverviewBody } from "./OverviewBody";
 import { useCanOpen } from "../PermissionsProvider";
 import { OVERVIEW_KIND_TITLES, overviewCardHref, overviewWindowHref, sameOverviewTarget, type OverviewTarget } from "../../lib/overview";
 import { OVERVIEW_OPEN_CARD, openOverviewChannel, parseOverviewMessage, type OverviewMessage, type OverviewOpenCardMessage } from "../../lib/overviewWindow";
+import { windowTitle } from "../../lib/windowTitle";
 import styles from "./OverviewWindow.module.css";
 
 interface WindowState {
@@ -81,7 +82,7 @@ export function OverviewWindowClient({ initial, initialPlanned }: { initial: Ove
 
   useEffect(() => {
     const kind = target ? OVERVIEW_KIND_TITLES[target.kind] : "Översikt";
-    document.title = label ? `${label} – ${kind} – gawd | ERP` : `${kind} – gawd | ERP`;
+    document.title = windowTitle(label ? `${label} – ${kind} – gawd | ERP` : `${kind} – gawd | ERP`);
   }, [target, label]);
 
   const drill = useCallback((next: OverviewTarget) => {

@@ -4,6 +4,7 @@ import { BackupSection } from "../../../components/system/BackupSection";
 import { OffsiteBackupSection } from "../../../components/system/OffsiteBackupSection";
 import { StorageSection } from "../../../components/system/StorageSection";
 import { apiGet, getCurrentUser } from "../../../lib/api";
+import { OLD_COPY } from "../../../lib/oldCopy";
 import type { OffsiteBackupStatus, StorageUsage } from "../../../lib/types";
 import shellStyles from "../../../components/AppShell.module.css";
 import { HelpLink } from "../../../components/ui/HelpLink";
@@ -31,14 +32,19 @@ export default async function BackupPage() {
       <div className={shellStyles.topbar}>
         <div>
           <div className={shellStyles.title}>Säkerhetskopiering</div>
-          <div className={shellStyles.meta}>Kopian utanför servern, lagringsutrymme och en komplett kopia av databasen</div>
+          <div className={shellStyles.meta}>
+            {OLD_COPY ? "Lagringsutrymme" : "Kopian utanför servern, lagringsutrymme och en komplett kopia av databasen"}
+          </div>
         </div>
         <HelpLink chapter="system" anchor="sakerhetskopiering" label="Hjälp om säkerhetskopiering" />
       </div>
 
-      <OffsiteBackupSection status={offsite} />
+      {/* Not in an old copy: what it knows is from then, and would say of
+          today's backups that they have stopped. */}
+      {!OLD_COPY && <OffsiteBackupSection status={offsite} />}
       <StorageSection usage={usage} />
-      <BackupSection />
+      {/* The api refuses it in an old copy: its file would have today's date. */}
+      {!OLD_COPY && <BackupSection />}
     </AppShell>
   );
 }

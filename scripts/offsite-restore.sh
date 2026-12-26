@@ -119,7 +119,7 @@ read_through() { # <path on a target>
 free_bytes() { df -Pk "$1" 2> /dev/null | awk 'NR == 2 { printf "%.0f", $4 * 1024 }'; }
 
 # Room where the database is for a copy of this many bytes read in: as
-# check_room in lib/aterstall.sh, the data and its indexes (1.3) and the
+# room_to_read_in in lib/aterstall.sh, the data and its indexes (1.3) and the
 # write-ahead log about as much again, up to its limit (1.5 GB). The files the
 # test has fetched are on disk already when this is asked.
 room_for_database() { # <bytes of the dump>
@@ -443,7 +443,10 @@ case "${1:-}" in
     out="$(fetch "$2" "$dir")" || exit 1
     echo "Klar: $out"
     case "$out" in
-      *.sql.gz) echo "Läs in den med: ${NAV_CMD:-sudo gawd} återställ \"$out\"" ;;
+      *.sql.gz)
+        echo "Titta i den, utan att röra gawd, med: ${NAV_CMD:-sudo gawd} titta \"$out\""
+        echo "Läs in den med: ${NAV_CMD:-sudo gawd} återställ \"$out\""
+        ;;
     esac
     ;;
   verifiera)

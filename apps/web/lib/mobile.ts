@@ -151,9 +151,10 @@ export function deviceLandingFor(device: Device, path: string, opts: { terminalA
 }
 
 // Whether the Öppna hela Nav choice is in a Cookie header / document.cookie.
-export function fullNavChosenIn(cookies: string | null | undefined): boolean {
+// `cookie`: FULL_NAV_COOKIE's name here (lib/displayCookie.ts).
+export function fullNavChosenIn(cookies: string | null | undefined, cookie: string): boolean {
   if (!cookies) return false;
-  return cookies.split(/;\s*/).includes(`${FULL_NAV_COOKIE}=1`);
+  return cookies.split(/;\s*/).includes(`${cookie}=1`);
 }
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";

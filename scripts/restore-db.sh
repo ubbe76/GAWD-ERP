@@ -6,8 +6,7 @@
 # no way back. An installation is restored with `gawd återställ <fil>`
 # (scripts/lib/aterstall.sh), which saves what was there and starts the api.
 # This script is for going back a version, where the api must not start on the
-# copy (nav.sh shows the line), and for reading a copy into a database of its
-# own. Portable to macOS, as nav.sh.
+# copy (nav.sh shows the line). Portable to macOS, as nav.sh.
 set -euo pipefail
 
 # Resolve the postgres container through the compose SERVICE name — the

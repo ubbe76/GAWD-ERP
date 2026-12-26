@@ -94,10 +94,10 @@ jobs:
       - name: Kör API-testerna
         run: npm run test --workspace apps/api
 
-  # The api image as an installation runs it, under the installation's own
-  # commands (scripts/nav.sh): backup and restore with real containers,
-  # answered as a person does. The API tests run those scripts with a stand-in
-  # for Docker only, and never start the bundles in the image.
+  # The images as an installation runs them, under the installation's own
+  # commands (scripts/nav.sh): backup, restore and looking in an old copy with
+  # real containers, answered as a person does. The API tests run those scripts
+  # with a stand-in for Docker only, and never start the bundles in the image.
   image:
     name: Säkerhetskopia och återställning med imagen
     runs-on: ubuntu-latest
@@ -117,6 +117,17 @@ jobs:
           tags: ghcr.io/ubbe76/nav-erp-api:prov
           cache-from: type=gha,scope=ci-api
           cache-to: type=gha,mode=max,scope=ci-api
+
+      # `gawd titta` opens an old copy with a web of its own. 3–5 minutes more,
+      # and the job still ends before the API tests beside it.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          load: true
+          tags: ghcr.io/ubbe76/nav-erp-web:prov
+          cache-from: type=gha,scope=ci-web
+          cache-to: type=gha,mode=max,scope=ci-web
 
       - name: Rättningen av postgres.js finns i imagen
         run: docker run --rm --network none ghcr.io/ubbe76/nav-erp-api:prov node packages/db/patch-postgres.mjs --check

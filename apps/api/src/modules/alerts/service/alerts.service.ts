@@ -19,6 +19,7 @@ import { PURCHASE_ORDER_STATUS_LABELS } from "../../purchase/service/export-colu
 import { leasingAlert } from "../../economy/service/leasing-calc.js";
 import { instrumentAlert } from "../../quality/service/instrument-status.js";
 import { offsiteFindings } from "../../system/service/offsite-backup.js";
+import { OLD_COPY } from "../../system/service/old-copy.js";
 import { alertKindDef, batchExpirySeverity, quoteFollowupSeverity, sortKinds, supplierInvoiceSeverity, visibleKinds, type AlertUser } from "./alert-kinds.js";
 
 // Aviseringar — computeAlerts runs the readers of the requested kinds in
@@ -494,8 +495,11 @@ export function createAlertsService(deps: {
     },
 
     // Säkerhetskopian utanför servern: the same findings, in the same words,
-    // as System → Säkerhetskopiering.
+    // as System → Säkerhetskopiering. Nothing in an old copy (`gawd titta`):
+    // what it knows is from then, and would say of today's backups that they
+    // have stopped.
     async offsite_backup() {
+      if (OLD_COPY) return [];
       return offsiteFindings(await repo.offsiteBackup(), nowFn()).map((f) => ({
         key: f.key,
         severity: f.severity,

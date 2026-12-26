@@ -25,6 +25,7 @@ import { useUserPrefs } from "../UserPrefsProvider";
 import { listColumnsKey } from "../../lib/listColumns";
 import { filterPart } from "../../lib/listFilterMemory";
 import { TableIcon, useSetListView } from "./ListViewToggle";
+import { displayCookie } from "../../lib/displayCookie";
 import { LIST_PIN_COOKIE, withListPin } from "../../lib/listView";
 import { AutoCrumbs } from "../ui/Crumbs";
 import { documentLeft, linkOpens } from "../../lib/listReturn";
@@ -90,10 +91,11 @@ export function SplitEmpty({ list }: { list: string }) {
 }
 
 function readPinCookie(): string | undefined {
+  const cookie = displayCookie(LIST_PIN_COOKIE);
   return document.cookie
     .split("; ")
-    .find((c) => c.startsWith(`${LIST_PIN_COOKIE}=`))
-    ?.slice(LIST_PIN_COOKIE.length + 1);
+    .find((c) => c.startsWith(`${cookie}=`))
+    ?.slice(cookie.length + 1);
 }
 
 function SplitList({
@@ -117,7 +119,7 @@ function SplitList({
   const togglePin = () => {
     const next = !pinned;
     setPinned(next);
-    document.cookie = `${LIST_PIN_COOKIE}=${withListPin(readPinCookie(), list, next)}; path=/; max-age=31536000; samesite=lax`;
+    document.cookie = `${displayCookie(LIST_PIN_COOKIE)}=${withListPin(readPinCookie(), list, next)}; path=/; max-age=31536000; samesite=lax`;
     router.refresh();
   };
   const saved = cache.get(list);

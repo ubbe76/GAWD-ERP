@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, checkSession } from "./lib/api";
+import { checkSession } from "./lib/api";
+import { displayCookie } from "./lib/displayCookie";
+import { OLD_COPY, SESSION_COOKIE } from "./lib/oldCopy";
 import { canOpen, isTerminalAccount, landingFor } from "./lib/pageAccess";
-import { MOBILE_ROOT, deviceLandingFor, deviceMayOpen, deviceOfUserAgent, fullNavChosenIn } from "./lib/mobile";
+import { FULL_NAV_COOKIE, MOBILE_ROOT, deviceLandingFor, deviceMayOpen, deviceOfUserAgent, fullNavChosenIn } from "./lib/mobile";
 
 const PUBLIC_PATHS = ["/login", "/register"];
 
@@ -57,7 +59,7 @@ export async function proxy(req: NextRequest) {
         fullNavOnPhone: session.user.fullNavOnPhone === true,
         fullNavOnTablet: session.user.fullNavOnTablet === true,
         terminalOnPhone: session.user.terminalOnPhone === true,
-        fullNavChosen: fullNavChosenIn(req.headers.get("cookie")),
+        fullNavChosen: fullNavChosenIn(req.headers.get("cookie"), displayCookie(FULL_NAV_COOKIE, OLD_COPY)),
       };
       if (!deviceMayOpen(device, path, account)) {
         const target = deviceLandingFor(device, path, { terminalAccount: isTerminalAccount(session.user) });

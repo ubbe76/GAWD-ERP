@@ -1,5 +1,6 @@
 .terminal {
   min-height: 100vh;
+  padding-bottom: var(--old-copy-strip);
   display: flex;
   flex-direction: column;
   background: var(--color-bg);
@@ -926,7 +927,7 @@
 
 .actionBar {
   position: sticky;
-  bottom: 0;
+  bottom: var(--old-copy-strip);
   display: flex;
   flex-direction: column;
   gap: 10px;

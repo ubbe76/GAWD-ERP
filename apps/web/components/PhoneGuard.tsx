@@ -3,7 +3,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { displayCookie } from "../lib/displayCookie";
 import {
+  FULL_NAV_COOKIE,
   MOBILE_ROOT,
   deviceLandingFor,
   deviceMayOpen,
@@ -47,7 +49,7 @@ export function DeviceGuard({
   useEffect(() => {
     const device = screenDevice();
     if (device === "desktop") return;
-    const account = { fullNavOnPhone, fullNavOnTablet, terminalOnPhone, fullNavChosen: fullNavChosenIn(document.cookie) };
+    const account = { fullNavOnPhone, fullNavOnTablet, terminalOnPhone, fullNavChosen: fullNavChosenIn(document.cookie, displayCookie(FULL_NAV_COOKIE)) };
     if (deviceMayOpen(device, pathname, account)) return;
     const target = deviceLandingFor(device, pathname, { terminalAccount });
     // A full load: the mobile part has its own frame, nothing of AppShell stays.
@@ -77,7 +79,7 @@ export function useLinkOpens(userAgent: Device, account: Omit<DeviceAccount, "fu
   const [screen, setScreen] = useState<Device | null>(null);
   useEffect(() => setScreen(screenDevice()), []);
   if (screen === null) return () => false;
-  const fullNavChosen = fullNavChosenIn(document.cookie);
+  const fullNavChosen = fullNavChosenIn(document.cookie, displayCookie(FULL_NAV_COOKIE));
   return (path) => linkOpensOn({ userAgent, screen }, path, { ...account, fullNavChosen });
 }
 

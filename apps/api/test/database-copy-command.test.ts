@@ -7,12 +7,13 @@ import type { FastifyInstance } from "fastify";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { runMigrations } from "@navet/db";
 import { buildApp } from "../src/app.js";
+import { SECRET_SETTING_KEYS } from "../src/modules/system/repository/secret-settings.js";
 import { runCommand } from "../src/modules/system/service/command-output.js";
 import { copyCommand, NEWER_EXIT, NOT_GAWDS_EXIT, type CopyCommandDeps } from "../src/modules/system/service/database-copy.js";
 import { createExtraDatabase, dropExtraDatabase, extraDatabase, extraDatabaseUrl, inDatabase, NEWEST_MIGRATION, withDb } from "./helpers/extra-databases.js";
 
-// dist/kopia.js: what `gawd återställ` trusts before it changes anything. The
-// databases are real ones. A copy it wrongly says yes to replaces the
+// dist/kopia.js: what `gawd återställ` and `gawd titta` trust. The databases are
+// real ones. A copy it wrongly says yes to replaces the
 // company's books; one it changes and then refuses is no longer the copy it was.
 
 const MIGRATIONS = fileURLToPath(new URL("../../../packages/db/drizzle", import.meta.url));
@@ -306,11 +307,98 @@ describe("kopia.js forbered", () => {
   });
 
   it("explains itself when it is called wrong", async () => {
-    for (const args of [[], ["uppgifter"], ["forbered"], ["uppgifter", "a", "b"], ["forbered", "a", "b"], ["aterstall", "a"]]) {
+    for (const args of [[], ["uppgifter"], ["forbered"], ["uppgifter", "a", "b"], ["forbered", "a", "b"], ["titta"], ["titta", "a", "b"], ["aterstall", "a"]]) {
       const { code, stdout, said } = await run(args);
       expect({ args, code, stdout }).toEqual({ args, code: 1, stdout: "" });
       expect(said).toContain("Användning:");
     }
+  });
+});
+
+// `gawd titta`: the copy is opened on an ordinary port, for whoever has the
+// password on the screen and nobody else.
+describe("kopia.js titta", () => {
+  const VIEWER_PASSWORD = "4821-9930-1177";
+  const look = (args: string[], opts: Partial<CopyCommandDeps> = {}) => run(args, { viewerPassword: VIEWER_PASSWORD, ...opts });
+
+  const users = (database: string) =>
+    inDatabase(database, (sql) => sql<Record<string, unknown>[]>`select * from users order by email`);
+
+  async function createCopy() {
+    await createExtraDatabase(copy);
+    await addAdmin(copy, 3);
+    await inDatabase(copy, async (sql) => {
+      const hash = await bcrypt.hash(PASSWORD, 4);
+      await sql`insert into users (email, password_hash, name, active, updated_at) values ('slutat@example.com', ${hash}, 'Slutat', false, '2026-01-02T03:04:05Z')`;
+      await sql`insert into users (email, password_hash, name, read_only) values ('revisor@example.com', ${hash}, 'Revisor', true)`;
+      const [plugin] = await sql<{ id: string }[]>`insert into users (email, password_hash, name, kind) values ('tillagg@example.com', ${hash}, 'Tillägg', 'plugin') returning id`;
+      const [group] = await sql<{ id: string }[]>`insert into permission_groups (code, name) values ('TITTA', 'Tillägg') returning id`;
+      await sql`
+        insert into plugins (key, name, base_url, manifest, user_id, permission_group_id, api_key_hash, api_key_prefix, webhook_secret)
+        values ('prov', 'Prov', 'http://prov.example.com', '{}', ${plugin!.id}, ${group!.id}, ${"a".repeat(64)}, 'nav_plg_abcd', 'i klartext')`;
+      // From before 0.8.33: in plain text, so another SECRETS_KEY does not help.
+      for (const key of SECRET_SETTING_KEYS) await sql`insert into system_settings (key, value) values (${key}, 'i klartext')`;
+      await sql`insert into system_settings (key, value) values ('smtp_host', 'post.example.com')`;
+    });
+  }
+
+  it("leaves nothing to sign in or call out with but the account on the screen", async () => {
+    await createCopy();
+    const before = await users(copy);
+    expect(await look(["titta", copy])).toEqual({ code: 0, stdout: "", said: "" });
+
+    await inDatabase(copy, async (sql) => {
+      // The rest of the settings are what the copy is there to show.
+      expect(await sql`select key, value from system_settings where value = 'i klartext' or key = 'smtp_host'`).toEqual([
+        { key: "smtp_host", value: "post.example.com" },
+      ]);
+      expect(await sql`select status, webhook_secret from plugins`).toEqual([{ status: "paused", webhook_secret: "" }]);
+    });
+
+    // Every account is there and as it was, but for the password.
+    const after = await users(copy);
+    const [viewer] = after.filter((user) => user.email === "kopia@gawd.se");
+    expect(viewer).toMatchObject({ name: "Gammal kopia", role: "admin", kind: "person", active: true, read_only: false, full_nav_on_tablet: true });
+    const without = (rows: Record<string, unknown>[]) => rows.map(({ password_hash: _hash, ...rest }) => rest);
+    expect(without(after.filter((user) => user !== viewer))).toEqual(without(before));
+
+    await withDb(copy, async (db) => {
+      const app = buildApp(db);
+      try {
+        const signIn = async (email: string, password: string) =>
+          (await app.inject({ method: "POST", url: "/api/v1/auth/login", payload: { email, password } })).statusCode;
+        expect(await signIn("kopia@gawd.se", VIEWER_PASSWORD)).toBe(200);
+        for (const { email } of before) expect({ email, status: await signIn(String(email), PASSWORD) }).toEqual({ email, status: 401 });
+      } finally {
+        await app.close();
+      }
+    });
+  });
+
+  it("does all of it or nothing", async () => {
+    await createCopy();
+    // The last step meets an account that is there already.
+    await inDatabase(copy, (sql) => sql`insert into users (email, password_hash, name) values ('Kopia@gawd.se', 'x', 'Någon')`);
+    const before = [await users(copy), await inDatabase(copy, (sql) => sql`select * from system_settings order by key`)];
+    await expect(look(["titta", copy])).rejects.toThrow(/duplicate key/);
+    expect([await users(copy), await inDatabase(copy, (sql) => sql`select * from system_settings order by key`)]).toEqual(before);
+  });
+
+  it("only takes the name a copy has, and needs a password", async () => {
+    await createExtraDatabase(live);
+    await addAdmin(live, 1);
+    const before = await fingerprint(live);
+    for (const name of [live, "erp", ""]) {
+      const { code, stdout, said } = await look(["titta", name], { copyDatabase: undefined });
+      expect({ name, code, stdout }).toEqual({ name, code: 1, stdout: "" });
+      expect(said).toContain("Bara databasen inlasning_erp kan förberedas");
+    }
+    for (const viewerPassword of [undefined, ""]) {
+      const { code, stdout, said } = await look(["titta", live], { copyDatabase: live, viewerPassword });
+      expect({ code, stdout }).toEqual({ code: 1, stdout: "" });
+      expect(said).toContain("GAWD_KOPIA_LOSENORD");
+    }
+    expect(await fingerprint(live)).toBe(before);
   });
 });
 
