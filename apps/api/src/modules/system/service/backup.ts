@@ -1,23 +1,14 @@
 import { spawn, type ChildProcessByStdio } from "node:child_process";
 import { createGzip } from "node:zlib";
 import { pipeline, Transform, type Readable } from "node:stream";
-import { stockholmDateOf } from "./delivery-days.js";
 
-const STOCKHOLM_CLOCK = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "Europe/Stockholm",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
-// Timestamped, sortable name, e.g. erp-2026-07-24_1105.sql.gz, in Swedish time
-// like the nightly copies (scripts/backup-db.sh): a downloaded file put among
-// them is ordered by its name, and `gawd återställ` tells the person that time
-// — the dump itself holds none.
-// `name` is the database's: a further company's copy says whose it is.
-export function backupFilename(now: Date, name = "erp"): string {
-  const time = STOCKHOLM_CLOCK.format(now).replace(":", ""); // 1105
-  return `${name}-${stockholmDateOf(now)}_${time}.sql.gz`;
+// Timestamped, sortable name, e.g. erp-2026-07-24_0905.sql.gz. UTC-based so it
+// is deterministic (and matches the nightly cron script's naming style).
+export function backupFilename(now: Date): string {
+  const iso = now.toISOString(); // 2026-07-24T09:05:12.345Z
+  const date = iso.slice(0, 10); // 2026-07-24
+  const time = iso.slice(11, 16).replace(":", ""); // 0905
+  return `erp-${date}_${time}.sql.gz`;
 }
 
 export interface DatabaseBackup {
@@ -35,14 +26,9 @@ const spawnPgDump: SpawnDump = (databaseUrl) => spawn("pg_dump", [databaseUrl], 
 // A complete logical backup of the whole database (schema + rows, including the
 // bytea drawings and company logo) as a gzipped plain-SQL dump — the same
 // format as scripts/backup-db.sh, restorable with psql. Requires pg_dump in the
-// image (see apps/api/Dockerfile) and connects with the company's own
-// connection string.
-export function createDatabaseBackup(
-  databaseUrl: string,
-  now: Date,
-  spawnDump: SpawnDump = spawnPgDump,
-  name?: string
-): DatabaseBackup {
+// image (see apps/api/Dockerfile) and connects via the DATABASE_URL connection
+// string.
+export function createDatabaseBackup(databaseUrl: string, now: Date, spawnDump: SpawnDump = spawnPgDump): DatabaseBackup {
   const dump = spawnDump(databaseUrl);
   const gzip = createGzip();
 
@@ -85,5 +71,5 @@ export function createDatabaseBackup(
     if (!gzip.readableEnded && dump.exitCode === null && dump.signalCode === null) dump.kill("SIGTERM");
   });
 
-  return { filename: backupFilename(now, name), stream: gzip };
+  return { filename: backupFilename(now), stream: gzip };
 }

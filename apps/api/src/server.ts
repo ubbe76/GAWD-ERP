@@ -1,68 +1,57 @@
-import { fileURLToPath } from "node:url";
-import Fastify from "fastify";
-import { firstCompany } from "./companies/company-context.js";
-import { createCompanyFront } from "./companies/company-front.js";
-import { listCompanies } from "./companies/company-list.js";
-import { createCompanyRuntime, type CompanyRuntime } from "./companies/company-runtime.js";
-import { onUnreadableSecret } from "./modules/system/repository/secret-settings.js";
+import { db } from "@navet/db";
+import { buildApp } from "./app.js";
+import { onUnreadableSecret, sealStoredSecrets } from "./modules/system/repository/secret-settings.js";
 import { assertSecretsKey } from "./modules/system/service/secrets-key.js";
-
-// The API's process: one HTTP server (company-front.ts), and behind it one
-// app per company (company-runtime.ts) — one company in most installations.
+import { startScheduler } from "./scheduler.js";
 
 const port = Number(process.env.API_PORT ?? 4000);
-// npm sets npm_package_version with `npm run dev`; build.mjs bakes in the other.
-const version = process.env.APP_VERSION ?? process.env.npm_package_version ?? null;
-// Written here and not in packages/db: the same three steps up from
-// apps/api/src/server.ts and from the bundle, apps/api/dist/server.js.
-const migrationsFolder = fileURLToPath(new URL("../../../packages/db/drizzle", import.meta.url));
-
-// From source (`npm run dev:api`, tsx watch) only an empty database is migrated:
-// a branch's migrations, or one still being written, must not run in a database
-// in use because a file was saved. The image and `npm start` run them all.
-const migrate = import.meta.url.endsWith(".ts") ? "empty" : "all";
-
-// The process's own log lines, in the apps' format (Fastify's logger; this
-// instance never listens).
-const { log } = Fastify({ logger: true });
 
 // Hemligheterna i databasen: SECRETS_KEY is checked before anything is
-// opened — a missing (in production) or malformed key stops the start with
+// built — a missing (in production) or malformed key stops the start with
 // the instruction, instead of the first saved password failing later.
+let secretsKeyInfo: ReturnType<typeof assertSecretsKey>;
 try {
-  const key = assertSecretsKey();
-  log.info(
-    { fingerprint: key.fingerprint, development: key.development },
-    key.development ? "SECRETS_KEY not set — using the development key" : "SECRETS_KEY loaded"
-  );
+  secretsKeyInfo = assertSecretsKey();
 } catch (err) {
   console.error((err as Error).message);
   process.exit(1);
 }
-onUnreadableSecret((place) => log.warn({ place }, "secret could not be decrypted with SECRETS_KEY — read as not set"));
 
-let companies: CompanyRuntime | null = null;
-// Listening from the first moment: while the databases are migrated the calls
-// get 503 (and /health says so) instead of no answer.
-const front = createCompanyFront(
-  { find: (code) => companies?.find(code) ?? null, list: () => companies?.list() ?? [], healthy: () => companies?.healthy() ?? false },
-  version,
-  // As in app.ts (@fastify/cors).
-  process.env.WEB_ORIGIN ?? "http://localhost:3000"
-);
+const app = buildApp();
+onUnreadableSecret((place) => app.log.warn({ place }, "secret could not be decrypted with SECRETS_KEY — read as not set"));
+
+// Secrets still stored in plain text (saved before encryption, or a restored
+// older dump) are sealed once before the server listens.
+async function sealSecretsAtStart() {
+  app.log.info(
+    { fingerprint: secretsKeyInfo.fingerprint, development: secretsKeyInfo.development },
+    secretsKeyInfo.development ? "SECRETS_KEY not set — using the development key" : "SECRETS_KEY loaded"
+  );
+  const sealed = await sealStoredSecrets(db);
+  if (sealed.settings > 0 || sealed.plugins > 0) app.log.info(sealed, "sealed secrets stored in plain text");
+}
+
+// Fastify refuses addHook once listening, so the hook is registered up front
+// and reads the scheduler through a reference assigned after listen succeeds.
+let scheduler: ReturnType<typeof startScheduler> | null = null;
+let pluginScheduler: ReturnType<typeof startScheduler> | null = null;
+let recurringScheduler: ReturnType<typeof startScheduler> | null = null;
+let invoiceMailScheduler: ReturnType<typeof startScheduler> | null = null;
+app.addHook("onClose", async () => {
+  app.pluginDispatcher.disableKick();
+  await Promise.all([scheduler?.stop(), pluginScheduler?.stop(), recurringScheduler?.stop(), invoiceMailScheduler?.stop()]);
+  await app.pluginDispatcher.idle();
+});
 
 // A fresh installation: print the one-time code /register asks for. Plain
 // console output, not the JSON log, so it reads well in `docker compose logs`.
 // A code fixed with SETUP_CODE is already in .env and is not echoed.
 // Never fatal: a failed lookup must not take the server down after listen.
-// The first company only: a further one gets its users when it is created.
 async function printSetupCode() {
-  const app = companies?.find(firstCompany().code)?.app;
-  if (!app) return;
   try {
     if (!(await app.setup.needsSetup())) return;
   } catch (err) {
-    log.error(err, "could not check whether the first user exists");
+    app.log.error(err, "could not check whether the first user exists");
     return;
   }
   const { code, fromEnvironment } = app.setup.code;
@@ -80,43 +69,61 @@ async function printSetupCode() {
   );
 }
 
-// `docker compose stop` (and an update) sends SIGTERM and kills after ten
-// seconds: let the calls under way finish, then the background jobs, then
-// close the databases — all before that. The calls get most of the time: one
-// that is cut has often saved its change, and the user then makes it twice.
-let stopping = false;
-async function stop(signal: string) {
-  if (stopping) return;
-  stopping = true;
-  log.info({ signal }, "stopping");
-  setTimeout(() => {
-    log.warn("not everything had closed after nine seconds");
+sealSecretsAtStart()
+  .then(() => app.listen({ port, host: "0.0.0.0" }))
+  .then(() => {
+    // Background jobs run only in the real server process, never in tests.
+    scheduler = startScheduler(
+      [
+        { name: "freight_tracking", run: () => app.freightTracking.runTrackingIfDue() },
+        // E-faktura: polls the live transmissions at the access point.
+        { name: "einvoice_status", run: () => app.einvoiceStatus.runStatusIfDue() },
+        // E-faktura, mottagning: received documents at the access point
+        // into the Fakturainkorg (lease einvoice_receive_lease_until).
+        { name: "einvoice_receive", run: () => app.einvoiceReceive.runReceiveIfDue() },
+        // Aviseringar: the daily sammanställning, once per recipient and
+        // working day after Skicka sammanställningen klockan.
+        { name: "alert_digest", run: () => app.alertDigest.runDigestIfDue() },
+        // Prisjustering: the planned adjustments whose Gäller från has come.
+        // FOR UPDATE SKIP LOCKED + the status is the reservation, so a second
+        // process ticking at the same time applies nothing twice.
+        { name: "price_adjustments", run: () => app.priceAdjustments.runDue() },
+      ],
+      { log: (msg, extra) => app.log.error(extra ?? {}, msg) }
+    );
+    // Tillägg: the webhook outbox, on its own 15-second tick; an emit also
+    // nudges a run shortly after its commit.
+    pluginScheduler = startScheduler(
+      [{ name: "plugin_webhooks", run: () => app.pluginDispatcher.run() }],
+      { intervalMs: 15_000, firstDelayMs: 15_000, log: (msg, extra) => app.log.error(extra ?? {}, msg) }
+    );
+    app.pluginDispatcher.enableKick();
+    // Återkommande verifikat: once an hour, every active post's due months.
+    // The run log's unique (post, month) is the reservation, so a second
+    // process ticking at the same time creates nothing twice.
+    recurringScheduler = startScheduler(
+      [
+        { name: "recurring_verifications", run: () => app.recurringVerifications.runDue() },
+        // Importloggen: the lists of changes older than twelve months are
+        // removed (the rows stay). One idempotent UPDATE — no lease needed.
+        { name: "import_log_retention", run: () => app.importLog.purgeOldChanges() },
+      ],
+      { intervalMs: 60 * 60_000, firstDelayMs: 90_000, log: (msg, extra) => app.log.error(extra ?? {}, msg) }
+    );
+    // Fakturaskanning: the e-mail box, on a one-minute tick so Intervall
+    // (1–60 minutes) holds; the job itself checks the interval, whether the
+    // box is turned on and its lease (invoice_scan_mail_lease_until).
+    invoiceMailScheduler = startScheduler(
+      [
+        { name: "invoice_scan_mail", run: () => app.invoiceScanMail.runMailIfDue() },
+        // Ordererkännanden: their own box, the same job (invoice_scan_oc_mail_*).
+        { name: "order_confirmation_mail", run: () => app.orderConfirmationMail.runMailIfDue() },
+      ],
+      { intervalMs: 60_000, firstDelayMs: 75_000, log: (msg, extra) => app.log.error(extra ?? {}, msg) }
+    );
+    return printSetupCode();
+  })
+  .catch((err) => {
+    app.log.error(err);
     process.exit(1);
-  }, 9_000).unref();
-  const answered = new Promise<void>((resolve) => front.close(() => resolve()));
-  // Again and again: the web keeps its connections open between the calls.
-  const sweep = setInterval(() => front.closeIdleConnections(), 100);
-  await Promise.race([answered, new Promise((resolve) => setTimeout(resolve, 7_000))]);
-  clearInterval(sweep);
-  await companies?.stop().catch((err) => log.error(err, "could not close every company"));
-  process.exit(0);
-}
-process.on("SIGTERM", () => void stop("SIGTERM"));
-process.on("SIGINT", () => void stop("SIGINT"));
-
-async function start() {
-  await new Promise<void>((resolve, reject) => {
-    front.once("error", reject);
-    front.listen(port, "0.0.0.0", resolve);
   });
-  log.info({ port, version }, "listening");
-  const first = firstCompany();
-  companies = createCompanyRuntime({ companies: await listCompanies(first), migrationsFolder, migrate, log });
-  await companies.start();
-  await printSetupCode();
-}
-
-start().catch((err) => {
-  log.error(err, "gawd could not start");
-  process.exit(1);
-});

@@ -4,14 +4,12 @@ import postgres from "postgres";
 
 // Same local fallback as client.ts — keeps `npm run db:migrate` working out
 // of the box against the default docker-compose Postgres without requiring
-// DATABASE_URL to be exported manually first. Its own copy: this file is also
-// run compiled (dist/migrate.js), where client.ts's imports do not resolve.
+// DATABASE_URL to be exported manually first.
 const DEFAULT_CONNECTION_STRING = "postgresql://erp:erp_dev_password@localhost:5432/erp";
 
 // Resolved from this file rather than the process cwd, so the same call works
-// from the CLI (cwd packages/db) and from the test setup (cwd apps/api). In
-// the api's bundle (apps/api/dist/server.js) this module's address is the
-// bundle's, so the server passes the folder itself (options.folder).
+// from the CLI (cwd packages/db), from the api container's start command (cwd
+// /app) and from the test setup (cwd apps/api).
 const MIGRATIONS_FOLDER = fileURLToPath(new URL("../drizzle", import.meta.url));
 
 // Session-level advisory lock held while migrating, so two processes starting
@@ -37,21 +35,7 @@ const MIGRATION_LOCK_KEY = 4_810_270_190;
 // broke a fresh install while every upgrade one version at a time worked. A
 // migration that adds an enum value and uses it in the same file still needs
 // to be split in two.
-//
-// newerDatabase: the database has migrations this program does not know — an
-// older version started against a newer database. They are left alone and the
-// program runs (as before); the caller can say so in the log.
-//
-// lockTimeoutMs: give up (55P03) when somebody else holds a lock for longer
-// than this, the advisory one included. Without it two simultaneous starts
-// wait for each other.
-//
-// onlyEmpty: install into an empty database, but refuse one in use that lacks
-// migrations — `npm run dev:api` must not migrate a database by itself.
-export async function runMigrations(
-  connectionString?: string,
-  options: { folder?: string; lockTimeoutMs?: number; onlyEmpty?: boolean } = {}
-): Promise<{ applied: number; newerDatabase: boolean }> {
+export async function runMigrations(connectionString?: string) {
   // max_lifetime null: postgres.js otherwise recycles a connection after
   // 30–60 minutes, and a new connection would silently drop the session's
   // advisory lock between two migrations of a long run.
@@ -62,13 +46,12 @@ export async function runMigrations(
   const client = postgres(connectionString ?? process.env.DATABASE_URL ?? DEFAULT_CONNECTION_STRING, {
     max: 1,
     max_lifetime: null,
-    ...(options.lockTimeoutMs === undefined ? {} : { connection: { lock_timeout: options.lockTimeoutMs } }),
     onnotice: (notice) => {
       if (notice.code !== "42P06" && notice.code !== "42P07") console.log(notice);
     },
   });
   try {
-    const migrations = readMigrationFiles({ migrationsFolder: options.folder ?? MIGRATIONS_FOLDER });
+    const migrations = readMigrationFiles({ migrationsFolder: MIGRATIONS_FOLDER });
     assertAscendingJournal(migrations.map((m) => m.folderMillis));
     await client`select pg_advisory_lock(${MIGRATION_LOCK_KEY})`;
     try {
@@ -84,11 +67,8 @@ export async function runMigrations(
         select created_at from drizzle.__drizzle_migrations order by created_at desc limit 1
       `;
       const lastMillis = last?.created_at == null ? null : Number(last.created_at);
-      const pending = migrations.filter((m) => lastMillis === null || m.folderMillis > lastMillis);
-      if (options.onlyEmpty && lastMillis !== null && pending.length > 0) {
-        throw new Error(`the database lacks ${pending.length} migration(s) — run npm run db:migrate`);
-      }
-      for (const migration of pending) {
+      for (const migration of migrations) {
+        if (lastMillis !== null && migration.folderMillis <= lastMillis) continue;
         await client.begin(async (tx) => {
           for (const statement of migration.sql) {
             await tx.unsafe(statement);
@@ -99,7 +79,6 @@ export async function runMigrations(
           `;
         });
       }
-      return { applied: pending.length, newerDatabase: lastMillis !== null && lastMillis > (migrations.at(-1)?.folderMillis ?? 0) };
     } finally {
       await client`select pg_advisory_unlock(${MIGRATION_LOCK_KEY})`;
     }

@@ -56,7 +56,7 @@ async function deliveriesOf(pluginId: string) {
 beforeEach(async () => {
   await db.execute(TRUNCATE);
   await db.execute(DELETE_GROUPS);
-  pluginEvents.of(db).invalidate();
+  pluginEvents.invalidate();
 });
 
 afterAll(async () => {
@@ -124,7 +124,7 @@ describe("emit", () => {
         // … the load starts (generation taken synchronously), and the
         // install's invalidate lands while it is in flight.
         const emitted = pluginEvents.emit(tx, { type: "article.created", entityId: ENTITY, entityNumber: "1" });
-        pluginEvents.of(db).invalidate();
+        pluginEvents.invalidate();
         return emitted;
       },
       { isolationLevel: "repeatable read" }
@@ -153,7 +153,7 @@ describe("the dispatcher", () => {
     await pluginEvents.emit(db, { type: "article.created", entityId: ENTITY, entityNumber: "1001", data: { ref: "x" } });
     const fetch = fakeFetch(() => 204);
     const time = clock();
-    const dispatcher = createPluginDispatcher({ repo, events: pluginEvents.of(db), fetch: fetch.fn, now: time.now });
+    const dispatcher = createPluginDispatcher({ repo, fetch: fetch.fn, now: time.now });
 
     expect(await dispatcher.run()).toEqual({ attempted: 1 });
     expect(fetch.sent).toHaveLength(1);
@@ -179,7 +179,7 @@ describe("the dispatcher", () => {
     await pluginEvents.emit(db, { type: "article.created", entityId: ENTITY, entityNumber: "1001" });
     const fetch = fakeFetch(() => 500);
     const time = clock();
-    const dispatcher = createPluginDispatcher({ repo, events: pluginEvents.of(db), fetch: fetch.fn, now: time.now });
+    const dispatcher = createPluginDispatcher({ repo, fetch: fetch.fn, now: time.now });
 
     const waits = [1, 5, 30, 120, 360, 720];
     for (const [index, minutes] of waits.entries()) {
@@ -206,7 +206,7 @@ describe("the dispatcher", () => {
     const timeout = Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
     const network = new TypeError("fetch failed: connect ECONNREFUSED 10.1.2.3:8080");
     const fetch = fakeFetch((n) => (n === 1 ? timeout : n === 2 ? network : 302));
-    const dispatcher = createPluginDispatcher({ repo, events: pluginEvents.of(db), fetch: fetch.fn, now: clock().now });
+    const dispatcher = createPluginDispatcher({ repo, fetch: fetch.fn, now: clock().now });
     await dispatcher.run();
     const errors = (await deliveriesOf(plugin.id)).map((d) => d.lastError).sort();
     expect(errors).toEqual(["Kunde inte ansluta till tillägget", "Omdirigering (302) följs inte", "Tidsgränsen (10 s) överskreds"]);
@@ -218,7 +218,7 @@ describe("the dispatcher", () => {
     // The group changed after the event: checked at delivery.
     await db.update(permissionGroups).set({ permissions: ["lager"] }).where(eq(permissionGroups.id, plugin.groupId));
     const fetch = fakeFetch();
-    await createPluginDispatcher({ repo, events: pluginEvents.of(db), fetch: fetch.fn, now: clock().now }).run();
+    await createPluginDispatcher({ repo, fetch: fetch.fn, now: clock().now }).run();
     expect(fetch.sent).toEqual([]);
     const [delivery] = await deliveriesOf(plugin.id);
     expect(delivery).toMatchObject({ status: "failed", lastError: MISSING_PERMISSION_ERROR, attempts: 0 });
@@ -229,7 +229,7 @@ describe("the dispatcher", () => {
     await pluginEvents.emit(db, { type: "article.created", entityId: ENTITY, entityNumber: "1001" });
     await db.update(plugins).set({ status: "paused" }).where(eq(plugins.id, plugin.id));
     const fetch = fakeFetch();
-    const dispatcher = createPluginDispatcher({ repo, events: pluginEvents.of(db), fetch: fetch.fn, now: clock().now });
+    const dispatcher = createPluginDispatcher({ repo, fetch: fetch.fn, now: clock().now });
     expect(await dispatcher.run()).toEqual({ attempted: 0 });
     expect((await deliveriesOf(plugin.id))[0]).toMatchObject({ status: "pending", attempts: 0 });
 
@@ -242,7 +242,7 @@ describe("the dispatcher", () => {
     const plugin = await insertTestPlugin({ key: "pausat-nu", events: ["article.created"], permissions: ["artiklar"], status: "paused" });
     expect(await pluginEvents.emit(db, { type: "article.created", entityId: ENTITY, entityNumber: "1002" })).toBe(true);
     const fetch = fakeFetch();
-    const dispatcher = createPluginDispatcher({ repo, events: pluginEvents.of(db), fetch: fetch.fn, now: clock().now });
+    const dispatcher = createPluginDispatcher({ repo, fetch: fetch.fn, now: clock().now });
     expect(await dispatcher.run()).toEqual({ attempted: 0 });
     expect((await deliveriesOf(plugin.id))[0]).toMatchObject({ status: "pending", attempts: 0 });
 
@@ -257,8 +257,8 @@ describe("the dispatcher", () => {
     for (let i = 0; i < 12; i++) await pluginEvents.emit(db, { type: "article.created", entityId: ENTITY, entityNumber: String(i) });
     const fetch = fakeFetch();
     const time = clock();
-    const one = createPluginDispatcher({ repo, events: pluginEvents.of(db), fetch: fetch.fn, now: time.now });
-    const two = createPluginDispatcher({ repo, events: pluginEvents.of(db), fetch: fetch.fn, now: time.now });
+    const one = createPluginDispatcher({ repo, fetch: fetch.fn, now: time.now });
+    const two = createPluginDispatcher({ repo, fetch: fetch.fn, now: time.now });
     const [a, b] = await Promise.all([one.run(), two.run()]);
     expect(a.attempted + b.attempted).toBe(12);
     const numbers = fetch.sent.map((s) => JSON.parse(s.body).data.number).sort();
@@ -312,7 +312,7 @@ describe("the alert Tillägg som inte tar emot händelser", () => {
     const tested = await insertTestPlugin({ key: "testad", events: [], permissions: [] });
     await repo.createTestDelivery(tested, new Date(Date.now() + 60_000));
     const fetch = fakeFetch(() => 500);
-    const dispatcher = createPluginDispatcher({ repo, events: pluginEvents.of(db), fetch: fetch.fn, now: clock().now });
+    const dispatcher = createPluginDispatcher({ repo, fetch: fetch.fn, now: clock().now });
     await dispatcher.run();
     const [testDelivery] = await deliveriesOf(tested.id);
     await dispatcher.deliverNow(testDelivery!.id);

@@ -12,7 +12,6 @@ import { requireRole } from "../../auth/middleware/auth.middleware.js";
 import { MO_READ, TERMINAL_READ } from "../../auth/middleware/access-rules.js";
 import { contentDisposition } from "../service/content-disposition.js";
 import { errorBody } from "../service/error-body.js";
-import { logoContentType } from "../service/logo-file.js";
 import type { SystemService } from "../service/system.service.js";
 import { UnknownThemeError } from "../service/themes.errors.js";
 import {
@@ -47,19 +46,11 @@ export async function systemRoutes(app: FastifyInstance, opts: { service: System
   app.post("/company-info/logo", { preHandler: requireRole("admin") }, async (req, reply) => {
     const file = await req.file({ limits: { fileSize: MAX_LOGO_BYTES } });
     if (!file) return reply.code(400).send({ error: "No file provided", code: "logo-file-missing" });
-    let buffer: Buffer;
-    try {
-      buffer = await file.toBuffer();
-    } catch (err) {
-      // toBuffer() throws once the limit is hit.
-      if ((err as { code?: unknown }).code !== "FST_REQ_FILE_TOO_LARGE") throw err;
-      return reply.code(400).send({ error: "The logo may be at most 2 MB", code: "logo-file-too-large" });
+    if (!file.mimetype.startsWith("image/")) {
+      return reply.code(400).send({ error: "Only image files are allowed", code: "invalid-logo-file-type" });
     }
-    const contentType = logoContentType(buffer);
-    if (!contentType) {
-      return reply.code(400).send({ error: "The logo must be a readable PNG or JPEG image", code: "invalid-logo-file-type" });
-    }
-    await service.updateLogo(buffer, contentType, req.user!.id);
+    const buffer = await file.toBuffer();
+    await service.updateLogo(buffer, file.mimetype, req.user!.id);
     return reply.code(204).send();
   });
 

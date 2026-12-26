@@ -214,7 +214,7 @@ Favoriterna står grupperade per modul som under **Ändra** i menyn. Pilarna vid
 **System → Företagsinformation** innehåller:
 
 - företagets namn, organisationsnummer, adress/postnummer, kontaktuppgifter och webbplats
-- **företagslogotyp** (uppladdning, max 2 MB). Bilden ska vara i formatet PNG eller JPEG. Andra format, till exempel SVG och WebP, tas inte emot, eftersom de inte går att skriva ut på dokumenten.
+- **företagslogotyp** (uppladdning, max 2 MB).
 
 Uppgifterna används på dokument som inköpsorder och ordererkännande.
 
@@ -784,7 +784,7 @@ Exempeldata kan bara skapas på en tom installation:
 
 **Börja på riktigt.** Exempeldatan kan inte tas bort post för post. När du har provat färdigt:
 
-1. Kör `sudo gawd börja-om`. Det tömmer hela databasen och startar gawd som en ny installation. Kommandot kräver att du skriver RADERA, och sparar det som fanns före i en fil bland säkerhetskopiorna.
+1. Kör `sudo gawd börja-om`. Det tömmer hela databasen och startar gawd som en ny installation. Kommandot tar en säkerhetskopia först och kräver att du skriver RADERA.
 2. Skapa den första användaren igen med engångskoden (`sudo gawd kod`).
 
 Se [Kommandot gawd](/hjalp/drift-utveckling#kommandot-gawd).
@@ -1458,7 +1458,7 @@ Dokumentkolumnen länkar till respektive order/förfrågan/faktura. En betalning
 
 ## Säkerhetskopiering
 
-**System → Säkerhetskopiering** (endast administratörer). Knappen **Ladda ner säkerhetskopia** skapar och laddar ner en **komplett** kopia av hela databasen som en komprimerad SQL-fil (`.sql.gz`). Filens namn säger när kopian är tagen: `erp-2026-12-25_1412.sql.gz` är från den 25 december 2026 kl. 14.12.
+**System → Säkerhetskopiering** (endast administratörer). Knappen **Ladda ner säkerhetskopia** skapar och laddar ner en **komplett** kopia av hela databasen som en komprimerad SQL-fil (`.sql.gz`).
 
 Kopian innehåller allt i systemet — artiklar, lager, ordrar, förfrågningar, leverantörsfakturor, kunder/leverantörer, uppladdade ritningar, leverantörsfakturornas underlag, företagslogotypen och inställningar. All data ligger i databasen; inget lagras separat på disk.
 
@@ -1469,7 +1469,7 @@ Kopian innehåller allt i systemet — artiklar, lager, ordrar, förfrågningar,
 **Nattlig och extern kopia.** Utöver knappen körs en **automatisk säkerhetskopia varje natt** på servern.
 
 - Den ligger på samma disk som databasen. Bokföringslagens krav på att räkenskapsinformationen bevaras betryggande i sju år uppfylls därför av den **krypterade externa säkerhetskopian** med årsarkiv. Den sätts upp på servern, se [Krypterad extern backup](/hjalp/drift-utveckling#krypterad-extern-backup-bokforingslagen).
-- Att **återställa** en kopia görs på servern med kommandot `gawd återställ`, se [Återställa en säkerhetskopia](/hjalp/drift-utveckling#aterstalla-en-sakerhetskopia). Hur ni byter server står i [Flytta gawd till en ny server](/hjalp/drift-utveckling#flytta-gawd-till-en-ny-server).
+- Att **återställa** en kopia (eller flytta systemet till en ny server) görs på servern enligt drift-guiden — se [Drift & utveckling](/hjalp/drift-utveckling).
 
 ### Krypterade nycklar och lösenord
 

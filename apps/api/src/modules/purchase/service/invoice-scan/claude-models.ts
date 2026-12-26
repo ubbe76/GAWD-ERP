@@ -55,29 +55,23 @@ export function tryNextModel(err: unknown, model: string): boolean {
 export const MODEL_LIST_TTL_MS = 6 * 60 * 60 * 1000;
 
 // The model list per API key, kept in memory, and the models that turned a
-// request down since it was read. One per key: the companies in an
-// installation share the directory and may have a key each.
+// request down since it was read.
 export function createModelDirectory(now: () => number = Date.now) {
-  const lists = new Map<string, { readAt: number; models: ModelInfo[]; refused: Set<string> }>();
-  const isOld = (list: { readAt: number }) => now() - list.readAt >= MODEL_LIST_TTL_MS;
+  let current: { apiKey: string; readAt: number; models: ModelInfo[]; refused: Set<string> } | null = null;
 
   return {
     // `list` is asked at most every sixth hour. Without an answer the list
     // read before stands, else the tested models, and the next call asks again.
     async candidates(setting: InvoiceScanAiModel, apiKey: string, list: () => Promise<ModelInfo[]>): Promise<string[]> {
       if (lineOfSetting(setting) === null) return [setting];
-      let known = lists.get(apiKey);
-      if (!known || isOld(known)) {
+      if (current === null || current.apiKey !== apiKey || now() - current.readAt >= MODEL_LIST_TTL_MS) {
         try {
-          known = { readAt: now(), models: await list(), refused: new Set() };
-          // A key that was replaced leaves nothing behind.
-          if (!lists.has(apiKey)) for (const [key, other] of lists) if (isOld(other)) lists.delete(key);
-          lists.set(apiKey, known);
+          current = { apiKey, readAt: now(), models: await list(), refused: new Set() };
         } catch {
-          if (!known) return modelCandidates(setting, []);
+          if (current?.apiKey !== apiKey) return modelCandidates(setting, []);
         }
       }
-      return modelCandidates(setting, known.models, known.refused);
+      return modelCandidates(setting, current.models, current.refused);
     },
 
     // Runs `call` on the candidates in order. A model that turned the request
@@ -88,7 +82,7 @@ export function createModelDirectory(now: () => number = Date.now) {
       for (const [index, model] of candidates.entries()) {
         try {
           const answer = await call(model);
-          for (const id of refused) lists.get(apiKey)?.refused.add(id);
+          if (current?.apiKey === apiKey) for (const id of refused) current.refused.add(id);
           return answer;
         } catch (err) {
           if (index === candidates.length - 1 || !tryNextModel(err, model)) throw err;

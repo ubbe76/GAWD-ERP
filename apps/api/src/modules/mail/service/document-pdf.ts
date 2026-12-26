@@ -18,7 +18,6 @@ import { formatDecimals, formatNumber, formatQuantity } from "./number-format.js
 // formatNumber and formatQuantity live in their own leaf (no pdfkit) —
 // re-exported for the callers that import them from here.
 export { formatNumber, formatQuantity };
-import { logoContentType } from "../../system/service/logo-file.js";
 import type { SystemService } from "../../system/service/system.service.js";
 import { stockholmDateOf } from "../../system/service/delivery-days.js";
 
@@ -1416,9 +1415,7 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
   // `compact` is the outgoing documents' strip (Mindre huvud, 2026-11-13):
   // the street address and postal town share one line.
   async function startDocument(options: { landscape?: boolean; compact?: boolean } = {}) {
-    const [company, stored] = await Promise.all([system.getCompanyInfo(), system.getLogo()]);
-    // Only a logo pdfkit can read: a damaged one ends the process (logo-file.ts).
-    const logo = stored?.logo && logoContentType(stored.logo) ? stored.logo : null;
+    const [company, logo] = await Promise.all([system.getCompanyInfo(), system.getLogo()]);
 
     // bufferPages keeps pages addressable so the footer can be stamped on
     // every page after the content is laid out.
@@ -1463,9 +1460,9 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
 
       // Logo top-right. pdfkit reads PNG/JPEG buffers; anything else is skipped.
       let logoDrawn = false;
-      if (logo) {
+      if (logo?.logo) {
         try {
-          doc.image(logo, doc.page.width - PAGE_MARGIN - 120, PAGE_MARGIN - 5, { fit: [120, 45], align: "right" });
+          doc.image(logo.logo, doc.page.width - PAGE_MARGIN - 120, PAGE_MARGIN - 5, { fit: [120, 45], align: "right" });
           logoDrawn = true;
         } catch {
           // Unsupported image format — render without logo rather than failing the document.

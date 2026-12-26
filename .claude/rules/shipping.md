@@ -40,7 +40,7 @@ Spec `docs/superpowers/specs/2026-10-07-frakt-sendify-design.md`.
 
 ## Spårning (etapp 2)
 
-- `tracking.service.ts` (`trackShipment` delas av **Uppdatera spårning** och jobbet). `apps/api/src/scheduler.ts` startas bara via `company-schedulers.ts`, aldrig `buildApp`; kontrollerar var 5:e minut mot `freight_tracking_interval`, en körning åt gången via leasen `freight_tracking_lease_until` (atomisk upsert, 15 min), `freight_last_tracking_run_at` stämplas efter körningen. Försändelser bokade för mer än 60 dagar sedan spåras inte automatiskt; DELIVERED ⇒ `delivered` villkorat på `booked`. `trackingStatusLabel` (`tracking-status.ts`) ger svenska etiketter (händelserna bär `statusLabel`); scheduler/spårning loggar via `app.log`; webben formaterar tider i Stockholmstid (`apps/web/lib/date.ts`); schedulerns `stop()` väntar in en pågående tick.
+- `tracking.service.ts` (`trackShipment` delas av **Uppdatera spårning** och jobbet). `apps/api/src/scheduler.ts` startas bara från `server.ts`, aldrig `buildApp`; kontrollerar var 5:e minut mot `freight_tracking_interval`, en körning åt gången via leasen `freight_tracking_lease_until` (atomisk upsert, 15 min), `freight_last_tracking_run_at` stämplas efter körningen. Försändelser bokade för mer än 60 dagar sedan spåras inte automatiskt; DELIVERED ⇒ `delivered` villkorat på `booked`. `trackingStatusLabel` (`tracking-status.ts`) ger svenska etiketter (händelserna bär `statusLabel`); scheduler/spårning loggar via `app.log`; webben formaterar tider i Stockholmstid (`apps/web/lib/date.ts`); schedulerns `stop()` väntar in en pågående tick.
 
 ## Förmedlare: Sendify, nShift och Shipmondo (migration 0221)
 

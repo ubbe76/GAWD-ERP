@@ -40,42 +40,24 @@ const SUBSCRIPTION_CACHE_MS = 60_000;
 const KICK_DELAY_MS = 1_000;
 const PLUGIN_FK = "plugin_deliveries_plugin_id_plugins_id_fk";
 
-interface OutboxState {
-  cache: { types: Set<string>; loadedAt: number } | null;
-  // Bumped by every invalidate(): a load that started before an invalidate
-  // answers its caller but never stores its (possibly stale) set.
-  generation: number;
-  kickHandler: (() => void) | null;
-  kickTimer: NodeJS.Timeout | null;
-}
-
-// One state per database: several companies run in the same process, and a
-// shared cache lost company 2's events for up to a minute after company 1,
-// without plugins, had filled it. emit() gets the database or a transaction;
-// what the two share is drizzle's dialect object, made once per drizzle()
-// call — an internal field, so plugin-events.integration.test.ts guards it.
-const states = new WeakMap<object, OutboxState>();
-
-function stateOf(dbc: Db | Tx): OutboxState {
-  const key = (dbc as unknown as { dialect?: object }).dialect;
-  if (!key) throw new Error("plugin-events: drizzle's dialect is not on the database handle any more");
-  let state = states.get(key);
-  if (!state) states.set(key, (state = { cache: null, generation: 0, kickHandler: null, kickTimer: null }));
-  return state;
-}
+let cache: { types: Set<string>; loadedAt: number } | null = null;
+// Bumped by every invalidate(): a load that started before an invalidate
+// answers its caller but never stores its (possibly stale) set.
+let generation = 0;
+let kickHandler: (() => void) | null = null;
+let kickTimer: NodeJS.Timeout | null = null;
 
 async function subscribedTypes(dbc: Db | Tx): Promise<Set<string>> {
-  const state = stateOf(dbc);
   const now = Date.now();
-  if (state.cache && now - state.cache.loadedAt < SUBSCRIPTION_CACHE_MS) return state.cache.types;
-  const startedAt = state.generation;
+  if (cache && now - cache.loadedAt < SUBSCRIPTION_CACHE_MS) return cache.types;
+  const startedAt = generation;
   // Every status: a paused plugin's deliveries wait for Aktivera.
   const rows = await dbc.select({ events: sql<unknown>`${plugins.manifest} -> 'webhook' -> 'events'` }).from(plugins);
   const types = new Set<string>();
   for (const row of rows) {
     if (Array.isArray(row.events)) for (const type of row.events) if (typeof type === "string") types.add(type);
   }
-  if (state.generation === startedAt) state.cache = { types, loadedAt: now };
+  if (generation === startedAt) cache = { types, loadedAt: now };
   return types;
 }
 
@@ -114,13 +96,13 @@ async function lockEach(sp: Tx, type: PluginEventType): Promise<Subscriber[]> {
 // A plugin row that vanished under the emit (see the header).
 const pluginGone = (err: unknown) => isSerializationFailure(err) || isForeignKeyViolation(err, PLUGIN_FK);
 
-function scheduleKick(state: OutboxState) {
-  if (!state.kickHandler || state.kickTimer) return;
-  state.kickTimer = setTimeout(() => {
-    state.kickTimer = null;
-    state.kickHandler?.();
+function scheduleKick() {
+  if (!kickHandler || kickTimer) return;
+  kickTimer = setTimeout(() => {
+    kickTimer = null;
+    kickHandler?.();
   }, KICK_DELAY_MS);
-  state.kickTimer.unref();
+  kickTimer.unref();
 }
 
 export const pluginEvents = {
@@ -162,39 +144,30 @@ export const pluginEvents = {
         wrote = false;
       }
     }
-    if (wrote) scheduleKick(stateOf(dbc));
+    if (wrote) scheduleKick();
     return wrote;
   },
 
-  // The rest of one database's outbox, for the plugin service and the
-  // dispatcher of the app that serves it.
-  of(database: Db) {
-    const state = stateOf(database);
-    return {
-      // After every committed change to plugins (install, manifest, status,
-      // uninstall) — the next emit reloads the subscribed types.
-      invalidate() {
-        state.generation++;
-        state.cache = null;
-      },
+  // After every committed change to plugins (install, manifest, status,
+  // uninstall) — the next emit reloads the subscribed types.
+  invalidate() {
+    generation++;
+    cache = null;
+  },
 
-      // A nudge without an emit (Aktivera, Skicka igen).
-      kick() {
-        scheduleKick(state);
-      },
+  // A nudge without an emit (Aktivera, Skicka igen).
+  kick() {
+    scheduleKick();
+  },
 
-      // The dispatcher's nudge. Set only by the real server (the company
-      // runtime via the dispatcher's enableKick) — never by buildApp, so
-      // tests never deliver in the background.
-      setKickHandler(handler: (() => void) | null) {
-        state.kickHandler = handler;
-        if (!handler && state.kickTimer) {
-          clearTimeout(state.kickTimer);
-          state.kickTimer = null;
-        }
-      },
-    };
+  // The dispatcher's nudge. Set only by the real server (server.ts via the
+  // dispatcher's enableKick) — never by buildApp, so tests never deliver in
+  // the background.
+  setKickHandler(handler: (() => void) | null) {
+    kickHandler = handler;
+    if (!handler && kickTimer) {
+      clearTimeout(kickTimer);
+      kickTimer = null;
+    }
   },
 };
-
-export type PluginEventsOfDatabase = ReturnType<typeof pluginEvents.of>;

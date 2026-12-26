@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -15,7 +16,6 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { copyScripts } from "./helpers/installation-scripts";
 
 // Installationsskriptet (scripts/installera.sh), kommandot gawd
 // (scripts/nav.sh) och de färdigbyggda images (.github/workflows/images.yml),
@@ -49,10 +49,6 @@ const proxmoxInstaller = read("scripts/installera-proxmox.sh");
 const synologyInstaller = read("scripts/installera-synology.sh");
 const nav = read("scripts/nav.sh");
 const backup = read("scripts/backup-db.sh");
-// What nav.sh and backup-db.sh source: the databases and their files, and
-// replacing a database by a copy (gawd återställ, gawd börja-om).
-const databasesLib = read("scripts/lib/databaser.sh");
-const restoreLib = read("scripts/lib/aterstall.sh");
 const compose = read("docker-compose.yml");
 const workflow = read(".github/workflows/images.yml");
 const envExample = read(".env.example");
@@ -200,9 +196,9 @@ describe("installationsskriptet", () => {
 
   it("gawd answers every command its help names", () => {
     const help = body(nav, "cmd_hjalp");
-    const commands = [...help.matchAll(/\$NAV_CMD ([a-zåäö-]+)/g)].map((m) => m[1]!);
+    const commands = [...help.matchAll(/\$NAV_CMD ([a-zäö-]+)/g)].map((m) => m[1]!);
     expect(new Set(commands)).toEqual(
-      new Set(["status", "uppdatera", "säkerhetskopia", "återställ", "loggar", "starta", "stoppa", "omstart", "kod", "adress", "version", "exempeldata", "börja-om"])
+      new Set(["status", "uppdatera", "säkerhetskopia", "loggar", "starta", "stoppa", "omstart", "kod", "adress", "version", "exempeldata", "börja-om"])
     );
     const dispatch = nav.slice(nav.lastIndexOf('case "${1:-hjälp}" in'));
     for (const command of commands) expect(dispatch).toMatch(new RegExp(`(^|\\n)\\s+(\\S+ \\| )*${command}( \\||\\))`));
@@ -255,34 +251,25 @@ describe("exempeldata och börja om (gawd)", () => {
   const dockerfile = read("apps/api/Dockerfile");
 
   it("runs the api image's own command, which build.mjs bundles next to the server", () => {
-    expect(build).toMatch(/entryPoints: \{[^}]*\bexempeldata: "src\/cli\/exempeldata\.ts"/);
+    expect(build).toContain('entryPoints: { server: "src/server.ts", exempeldata: "src/cli/exempeldata.ts" }');
     expect(build).toContain('outdir: "dist"');
     expect(existsSync(new URL("apps/api/src/cli/exempeldata.ts", root))).toBe(true);
     expect(dockerfile).toContain("COPY --from=build /app/apps/api/dist ./apps/api/dist");
-    expect(dockerfile).toContain('CMD ["node", "apps/api/dist/server.js"]');
+    expect(dockerfile).toContain("node apps/api/dist/server.js");
     expect(body(nav, "cmd_exempeldata")).toContain("docker compose exec -T api node apps/api/dist/exempeldata.js");
   });
 
-  it("empties the database only after RADERA on the terminal, and never by removing the volume", () => {
-    // The volume holds every company's database: an empty database takes the
-    // company's place by the same swap as a restore, and what was there is
-    // saved to a file (nav-aterstall.test.ts runs it).
-    const reset = body(restoreLib, "cmd_borja_om");
-    const asked = reset.indexOf('ask "Skriv RADERA för att fortsätta: "');
+  it("empties the database only after RADERA on the terminal and a backup", () => {
+    const reset = body(nav, "cmd_borja_om");
     const typed = reset.indexOf('[ "$answer" = RADERA ] || die');
-    const created = reset.indexOf("CREATE DATABASE");
-    const swapped = reset.indexOf("run_detached borja-om");
-    expect(body(restoreLib, "ask")).toContain("IFS= read -r answer <&3");
-    expect(body(restoreLib, "open_terminal")).toContain('exec 3< "$NAV_TTY"');
-    expect(restoreLib).toContain("NAV_TTY=${NAV_TTY:-/dev/tty}");
-    expect(asked).toBeGreaterThan(0);
-    expect(typed).toBeGreaterThan(asked);
-    expect(created).toBeGreaterThan(typed);
-    expect(swapped).toBeGreaterThan(created);
-    expect(nav).toMatch(/\n\s+börja-om \| borja-om\) shift; cmd_borja_om "\$\{1:-\}" ;;/);
-    for (const script of [installer, macInstaller, synologyInstaller, nav, backup, databasesLib, restoreLib]) {
-      expect(code(script).map(({ line }) => line).join("\n")).not.toMatch(/down\s+(-\S+\s+)*(-v|--volumes)\b/);
-    }
+    const backedUp = reset.indexOf('"$NAV_DIR/scripts/backup-db.sh" || die');
+    const emptied = reset.indexOf("docker compose down -v");
+    expect(reset).toContain("IFS= read -r answer < /dev/tty");
+    expect(typed).toBeGreaterThan(0);
+    expect(backedUp).toBeGreaterThan(typed);
+    expect(emptied).toBeGreaterThan(backedUp);
+    // The only `down -v` in the scripts.
+    for (const script of [installer, macInstaller, synologyInstaller, nav.replace(reset, ""), backup]) expect(script).not.toContain("down -v");
   });
 
   it("removes the previous versions' images after an update, never the running ones", () => {
@@ -298,40 +285,18 @@ describe("installationen på Mac", () => {
   // are skipped; nav.sh's Linux-only lines: switching to the owner with runuser (behind
   // its check), the git checkout's release lookup and Linux's advice when
   // Docker does not answer.
-  // And the two helpers that only the root branch behind that check calls.
-  const LINUX_ONLY_IN_NAV = [
-    /^\s+if command -v runuser > \/dev\/null 2>&1; then$/,
-    /^\s+exec runuser /,
-    /^owner_home\(\) \{ getent passwd /,
-    /^as_owner\(\) \{ runuser -u /,
-    /sort -V/,
-    /Starta det med: sudo systemctl start docker"$/,
-  ];
+  const LINUX_ONLY_IN_NAV = [/^\s+if command -v runuser > \/dev\/null 2>&1; then$/, /^\s+exec runuser /, /sort -V/, /Starta det med: sudo systemctl start docker"$/];
 
   it.each([
     ["scripts/installera-mac.sh", macInstaller],
     ["scripts/nav.sh", nav],
     ["scripts/backup-db.sh", backup],
-    ["scripts/lib/databaser.sh", databasesLib],
-    ["scripts/lib/aterstall.sh", restoreLib],
   ])("%s uses only what macOS's bash 3.2 and BSD tools have", (path, script) => {
     expect(forbiddenIn(path, script, path === "scripts/nav.sh" ? LINUX_ONLY_IN_NAV : [])).toEqual([]);
   });
 
   it("keeps nav.sh's Linux-only lines behind their checks", () => {
-    const switched = /if command -v runuser > \/dev\/null 2>&1; then\n([\s\S]*?)\n\s+exec runuser /.exec(nav);
-    expect(switched).not.toBeNull();
-    // Between the check and the switch: only the look at the file named to
-    // `återställ`, which the owner may not be able to read.
-    expect(switched![1]!.split("\n").map((line) => line.trim())).toEqual([
-      'case "${1:-}" in',
-      'återställ | aterstall) if [ $# -ge 2 ]; then refuse_unreadable_copy "$@"; fi ;;',
-      "esac",
-    ]);
-    // The helpers with Linux's commands are used by that look alone.
-    const callers = code(nav).filter(({ line }) => /\b(as_owner|owner_home)\b/.test(line) && !/^(as_owner|owner_home)\(\)/.test(line));
-    const look = body(nav, "refuse_unreadable_copy");
-    for (const { line } of callers) expect(look.includes(line) || line.includes("exec runuser "), line).toBe(true);
+    expect(nav).toMatch(/if command -v runuser > \/dev\/null 2>&1; then\n\s+exec runuser /);
     const latest = body(nav, "latest_release");
     expect(latest.indexOf("if [ -d .git ]; then")).toBeGreaterThanOrEqual(0);
     expect(latest.indexOf("if [ -d .git ]; then")).toBeLessThan(latest.indexOf("sort -V"));
@@ -372,10 +337,7 @@ describe("installationen på Mac", () => {
     expect(macInstaller).toMatch(/<key>Hour<\/key>\n\s+<integer>2<\/integer>\n\s+<key>Minute<\/key>\n\s+<integer>30<\/integer>/);
     // A Mac has no sg; Docker Desktop's socket is the user's own (and root,
     // on a Synology, needs no group).
-    // nav.sh runs as the owner, with the group, and says DOCKER_DIRECT=1.
-    expect(databasesLib).toContain('if [ "${DOCKER_DIRECT:-}" != 1 ] && [ "$(id -u)" != 0 ] && command -v sg > /dev/null 2>&1; then');
-    expect(backup).toContain('. "$REPO_DIR/scripts/lib/databaser.sh"');
-    expect(nav).toMatch(/\nDOCKER_DIRECT=1\n/);
+    expect(backup).toContain('if [ "$(id -u)" != 0 ] && command -v sg > /dev/null 2>&1; then');
   });
 
   it("refuses root and accepts Docker's terms only with the user's own yes", () => {
@@ -421,13 +383,7 @@ describe("installationen på Proxmox VE", () => {
 
   it("shows gawd without sudo where there is none — the container has no sudo", () => {
     expect(installer).toMatch(/NAV_CMD="sudo gawd"\nAS_NAV_LOGIN="sudo -iu \$NAV_USER"\nif ! command -v sudo > \/dev\/null 2>&1; then\n\s+NAV_CMD="gawd"/);
-    expect(nav).toMatch(/ADMIN="sudo "\n\s+command -v sudo > \/dev\/null 2>&1 \|\| ADMIN=""/);
-    expect(nav).toContain('NAV_CMD="$ADMIN$COMMAND"');
-    // Every line nav.sh and its restore show is built from that, never a
-    // literal "sudo gawd": an installation made by hand has no such command.
-    for (const script of [nav, restoreLib]) {
-      expect(code(script).filter(({ line }) => /sudo (gawd|nav)\b/.test(line)).map(({ line }) => line.trim())).toEqual([]);
-    }
+    expect(nav).toMatch(/NAV_CMD="sudo \$NAME"\n\s+command -v sudo > \/dev\/null 2>&1 \|\| NAV_CMD="\$NAME"/);
     const literal = installer.split("\n").filter((line) => /sudo (gawd|nav|-iu)/.test(line) && !line.trim().startsWith("#"));
     expect(literal).toEqual(['NAV_CMD="sudo gawd"', 'AS_NAV_LOGIN="sudo -iu $NAV_USER"']);
   });
@@ -456,10 +412,7 @@ describe("installationen på Synology", () => {
     // nav.sh and backup-db.sh read the same key; nav.sh names no other place.
     expect(nav).toContain("BACKUP_DIR=$(env_value NAV_BACKUP_DIR 2> /dev/null || true)");
     expect(backup).toContain(`sed -n 's/^NAV_BACKUP_DIR=//p' "$REPO_DIR/.env"`);
-    // The first line is root's view of the same place, before it has become
-    // the owner: where a file the owner cannot read is to be put.
     expect(code(nav).filter(({ line }) => line.includes("backups/nav-erp")).map(({ line }) => line.trim())).toEqual([
-      "backups=${backups:-$(owner_home)/backups/nav-erp}",
       "BACKUP_DIR=${BACKUP_DIR:-$HOME/backups/nav-erp}",
     ]);
   });
@@ -513,10 +466,11 @@ describe("kommandot gawd, förut nav", () => {
     const dir = mkdtempSync(join(tmpdir(), "gawd-kommando-"));
     dirs.push(dir);
     const bin = join(dir, "bin");
+    mkdirSync(join(dir, "Nav-ERP", "scripts"), { recursive: true });
     mkdirSync(bin);
     const script = join(dir, "Nav-ERP", "scripts", "nav.sh");
-    // With scripts/lib, which nav.sh sources.
-    copyScripts(join(dir, "Nav-ERP"), ["nav.sh"]);
+    copyFileSync(new URL("scripts/nav.sh", root), script);
+    chmodSync(script, 0o755);
     writeFileSync(join(dir, "Nav-ERP", ".env"), "NAV_VERSION=0.8.53\n");
     symlinkSync(script, join(bin, "nav"));
     return { bin, script };

@@ -128,12 +128,9 @@ export function createShippingService(deps: {
   settings: FreightSettingsService;
   audit: AuditWriter;
   now?: () => Date;
-  // The app's log, so that a line says which company it is about.
-  log?: (msg: string, extra?: unknown) => void;
 }) {
   const { repo, settings, audit } = deps;
   const now = deps.now ?? (() => new Date());
-  const log = deps.log ?? ((msg: string, extra?: unknown) => console.error(msg, extra));
 
   const bookingInProgress = (s: Pick<ShipmentRow, "bookingStartedAt">) =>
     s.bookingStartedAt !== null && now().getTime() - s.bookingStartedAt.getTime() < BOOKING_STALE_MS;
@@ -820,7 +817,7 @@ export function createShippingService(deps: {
             price: rate.price,
             currency: rate.currency,
           };
-          log("Booking at the broker may have gone through — the shipment stays a draft", unknown);
+          console.error("Booking at the broker may have gone through — the shipment stays a draft", unknown);
           await audit.log({ entityType: "shipment", entityId: id, action: "booking_unknown", detail: unknown, userId }).catch(() => undefined);
         }
         throw err;
@@ -866,7 +863,7 @@ export function createShippingService(deps: {
           throw new FreightBookingTakenOverError();
         }
       } catch (err) {
-        log("Transport booked at the broker but the shipment could not be marked booked", {
+        console.error("Transport booked at the broker but the shipment could not be marked booked", {
           ...trace,
           error: err instanceof Error ? err.message : String(err),
         });

@@ -2,12 +2,8 @@
 # Restore the Nav-ERP Postgres database from a logical backup (.sql.gz) created
 # by scripts/backup-db.sh or by System → Säkerhetskopiering.
 #
-# WARNING: this REPLACES everything in the target database, in place and with
-# no way back. An installation is restored with `gawd återställ <fil>`
-# (scripts/lib/aterstall.sh), which reads the copy in beside the database,
-# checks it and saves what was there. This script is what remains for going
-# back a version, where the api must not start on the copy (nav.sh shows the
-# line), and for a Postgres that is not an installation's.
+# WARNING: this REPLACES everything in the target database. Used both for
+# disaster recovery and for moving the ERP to a new server.
 set -euo pipefail
 
 # Resolve the postgres container through the compose SERVICE name — the
@@ -23,8 +19,6 @@ if [ -z "$CONTAINER" ]; then
     exit 1
   fi
 fi
-# A format BSD date (macOS) also has, as in backup-db.sh.
-now() { date '+%Y-%m-%dT%H:%M:%S%z'; }
 DB_NAME="${ERP_DB_NAME:-erp}"
 DB_USER="${ERP_DB_USER:-erp}"
 
@@ -56,11 +50,11 @@ fi
 # ON_ERROR_STOP — which is what happens whenever the target has been migrated
 # before, and the api container migrates on start. IF EXISTS because older
 # installs may predate the drizzle schema.
-echo "$(now) Rensar schemana i '${DB_NAME}'…"
+echo "$(date -Is) Rensar schemana i '${DB_NAME}'…"
 $DOCKER exec -i "$CONTAINER" psql -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 \
   -c "DROP SCHEMA IF EXISTS drizzle CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
 
-echo "$(now) Återställer från ${FILE}…"
+echo "$(date -Is) Återställer från ${FILE}…"
 gunzip -c "$FILE" | $DOCKER exec -i "$CONTAINER" psql -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 >/dev/null
 
-echo "$(now) OK: databasen '${DB_NAME}' återställd. Starta om vid behov: docker compose restart api web"
+echo "$(date -Is) OK: databasen '${DB_NAME}' återställd. Starta om vid behov: docker compose restart api web"

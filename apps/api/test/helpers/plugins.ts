@@ -73,7 +73,7 @@ export async function insertTestPlugin(opts: {
       status: opts.status ?? "active",
     })
     .returning();
-  pluginEvents.of(db).invalidate();
+  pluginEvents.invalidate();
   return { id: plugin!.id, key: opts.key, userId: user!.id, groupId: group!.id, apiKey, secret, baseUrl };
 }
 
@@ -83,7 +83,7 @@ export async function removeTestPlugins(): Promise<void> {
   await db.execute(sql`TRUNCATE plugin_deliveries, plugin_events, plugins CASCADE`);
   await db.execute(sql`DELETE FROM users WHERE kind = 'plugin'`);
   await db.execute(sql`DELETE FROM permission_groups WHERE code LIKE 'plg-%'`);
-  pluginEvents.of(db).invalidate();
+  pluginEvents.invalidate();
 }
 
 // The events in the outbox, oldest first.

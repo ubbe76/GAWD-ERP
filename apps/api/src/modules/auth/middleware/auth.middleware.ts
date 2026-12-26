@@ -2,20 +2,9 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { PLUGIN_API_KEY_PREFIX, type UserRole } from "@navet/shared";
 import type { AuthService, PublicUser, RequestPlugin } from "../service/auth.service.js";
 import { errorBody } from "../../system/service/error-body.js";
-import { FIRST_SESSION_COOKIE } from "../../../companies/company-context.js";
 import { ForbiddenError } from "./permission.middleware.js";
 
-// The first company's session cookie. A further company in the same
-// installation has its own (session_<kod>): the browser sends every cookie to
-// the shared address, and with one name a login in one company would end the
-// other's. Read it through sessionCookieOf, never by this name.
-export const SESSION_COOKIE = FIRST_SESSION_COOKIE;
-
-// The cookie of the company this app serves (buildApp decorates it; a bare
-// test app without it is the first company).
-export function sessionCookieOf(req: FastifyRequest): string {
-  return req.server.sessionCookie ?? SESSION_COOKIE;
-}
+export const SESSION_COOKIE = "session";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -165,7 +154,7 @@ export async function authenticatePluginKey(
   req: FastifyRequest,
   reply: FastifyReply
 ): Promise<void> {
-  if (req.cookies[sessionCookieOf(req)]) {
+  if (req.cookies[SESSION_COOKIE]) {
     return void reply.code(400).send(errorBody(new PluginKeyWithSessionError()));
   }
   const found = await authService.verifyPluginKey(key);
@@ -185,7 +174,7 @@ export function requireAuth(authService: AuthService) {
   return async (req: FastifyRequest, reply: FastifyReply) => {
     const pluginKey = pluginKeyOf(req);
     if (pluginKey) return authenticatePluginKey(authService, pluginKey, req, reply);
-    const token = req.cookies[sessionCookieOf(req)];
+    const token = req.cookies[SESSION_COOKIE];
     const user = token ? await authService.verifyToken(token) : null;
     if (!user) {
       return reply.code(401).send({ error: "Authentication required" });

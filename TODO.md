@@ -89,13 +89,6 @@ Kan dölja allvarliga fel — och kan redan vara gjort.
 
 ### Hög
 
-- [ ] **Flera företag i samma installation** (användarens önskan 2026-12-25; ändrar beslutet 2026-11-08): en databas per företag, företaget väljs på inloggningssidan och delning av personal, maskiner och lager går att välja. Planen med sex etapper ligger i `private/superpowers/specs/2026-12-25-flera-foretag-plan.md`.
-  - [x] **Etapp 1 — grunden** (klart 2026-12-25, syns inte): en app per företag i samma program, en mottagare som läser företaget ur adressen, egna inloggningar, nycklar och säkerhetskopior per databas, och vakter mot att något blandas ihop. Med ett företag är allt som förut.
-  - [x] **Etapp 2 — säkerhetskopior och drift** (klart 2026-12-25): alla databaser säkerhetskopieras, återställs och exporteras per företag. Nytt för alla installationer: `gawd återställ` läser in en kopia, sparar det som fanns före och avbryts utan att något går förlorat, och `gawd status` varnar när säkerhetskopian är äldre än två dygn.
-  - [ ] **Att besluta — varning för den externa kopian:** `gawd status` visar bara de lokala säkerhetskopiorna. En extern kopia som misslyckas syns i `offsite.log`, eller den 1:a varje månad genom `offsite-restore.sh verifiera`.
-  - [ ] **Etapp 3 — skapa och använda ett andra företag:** `gawd företag ny`, listan **Företag** på inloggningssidan, **Byt företag**. Då ändras också hemsidans text om ett företag per installation.
-  - [ ] **Etapp 4–6 — valbar delning, en inloggning för flera företag, resten:** beslutas efter etapp 3.
-
 ### Medel
 
 ### Låg
@@ -109,7 +102,7 @@ Kan dölja allvarliga fel — och kan redan vara gjort.
 - Lämna momsdeklarationen direkt till Skatteverket — filen från Momsrapporten laddas upp i Skatteverkets e-tjänst (beslut 2026-11-08, #20 stängt). *(hemsidan)*
 - Passerkort eller RFID-brickor i stämpelterminalen — personalen identifierar sig med anställningsnumret (beslut 2026-11-08, #22 stängt). *(hemsidan)*
 - Färdig koppling till en webbutik — externa system lägger offerter och ordrar via API:t, och tillägg får händelser som webhooks (beslut 2026-11-08, #21 stängt). *(hemsidan)*
-- Koncernredovisning — varje företag har sin egen bokföring och sina egna rapporter (beslut 2026-11-08, #33 stängt). Flera företag i samma installation byggs, se Nya funktioner. *(hemsidan: texten ändras i etapp 3)*
+- Flera bolag och koncernredovisning — en installation hanterar ett företag, och varje företag får en egen installation (beslut 2026-11-08, #33 stängt; bekräftat 2026-12-26 efter ett försök med flera företag i samma installation, som togs bort innan det släpptes). *(hemsidan)*
 - Lönesystem — gawd räknar inte ut lön, skatteavdrag eller arbetsgivaravgifter; PAXml-filen innehåller timmar per tidkod och dag, inte belopp (se Beslut). *(hemsidan)*
 
 ## Beslut
