@@ -5,6 +5,11 @@ paths:
   - ".env.example"
   - ".github/workflows/images.yml"
   - "apps/api/test/install-script.test.ts"
+  - "apps/api/test/logo-upload.test.ts"
+  - "apps/api/test/png-logo.test.ts"
+  - "apps/api/test/postgres-connection-lost.test.ts"
+  - "packages/db/patch-postgres.mjs"
+  - "apps/*/Dockerfile"
   - "apps/api/src/modules/system/**"
   - "apps/api/src/modules/demo/**"
   - "apps/web/app/system/exempeldata/**"
@@ -159,6 +164,11 @@ Användarens val: alla fyra orderkorten (kundorder/offert, inköpsorder, förfr�
 - **Tilläggets manifest:** fel när kroppen läses (tidsgräns, `TypeError: terminated`) är också 502 `plugin-manifest-unreachable` (`unreachable(err, "body")`), inte 500.
 - **`PATCH /settings`** skriver allt i EN transaktion (`repo.writeSettings`, `SettingsWriter`): referenserna prövas först (Ställkostnadsartikeln `FOR KEY SHARE`, Förvalt tema med `lockThemeForSetting`), och ett fel lämnar inget halvsparat; händelseloggen skrivs efter commit.
 - Test: `systemgranskning.test.ts` (även valutakursen, leveransprecisionen, räntefakturorna och rapportdatumen nedan i respektive regelfil).
+
+## Fel som avslutade hela API:t (2026-12-25)
+
+- **Bruten databasanslutning:** postgres.js 3.4 kastar ett fel som inget kan fånga när en anslutning bryts mitt i en transaktion, och processen dog. `packages/db/patch-postgres.mjs` rättar biblioteket efter varje `npm install`/`npm ci` (`postinstall`, därför kopieras filen före `npm ci` i båda Dockerfilerna) och stoppar installationen om en ny version av biblioteket ser annorlunda ut — prova då `postgres-connection-lost.test.ts` utan rättningen.
+- **Logotypen** är bara PNG eller JPEG och avgörs av filens innehåll (`system/service/logo-file.ts`): pdfkit och e-postsignaturen läser inget annat. `isIntactPng` går igenom hela bilden, vid uppladdningen och före varje utskrift. pdfkits avkodare kastar i ett återanrop som ingen `try` når, så en skadad PNG avslutade API:t vid nästa utskrift. En logotyp som inte går att läsa lämnas utanför dokumentet. `png-logo.test.ts` jämför med den riktiga avkodaren.
 
 ## Hemligheter i databasen (0240, 2026-11-30)
 
