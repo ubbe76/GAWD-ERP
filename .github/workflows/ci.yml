@@ -93,3 +93,33 @@ jobs:
 
       - name: Kör API-testerna
         run: npm run test --workspace apps/api
+
+  # The api image as an installation runs it, under the installation's own
+  # commands (scripts/nav.sh): backup and restore with real containers,
+  # answered as a person does. The API tests run those scripts with a stand-in
+  # for Docker only, and never start the bundles in the image.
+  image:
+    name: Säkerhetskopia och återställning med imagen
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          load: true
+          tags: ghcr.io/ubbe76/nav-erp-api:prov
+          cache-from: type=gha,scope=ci-api
+          cache-to: type=gha,mode=max,scope=ci-api
+
+      - name: Rättningen av postgres.js finns i imagen
+        run: docker run --rm --network none ghcr.io/ubbe76/nav-erp-api:prov node packages/db/patch-postgres.mjs --check
+
+      - name: Prova säkerhetskopior och återställning
+        run: scripts/lib/prova-drift.sh prov

@@ -653,13 +653,15 @@ som `gawd` och återställ dumpen:
 git clone https://github.com/ubbe76/GAWD-ERP.git Nav-ERP && cd Nav-ERP
 cp .env.example .env && chmod 600 .env   # sätt POSTGRES_PASSWORD, JWT_SECRET, SECRETS_KEY, WEB_ORIGIN
 docker compose up -d --build
-scripts/restore-db.sh erp-2026-07-20_0230.sql.gz
+scripts/nav.sh återställ erp-2026-07-20_0230.sql.gz
 ```
 
-`restore-db.sh` läser in både schema och data ur dumpen, så du behöver inte köra
-`migrate` separat. Att `api`-containern redan migrerat den tomma databasen vid
-start gör ingen skada — skriptet rensar både `public`- och `drizzle`-schemat
-innan det läser in dumpen, så det den skapade ersätts i sin helhet. Observera att ett nytt
+Är gawd installerat med installationsskriptet heter kommandot
+`sudo gawd återställ <fil>`. Det läser in kopian bredvid databasen, visar vad den
+innehåller och byter först efter ditt ja. Det som fanns före sparas i en fil i
+`~/backups/nav-erp/`. En kopia från en äldre version görs om till den installerade,
+så du behöver inte köra `migrate` separat. Skapa ingen användare på den nya
+servern först: användarna följer med kopian. Observera att ett nytt
 `JWT_SECRET` gör gamla inloggningssessioner och OAuth2-klienttokens ogiltiga —
 användare loggar in igen och konfiguratorns klienttokens hämtas på nytt.
 Använd **samma `SECRETS_KEY`** som på den gamla servern: dumpen innehåller
@@ -679,8 +681,10 @@ servicekontots crontab (`crontab -e` som `gawd`), så hamnar dumparna i
 30 2 * * * /home/gawd/Nav-ERP/scripts/backup-db.sh >> /home/gawd/backups/nav-erp/backup.log 2>&1
 ```
 
-Återställ med
-`gunzip -c dump.sql.gz | docker compose exec -T postgres psql -U erp -d erp`.
+Återställ med `scripts/nav.sh återställ <fil>` (`sudo gawd återställ <fil>` efter
+installationsskriptet) och se att kopiorna går som de ska med
+`scripts/nav.sh status`, som varnar när den senaste är äldre än två dygn. Se
+[Återställa en säkerhetskopia](docs/manual/drift-utveckling.md#återställa-en-säkerhetskopia).
 
 De nattliga dumparna ligger på **samma disk** som databasen. Bokföringslagen
 kräver att räkenskapsinformationen bevaras på ett betryggande sätt i sju år,

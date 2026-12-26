@@ -185,11 +185,14 @@ En installation som gjorts med skriptet sköts med kommandot `gawd`. Du behöver
 
 | Kommando | Gör |
 |---|---|
-| `sudo gawd status` | Version, adress, tjänsternas läge och senaste säkerhetskopian |
+| `sudo gawd status` | Version, adress, tjänsternas läge och hur gammal den senaste säkerhetskopian är. Varnar när den är äldre än två dygn, och säger till om en återställning blev avbruten |
 | `sudo gawd uppdatera` | Uppdaterar till senaste versionen — säkerhetskopierar databasen först |
-| `sudo gawd uppdatera 0.8.42` | Uppdaterar till, eller går tillbaka till, en viss version. Databasens ändringar backas inte: har en nyare version ändrat databasen, återställ i stället säkerhetskopian från före uppdateringen (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)) |
+| `sudo gawd uppdatera 0.8.42` | Uppdaterar till, eller går tillbaka till, en viss version. Databasens ändringar backas inte: har en nyare version ändrat databasen läser du först in säkerhetskopian från före uppdateringen (se [Gå tillbaka till en äldre version](#ga-tillbaka-till-en-aldre-version)) |
 | `sudo gawd version` | Visar vilken version som körs |
 | `sudo gawd säkerhetskopia` | Tar en säkerhetskopia av databasen nu |
+| `sudo gawd återställ` | Visar säkerhetskopiorna och hur en läses in. Ändrar ingenting |
+| `sudo gawd återställ <fil>` | Läser in en säkerhetskopia i stället för det som finns nu — frågar först, och sparar det som fanns före i en fil (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)) |
+| `sudo gawd återställ --slutför` | Gör klart en återställning som blev avbruten |
 | `sudo gawd loggar` | Visar loggarna (`sudo gawd loggar api` bara API:ts); Ctrl+C avslutar |
 | `sudo gawd starta`, `stoppa`, `omstart` | Startar, stoppar eller startar om gawd — datan finns kvar |
 | `sudo gawd kod` | Engångskoden för den första användaren |
@@ -230,7 +233,7 @@ Vill du bara börja om med en tom databas behöver du inte avinstallera: `sudo g
 
 Bokföringslagen kräver att räkenskapsinformationen bevaras i sju år efter utgången av det kalenderår då räkenskapsåret avslutades, även när ni slutar använda gawd. Har gawd använts på riktigt:
 
-1. Ladda ner en sista säkerhetskopia under **System → Säkerhetskopiering** (**Ladda ner säkerhetskopia**). Den innehåller hela databasen, även ritningar, underlag och arkiverade fakturor, och kan läsas in i en ny installation av gawd senare (se [Backup](#backup)).
+1. Ladda ner en sista säkerhetskopia under **System → Säkerhetskopiering** (**Ladda ner säkerhetskopia**). Den innehåller hela databasen, även ritningar, underlag och arkiverade fakturor, och kan läsas in i en ny installation av gawd senare (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)).
 2. Spara krypteringsnyckeln `SECRETS_KEY` med den, om den inte redan finns i en lösenordshanterare. Utan nyckeln går API-nycklarna och lösenorden i kopian inte att läsa; resten av datan påverkas inte. Nyckeln står i `.env`:
    - på en server: `sudo grep SECRETS_KEY /home/gawd/Nav-ERP/.env` (i en äldre installation `/home/naverp/Nav-ERP/.env`)
    - på en Mac: `grep SECRETS_KEY ~/Nav-ERP/.env`
@@ -402,48 +405,145 @@ Har du installerat för hand lägger du raden i crontab för servicekontot som k
 
 Kör aldrig gawd|ERP:s skript som root, och lägg bara servicekontot i gruppen `docker` — medlemskap i den gruppen är i praktiken root-behörighet på servern. Undantaget är en Synology, där gawd hör till root och både `gawd` och den schemalagda säkerhetskopian körs som root (se [Installera på Synology NAS](#installera-pa-synology-nas)).
 
-- Dumparna hamnar i `~/backups/nav-erp/` (i hemkatalogen för användaren som kör skriptet) som `erp-ÅÅÅÅ-MM-DD_TTMM.sql.gz` och sparas i **30 dagar** (äldre rensas automatiskt).
-- Varje körning loggas i `backup.log` med tid, filnamn och storlek. Kontrollera den ibland: en misslyckad dump skriver `FEL:` och lämnar ingen halvfärdig fil efter sig.
+- Dumparna hamnar i `~/backups/nav-erp/` (i hemkatalogen för användaren som kör skriptet) som `erp-ÅÅÅÅ-MM-DD_TTMM.sql.gz` (svensk tid, även om servern har en annan) och sparas i **30 dagar** (äldre rensas automatiskt). Filerna som `gawd återställ` sparar rensas på samma sätt. Vill du behålla en kopia längre flyttar du den till en annan katalog.
+- Varje körning loggas i `backup.log` med tid, filnamn och storlek. En misslyckad dump skriver `FEL:` och lämnar ingen halvfärdig fil efter sig.
+- `sudo gawd status` visar hur gammal den senaste kopian är, och **varnar när den är äldre än två dygn**. Då har säkerhetskopieringen slutat fungera. Varningen säger hur du tar en kopia nu och var loggen ligger. Åldern räknas från tiden i filens namn.
 - Katalog, retention och databasnamn kan styras med miljövariablerna `ERP_BACKUP_DIR`, `ERP_BACKUP_RETENTION_DAYS` och `ERP_DB_NAME`.
 
-> **Exempel:** På måndagsmorgonen kontrollerar Anna att säkerhetskopiorna går. `sudo gawd status` visar när den senaste togs, och i `/home/gawd/backups/nav-erp/backup.log` står en rad per natt med tid, filnamn och storlek. Står det `FEL:` på någon rad tar hon reda på varför samma dag.
+> **Exempel:** På måndagsmorgonen kontrollerar Anna att säkerhetskopiorna går. `sudo gawd status` visar *Senaste säkerhetskopia: erp-2026-12-28_0230.sql.gz (48M), 5 timmar gammal*. Hade den varit äldre än två dygn hade kommandot varnat. Då hade hon tagit en kopia med `sudo gawd säkerhetskopia`, letat efter `FEL:` i `/home/gawd/backups/nav-erp/backup.log` och tagit reda på varför samma dag.
 
 ### Ladda ner en kopia på begäran
 
-En administratör kan när som helst hämta en färsk, komplett dump via **System → Säkerhetskopiering** i webbgränssnittet (samma `.sql.gz`-format). Det är praktiskt inför en riskabel ändring eller för att flytta systemet.
+En administratör kan när som helst hämta en färsk, komplett dump via **System → Säkerhetskopiering** i webbgränssnittet (samma `.sql.gz`-format). Det är praktiskt inför en riskabel ändring eller för att [flytta systemet](#flytta-gawd-till-en-ny-server). På servern gör `sudo gawd säkerhetskopia` samma sak, och kopian ligger då redan bland de andra.
 
-> **Exempel:** Innan Anna läser in 2 000 nya artiklar från en fil laddar hon ner en kopia under **System → Säkerhetskopiering**. Blir importen fel kan kopian läsas in på servern med `scripts/restore-db.sh` (se nedan), och databasen är då som före importen.
+> **Exempel:** Innan Anna läser in 2 000 nya artiklar från en fil kör hon `sudo gawd säkerhetskopia` på servern. Blir importen fel läser hon in kopian med `sudo gawd återställ` (se nedan), och databasen är då som före importen.
 
 ### Återställa en säkerhetskopia
 
-Återställ en dump med `scripts/restore-db.sh`. Skriptet rensar databasen och läser in dumpen, efter bekräftelse — skriv `ÅTERSTÄLL`:
+`sudo gawd återställ` läser in en säkerhetskopia i stället för det som finns i gawd nu. **Allt som skrivits in i gawd efter kopian försvinner** ur gawd. Det som fanns före sparas i en egen fil, så du kan ångra dig.
+
+1. Kör `sudo gawd återställ` utan något mer. Kommandot visar kopiorna med tid och storlek, de nyaste först, och ändrar ingenting.
+2. Kör det igen med namnet på den kopia du vill ha:
+
+   ```bash
+   sudo gawd återställ erp-2026-07-20_0230.sql.gz
+   ```
+
+   Ett namn utan katalog letar kommandot efter där du står och bland säkerhetskopiorna. Ligger filen någon annanstans anger du hela sökvägen. En fil från **System → Säkerhetskopiering** går lika bra.
+3. Vänta medan kopian kontrolleras och läses in bredvid databasen. gawd fungerar som vanligt under tiden. En stor databas kan ta en stund.
+4. Läs det kommandot visar: vad kopian innehåller och vad den ersätter, med företagets namn, senaste ändringen och antalet användare. Stämmer det skriver du `ÅTERSTÄLL` (`ATERSTALL` går också, med stora eller små bokstäver). Svarar du något annat avbryts allt, och ingenting har ändrats.
+5. gawd är nu borta i ungefär en minut. När kommandot säger **Klart** har gawd kopians innehåll. Alla måste logga in igen.
+
+På en Mac och i Proxmox LXC skriver du `gawd återställ …` utan `sudo`. Är gawd installerat för hand och kommandot `gawd` saknas kör du i stället `scripts/nav.sh återställ <fil>` som servicekontot, i katalogen med `docker-compose.yml`.
+
+> **Exempel:** En felaktig import på eftermiddagen den 20 juli har ställt till det i artikelregistret, och ni bestämmer er för att gå tillbaka till nattens kopia. Anna kör kommandot ovan. Under *Säkerhetskopian* ser hon *Företag: Verkstad AB* och *Tagen: 2026-07-20 kl. 02.30*, och skriver `ÅTERSTÄLL`. Allt som registrerades i gawd efter 02.30 den natten är då borta och måste göras om.
+
+**Ångra en återställning.** Sista raden säger var det som fanns före är sparat, i en fil som slutar på `-fore-aterstallning.sql.gz`. Den ligger bland säkerhetskopiorna och läses in med samma kommando. Filen rensas efter 30 dagar, som de andra.
+
+**Ligger filen på din egen dator** kopierar du den först till servern, till exempel med `scp erp-2026-12-25_1412.sql.gz anna@192.168.1.50:`. Logga sedan in på servern och kör `sudo gawd återställ erp-2026-12-25_1412.sql.gz`. Får kontot som kör gawd inte läsa filen i din hemkatalog visar kommandot två rader: en som lägger filen bland säkerhetskopiorna, och en som läser in den. Kör dem som de står.
+
+**Kommandot säger nej, utan att ha ändrat något,** när:
+
+- filen är skadad, avbruten eller inte kommer från gawd
+- filen är en kopia av en hel databasserver, eller tagen för hand med `pg_dump --create` — använd en kopia från `sudo gawd säkerhetskopia` eller **System → Säkerhetskopiering**
+- filen är uppackad och slutar på `.sql`, till exempel för att webbläsaren packade upp den när du laddade ner den — kommandot visar raden som packar den igen och raden som sedan läser in den
+- kopian är tagen med en nyare version av gawd än den som är installerad — uppdatera gawd först (en kopia från en äldre version går bra och görs om till den installerade versionen)
+- disken har för lite ledigt utrymme — kommandot visar hur mycket som behövs och hur mycket som finns.
+
+Går gawd inte att öppna med kopians innehåll lägger kommandot själv tillbaka det som fanns före, och säger det.
+
+**Kopian kommer inte härifrån** visas när kopian hör till en annan installation än den du står i, eller är tagen före `gawd börja-om`. Då räcker det inte att skriva `ÅTERSTÄLL`. Kommandot vill ha namnet på företaget som ersätts, och visar det i frågan. På en ny installation där ingen användare är skapad behövs det inte.
+
+**Blir du avbruten** efter att du har svarat, till exempel för att terminalen stängs, går återställningen klart ändå. `sudo gawd status` visar hur det gick. Under tiden går det inte att starta, stoppa eller uppdatera gawd: kommandot säger att en återställning körs redan, och sedan när.
+
+Stannar hela servern mitt i, till exempel vid ett strömavbrott, säger `sudo gawd status` hur långt det hann. Kör då:
 
 ```bash
-scripts/restore-db.sh ~/backups/nav-erp/erp-2026-07-20_0230.sql.gz
+sudo gawd återställ --slutför
 ```
 
-På en Linux-server som är installerad med skriptet kör du det som servicekontot `gawd`, i katalogen `/home/gawd/Nav-ERP`. Kontot blir du med `sudo -iu gawd`, och sedan går du till katalogen med `cd Nav-ERP`.
+Kommandot gör klart det som blev avbrutet och startar gawd om det är stoppat.
 
-> **Exempel:** En felaktig import på eftermiddagen den 20 juli har ställt till det i artikelregistret, och ni bestämmer er för att gå tillbaka till nattens kopia. Ni kör kommandot ovan med filen `erp-2026-07-20_0230.sql.gz` och skriver `ÅTERSTÄLL`. Allt som registrerades i gawd efter 02.30 den natten är då borta och måste göras om.
+- **Hann bytet inte göras** har gawd kvar allt som det var.
+- **Hann bytet göras** har gawd kopians innehåll. Det som fanns före sparas i en fil, som vid en vanlig återställning.
+- **Går gawd inte att öppna med kopians innehåll** frågar kommandot om det som fanns före ska läggas tillbaka. Skriv `ÅTERSTÄLL` för att göra det. Det nya innehållet sparas i en fil först. Svarar du något annat ligger båda kvar, och du kan köra kommandot igen.
+- **Går något inte att spara i en fil** visar kommandot orsaken. Är disken full trycker du Enter, gör plats och kör kommandot igen. Är databasen skadad går den kanske aldrig att spara. Skriv då `RADERA`, så tas den bort utan att sparas. **Det går inte att ångra.**
 
-Eller manuellt — rensa då schemana först, annars stannar inläsningen på att tabellerna redan finns (det är just detta skriptet gör åt dig):
+Kör samma kommando också när en vanlig återställning slutar med att det som fanns före ligger kvar, till exempel för att disken blev full. Så länge det ligger kvar går det inte att läsa in en ny kopia, och `sudo gawd säkerhetskopia`, `sudo gawd uppdatera` och nattens säkerhetskopia slutar med `FEL:`. Det som finns i gawd sparas ändå varje natt, men i en fil som slutar på `-under-aterstallning.sql.gz` och inte räknas som en vanlig säkerhetskopia.
+
+> **Exempel:** Strömmen går strax efter att Anna har skrivit `ÅTERSTÄLL`. När servern är igång igen visar `sudo gawd status` att *En återställning blev avbruten efter bytet*. Hon kör `sudo gawd återställ --slutför`. gawd har redan kopians innehåll, och kommandot sparar det som fanns före i en fil och visar raden som läser in den, om hon vill tillbaka.
+
+### Flytta gawd till en ny server
+
+All data ligger i databasen, så det räcker att flytta en säkerhetskopia och krypteringsnyckeln.
+
+1. Installera gawd på den nya servern med installationsskriptet, men skapa ingen användare där: användarna följer med kopian.
+2. Byt `SECRETS_KEY` i den nya serverns `.env` mot den gamla serverns nyckel, innan du läser in kopian (se [Krypteringsnyckeln](#krypteringsnyckeln)). Filen ligger i mappen med gawd, på en server `/home/gawd/Nav-ERP/.env`.
+3. Be alla att sluta arbeta i gawd. Kör `sudo gawd säkerhetskopia` på den gamla servern och sedan `sudo gawd stoppa`, så att ingen skriver in något där som inte följer med.
+4. Kopiera filen till den nya servern och läs in den med `sudo gawd återställ <fil>` (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)).
+5. Logga in på den nya serverns adress med samma användare och lösenord som förut. Sätt också upp den [externa backupen](#krypterad-extern-backup-bokforingslagen) på den nya servern, med samma lösenfras som på den gamla.
+
+Avinstallera inte gawd på den gamla servern förrän ni har sett att allt finns på den nya.
+
+> **Exempel:** Anna flyttar gawd från en gammal dator till en ny server på fredagseftermiddagen. Kopian heter `erp-2026-12-18_1630.sql.gz`. På den nya servern visar `sudo gawd återställ` att den kommer från Verkstad AB, och hon skriver `ÅTERSTÄLL`. På måndagen öppnar kollegorna gawd på den nya adressen och loggar in som vanligt.
+
+### Gå tillbaka till en äldre version
+
+`sudo gawd uppdatera <version>` går också bakåt, men databasens ändringar går inte att backa. Har en nyare version ändrat databasen läser du därför in säkerhetskopian från före uppdateringen, med skriptet `restore-db.sh`. **Allt som skrivits in i gawd efter den kopian försvinner.**
+
+Använd inte `gawd återställ` här: det gör om kopian till den version som är installerad, alltså den du vill bort från. Kör raderna en i taget, i den här ordningen. De gäller en server med kontot `gawd`:
+
+1. Stoppa gawd men låt databasen vara igång. `gawd stoppa` stoppar databasen också, så den raden går inte att använda här:
+
+   ```bash
+   sudo docker compose --project-directory /home/gawd/Nav-ERP stop api web
+   ```
+
+2. Spara databasen som den är nu:
+
+   ```bash
+   sudo gawd säkerhetskopia
+   ```
+
+3. Läs in kopian från före uppdateringen, och skriv `ÅTERSTÄLL` när skriptet frågar:
+
+   ```bash
+   sudo /home/gawd/Nav-ERP/scripts/restore-db.sh /home/gawd/backups/nav-erp/erp-2026-12-28_0815.sql.gz
+   ```
+
+4. Installera den äldre versionen, som startar gawd:
+
+   ```bash
+   sudo gawd uppdatera 0.8.57
+   ```
+
+Starta inte gawd mellan steg 3 och 4. Den nyare versionen ändrar databasen så fort den startar, och då får du börja om från steg 1. `restore-db.sh` sparar inte det som fanns före, så hoppa aldrig över steg 2.
+
+På en Mac kör du raderna utan `sudo`, med `~/Nav-ERP` och `~/backups/nav-erp`. På en Synology är mapparna `/volume1/docker/nav-erp` och `/volume1/docker/nav-erp-backups`.
+
+> **Exempel:** Anna uppdaterar till en ny version på morgonen den 28 december och vill gå tillbaka en timme senare. Kopian som togs när hon uppdaterade heter `erp-2026-12-28_0815.sql.gz`. Hon kör de fyra raderna i tur och ordning. Den enda order som hann läggas in under timmen lägger hon in på nytt.
+
+### Titta i en kopia utan att röra gawd
+
+Vill du bara titta i en kopia läser du in den i en egen databas. Kör som servicekontot, i katalogen med `docker-compose.yml` (på en server `sudo -iu gawd` och sedan `cd Nav-ERP`):
 
 ```bash
-docker compose exec -T postgres psql -U erp -d erp \
-  -c 'DROP SCHEMA IF EXISTS drizzle CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
-gunzip -c ~/backups/nav-erp/erp-2026-07-20_0230.sql.gz | docker compose exec -T postgres psql -U erp -d erp
+docker compose exec -T postgres psql -U erp -d postgres -c 'CREATE DATABASE erp_kontroll;'
+ERP_DB_NAME=erp_kontroll scripts/restore-db.sh ~/backups/nav-erp/erp-2026-07-20_0230.sql.gz
 ```
 
-Både `public` och `drizzle` måste bort: dumpen innehåller migrationsjournalen `drizzle.__drizzle_migrations`, och den skapas redan när `api`-containern startar.
+**Kontrollera att skriptet säger `erp_kontroll`** innan du skriver `ÅTERSTÄLL`. Utan `ERP_DB_NAME` ersätter det gawds riktiga databas, och det går inte att ångra. Ta bort databasen när du är klar:
 
-Vill du bara titta i en dump utan att röra driften — återställ den i en engångsdatabas i stället (`CREATE DATABASE erp_kontroll;` och kör `ERP_DB_NAME=erp_kontroll scripts/restore-db.sh <fil> --yes`).
+```bash
+docker compose exec -T postgres psql -U erp -d postgres -c 'DROP DATABASE erp_kontroll;'
+```
 
 ### Krypteringsnyckeln
 
 **`SECRETS_KEY` ingår inte i backupen.** De API-nycklar och lösenord som sparas under System ligger krypterade i databasen med nyckeln `SECRETS_KEY` i `.env` (se README:ns installation).
 
 - Spara en kopia av nyckeln i en lösenordshanterare eller ett kassaskåp, skilt från kopiorna. Då avslöjar en kopia som hamnar fel inga nycklar.
-- Återställs en dump på en server med en annan nyckel läses de sparade nycklarna och lösenorden som tomma och skrivs in igen under System. Resten av datan påverkas inte.
+- Läses en kopia in på en server med en annan nyckel läses de sparade nycklarna och lösenorden som tomma och skrivs in igen under System. Resten av datan påverkas inte.
 - När `api` startar krypteras nycklar och lösenord som fortfarande ligger okrypterade (från en version före 0.8.33, eller en äldre dump).
 
 > **Exempel:** Servern går sönder, och ni läser in den senaste kopian i gawd på en ny server. Har den nya serverns `.env` samma `SECRETS_KEY` som den gamla fungerar de sparade API-nycklarna och lösenorden direkt. Med en ny nyckel är de tomma, och ni skriver in dem igen under System.
@@ -486,7 +586,7 @@ Skriptet kan köras om när som helst för att byta eller lägga till mål. En b
 Övrigt:
 
 - **Årsarkiv** efter varje årsbokslut: `scripts/offsite-backup.sh arkiv 2026` lägger räkenskapsårets SIE 4-fil (ett öppet standardformat som går att läsa utan PostgreSQL om sju år) och en full dump i `arkiv/2026/`. Etiketten är räkenskapsårets namn i **Ekonomi & lön → Räkenskapsår**.
-- **Lista och hämta:** `scripts/offsite-restore.sh lista` visar kopiorna. `scripts/offsite-restore.sh hämta <fil> [katalog]` laddar ner, kontrollerar summan och dekrypterar. En `.sql.gz` läses sedan in med `scripts/restore-db.sh` som ovan.
+- **Lista och hämta:** `scripts/offsite-restore.sh lista` visar kopiorna. `scripts/offsite-restore.sh hämta <fil> [katalog]` laddar ner, kontrollerar summan och dekrypterar. En `.sql.gz` läses sedan in med `sudo gawd återställ <fil>`, även när skriptet visar en rad med `restore-db.sh`.
 - **Provåterställning:** `scripts/offsite-restore.sh verifiera` hämtar senaste dagliga kopian, kontrollerar summan, dekrypterar och testar att dumpen är komplett. Körs automatiskt varje månad; resultatet hamnar i `~/backups/nav-erp/offsite.log` (`OK:`/`FEL:`).
 
 **Återställa på en ny server.** När den gamla servern är borta finns lösenfrasen bara där du sparade den. Lägg in den innan skriptet körs, annars skapar skriptet en ny lösenfras som inte kan läsa de gamla kopiorna.
@@ -501,9 +601,9 @@ Skriptet kan köras om när som helst för att byta eller lägga till mål. En b
 
 3. Kör `scripts/offsite-backup-setup.sh` och lägg upp samma lagringstjänst i `rclone config` som förut. Skriptet ska säga *Befintlig lösenfras behålls*.
 4. `scripts/offsite-restore.sh lista` visar kopiorna. Hämta den senaste med `scripts/offsite-restore.sh hämta <fil>`.
-5. Läs in den dekrypterade `.sql.gz`-filen med `scripts/restore-db.sh <fil>` (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)).
+5. Läs in den dekrypterade `.sql.gz`-filen med `sudo gawd återställ <fil>` (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)).
 
-> **Exempel:** Serverns disk har gått sönder. Ni installerar gawd på en ny dator, klistrar in lösenfrasen ur lösenordshanteraren i steg 2 och lägger upp samma molnlagring i `rclone config`. `offsite-restore.sh lista` visar gårdagens kopia under `daglig/`, och efter `hämta` och `restore-db.sh` är gawd som i går kväll.
+> **Exempel:** Serverns disk har gått sönder. Ni installerar gawd på en ny dator, klistrar in lösenfrasen ur lösenordshanteraren i steg 2 och lägger upp samma molnlagring i `rclone config`. `offsite-restore.sh lista` visar gårdagens kopia under `daglig/`, och efter `hämta` och `gawd återställ` är gawd som i går kväll.
 
 > **Exempel:** När årsbokslutet för 2026 är klart kör ni `scripts/offsite-backup.sh arkiv 2026`. I `arkiv/2026/` hos lagringstjänsten ligger då räkenskapsårets SIE 4-fil och en full dump, och de raderas aldrig. Om sju år kan SIE-filen läsas av ett annat bokföringsprogram, även om gawd inte finns kvar.
 

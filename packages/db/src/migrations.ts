@@ -9,7 +9,9 @@ const DEFAULT_CONNECTION_STRING = "postgresql://erp:erp_dev_password@localhost:5
 
 // Resolved from this file rather than the process cwd, so the same call works
 // from the CLI (cwd packages/db), from the api container's start command (cwd
-// /app) and from the test setup (cwd apps/api).
+// /app) and from the test setup (cwd apps/api). In a bundle of the api's
+// (apps/api/dist/kopia.js) this module's address is the bundle's, so that one
+// passes the folder itself.
 const MIGRATIONS_FOLDER = fileURLToPath(new URL("../drizzle", import.meta.url));
 
 // Session-level advisory lock held while migrating, so two processes starting
@@ -35,7 +37,7 @@ const MIGRATION_LOCK_KEY = 4_810_270_190;
 // broke a fresh install while every upgrade one version at a time worked. A
 // migration that adds an enum value and uses it in the same file still needs
 // to be split in two.
-export async function runMigrations(connectionString?: string) {
+export async function runMigrations(connectionString?: string, migrationsFolder = MIGRATIONS_FOLDER) {
   // max_lifetime null: postgres.js otherwise recycles a connection after
   // 30–60 minutes, and a new connection would silently drop the session's
   // advisory lock between two migrations of a long run.
@@ -51,7 +53,7 @@ export async function runMigrations(connectionString?: string) {
     },
   });
   try {
-    const migrations = readMigrationFiles({ migrationsFolder: MIGRATIONS_FOLDER });
+    const migrations = readMigrationFiles({ migrationsFolder });
     assertAscendingJournal(migrations.map((m) => m.folderMillis));
     await client`select pg_advisory_lock(${MIGRATION_LOCK_KEY})`;
     try {

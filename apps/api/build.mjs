@@ -19,9 +19,10 @@ const external = Object.keys(pkg.dependencies ?? {}).filter(
 external.push("drizzle-orm", "postgres");
 
 await esbuild.build({
-  // dist/server.js, and dist/exempeldata.js for `gawd exempeldata`
-  // (src/cli/exempeldata.ts — run in the container, never by the server).
-  entryPoints: { server: "src/server.ts", exempeldata: "src/cli/exempeldata.ts" },
+  // dist/server.js, and the commands in src/cli, run in a container and never
+  // by the server: dist/exempeldata.js for `gawd exempeldata` and
+  // dist/kopia.js for `gawd återställ`.
+  entryPoints: { server: "src/server.ts", exempeldata: "src/cli/exempeldata.ts", kopia: "src/cli/kopia.ts" },
   outdir: "dist",
   bundle: true,
   platform: "node",

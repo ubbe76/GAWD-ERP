@@ -1478,7 +1478,8 @@ Kopian innehåller allt i systemet — artiklar, lager, ordrar, förfrågningar,
 **Nattlig och extern kopia.** Utöver knappen körs en **automatisk säkerhetskopia varje natt** på servern.
 
 - Den ligger på samma disk som databasen. Bokföringslagens krav på att räkenskapsinformationen bevaras betryggande i sju år uppfylls därför av den **krypterade externa säkerhetskopian** med årsarkiv. Den sätts upp på servern, se [Krypterad extern backup](/hjalp/drift-utveckling#krypterad-extern-backup-bokforingslagen).
-- Att **återställa** en kopia (eller flytta systemet till en ny server) görs på servern enligt drift-guiden — se [Drift & utveckling](/hjalp/drift-utveckling).
+- Att **återställa** en kopia görs på servern med kommandot `gawd återställ`. Det sparar det som fanns före i en fil, se [Återställa en säkerhetskopia](/hjalp/drift-utveckling#aterstalla-en-sakerhetskopia). Så flyttar du också gawd, se [Flytta gawd till en ny server](/hjalp/drift-utveckling#flytta-gawd-till-en-ny-server).
+- `gawd status` på servern varnar när den senaste nattliga kopian är äldre än två dygn.
 
 ### Krypterade nycklar och lösenord
 
