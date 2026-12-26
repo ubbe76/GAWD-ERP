@@ -267,6 +267,22 @@ describe("alert digest job", () => {
     expect(sentMails[0]!.text).toContain("Utskick som misslyckades (1)");
   });
 
+  // The kinds were chosen before this one was there, or without knowing what
+  // it is: the only copy of the books is not left out by a list of boxes.
+  it("an administrator's own choice of kinds never leaves out the copy outside the server; nobody else gets it", async () => {
+    const admin = await makeUser({ role: "admin", kinds: ["purchase_order_late"] });
+    const nothing = await makeUser({ role: "admin", kinds: [] });
+    const inkop = await makeUser({ permissions: ["inkop"], kinds: ["purchase_order_late", "offsite_backup"] });
+    await digest.runDigestIfDue();
+    const text = (email: string) => sentMails.find((m) => m.to === email)!.text;
+    expect(text(admin.email)).toContain("Säkerhetskopia utanför servern att åtgärda (1)");
+    expect(text(admin.email)).toContain("Försenade inköpsordrar (1)");
+    expect(text(admin.email)).not.toContain("Utskick som misslyckades");
+    expect(text(nothing.email)).toContain("gawd: 1 sak att bevaka");
+    expect(text(nothing.email)).toContain("Säkerhetskopia utanför servern att åtgärda (1)");
+    expect(text(inkop.email)).not.toContain("Säkerhetskopia");
+  });
+
   it("a transport failure gives a failed run pointing at the failed log row, and no retry that day", async () => {
     const user = await makeUser({ role: "admin" });
     failSends = true;

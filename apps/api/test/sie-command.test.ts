@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createVerificationSchema } from "@navet/shared";
-import { companyInfo, db } from "@navet/db";
+import { companyInfo, db, fiscalYears } from "@navet/db";
 import { buildApp } from "../src/app.js";
 import { createEconomyRepository } from "../src/modules/economy/repository/economy.repository.js";
 import { BAS_STANDARD_ACCOUNTS } from "../src/modules/economy/service/bas-accounts.js";
@@ -149,6 +149,28 @@ describe("sie.js", () => {
     });
     await createExtraDatabase(other);
     await withDb(other, async (empty) => expect(await run(["2026"], empty)).toMatchObject({ code: NO_SUCH_YEAR_EXIT, said: "Det finns inga räkenskapsår." }));
+  }, 60_000);
+
+  // The night's run gets the names from extern-kopia.js ar, and the person from
+  // a warning: both have every run of blanks as one space.
+  it("knows a year whose name has other blanks, as long as it can only be one", async () => {
+    await createExtraDatabase(other);
+    await withDb(other, async (blanks) => {
+      const labels = ["2025  kort", "2026\u00a0kort", "2026  kort", "2027 kort", "2027  kort"];
+      for (const [i, label] of labels.entries()) {
+        await blanks.insert(fiscalYears).values({ label, startDate: `${2001 + i}-01-01`, endDate: `${2001 + i}-12-31` });
+      }
+      const days = async (label: string) => {
+        const { code, stdout } = await run([label], blanks);
+        return code === 0 ? /#RAR 0 (\d{8})/.exec(decodeCp437(stdout))![1] : code;
+      };
+      expect(await days("2025 kort")).toBe("20010101");
+      expect(await days("2025\u00a0kort")).toBe("20010101");
+      // Its own name always comes first.
+      expect(await days("2027 kort")).toBe("20040101");
+      expect(await days("2026 kort")).toBe(NO_SUCH_YEAR_EXIT);
+      expect(await days("2025kort")).toBe(NO_SUCH_YEAR_EXIT);
+    });
   }, 60_000);
 
   it("only reads, all of it from one moment, and does not migrate a database that is older than the program", async () => {

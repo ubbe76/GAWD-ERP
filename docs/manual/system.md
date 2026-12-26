@@ -1467,19 +1467,46 @@ Dokumentkolumnen länkar till respektive order/förfrågan/faktura. En betalning
 
 ## Säkerhetskopiering
 
-**System → Säkerhetskopiering** (endast administratörer). Knappen **Ladda ner säkerhetskopia** skapar och laddar ner en **komplett** kopia av hela databasen som en komprimerad SQL-fil (`.sql.gz`).
+**System → Säkerhetskopiering** (endast administratörer) visar hur det går med [kopian utanför servern](#utanfor-servern) och hur mycket plats filerna tar ([Lagringsutrymme](#lagringsutrymme)), och har knappen som laddar ner en kopia.
 
-Kopian innehåller allt i systemet — artiklar, lager, ordrar, förfrågningar, leverantörsfakturor, kunder/leverantörer, uppladdade ritningar, leverantörsfakturornas underlag, företagslogotypen och inställningar. All data ligger i databasen; inget lagras separat på disk.
+Knappen **Ladda ner säkerhetskopia** skapar och laddar ner en **komplett** kopia av hela databasen som en komprimerad SQL-fil (`.sql.gz`). Kopian innehåller allt i systemet — artiklar, lager, ordrar, förfrågningar, leverantörsfakturor, kunder/leverantörer, uppladdade ritningar, leverantörsfakturornas underlag, företagslogotypen och inställningar. All data ligger i databasen; inget lagras separat på disk.
 
 - Använd den för att ta en kopia innan du gör något riskabelt, eller för att flytta hela ERP:en till en annan server.
 - Filen innehåller alla uppgifter — **förvara den säkert**.
 - Avbryts nedladdningen avslutas också kopieringen på servern, så det går bra att börja om.
 
-**Nattlig och extern kopia.** Utöver knappen körs en **automatisk säkerhetskopia varje natt** på servern.
+**Varje natt.** Utöver knappen görs en **automatisk säkerhetskopia varje natt** på servern.
 
-- Den ligger på samma disk som databasen. Bokföringslagens krav på att räkenskapsinformationen bevaras betryggande i sju år uppfylls därför av den **krypterade externa säkerhetskopian** med årsarkiv. Den sätts upp på servern, se [Krypterad extern backup](/hjalp/drift-utveckling#krypterad-extern-backup-bokforingslagen).
+- Den ligger på samma disk som databasen, och försvinner alltså om servern gör det. Därför behövs också en kopia [utanför servern](#utanfor-servern).
 - Att **återställa** en kopia görs på servern med kommandot `gawd återställ`. Det sparar det som fanns före i en fil, se [Återställa en säkerhetskopia](/hjalp/drift-utveckling#aterstalla-en-sakerhetskopia). Så flyttar du också gawd, se [Flytta gawd till en ny server](/hjalp/drift-utveckling#flytta-gawd-till-en-ny-server).
 - `gawd status` på servern varnar när den senaste nattliga kopian är äldre än två dygn.
+
+### Utanför servern
+
+Kortet överst på sidan visar hur det går med säkerhetskopian som ligger på en annan plats än servern. Den behövs om servern går sönder, brinner eller blir stulen.
+
+Är något fel står varningarna först, med vad du ska göra. Samma varningar visas under [Aviseringar](/hjalp/aviseringar#system) för administratörer, och mejlas till den som har slagit på den dagliga sammanställningen där. Är allt som det ska står det **Fungerar** bredvid rubriken.
+
+**När gawd sköter kopian** visar kortet:
+
+- **Senaste kopia** — när den senaste kopian kom fram, för varje lagring.
+- **Senaste provet** — den 1:a varje månad läser gawd in den senaste kopian på prov. Raden visar om kopian klarade det och vad den innehöll.
+- **Sparas** — hur många kopior som sparas, till exempel *30 dagar, 12 månader och ett årsarkiv per stängt år*.
+- **Årsarkiv** — de stängda räkenskapsåren, och när deras [årsarkiv](/hjalp/drift-utveckling#arsarkivet) gjordes. Det görs natten efter att året har stängts under **Årsbokslut**. Gör ni bokslutet i ett annat program kör du `sudo gawd extern arkiv <år>` på servern när det är klart.
+
+Kopian sätts upp på servern med `sudo gawd extern sätt-upp`. Det går inte att göra härifrån, eftersom lösenfrasen och inloggningen till lagringen aldrig ska passera webbläsaren. Se [Krypterad extern backup](/hjalp/drift-utveckling#krypterad-extern-backup-bokforingslagen).
+
+**När kopian sköts på annat sätt**, till exempel med Hyper Backup på en Synology eller Time Machine på en Mac, vet inte gawd om den går. Tala om det:
+
+1. Klicka **Den sköts på annat sätt…**
+2. Skriv i **Hur**, till exempel *Hyper Backup till kontoret varje natt*. Är det en provinstallation som inte behöver någon kopia skriver du det.
+3. Klicka **Spara**.
+
+Kortet visar sedan vad du skrev, och när och av vem det kontrollerades. Efter 90 dagar påminner gawd dig om att se efter att kopian går. Gör det, och klicka **Jag har kontrollerat den**. **Ändra…** byter texten, och **Ta bort** tar bort uppgiften, så att gawd varnar igen.
+
+Skriv också ut [nödbladet](/hjalp/drift-utveckling#nodbladet) med `sudo gawd nödblad` på servern och förvara det inlåst. Det har det som behövs när servern är borta.
+
+> **Exempel:** gawd kör på företagets Synology, och Hyper Backup lägger varje natt en kopia på en NAS hemma hos ägaren. Anna klickar **Den sköts på annat sätt…** och skriver *Hyper Backup till ägarens NAS varje natt*. Varningen försvinner. I mars påminner gawd henne. Hon öppnar Hyper Backup, ser att nattens kopia är gjord och klickar **Jag har kontrollerat den**.
 
 ### Krypterade nycklar och lösenord
 
@@ -1503,7 +1530,7 @@ Saknas nyckeln, eller är det en annan nyckel, läses de sparade nycklarna och l
 
 ### Lagringsutrymme
 
-Överst på sidan visar tabellen **Lagringsutrymme** hur mycket de uppladdade filerna tar, per slag: **Artikelfiler och ritningar**, **Filer på operationer**, **Bilder och filer på avvikelser**, **Mätinstrument**, **Underlag på leverantörsfakturor**, **Fakturainkorgen**, **Underlag på verifikat**, **Arkiverade kundfakturor**, **Skickade e-fakturor**, **Mottagna e-fakturor**, **Mottagna e-fakturor (UBL-version)**, **Fraktsedlar och etiketter**, **Bankfiler** och **Företagslogotyp**.
+Tabellen **Lagringsutrymme** visar hur mycket de uppladdade filerna tar, per slag: **Artikelfiler och ritningar**, **Filer på operationer**, **Bilder och filer på avvikelser**, **Mätinstrument**, **Underlag på leverantörsfakturor**, **Fakturainkorgen**, **Underlag på verifikat**, **Arkiverade kundfakturor**, **Skickade e-fakturor**, **Mottagna e-fakturor**, **Mottagna e-fakturor (UBL-version)**, **Fraktsedlar och etiketter**, **Bankfiler** och **Företagslogotyp**.
 
 - Varje slag har **Antal** och **Storlek**, och raden **Summa filer** står sist.
 - Slag utan filer visas inte.

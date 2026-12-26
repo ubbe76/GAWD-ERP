@@ -2,7 +2,9 @@
 # Provar kommandona för säkerhetskopior på riktigt (CI, och för hand före en
 # release): en tillfällig installation, och `gawd säkerhetskopia` och `gawd
 # återställ` körda som en människa kör dem. Och att `gawd uppdatera` stannar
-# när versionen är för gammal för databasen.
+# när versionen är för gammal för databasen. Sist kopian utanför servern:
+# kopia, årsarkiv, rapporten till gawd och återställningsprovet, mot en
+# lagring som är en katalog.
 #
 #   scripts/lib/prova-drift.sh <tagg>
 #
@@ -16,7 +18,7 @@
 # Everything belongs to this run and is removed afterwards, also after a
 # failure: a directory of its own with copies of scripts/ and
 # docker-compose.yml, its own .env with random secrets, and a compose project
-# (containers, network, volume) named gawd-prov-drift-<number>. An
+# (containers, network, volume) named gawd-driftprov-<number>. An
 # installation in the same checkout is never touched: no command here runs
 # from it, and neither its .env nor its override file is read.
 #
@@ -39,7 +41,9 @@ done
 
 port="${PROV_PORT:-4120}"
 image="ghcr.io/ubbe76/nav-erp-api:$tag"
-project="gawd-prov-drift-$$"
+# Not a name that starts with gawd-prov-: those are the containers of the
+# monthly test, which offsite-backup.sh and offsite-restore.sh clear away.
+project="gawd-driftprov-$$"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/gawd-prov-drift.XXXXXX")"
 tmp="$(cd "$tmp" && pwd -P)"
 # Named as the project: the installation's own scripts give none, and Compose
@@ -72,6 +76,9 @@ remains() {
   docker network ls -q --filter "label=com.docker.compose.project=$project"
 }
 
+# The temporary databases of the monthly test that are on this run's network.
+test_containers() { docker ps -aq --filter "network=${project}_default" --filter 'name=^gawd-prov-' 2> /dev/null; }
+
 cleanup() {
   local status=$? worker
   trap - EXIT ERR
@@ -95,16 +102,20 @@ cleanup() {
   worker="$(sed -n 1p "$copies/.gawd-las/agare" 2> /dev/null)"
   case "$worker" in "" | *[!0-9]*) ;; *) kill -9 -- "-$worker" 2> /dev/null || kill -9 "$worker" 2> /dev/null ;; esac
   if [ -n "$front" ]; then kill -9 "$front" 2> /dev/null; fi
+  # A monthly test that was cut off: its database is on this run's network.
+  # shellcheck disable=SC2046 # one word per container
+  docker rm -f -v $(test_containers) > /dev/null 2>&1
   dc down -v --remove-orphans --timeout 5 > /dev/null 2>&1
   if [ "$status" = 0 ] && [ -n "$(remains)" ]; then
     status=1
     echo "provets containrar eller volym gick inte att ta bort (projektet $project)" > "$tmp/orsak"
   fi
   if [ "$status" = 0 ]; then
-    echo "OK: säkerhetskopia och återställning fungerar ($SECONDS s)."
+    echo "OK: säkerhetskopia, återställning och kopian utanför servern fungerar ($SECONDS s)."
   else
     echo "FEL: $(cat "$tmp/orsak" 2> /dev/null || echo "avbrutet")"
   fi
+  [ ! -d "$tmp/gnupg" ] || gpgconf --homedir "$tmp/gnupg" --kill all > /dev/null 2>&1
   rm -rf "$tmp"
   exit "$status"
 }
@@ -449,5 +460,173 @@ expect 200 "SIE-filen från gawd"
 sie_program 2026
 [ "$status" = 3 ] || fail "$said slutade med $status, inte 3"
 says "Räkenskapsåret 2026 finns inte. De som finns: 2026/2027."
+
+# --- The copy outside the server ---------------------------------------------------
+#
+# The real scripts, gpg and containers. Only rclone is a stand-in, written
+# here, where a storage is a directory: lager:gawd is $tmp/lagring/lager/gawd.
+# The settings are this run's own (NAV_ERP_BACKUP_CONFIG), never the account's.
+
+for tool in gpg flock sha256sum; do
+  command -v "$tool" > /dev/null 2>&1 || fail "$tool saknas på datorn, och kopian utanför servern kan inte provas utan det"
+done
+store="$tmp/lagring/lager/gawd"
+mkdir -p "$tmp/lagring" "$tmp/extern" "$tmp/gnupg"
+chmod 700 "$tmp/extern" "$tmp/gnupg"
+# A home of its own for gpg: it starts an agent there, which cleanup stops, and
+# leaves the one of whoever runs this alone.
+export GNUPGHOME="$tmp/gnupg" NAV_ERP_BACKUP_CONFIG="$tmp/extern/config"
+(umask 077 && openssl rand -hex 20 > "$tmp/extern/passphrase")
+cat > "$tmp/bin/rclone" << 'RCLONE'
+#!/usr/bin/env bash
+# The parts of rclone that the scripts use, on directories under $STORAGES.
+STORAGES=__STORAGES__
+command=$1
+shift
+options=" " paths=() format=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --format) format=$2; shift ;;
+    -*) options="$options$1 " ;;
+    *) paths+=("$1") ;;
+  esac
+  shift
+done
+place() { case "$1" in /*) echo "$1" ;; *) echo "$STORAGES/${1%%:*}/${1#*:}" ;; esac; }
+from=$(place "${paths[0]:-}")
+case "$command" in
+  lsf)
+    if [ -f "$from" ]; then
+      if [ "$format" = s ]; then stat -c %s "$from"; else basename "$from"; fi
+      exit 0
+    fi
+    [ -d "$from" ] || exit 3
+    cd "$from" || exit 1
+    depth="-maxdepth 1"
+    case "$options" in *" -R "*) depth="" ;; esac
+    # shellcheck disable=SC2086 # two words, or none
+    {
+      case "$options" in *" --dirs-only "*) ;; *) find . -mindepth 1 $depth -type f -printf '%P\n' ;; esac
+      case "$options" in *" --files-only "*) ;; *) find . -mindepth 1 $depth -type d -printf '%P/\n' ;; esac
+    }
+    ;;
+  cat) [ -f "$from" ] || exit 3; cat "$from" ;;
+  copyto) [ -f "$from" ] || exit 3; to=$(place "${paths[1]}"); mkdir -p "$(dirname "$to")" && cp "$from" "$to" ;;
+  purge) [ -d "$from" ] || exit 3; rm -r "$from" ;;
+  *) echo "rclone-ersättaren kan inte: $command" >&2; exit 2 ;;
+esac
+RCLONE
+sed "s#__STORAGES__#$tmp/lagring#" "$tmp/bin/rclone" > "$tmp/bin/rclone.ny" && mv "$tmp/bin/rclone.ny" "$tmp/bin/rclone"
+chmod +x "$tmp/bin/rclone"
+cat > "$tmp/extern/config" << CONFIG
+REMOTES="lager:gawd"
+PASSPHRASE_FILE="$tmp/extern/passphrase"
+REPO_DIR="$dir"
+RCLONE="$tmp/bin/rclone"
+DAILY_DAYS=30
+MONTHLY_COPIES=12
+CONFIG
+
+sql() { library pg_run psql -X -q -At -v ON_ERROR_STOP=1 -U erp -d erp -c "$1" < /dev/null 2> "$out" || fail "databasen tog inte emot: $1"; }
+decrypted() { gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$tmp/extern/passphrase" --decrypt "$1"; }
+# Exactly one file like $2 in the folder $1 of the storage, with a checksum
+# that fits. Its path is in $found.
+stored() {
+  # shellcheck disable=SC2206 # both are patterns: every file they fit
+  local files=("$store"/$1/$2)
+  [ "${#files[@]}" = 1 ] && [ -f "${files[0]}" ] || fail "på lagringen finns inte en fil $1/$2"
+  found=${files[0]}
+  (cd "$(dirname "$found")" && sha256sum --quiet -c "$(basename "$found").sha256") > "$out" 2>&1 || fail "kontrollsumman stämmer inte för $found"
+}
+# What gawd knows about the copy, as the page System → Säkerhetskopiering
+# gets it; and whether the administrator has the warning among the alerts.
+offsite_state() {
+  call GET /backup/offsite
+  expect 200 "läget för kopian utanför servern"
+}
+knows() { grep -qF -- "$1" "$tmp/svar" || fail "gawd säger inte $1 om kopian utanför servern: $(head -c 600 "$tmp/svar")"; }
+# The answer has a group for every kind that is asked for, also one without
+# rows: only its count says whether there is anything to show.
+alert_is() {
+  call GET "/alerts?kinds=offsite_backup"
+  expect 200 "aviseringarna"
+  grep -qF '"kind":"offsite_backup"' "$tmp/svar" || fail "svaret om aviseringarna har ingen grupp för kopian utanför servern: $(head -c 600 "$tmp/svar")"
+  if grep -qE '"count":0[,}]' "$tmp/svar"; then
+    [ "$1" = gone ] || fail "aviseringen om kopian utanför servern visas inte"
+  else
+    [ "$1" = shown ] || fail "aviseringen om kopian utanför servern visas fast inget är fel"
+  fi
+}
+
+step "Kopian utanför servern: ett stängt år får sitt årsarkiv, och gawd får veta läget"
+gawd_does "" extern
+says "gawd har inte fått veta något om kopian än"
+# Closed as the year-end closing leaves the row, without going through a whole
+# closing; and a while ago, since a year closed in the copy's own minute waits
+# for the next night.
+sql "UPDATE fiscal_years SET status = 'closed', closed_at = now() - interval '10 minutes' WHERE label = '2026/2027'"
+sie_program 2026/2027
+[ "$status" = 0 ] || fail "$said slutade med $status för det stängda året"
+gawd_does "" extern kopia
+stored 'daglig/*' 'nav-erp-*.sql.gz.gpg'
+decrypted "$found" | gzip -dc | grep -F -- "$end" > /dev/null || fail "dagskopian på lagringen är inte en hel kopia av databasen"
+stored 'manad/*' 'nav-erp-*.sql.gz.gpg'
+stored arkiv/2026-2027 'nav-erp-*.sql.gz.gpg'
+stored arkiv/2026-2027 nav-erp-20260501-20270430.se.gpg
+[ "$(decrypted "$found" | grep -av '^#GEN ' | cksum)" = "$(grep -av '^#GEN ' "$tmp/arkiv.se" | cksum)" ] || fail "årsarkivets SIE-fil är en annan än den sie.js ger"
+[ ! -e "$copies/.gawd-extern" ] || fail "kopian lämnade sin arbetskatalog efter sig"
+offsite_state
+knows '"mode":"script"'
+knows '"name":"lager:gawd"'
+knows '"keep":{"days":30,"months":12}'
+knows '"label":"2026/2027"'
+knows '"missingOn":[]'
+knows '"findings":[]'
+alert_is gone
+gawd_does "" status
+says "Senaste säkerhetskopia utanför servern: "
+says "(lager:gawd)"
+
+step "Återställningsprovet läser in kopian i en egen, tillfällig databas"
+gawd_does "" extern prov
+says "OK: säkerhetskopian klarade provet. Kopian har "
+[ -z "$(test_containers)" ] || fail "provets databas finns kvar"
+# Nothing was read in beside gawd's own database.
+databases_are erp
+offsite_state
+knows '"ok":true'
+knows '"findings":[]'
+
+step "Ett prov som ska falla: kopian på lagringen är inte gawds"
+stored 'daglig/*' 'nav-erp-*.sql.gz.gpg'
+printf 'CREATE TABLE sak (id int);\n%s\n' "$end" | gzip > "$tmp/annat.sql.gz"
+gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-file "$tmp/extern/passphrase" \
+  --symmetric --cipher-algo AES256 --output "$found" "$tmp/annat.sql.gz" > "$out" 2>&1 || fail "det gick inte att kryptera en annan fil"
+(cd "$(dirname "$found")" && sha256sum "$(basename "$found")" > "$(basename "$found").sha256")
+gawd "" extern prov
+[ "$status" = 1 ] || fail "$said slutade med $status, inte 1, fast kopian inte är gawds"
+says "Kopian kommer inte från gawd."
+# The same newest copy would fail again: the advice is a new copy first.
+says "Ta en ny: "
+says " extern kopia."
+[ -z "$(test_containers)" ] || fail "provets databas finns kvar efter ett prov som föll"
+databases_are erp
+offsite_state
+knows '"ok":false'
+knows "Säkerhetskopian klarade inte provet"
+knows "Kopian kommer inte från gawd. Ta en ny: sudo gawd extern kopia."
+alert_is shown
+gawd_does "" status
+says "Säkerhetskopian klarade inte provet"
+
+step "En ny kopia och ett nytt prov tar bort varningen"
+# In the same minute the new copy has the name of the one that was replaced;
+# later it is the newest of the day. Either way it is the one that is tested.
+gawd_does "" extern kopia
+gawd_does "" extern prov
+offsite_state
+knows '"ok":true'
+knows '"findings":[]'
+alert_is gone
 
 step "Städar"

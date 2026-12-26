@@ -1459,6 +1459,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "freight-cancel-in-progress":
     serverMessage("Avbokning pågår redan för försändelsen — vänta en stund och ladda om."),
   "invalid-freight-article": serverMessage("Fraktartikeln finns inte."),
+  "offsite-not-elsewhere": "Det står inte längre att säkerhetskopian sköts på annat sätt — ladda om sidan.",
   // Time reporting and payroll.
   "atf-transaction-not-found": "ATF-transaktionen finns inte längre — ladda om sidan.",
   "attendance-session-not-found": "Närvaroposten finns inte längre — ladda om sidan.",

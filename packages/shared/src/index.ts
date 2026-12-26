@@ -69,3 +69,4 @@ export * from "./weight.js";
 export * from "./material.js";
 export * from "./price-adjustment.js";
 export * from "./drawing-bom.js";
+export * from "./offsite-backup.js";

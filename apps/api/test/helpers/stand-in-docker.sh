@@ -16,7 +16,13 @@
 #   swap-early, swap-lost (as stop-fails), swap-fails, load-cut, up-fails,
 #   start-same (how many starts are no new start), psql-down, no-kopia,
 #   facts-down, pg_dump-fails, pg_dump-cut, drop-fails, die-at, df, reason,
-#   one-off, inspect-down
+#   one-off, inspect-down, rapport-fails
+#
+#   extern-status  what `extern-kopia.js status` answers: lines <ok|varning>
+#                  TAB <text>
+#   rapport        what `extern-kopia.js rapport` was last told (the state of
+#                  the copies outside the server), and the users of the
+#                  database it was told to
 set -uo pipefail
 printf '%s\n' "$*" >> "$FAKE/calls"
 all=" $* "
@@ -129,6 +135,15 @@ done
 
 case "$all" in
   *" info "* | *" compose version "*) ;;
+  *"/extern-kopia.js rapport "*)
+    echo " Container prov-api-run-2  Creating" >&2
+    # What it was told, and by which database: the one gawd runs on then.
+    { cat; echo "till: $(value erp users)"; } > "$FAKE/rapport"
+    [ ! -e "$FAKE/rapport-fails" ] || exit 1
+    ;;
+  *"/extern-kopia.js status "*)
+    [ ! -e "$FAKE/extern-status" ] || cat "$FAKE/extern-status"
+    ;;
   *"/kopia.js "*)
     # Docker Compose's own progress, on stderr like the program's messages.
     echo " Container prov-api-run-1  Creating" >&2

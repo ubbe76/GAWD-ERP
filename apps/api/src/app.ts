@@ -215,6 +215,8 @@ import { terminalPinRoutes } from "./modules/timereport/routes/terminal-pin.rout
 import { enforceTerminalPin } from "./modules/timereport/middleware/terminal-pin.middleware.js";
 import { createOnboardingService } from "./modules/system/service/onboarding.service.js";
 import { onboardingRoutes } from "./modules/system/routes/onboarding.routes.js";
+import { createOffsiteBackupService } from "./modules/system/service/offsite-backup.service.js";
+import { offsiteBackupRoutes } from "./modules/system/routes/offsite-backup.routes.js";
 import { createThemesRepository } from "./modules/system/repository/themes.repository.js";
 import { createThemesService } from "./modules/system/service/themes.service.js";
 import { themeBootRoutes, themeRoutes } from "./modules/system/routes/themes.routes.js";
@@ -1325,6 +1327,13 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
         await registerModule(protectedRoutes, auditLogRoutes, { repo: auditRepository }, adminOnly);
         // System → Kom igång: the setup checklist on Översikten, admin only.
         await registerModule(protectedRoutes, onboardingRoutes, { service: createOnboardingService(database) }, adminOnly);
+        // System → Säkerhetskopiering: the copy outside the server, admin only.
+        await registerModule(
+          protectedRoutes,
+          offsiteBackupRoutes,
+          { service: createOffsiteBackupService({ db: database, audit: auditRepository }) },
+          adminOnly
+        );
         // System → Teman: install, edit and export colour themes, admin only.
         await registerModule(protectedRoutes, themeRoutes, { service: themesService }, adminOnly);
         // System → Tillägg: admin only, except GET /plugin-ui and POST

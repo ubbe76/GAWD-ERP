@@ -45,6 +45,8 @@ import {
 import { openAmountSql as invoiceOpenAmountSql } from "../../sales/repository/open-amounts.js";
 import { openAmountSql as supplierInvoiceOpenAmountSql } from "../../purchase/repository/open-amounts.js";
 import { PLUGIN_REFUSAL_ERRORS } from "../../system/service/plugin-webhook.js";
+import { readOffsiteFacts } from "../../system/repository/offsite-backup.repository.js";
+import type { OffsiteFacts } from "../../system/service/offsite-backup.js";
 import { listExpiringBatches, type ExpiringBatchRow } from "../../stock/repository/batch-expiry.js";
 import { createBankReconciliationRepository } from "../../banking/repository/bank-reconciliation.repository.js";
 
@@ -179,6 +181,10 @@ export function createAlertsRepository(db: Db) {
     // (quality's leaf instrument-status-sql.ts).
     async instrumentsToCalibrate(today: string, horizon: string): Promise<InstrumentAttentionRow[]> {
       return listInstrumentAttention(db, today, horizon);
+    },
+    // Säkerhetskopian utanför servern: what the rule (offsite-backup.ts) needs.
+    async offsiteBackup(): Promise<OffsiteFacts> {
+      return readOffsiteFacts(db);
     },
     async unreconciledBankEntries(before: string) {
       return bankReconciliation.unreconciledEntriesBefore(before);

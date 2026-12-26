@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALERT_AREAS, ALERT_AREA_LABELS, ALERT_KINDS, effectivePermissions, type AlertKind } from "@navet/shared";
+import { ALERT_AREAS, ALERT_AREA_LABELS, ALERT_DIGEST_ALWAYS_KINDS, ALERT_KINDS, effectivePermissions, type AlertKind } from "@navet/shared";
 import {
   ALERT_KIND_CATALOG,
   alertKindDef,
@@ -30,6 +30,7 @@ describe("the catalog", () => {
       "einvoice_failed",
       "einvoice_receive_failed",
       "email_failed",
+      "offsite_backup",
       "plugin_delivery_failed",
       "invoice_scan_mail_failed",
       "order_confirmation_mail_failed",
@@ -106,12 +107,27 @@ describe("visibleKinds", () => {
     expect(visibleKinds(user(["kvalitet"]))).toEqual(["instrument_calibration_due", "deviations_overdue"]);
   });
 
-  it("Utskick som misslyckades, Tillägg and the invoice mailbox are admin-only: every menu together still does not give them", () => {
+  // Nobody can turn it off, so it must be worth reading every morning: the
+  // company's only copy is not something an administrator chooses to hear of.
+  it("keeps only the copy outside the server in every administrator's digest", () => {
+    expect(ALERT_DIGEST_ALWAYS_KINDS).toEqual(["offsite_backup"]);
+    expect(alertKindDef("offsite_backup")).toEqual({
+      kind: "offsite_backup",
+      label: "Säkerhetskopia utanför servern att åtgärda",
+      severity: "red",
+      rule: ["admin"],
+      listHref: "/system/sakerhetskopiering",
+      area: "system",
+    });
+  });
+
+  it("Utskick som misslyckades, Tillägg, the copy outside the server and the invoice mailbox are admin-only: every menu together still does not give them", () => {
     const all = user(["artiklar", "inkop", "forsaljning", "tillverkning", "lager", "personal", "kvalitet", "ekonomi", "rapporter"]);
     expect(visibleKinds(all)).toEqual(
       ALERT_KIND_CATALOG.map((d) => d.kind).filter(
         (k) =>
           k !== "email_failed" &&
+          k !== "offsite_backup" &&
           k !== "plugin_delivery_failed" &&
           k !== "invoice_scan_mail_failed" &&
           k !== "order_confirmation_mail_failed" &&

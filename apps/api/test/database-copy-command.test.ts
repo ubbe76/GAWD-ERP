@@ -363,7 +363,8 @@ describe("what the command prints", () => {
   it("bundles every command in src/cli", () => {
     const build = readFileSync(fileURLToPath(new URL("../build.mjs", import.meta.url)), "utf8");
     const commands = readdirSync(fileURLToPath(new URL("../src/cli", import.meta.url))).map((file) => file.replace(/\.ts$/, ""));
-    expect(commands).toEqual(expect.arrayContaining(["exempeldata", "kopia"]));
-    expect(commands.filter((name) => !build.includes(`${name}: "src/cli/${name}.ts"`))).toEqual([]);
+    expect(commands).toEqual(expect.arrayContaining(["exempeldata", "kopia", "extern-kopia"]));
+    // A name with a hyphen is in quotes.
+    expect(commands.filter((name) => !new RegExp(`^ +("?)${name}\\1: "src/cli/${name}\\.ts",$`, "m").test(build))).toEqual([]);
   });
 });

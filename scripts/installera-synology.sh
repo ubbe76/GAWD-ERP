@@ -567,9 +567,9 @@ ${GREEN}${BOLD}gawd är installerat — version ${NAV_REF#v}${RESET}
   Bra att veta:
   - gawd startar av sig självt när NAS:en startar. I Container Manager syns
     gawds containrar (${PROJECT}-…). Sköt dem med kommandot gawd, inte där.
-  - Bokföringslagen kräver en säkerhetskopia på en annan plats än NAS:en.
-    Lägg till $BACKUP_DIR i en Hyper Backup-uppgift
-    till en extern disk eller en molntjänst.
+  - Säkerhetskopiorna ligger på NAS:en. Brinner den eller blir den stulen är
+    de borta, bokföringen också. Lägg till $BACKUP_DIR
+    i en Hyper Backup-uppgift till en extern disk eller en molntjänst.
   - Ge NAS:en en fast adress (Control Panel → Network), eller en reservation
     i routern. Ändras adressen: $NAV adress <ny adress>
   - Har du slagit på DSM:s brandvägg: tillåt port $PORT, annars når de andra

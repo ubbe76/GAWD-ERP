@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import postgres from "postgres";
 import { runMigrations } from "@navet/db";
-import { errorCode, reasonOf, type CommandResult, type Say } from "./command-output.js";
+import { errorCode, oneLine, reasonOf, type CommandResult, type Say } from "./command-output.js";
 
 // dist/kopia.js (src/cli/kopia.ts): what `gawd återställ` needs to know about,
 // and do with, a gawd database that plain Postgres cannot tell it. The script
@@ -65,7 +65,7 @@ async function describe(name: string, deps: CopyCommandDeps): Promise<CommandRes
   let code = 0;
   let facts: Facts | null = null;
   try {
-    facts = await reading(deps, name, async (sql) => {
+    facts = await readDatabase(deps.databaseUrl, name, async (sql) => {
       const { kind } = await stateOf(sql, known);
       if (kind === "gawd") return readFacts(sql);
       deps.say(`${oneLine(name)}: databasen ${kind === "empty" ? "är tom" : "kommer inte från gawd"}.`);
@@ -79,20 +79,11 @@ async function describe(name: string, deps: CopyCommandDeps): Promise<CommandRes
 }
 
 // "-" for a database nothing has been changed in, so that no field but the
-// last is empty. The name is last because it may be (a new installation).
+// last is empty. The name is last because it may be (a new installation). The
+// person who replaces the company types it, so it is what can be seen.
 function factsLine(database: string, facts: Facts | null): string {
   const fields = facts ? [facts.id, String(facts.users), facts.latest ?? "-", oneLine(facts.name)] : ["?", "?", "?", ""];
   return `${[oneLine(database), ...fields].join("\t")}\n`;
-}
-
-// The name goes into a line with tabs, onto a terminal and is typed by the
-// person who replaces the company: no tabs, newlines or escape codes, nothing
-// invisible, and only ordinary spaces.
-function oneLine(text: string): string {
-  return text
-    .replace(/\p{Cf}/gu, "")
-    .replace(/[\p{Cc}\s]+/gu, " ")
-    .trim();
 }
 
 async function readFacts(sql: postgres.Sql): Promise<Facts> {
@@ -126,13 +117,8 @@ async function prepare(name: string, deps: CopyCommandDeps): Promise<CommandResu
   if (name !== copy) return refuse(1, `Bara databasen ${copy} kan förberedas, inte ${oneLine(name) || "en utan namn"}.`);
 
   const known = migrationTimes(deps.migrationsFolder);
-  const state = await reading(deps, name, (sql) => stateOf(sql, known));
-  // The migrations would make an empty one a new, empty installation.
-  if (state.kind === "empty") return refuse(NOT_GAWDS_EXIT, "Kopian är tom.");
-  if (state.kind === "foreign") return refuse(NOT_GAWDS_EXIT, "Kopian kommer inte från gawd.");
-  if (state.newest > known.at(-1)!) {
-    return refuse(NEWER_EXIT, "Kopian kommer från en nyare version av gawd än den som är installerad. Uppdatera gawd och försök igen.");
-  }
+  const refusal = await readDatabase(deps.databaseUrl, name, (sql) => copyRefusal(sql, known));
+  if (refusal) return refuse(refusal.exit, refusal.why);
 
   const url = new URL(deps.databaseUrl);
   url.pathname = `/${name}`;
@@ -141,7 +127,7 @@ async function prepare(name: string, deps: CopyCommandDeps): Promise<CommandResu
   } catch (err) {
     return refuse(1, `Kopian gick inte att göra om till den version av gawd som är installerad: ${reasonOf(err)}.`);
   }
-  return inDatabase(deps, name, {}, async (sql) => {
+  return inDatabase(deps.databaseUrl, name, {}, async (sql) => {
     await endSessions(sql);
     return { code: 0, stdout: factsLine(name, await readFacts(sql)) };
   });
@@ -184,26 +170,38 @@ async function stateOf(sql: postgres.Sql, known: number[]): Promise<State> {
   return times.includes(known[0]!) ? { kind: "gawd", newest: Math.max(...times) } : { kind: "foreign" };
 }
 
+// Why a copy cannot be used, null for one that can. The same answer for
+// `gawd återställ` and for the monthly test of the copies (offsite-command.ts):
+// a test that said yes to a copy that cannot be restored would prove nothing.
+export async function copyRefusal(sql: postgres.Sql, known: number[]): Promise<{ exit: number; why: string } | null> {
+  const state = await stateOf(sql, known);
+  // The migrations would make an empty one a new, empty installation.
+  if (state.kind === "empty") return { exit: NOT_GAWDS_EXIT, why: "Kopian är tom." };
+  if (state.kind === "foreign") return { exit: NOT_GAWDS_EXIT, why: "Kopian kommer inte från gawd." };
+  if (state.newest <= known.at(-1)!) return null;
+  return { exit: NEWER_EXIT, why: "Kopian kommer från en nyare version av gawd än den som är installerad. Uppdatera gawd och försök igen." };
+}
+
 // The migrations this program has, oldest first.
-function migrationTimes(folder: string): number[] {
+export function migrationTimes(folder: string): number[] {
   const journal = JSON.parse(readFileSync(join(folder, "meta", "_journal.json"), "utf8")) as { entries: { when: number }[] };
   return journal.entries.map((entry) => entry.when);
 }
 
 // default_transaction_read_only: a mistake here can never change the database
 // in use. The timeouts: one that is being migrated holds its tables locked.
-const reading = <T>(deps: CopyCommandDeps, name: string, run: (sql: postgres.Sql) => Promise<T>) =>
-  inDatabase(deps, name, { default_transaction_read_only: "on", lock_timeout: 5_000, statement_timeout: 60_000 }, run);
+export const readDatabase = <T>(databaseUrl: string, name: string, run: (sql: postgres.Sql) => Promise<T>) =>
+  inDatabase(databaseUrl, name, { default_transaction_read_only: "on", lock_timeout: 5_000, statement_timeout: 60_000 }, run);
 
 async function inDatabase<T>(
-  deps: CopyCommandDeps,
+  databaseUrl: string,
   name: string,
   connection: Record<string, string | number>,
   run: (sql: postgres.Sql) => Promise<T>
 ): Promise<T> {
   // Without a name postgres.js takes the one in the address: another database.
   if (name === "") throw new Error("databasens namn saknas");
-  const sql = postgres(deps.databaseUrl, { database: name, max: 1, connect_timeout: 15, connection, onnotice: () => {} });
+  const sql = postgres(databaseUrl, { database: name, max: 1, connect_timeout: 15, connection, onnotice: () => {} });
   try {
     return await run(sql);
   } finally {

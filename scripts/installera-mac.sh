@@ -639,9 +639,9 @@ cat << EOF
     går inte med FileVault).
   - Frågar Macen om Docker får ta emot anslutningar: svara Tillåt, annars når
     de andra datorerna inte gawd.
-  - Bokföringslagen kräver en säkerhetskopia på en annan plats än datorn.
-    Time Machine till en disk som förvaras någon annanstans tar med
-    ~/backups/nav-erp.
+  - Säkerhetskopiorna ligger på Macen. Brinner den eller blir den stulen är
+    de borta, bokföringen också. Time Machine till en disk som förvaras
+    någon annanstans tar med ~/backups/nav-erp.
   - Nå gawd hemifrån eller på resa utan att öppna Macen mot internet:
     se guiderna på https://gawd.se/guider/
   - Komma igång i gawd: Hjälp i menyn, eller https://gawd.se/kom-igang/

@@ -88,6 +88,16 @@ export const ALERT_KIND_CATALOG: readonly AlertKindDef[] = [
     listHref: "/system/e-postlogg",
     area: "system",
   },
+  // Säkerhetskopian utanför servern: what is wrong with it, by the rule the
+  // page and `gawd status` read too (system/service/offsite-backup.ts).
+  {
+    kind: "offsite_backup",
+    label: "Säkerhetskopia utanför servern att åtgärda",
+    severity: "red",
+    rule: ["admin"],
+    listHref: "/system/sakerhetskopiering",
+    area: "system",
+  },
   // Tillägg: System → Tillägg is an admin page.
   {
     kind: "plugin_delivery_failed",

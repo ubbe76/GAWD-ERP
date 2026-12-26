@@ -12,9 +12,13 @@
 #   sudo gawd status | uppdatera [version] | säkerhetskopia | loggar [tjänst]
 #   sudo gawd starta | stoppa | omstart | kod | adress | version | hjälp
 #   sudo gawd återställ [fil] | exempeldata | börja-om
+#   sudo gawd extern [sätt-upp | kopia | prov | lista | hämta <fil> | arkiv <år>]
+#   sudo gawd nödblad
 #
 # Replacing the database by a backup (återställ), the backup files and the lock
-# are lib/aterstall.sh's.
+# are lib/aterstall.sh's. The copies outside the server (extern) are the
+# offsite-*.sh scripts', which cron runs too, and the sheet to print (nödblad)
+# is lib/nodblad.sh's.
 #
 # (On a Mac without sudo: Nav belongs to the logged-in user there.)
 #
@@ -146,15 +150,38 @@ refuse_unreadable_copy() {
   exit 1
 }
 
+# The account, other than the owner, that has settings for the copy outside
+# the server (~/.config/nav-erp-backup/config); nothing when none has. Looked
+# for here, by root: the owner cannot see into another account's home, and
+# without this a copy that root runs cannot be told from one that nobody runs
+# — gawd moved to this server with its database (lib/extern.sh, "Whose the
+# copy is").
+other_copy_account() {
+  local name home _
+  command -v getent > /dev/null 2>&1 || return 0
+  while IFS=: read -r name _ _ _ _ home _; do
+    if [ "$name" != "$NAV_USER" ] && [ -f "$home/.config/nav-erp-backup/config" ]; then
+      printf '%s\n' "$name"
+      return 0
+    fi
+  done < <(getent passwd)
+}
+# Set, also when empty, says that someone looked. Named in the command that
+# changes account: sudo hands on no variables of its own accord.
+if [ "$(id -u)" = 0 ]; then
+  NAV_OTHER_ACCOUNT=$(other_copy_account)
+  export NAV_OTHER_ACCOUNT
+fi
+
 if [ "$(id -un)" != "$NAV_USER" ]; then
   if [ "$(id -u)" = 0 ]; then
     if command -v runuser > /dev/null 2>&1; then
       case "${1:-}" in
         återställ | aterstall) if [ $# = 2 ]; then refuse_unreadable_copy "$2"; fi ;;
       esac
-      exec runuser -u "$NAV_USER" -- env HOME="$(owner_home)" "$SCRIPT" "$@"
+      exec runuser -u "$NAV_USER" -- env HOME="$(owner_home)" NAV_OTHER_ACCOUNT="$NAV_OTHER_ACCOUNT" "$SCRIPT" "$@"
     fi
-    exec sudo -u "$NAV_USER" -H "$SCRIPT" "$@"
+    exec sudo -u "$NAV_USER" -H env NAV_OTHER_ACCOUNT="$NAV_OTHER_ACCOUNT" "$SCRIPT" "$@"
   fi
   if [ "$IS_MAC" = 1 ]; then
     echo "gawd är installerat för kontot $NAV_USER — kör kommandot när du är inloggad som $NAV_USER." >&2
@@ -188,6 +215,15 @@ BACKUP_DIR=${BACKUP_DIR:-$HOME/backups/nav-erp}
 # Replacing the database by a backup, the backup files and the lock.
 # shellcheck source=scripts/lib/aterstall.sh
 . "$NAV_DIR/scripts/lib/aterstall.sh"
+# The sheet to print and lock away.
+# shellcheck source=scripts/lib/nodblad.sh
+. "$NAV_DIR/scripts/lib/nodblad.sh"
+# What the scripts for the copies outside the server share: only on Linux,
+# since gawd keeps no such copy on a Mac or a Synology.
+if [ "$IS_MAC" = 0 ] && [ "$IS_SYNOLOGY" = 0 ]; then
+  # shellcheck source=scripts/lib/extern.sh
+  . "$NAV_DIR/scripts/lib/extern.sh"
+fi
 
 # KEY=value in .env in place (or appended). Written back into the same file,
 # so it keeps its owner and mode 600 — no sed -i, which differs between GNU
@@ -309,11 +345,176 @@ cmd_status() {
   echo
   if wait_healthy_once; then ok "gawd svarar"; else warn "gawd svarar inte just nu — se: $NAV_CMD loggar"; fi
   show_newest_copy
+  offsite_status
   interrupted_restore || last_restore_result
   gawd_link_hint
 }
 
 wait_healthy_once() { [ "$(health_of web)" = healthy ]; }
+
+# --- The copy outside the server ------------------------------------------------
+
+TAB=$(printf '\t')
+
+# What gawd knows about the copy outside the server (dist/extern-kopia.js
+# status, in the api's own container): lines <ok|varning> TAB <text>, the
+# same findings as the web page and the alerts show. Nothing when gawd does
+# not run, or is from before that program.
+offsite_lines() {
+  docker compose exec -T api node apps/api/dist/extern-kopia.js status 2> /dev/null < /dev/null | grep -E "^(ok|varning)$TAB" || true
+}
+
+# Those lines, on stdin, as `status` shows them: with gawd as it is typed
+# here. The api writes "sudo gawd", which is no command in a Proxmox container
+# (no sudo) or on an installation without the link.
+show_offsite_lines() {
+  local level text
+  while IFS=$TAB read -r level text; do
+    # Quoted, or an & in the replacement is what was found (bash 5.2); and in
+    # an assignment, where bash 3.2 too takes the quotes away.
+    text=${text//sudo gawd/"$NAV_CMD"}
+    case "$level" in
+      ok) ok "$text" ;;
+      varning) warn "$text" ;;
+    esac
+  done
+}
+
+offsite_config() { extern_config_file; }
+
+# This account has no settings, no other account has any, and gawd is told
+# about copies by a script all the same (lib/extern.sh, "Whose the copy is").
+# What gawd says then came with the database, from the server that had the
+# copy, and is not shown as this server's.
+offsite_without_settings() { # <gawd's lines>
+  if [ "$(extern_whose)" = none ]; then
+    warn "$(extern_not_here)"
+  else
+    printf '%s\n' "$1" | show_offsite_lines
+    warn "$(extern_either)"
+  fi
+}
+
+# What `status` says about the copy outside the server.
+offsite_status() {
+  local lines
+  lines=$(offsite_lines)
+  if [ "$IS_MAC" = 1 ] || [ "$IS_SYNOLOGY" = 1 ] || [ -r "$(offsite_config)" ] || [ "$(extern_whose)" = found ] ||
+    ! printf '%s\n' "$lines" | extern_lines_from_script; then
+    printf '%s\n' "$lines" | show_offsite_lines
+  else
+    offsite_without_settings "$lines"
+  fi
+}
+
+# The commands that work from the account's settings stop here without them.
+need_offsite_config() {
+  [ ! -r "$(offsite_config)" ] || return 0
+  [ "$(extern_whose)" != found ] || die "$(extern_other_account)"
+  if offsite_lines | extern_lines_from_script; then
+    if [ "$(extern_whose)" = none ]; then die "$(extern_not_here)"; fi
+    die "$(extern_either)"
+  fi
+  die "Kopian utanför servern är inte uppsatt. Sätt upp den med: $NAV_CMD extern sätt-upp"
+}
+
+# A copy taken by hand takes the warning about an old copy away for two days,
+# and it then comes back: nothing else says that no copy is taken at night.
+offsite_unscheduled() {
+  if ! crontab -l 2> /dev/null | grep -F "scripts/offsite-backup.sh" > /dev/null; then
+    warn "Den nattliga kopian är inte inlagd: $NAV_CMD extern sätt-upp"
+  fi
+}
+
+offsite_commands() {
+  cat << EOF
+  $NAV_CMD extern sätt-upp       sätt upp kopian, eller ändra vart den går och hur mycket som sparas
+  $NAV_CMD extern kopia          ta en kopia nu
+  $NAV_CMD extern prov           prova att den nyaste kopian går att läsa in
+  $NAV_CMD extern lista          visa kopiorna hos lagringen
+  $NAV_CMD extern hämta <fil>    hämta en kopia till $WHERE
+  $NAV_CMD extern arkiv <år>     gör årsarkivet för ett räkenskapsår
+EOF
+}
+
+# `gawd extern`: how the copy is doing, and the commands.
+offsite_overview() {
+  local lines
+  printf '%sSäkerhetskopian utanför servern%s\n' "$BOLD" "$RESET"
+  lines=$(offsite_lines)
+  if [ -r "$(offsite_config)" ]; then
+    if [ -n "$lines" ]; then
+      printf '%s\n' "$lines" | show_offsite_lines
+    else
+      warn "gawd har inte fått veta något om kopian än. Ta en nu med: $NAV_CMD extern kopia"
+    fi
+    offsite_unscheduled
+  elif [ "$(extern_whose)" = found ]; then
+    printf '%s\n' "$lines" | show_offsite_lines
+    extern_other_account
+  elif printf '%s\n' "$lines" | extern_lines_from_script; then
+    offsite_without_settings "$lines"
+  elif [ -n "$lines" ]; then
+    printf '%s\n' "$lines" | show_offsite_lines
+  else
+    warn "Kopian utanför servern är inte uppsatt. Sätt upp den med: $NAV_CMD extern sätt-upp"
+  fi
+  echo
+  offsite_commands
+}
+
+cmd_extern() {
+  local sub=${1:-} scripts=$NAV_DIR/scripts status=0
+  [ $# = 0 ] || shift
+  if [ "$IS_MAC" = 1 ] || [ "$IS_SYNOLOGY" = 1 ]; then
+    if [ "$IS_MAC" = 1 ]; then
+      echo "På en Mac sköter gawd inte kopian utanför servern. Använd Time Machine på mappen $BACKUP_DIR och ange det under System → Säkerhetskopiering."
+    else
+      echo "På en Synology sköter gawd inte kopian utanför servern. Använd Hyper Backup på mappen $BACKUP_DIR och ange det under System → Säkerhetskopiering."
+    fi
+    [ -z "$sub" ] || exit 1
+    return 0
+  fi
+  # For the sentences the scripts say to the person here; cron has none, and
+  # they then say sudo gawd.
+  export NAV_CMD
+  case "$sub" in
+    "") offsite_overview ;;
+    # Refuses by itself when the copy is another account's.
+    sätt-upp | satt-upp) exec "$scripts/offsite-backup-setup.sh" ;;
+    kopia)
+      need_offsite_config
+      "$scripts/offsite-backup.sh" || status=$?
+      offsite_unscheduled
+      exit "$status"
+      ;;
+    prov)
+      need_offsite_config
+      exec "$scripts/offsite-restore.sh" verifiera
+      ;;
+    lista)
+      need_offsite_config
+      exec "$scripts/offsite-restore.sh" lista
+      ;;
+    hämta | hamta)
+      [ $# = 1 ] || die "Skriv vilken fil som ska hämtas, som den står i: $NAV_CMD extern lista"
+      need_offsite_config
+      # Among the backups, where the account that runs gawd reads it.
+      mkdir -p "$BACKUP_DIR"
+      exec "$scripts/offsite-restore.sh" hämta "$1" "$BACKUP_DIR"
+      ;;
+    arkiv)
+      [ $# = 1 ] || die "Skriv räkenskapsåret som det heter i gawd, till exempel: $NAV_CMD extern arkiv 2026"
+      need_offsite_config
+      exec "$scripts/offsite-backup.sh" arkiv "$1"
+      ;;
+    *)
+      echo "Okänt kommando: extern $sub" >&2
+      offsite_commands >&2
+      exit 2
+      ;;
+  esac
+}
 
 # --- Before the version changes ---------------------------------------------
 
@@ -690,6 +891,8 @@ ${BOLD}$NAME${RESET} — sköt gawd|ERP på $WHERE
   $NAV_CMD version             versionen som körs
   $NAV_CMD exempeldata         skapa ett påhittat företag att prova med (bara på en tom installation)
   $NAV_CMD börja-om            töm databasen och börja om från början (säkerhetskopierar först)
+  $NAV_CMD extern              säkerhetskopian utanför servern: läget och kommandona
+  $NAV_CMD nödblad             skriv ut det som behövs för att få tillbaka gawd på en ny server
 
 Programmet ligger i $NAV_DIR och ägs av kontot $NAV_USER.
 Manualen: Hjälp i gawd. Fler versioner: https://gawd.se/versioner/
@@ -711,6 +914,8 @@ case "${1:-hjälp}" in
   version) current_version ;;
   exempeldata) cmd_exempeldata ;;
   börja-om | borja-om) cmd_borja_om ;;
+  extern) shift; cmd_extern "$@" ;;
+  nödblad | nodblad) cmd_nodblad ;;
   hjälp | hjalp | help | -h | --help) cmd_hjalp ;;
   *)
     echo "Okänt kommando: $1" >&2

@@ -18,6 +18,7 @@ import type { AlertsRepository } from "../repository/alerts.repository.js";
 import { PURCHASE_ORDER_STATUS_LABELS } from "../../purchase/service/export-columns.js";
 import { leasingAlert } from "../../economy/service/leasing-calc.js";
 import { instrumentAlert } from "../../quality/service/instrument-status.js";
+import { offsiteFindings } from "../../system/service/offsite-backup.js";
 import { alertKindDef, batchExpirySeverity, quoteFollowupSeverity, sortKinds, supplierInvoiceSeverity, visibleKinds, type AlertUser } from "./alert-kinds.js";
 
 // Aviseringar — computeAlerts runs the readers of the requested kinds in
@@ -489,6 +490,19 @@ export function createAlertsService(deps: {
         primary: `${EMAIL_DOCUMENT_TEXT[r.documentType] ?? r.documentType}: ${r.subject}`,
         secondary: r.error ? `Till ${r.recipient} · ${r.error}` : `Till ${r.recipient}`,
         date: stockholmNow(r.createdAt).date,
+      }));
+    },
+
+    // Säkerhetskopian utanför servern: the same findings, in the same words,
+    // as System → Säkerhetskopiering.
+    async offsite_backup() {
+      return offsiteFindings(await repo.offsiteBackup(), nowFn()).map((f) => ({
+        key: f.key,
+        severity: f.severity,
+        href: "/system/sakerhetskopiering",
+        primary: f.title,
+        secondary: f.text,
+        date: f.date,
       }));
     },
 

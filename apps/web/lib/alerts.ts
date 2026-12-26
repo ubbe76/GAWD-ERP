@@ -16,6 +16,7 @@ export const ALERT_KINDS = [
   "einvoice_failed",
   "einvoice_receive_failed",
   "email_failed",
+  "offsite_backup",
   "plugin_delivery_failed",
   "recurring_verification_failed",
   "leasing_contract_due",
@@ -28,6 +29,10 @@ export const ALERT_KINDS = [
   "instrument_calibration_due",
 ] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
+
+// Always in the daily digest of everyone who may see them: the box under Ta
+// med is ticked and locked.
+export const ALERT_DIGEST_ALWAYS_KINDS: readonly AlertKind[] = ["offsite_backup"];
 
 export type AlertSeverity = "red" | "yellow";
 
