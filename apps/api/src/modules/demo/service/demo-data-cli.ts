@@ -16,6 +16,8 @@ const REGISTER_WORDS: Record<string, string> = {
   customers: "kunder",
   suppliers: "leverantörer",
   workCenters: "resurser",
+  employees: "anställda",
+  measuringInstruments: "mätinstrument",
 };
 
 // "artiklar, kunder och resurser"
@@ -29,7 +31,7 @@ export async function runDemoDataCli(service: DemoDataService, out: (line: strin
     const created = await service.create(null);
     out(
       `Exempeldata skapad: ${created.articles} artiklar, ${created.customers} kunder, ${created.suppliers} leverantörer, ` +
-        `${created.workCenters} resurser och ingående lagersaldon.`
+        `${created.workCenters} resurser, ${created.employees} anställda, ${created.measuringInstruments} mätinstrument och ingående lagersaldon.`
     );
     return 0;
   } catch (err) {

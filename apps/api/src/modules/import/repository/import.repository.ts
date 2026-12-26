@@ -44,6 +44,7 @@ import { isForeignKeyViolation } from "../../system/service/db-errors.js";
 import type { ArticleImportPlan, ExistingArticle } from "../service/articles.js";
 import { materialsByKey, type ImportMaterial } from "../service/article-profile-cells.js";
 import { changedRows } from "./changed-rows.js";
+import { createMeasuringInstrumentImportRepository } from "./measuring-instruments.js";
 import { applyImportedRevisions, type ImportedRevisions } from "./article-revisions.js";
 import { applyPrimarySupplierLeadTimes, applyPrimarySuppliers } from "./article-primary-suppliers.js";
 import {
@@ -458,6 +459,7 @@ export function createImportRepository(db: Db | Tx) {
     ...createPriceListPriceImportRepository(db),
     // The grunddata registers and the materials (steg 3).
     ...createRegisterImportRepository(db),
+    ...createMeasuringInstrumentImportRepository(db),
     // Everything the plan builder needs about the numbers that occur in the
     // file. Chunked like the inserts — the file may hold 10 000 numbers.
     // Streckkod (#4): the GTIN (gtinKey — a UPC-A and the EAN-13 with a

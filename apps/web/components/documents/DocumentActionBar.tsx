@@ -92,6 +92,7 @@ export function DocumentActionBar({
   error,
   children,
   trailing,
+  menu = [],
   label,
   pill,
 }: {
@@ -100,6 +101,9 @@ export function DocumentActionBar({
   children: ReactNode;
   // Right-aligned slot for the manual status override.
   trailing?: ReactNode;
+  // Rare actions that always stand in the ⋯ menu (Spärra, Kassera …), after
+  // the ones that did not fit.
+  menu?: (RowMenuItem | false)[];
   // The document's number and status, shown while the bar is stuck.
   label?: string;
   pill?: { status: Status; label: string };
@@ -108,6 +112,8 @@ export function DocumentActionBar({
   const [stuck, setStuck] = useState(false);
   const actionsRef = useRef<HTMLDivElement>(null);
   const [overflowed, setOverflowed] = useState<Overflowed[]>([]);
+  const menuItems = menu.filter((item): item is RowMenuItem => item !== false);
+  const hasMenu = menuItems.length > 0;
 
   // Measured on every size change and every change of the actions (they
   // follow the document's status). Runs in a frame before paint: every item
@@ -135,7 +141,8 @@ export function DocumentActionBar({
         })),
         box.getBoundingClientRect().width,
         gap,
-        more?.getBoundingClientRect().width ?? 0
+        more?.getBoundingClientRect().width ?? 0,
+        hasMenu
       );
       const hidden = hideIndexes.map((index) => items[index]!);
       for (const el of hidden) el.setAttribute("data-overflow", "");
@@ -166,14 +173,17 @@ export function DocumentActionBar({
       resize.disconnect();
       mutation.disconnect();
     };
-  }, []);
+  }, [hasMenu]);
 
-  const moreItems: RowMenuItem[] = overflowed.map((o) => ({
-    label: o.label,
-    disabled: o.disabled,
-    danger: o.danger,
-    onSelect: () => o.element.click(),
-  }));
+  const moreItems: RowMenuItem[] = [
+    ...overflowed.map((o) => ({
+      label: o.label,
+      disabled: o.disabled,
+      danger: o.danger,
+      onSelect: () => o.element.click(),
+    })),
+    ...menuItems,
+  ];
 
   useEffect(() => {
     const node = sentinel.current;

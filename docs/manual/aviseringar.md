@@ -62,6 +62,9 @@ Områdena nedan står i samma ordning som på sidan. Varje typ har sin färg ino
 
 ### Kvalitet
 
+- **Mätinstrument att kalibrera** (gul om kalibreringen närmar sig, annars röd) — [mätinstrument](/hjalp/kvalitet#matinstrument) som är underkända, som aldrig har kalibrerats, där dagen för nästa kalibrering har passerat eller där den infaller inom så många dagar som inställningen **Kalibrering inom (dagar)** anger (förval 30).
+  - Raden visar numret, benämningen, vad som gäller (till exempel *Skulle ha kalibrerats 2026-11-11*) och vem som har instrumentet. Den länkar till instrumentets kort.
+  - Aviseringen försvinner när en godkänd kalibrering registreras. Ett instrument med kortare kalibreringsintervall än gränsen kommer tillbaka nästan direkt. Spärrade och kasserade instrument tas inte med, och inte heller de som inte ska kalibreras.
 - **Avvikelser som passerat Åtgärd senast** (gul) — öppna [avvikelser](/hjalp/kvalitet) (**Registrerad** eller **Utreds**) där **Åtgärd senast** har passerat, äldsta först. Raden visar numret, rubriken, datumet och motparten och länkar till avvikelsen. Listan är avvikelserna med rutan **Försenade** ibockad.
 
 ### Ekonomi
@@ -100,7 +103,7 @@ Du ser bara de typer som din behörighetsgrupp ger. Typen hör till området med
 - **Leverantörsfakturor att betala**, **Försenade inköpsordrar**, **Inköp som kommer för sent för behovet**, **Behöver beställas** och **Fakturor i inkorgen att granska**: menyn **Inköp**.
 - **Sena tillverkningsordrar** och **Behöver tillverkas**: menyn **Tillverkning**.
 - **Återkommande verifikat som misslyckats**, **Leasingavtal att säga upp eller avsluta**, **Bokningar utan kostnadsställe** och **Omatchade bankposter**: menyn **Ekonomi**.
-- **Avvikelser som passerat Åtgärd senast**: menyn **Kvalitet**.
+- **Avvikelser som passerat Åtgärd senast** och **Mätinstrument att kalibrera**: menyn **Kvalitet**.
 - **Utskick som misslyckades**, **Tillägg som inte tar emot händelser**, **E-postlådan för fakturor kunde inte läsas**, **E-postlådan för ordererkännanden kunde inte läsas** och **E-fakturor kunde inte hämtas**: bara administratörer.
 
 Administratörer ser allt. Sidan kräver minst en meny. Även ett konto med **Endast läsning** ser aviseringarna.

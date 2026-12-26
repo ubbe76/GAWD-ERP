@@ -1,8 +1,11 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { eq, inArray, sql } from "drizzle-orm";
-import { db, articleGroups, customers, numberSeries, paymentTerms, stockCountSessions, stockLocations, stockTransactions, units, warehouses, deviationReasons } from "@navet/db";
+import { db, articleGroups, customers, employees, instrumentAssignments, measuringInstruments, numberSeries, paymentTerms, stockCountSessions, stockLocations, stockTransactions, units, warehouses, deviationReasons } from "@navet/db";
 import { getOrCreateFallbackLocation } from "../src/modules/stock/service/location-resolver.js";
 import { buildApp } from "../src/app.js";
+import { createAuditRepository } from "../src/modules/system/repository/audit.repository.js";
+import { createMeasuringInstrumentService } from "../src/modules/quality/service/measuring-instrument.service.js";
+import { listMeasuringInstrumentsQuerySchema, type MeasuringInstrumentStatus } from "@navet/shared";
 import { DEMO_DATA, DEMO_LOCATIONS } from "../src/modules/demo/service/demo-data.js";
 import { createDemoDataService } from "../src/modules/demo/service/demo-data.service.js";
 import { DEMO_DATA_NOT_AVAILABLE_EXIT, listInProse, runDemoDataCli } from "../src/modules/demo/service/demo-data-cli.js";
@@ -13,7 +16,7 @@ import { findDemoBlockers } from "../src/modules/demo/repository/demo-data.repos
 // empty-register guard, the one-transaction write, the exit codes and the
 // Swedish lines the terminal shows — and no web route left.
 
-const TRUNCATE = sql`TRUNCATE articles, customers, suppliers, work_centers, production_groups, article_groups, payment_terms, deviation_reasons, audit_log, user_settings, users CASCADE`;
+const TRUNCATE = sql`TRUNCATE articles, customers, suppliers, work_centers, measuring_instruments, employees, production_groups, article_groups, payment_terms, deviation_reasons, audit_log, user_settings, users CASCADE`;
 
 // Warehouses and stock counts are not truncated by TRUNCATE above, so the
 // tests' own ones are removed here — before every test, so a test that failed
@@ -54,6 +57,8 @@ describe("exempeldata — gawd exempeldata", () => {
       workCenters: DEMO_DATA.workCenters.length,
       customers: DEMO_DATA.customers.length,
       suppliers: DEMO_DATA.suppliers.length,
+      employees: DEMO_DATA.employees.length,
+      measuringInstruments: DEMO_DATA.instruments.length,
       stockTransactions: DEMO_DATA.articles.filter((a) => a.openingStock).length,
     });
 
@@ -65,7 +70,7 @@ describe("exempeldata — gawd exempeldata", () => {
     const plateRow = rows.find((r) => r.note?.includes("Exempeldata") && Number(r.quantityDelta) === plate.openingStock);
     expect(plateRow?.transactionType).toBe("inventory_adjustment");
     expect(Number(plateRow?.unitCost)).toBe(780);
-    expect(await findDemoBlockers(db)).toEqual(["articles", "customers", "suppliers", "workCenters"]);
+    expect(await findDemoBlockers(db)).toEqual(["articles", "customers", "suppliers", "workCenters", "employees", "measuringInstruments"]);
 
     // Kvalitet: the Avvikelseorsaker with their flags.
     const reasons = await db.select().from(deviationReasons);
@@ -88,7 +93,8 @@ describe("exempeldata — gawd exempeldata", () => {
       code: 0,
       lines: [
         `Exempeldata skapad: ${DEMO_DATA.articles.length} artiklar, ${DEMO_DATA.customers.length} kunder, ` +
-          `${DEMO_DATA.suppliers.length} leverantörer, ${DEMO_DATA.workCenters.length} resurser och ingående lagersaldon.`,
+          `${DEMO_DATA.suppliers.length} leverantörer, ${DEMO_DATA.workCenters.length} resurser, ${DEMO_DATA.employees.length} anställda, ` +
+          `${DEMO_DATA.instruments.length} mätinstrument och ingående lagersaldon.`,
       ],
     });
   });
@@ -97,7 +103,7 @@ describe("exempeldata — gawd exempeldata", () => {
     await run();
     expect(await run()).toEqual({
       code: DEMO_DATA_NOT_AVAILABLE_EXIT,
-      lines: ["Exempeldata kan bara skapas på en tom installation — det finns redan artiklar, kunder, leverantörer och resurser. Ingenting har ändrats."],
+      lines: ["Exempeldata kan bara skapas på en tom installation — det finns redan artiklar, kunder, leverantörer, resurser, anställda och mätinstrument. Ingenting har ändrats."],
     });
   });
 
@@ -107,6 +113,35 @@ describe("exempeldata — gawd exempeldata", () => {
     expect(result.code).toBe(DEMO_DATA_NOT_AVAILABLE_EXIT);
     expect(result.lines[0]).toContain("det finns redan kunder.");
     expect(await db.select().from(stockTransactions)).toHaveLength(0);
+  });
+
+  it("never mixes its people and instruments with somebody's own", async () => {
+    await db.insert(employees).values({ employeeNumber: "1", name: "Egen Anställd" });
+    expect((await run()).lines[0]).toContain("det finns redan anställda.");
+    await db.delete(employees);
+    await db.insert(measuringInstruments).values({ number: "EGET-1", name: "Eget skjutmått" });
+    expect((await run()).lines[0]).toContain("det finns redan mätinstrument.");
+    expect(await db.select().from(stockTransactions)).toHaveLength(0);
+  });
+
+  it("the instruments show every state but Kasserad, numbered in the MI series", async () => {
+    expect((await run()).code).toBe(0);
+    // The register's own view, with the due-soon window as the installation has it.
+    const register = createMeasuringInstrumentService({ db, audit: createAuditRepository(db) });
+    const { rows } = await register.list(listMeasuringInstrumentsQuerySchema.parse({}));
+    const status = new Map(rows.map((row) => [row.name, row.status]));
+    const expected: MeasuringInstrumentStatus[] = ["ok", "due_soon", "overdue", "rejected", "blocked", "uncalibrated", "not_required", "ok"];
+    expect(DEMO_DATA.instruments.map((instrument) => status.get(instrument.name))).toEqual(expected);
+    expect(rows.every((row) => /^MI-\d+$/.test(row.number))).toBe(true);
+    // The last holder in the file has it; the ones before have returned it.
+    const holder = new Map(rows.map((row) => [row.name, row.holder?.employeeNumber]));
+    expect(DEMO_DATA.instruments.map((instrument) => holder.get(instrument.name))).toEqual(
+      DEMO_DATA.instruments.map((instrument) => instrument.holders.at(-1)?.employeeNumber)
+    );
+    expect(await db.select().from(instrumentAssignments)).toHaveLength(DEMO_DATA.instruments.flatMap((instrument) => instrument.holders).length);
+    // Two have measured with the rejected one since it was approved.
+    const rejected = await register.get(rows.find((row) => row.status === "rejected")!.id);
+    expect(rejected.rejection?.assignments.map((one) => one.employeeNumber)).toEqual(["103", "102"]);
   });
 
   it("lists the registers in prose", () => {

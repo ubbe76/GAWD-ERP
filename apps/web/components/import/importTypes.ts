@@ -88,6 +88,8 @@ export const REGISTER_LABELS: Record<string, string> = {
   priceLists: "Prislistor",
   warehouses: "Lager",
   stockLocations: "Lagerplatser",
+  calibrations: "Kalibreringar",
+  assignments: "Tilldelningar",
 };
 
 // A Monitor structure file can bring 179 new components with it — spelling all

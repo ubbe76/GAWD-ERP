@@ -8,7 +8,7 @@ import { createDemoDataService } from "../src/modules/demo/service/demo-data.ser
 // System → Kom igång through the real app: each step is derived from the
 // data, the number-series review is the one stored flag, admin only.
 
-const TRUNCATE = sql`TRUNCATE articles, customers, suppliers, work_centers, production_groups, article_groups, payment_terms, delivery_terms, fiscal_years, accounts, audit_log, user_settings, users CASCADE`;
+const TRUNCATE = sql`TRUNCATE articles, customers, suppliers, work_centers, measuring_instruments, employees, production_groups, article_groups, payment_terms, delivery_terms, fiscal_years, accounts, audit_log, user_settings, users CASCADE`;
 const PASSWORD = "ett-tillräckligt-långt-lösenord";
 
 let app: ReturnType<typeof buildApp>;

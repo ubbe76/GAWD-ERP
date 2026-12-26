@@ -301,6 +301,9 @@ const systemSettingsFieldsSchema = z.object({
     // Leasingavtal: påminn dagar före — the leasing_contract_due alert's
     // window and the register's Löper ut snart (default 30).
     alertLeasingDays: z.number().int().min(0).max(365).optional(),
+    // Kalibrering inom (dagar) — the instrument_calibration_due alert's
+    // window and the register's Kalibreras snart (default 30).
+    alertCalibrationDays: z.number().int().min(0).max(365).optional(),
     // Offertens giltighetstid (dagar): the default Giltig t.o.m. of a new
     // quote = today + N; 0 = no validity date.
     quoteValidityDays: z.number().int().min(0).max(365).optional(),
@@ -421,6 +424,7 @@ export const numberSeriesKeys = [
   "payment_batch",
   "invoice_scan",
   "deviation",
+  "measuring_instrument",
   "article",
 ] as const;
 export type NumberSeriesKey = (typeof numberSeriesKeys)[number];

@@ -11,6 +11,8 @@ export const ALERT_QUOTE_FOLLOWUP_DAYS_KEY = "alert_quote_followup_days";
 export const ALERT_BATCH_EXPIRY_DAYS_KEY = "alert_batch_expiry_days";
 // Leasingavtal: påminn dagar före (the last day to give notice, the end date).
 export const ALERT_LEASING_DAYS_KEY = "alert_leasing_days";
+// Kalibrering inom (dagar): the mätinstrument whose next calibration is near.
+export const ALERT_CALIBRATION_DAYS_KEY = "alert_calibration_days";
 export const PUBLIC_BASE_URL_KEY = "public_base_url";
 
 export const DEFAULT_ALERT_DIGEST_TIME = "07:00";
@@ -22,6 +24,8 @@ export const DEFAULT_ALERT_BATCH_EXPIRY_DAYS = 30;
 export const MAX_ALERT_BATCH_EXPIRY_DAYS = 365;
 export const DEFAULT_ALERT_LEASING_DAYS = 30;
 export const MAX_ALERT_LEASING_DAYS = 365;
+export const DEFAULT_ALERT_CALIBRATION_DAYS = 30;
+export const MAX_ALERT_CALIBRATION_DAYS = 365;
 
 export const DIGEST_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -56,6 +60,11 @@ export function decodeAlertBatchExpiryDays(raw: string | null | undefined): numb
 // Leasingavtal: påminn dagar före.
 export function decodeAlertLeasingDays(raw: string | null | undefined): number {
   return decodeDaysSetting(raw, DEFAULT_ALERT_LEASING_DAYS, MAX_ALERT_LEASING_DAYS);
+}
+
+// Kalibrering inom (dagar).
+export function decodeAlertCalibrationDays(raw: string | null | undefined): number {
+  return decodeDaysSetting(raw, DEFAULT_ALERT_CALIBRATION_DAYS, MAX_ALERT_CALIBRATION_DAYS);
 }
 
 // "" = not configured (the digest is sent without links). A trailing slash

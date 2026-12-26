@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { listLeasingAttention, type LeasingAttentionRow } from "../../economy/repository/leasing-status.js";
+import { listInstrumentAttention, type InstrumentAttentionRow } from "../../quality/repository/instrument-status-sql.js";
 import {
   accounts,
   articles,
@@ -173,6 +174,11 @@ export function createAlertsRepository(db: Db) {
     // `status=attention` shares — the list is the group.
     async leasingContractsDue(today: string, horizon: string): Promise<LeasingAttentionRow[]> {
       return listLeasingAttention(db, today, horizon);
+    },
+    // Mätinstrument att kalibrera: likewise the register's `status=attention`
+    // (quality's leaf instrument-status-sql.ts).
+    async instrumentsToCalibrate(today: string, horizon: string): Promise<InstrumentAttentionRow[]> {
+      return listInstrumentAttention(db, today, horizon);
     },
     async unreconciledBankEntries(before: string) {
       return bankReconciliation.unreconciledEntriesBefore(before);

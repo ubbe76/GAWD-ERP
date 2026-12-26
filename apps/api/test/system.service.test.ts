@@ -742,7 +742,7 @@ describe("system service — settings", () => {
 });
 
 describe("system service — number series admin API", () => {
-  it("lists the twenty-two configured series", async () => {
+  it("lists the twenty-three configured series", async () => {
     const rows = await systemService.listNumberSeries();
     // The migration-seeded series only — own article series (generated keys)
     // come and go with the users of the table.
@@ -762,6 +762,7 @@ describe("system service — number series admin API", () => {
       "invoice_scan",
       "leasing_contract",
       "manufacturing_order",
+      "measuring_instrument",
       "order_confirmation",
       "payment_batch",
       "price_adjustment",

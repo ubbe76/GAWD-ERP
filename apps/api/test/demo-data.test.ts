@@ -55,6 +55,19 @@ describe("exempeldata — datafilen", () => {
     expect(Object.values(DEMO_LOCATIONS)).toEqual(["Råvarulager", "Komponentlager"]);
   });
 
+  it("gives the instruments to its own employees, in the order the days say", () => {
+    const people = new Set(DEMO_DATA.employees.map((e) => e.employeeNumber));
+    expect(people.size).toBe(DEMO_DATA.employees.length);
+    for (const e of DEMO_DATA.employees) expect(e.name).toMatch(/Exempel$/);
+    for (const instrument of DEMO_DATA.instruments) {
+      for (const holder of instrument.holders) expect(people.has(holder.employeeNumber), instrument.name).toBe(true);
+      for (const days of [instrument.holders.map((h) => h.daysAgo), instrument.calibrations.map((c) => c.daysAgo)]) {
+        expect(days, instrument.name).toEqual([...days].sort((a, b) => b - a));
+      }
+    }
+    expect(new Set(DEMO_DATA.instruments.map((i) => i.serialNumber)).size).toBe(DEMO_DATA.instruments.length);
+  });
+
   it("gives opening stock only to purchased articles", () => {
     for (const a of DEMO_DATA.articles) {
       if (a.type === "manufactured") expect(a.openingStock).toBeUndefined();

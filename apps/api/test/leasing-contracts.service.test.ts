@@ -70,7 +70,7 @@ async function leasingDays(): Promise<number> {
 const alerts = createAlertsService({
   repo: createAlertsRepository(db),
   planning: { requirementProposals: async () => [], orderPlanSummaries: async () => new Map(), deliveryRiskOrders: async () => [] },
-  settings: { supplierInvoiceDays: async () => 7, quoteFollowupDays: async () => 7, batchExpiryDays: async () => 30, leasingDays },
+  settings: { supplierInvoiceDays: async () => 7, quoteFollowupDays: async () => 7, batchExpiryDays: async () => 30, leasingDays, calibrationDays: async () => 30 },
   today: () => today,
   log: () => {},
 });

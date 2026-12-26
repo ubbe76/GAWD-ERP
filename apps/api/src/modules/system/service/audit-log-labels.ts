@@ -42,6 +42,8 @@ export const AUDIT_ENTITY_TYPE_LABELS: Record<string, string> = {
   material: "Material",
   // Leasingavtal (Ekonomi).
   leasing_contract: "Leasingavtal",
+  // Mätinstrument (Kvalitet).
+  measuring_instrument: "Mätinstrument",
   // Prisjustering i bulk (Artiklar).
   price_adjustment: "Prisjustering",
   // Manufacturing/stock-count/auth/system (G1 Agent 2).
@@ -113,6 +115,16 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   reopened: "Öppnad igen",
   // Leasingavtal: Avsluta avtal.
   ended: "Avslutad",
+  // Mätinstrument: the holder, the calibrations, Spärra and Kassera.
+  assigned: "Tilldelad",
+  returned: "Återlämnad",
+  calibration_added: "Kalibrering registrerad",
+  calibration_updated: "Kalibrering ändrad",
+  calibration_deleted: "Kalibrering borttagen",
+  blocked: "Spärrad",
+  unblocked: "Spärr hävd",
+  retired: "Kasserad",
+  taken_into_use: "Tagen i bruk igen",
   // Prisjustering: Genomförd (direkt, Genomför nu eller av jobbet) och Ångrad.
   applied: "Genomförd",
   undone: "Ångrad",

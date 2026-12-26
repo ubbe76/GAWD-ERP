@@ -1881,6 +1881,151 @@ export const IMPORT_FIELD_HELP: Record<ImportEntity, FieldHelpEntry[]> = {
 
   // Every column is text: an account number loses its leading zeros as a
   // number, and a long one its last digits.
+  measuringInstruments: [
+    {
+      field: "number",
+      label: "Nummer",
+      required: true,
+      header: "Nummer",
+      text: true,
+      description:
+        "Numret som instrumentet är märkt med, max 30 tecken. Finns numret redan uppdateras instrumentet, annars skapas ett nytt. Numret kan inte bytas genom filen.",
+      example: "SKJ-04",
+    },
+    {
+      field: "name",
+      label: "Benämning",
+      required: false,
+      header: "Benämning",
+      description:
+        `Max 200 tecken. Krävs för ett nytt instrument. ${UNTOUCHED}`,
+      example: "Skjutmått 150 mm digitalt",
+    },
+    {
+      field: "type",
+      label: "Typ",
+      required: false,
+      header: "Typ",
+      description:
+        `Fri text, max 100 tecken. ${UNTOUCHED}`,
+      example: "Skjutmått",
+    },
+    {
+      field: "manufacturer",
+      label: "Tillverkare",
+      required: false,
+      header: "Tillverkare",
+      description:
+        `Max 100 tecken. ${UNTOUCHED}`,
+      example: "Exempelverktyg",
+    },
+    {
+      field: "model",
+      label: "Modell",
+      required: false,
+      header: "Modell",
+      text: true,
+      description:
+        `Max 100 tecken. ${UNTOUCHED}`,
+      example: "D-150",
+    },
+    {
+      field: "serialNumber",
+      label: "Serienummer",
+      required: false,
+      header: "Serienummer",
+      text: true,
+      description:
+        `Max 100 tecken. ${UNTOUCHED}`,
+      example: "0012345",
+    },
+    {
+      field: "measuringRange",
+      label: "Mätområde",
+      required: false,
+      header: "Mätområde",
+      text: true,
+      description:
+        `Som det står på instrumentet, max 100 tecken. ${UNTOUCHED}`,
+      example: "0–150 mm",
+    },
+    {
+      field: "resolution",
+      label: "Upplösning",
+      required: false,
+      header: "Upplösning",
+      text: true,
+      description:
+        `Som det står på instrumentet, max 100 tecken. ${UNTOUCHED}`,
+      example: "0,01 mm",
+    },
+    {
+      field: "location",
+      label: "Förvaras",
+      required: false,
+      header: "Förvaras",
+      description:
+        `Var instrumentet ligger när ingen har det, max 100 tecken. ${UNTOUCHED}`,
+      example: "Mätrummet, skåp 2",
+    },
+    {
+      field: "calibrationIntervalMonths",
+      label: "Kalibreringsintervall (månader)",
+      required: false,
+      header: "Kalibreringsintervall (månader)",
+      description:
+        `Hela månader, 1–120: 12, 12 mån eller 1 år. Ett nytt instrument utan intervall kalibreras inte. ${UNTOUCHED}`,
+      example: "12",
+    },
+    {
+      field: "lastCalibratedOn",
+      label: "Senast kalibrerad",
+      required: false,
+      header: "Senast kalibrerad",
+      text: true,
+      description:
+        "Datum, ÅÅÅÅ-MM-DD, inte senare än i dag. Är det senare än instrumentets senaste kalibrering läggs en kalibrering till med det datumet. Samma eller äldre datum, eller en tom cell, ändrar inget.",
+      example: "2026-03-02",
+    },
+    {
+      field: "calibrationResult",
+      label: "Resultat",
+      required: false,
+      header: "Resultat",
+      description:
+        "Resultatet av kalibreringen i Senast kalibrerad: Godkänd, Godkänd efter justering eller Underkänd. Tom cell = Godkänd. Läses bara när Senast kalibrerad ger en ny kalibrering.",
+      example: "Godkänd",
+    },
+    {
+      field: "nextDueOn",
+      label: "Nästa kalibrering",
+      required: false,
+      header: "Nästa kalibrering",
+      text: true,
+      description:
+        "Datum, ÅÅÅÅ-MM-DD. Läses bara när Senast kalibrerad ger en ny kalibrering, och behövs bara när datumet är ett annat än kalibreringsintervallet ger. En underkänd kalibrering ger ingen nästa dag.",
+      example: "2027-03-02",
+    },
+    {
+      field: "employeeNumber",
+      label: "Innehavare (anställningsnummer)",
+      required: false,
+      header: "Innehavare (anställningsnummer)",
+      text: true,
+      description:
+        "Den anställda som har instrumentet: anställningsnumret, eller namnet när bara en heter så. Den anställda måste finnas och vara aktiv. En annan än den som har det nu blir ny innehavare från i dag, och den förra står kvar i historiken. Tom cell ändrar inget — filen kan inte återlämna ett instrument.",
+      example: "104",
+    },
+    {
+      field: "note",
+      label: "Anteckning",
+      required: false,
+      header: "Anteckning",
+      description:
+        `Fri text, max 5000 tecken. ${UNTOUCHED}`,
+      example: "Lånas ut till montaget vid behov",
+    },
+  ],
   supplierPayments: [
     {
       field: "supplierNumber",

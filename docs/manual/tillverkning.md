@@ -9,7 +9,7 @@ Menyvalet **Tillverkning** öppnar modulens sida. Där ligger alla tillverknings
 - **Ordrar** — **Tillverkningsordrar**, **Efterkalkylera flera** och **Kalkylutfall**.
 - **Verkstad** — **Stämpelterminal**, **Rapportera**, **Pågående arbete**, **Tidrapporter** och **Rapporteringslogg**.
 - **Planering** — **Tillverkningsförslag**, **Beläggning**, **Dagplan**, **Körplan** och **Scheman**.
-- **Kvalitet** — **Avvikelser**, **Leveransprecision**, **Kassation** och **Kvalitetsorsaker** (se kapitlet [Kvalitet](/hjalp/kvalitet)).
+- **Kvalitet** — **Avvikelser**, **Mätinstrument**, **Leveransprecision**, **Kassation** och **Kvalitetsorsaker** (se kapitlet [Kvalitet](/hjalp/kvalitet)).
 - **Resurser** — **Resurser** och **Produktionsgrupper**.
 
 Personal och lön finns under **Ekonomi & lön** (se kapitlet [Personal & lön](/hjalp/lon)). Nyckeltal för pågående tillverkning finns på **Översikt**, startsidan.

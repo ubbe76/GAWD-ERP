@@ -80,6 +80,11 @@ import { planArticleLocationImport, suggestArticleLocationMapping, type ArticleL
 import { planPriceListPriceImport, suggestPriceListPriceMapping, type PriceListPriceImportPlan } from "./price-list-prices.js";
 import { planRegisterImport, suggestRegisterMapping, type RegisterImportPlan } from "./registers.js";
 import { planMaterialImport, suggestMaterialMapping, type MaterialImportPlan } from "./materials.js";
+import {
+  planMeasuringInstrumentImport,
+  suggestMeasuringInstrumentMapping,
+  type MeasuringInstrumentImportPlan,
+} from "./measuring-instruments.js";
 
 // "skip" = the record already exists and input.skipExisting was set: the row
 // is written nowhere and reported back to the user instead.
@@ -476,6 +481,8 @@ export function createImportService(repo: ImportRepository, options: ImportServi
         return suggestSupplierPaymentMapping(headers);
       case "materials":
         return suggestMaterialMapping(headers);
+      case "measuringInstruments":
+        return suggestMeasuringInstrumentMapping(headers);
       // The grunddata registers: one table-driven planner (registers.ts).
       case "units":
       case "articleCodes":
@@ -520,6 +527,7 @@ export function createImportService(repo: ImportRepository, options: ImportServi
     | SupplierPaymentImportPlan
     | RegisterImportPlan
     | MaterialImportPlan
+    | MeasuringInstrumentImportPlan
   > {
     switch (entity) {
       case "articles":
@@ -574,6 +582,8 @@ export function createImportService(repo: ImportRepository, options: ImportServi
         return planSupplierPaymentImport(input, r);
       case "materials":
         return planMaterialImport(input, r);
+      case "measuringInstruments":
+        return planMeasuringInstrumentImport(input, r);
       case "units":
       case "articleCodes":
       case "packageTypes":
@@ -654,6 +664,8 @@ export function createImportService(repo: ImportRepository, options: ImportServi
       // Logged with the importing user, as the cards log.
       case "materials":
         return r.executeMaterialPlan(plan as MaterialImportPlan, context.userId ?? null);
+      case "measuringInstruments":
+        return r.executeMeasuringInstrumentPlan(plan as MeasuringInstrumentImportPlan, context.userId ?? null);
       case "units":
       case "articleCodes":
       case "packageTypes":
@@ -946,6 +958,9 @@ export interface ImportRegistersCreated {
   // Lager and lagerplatser created by the stock balance import.
   warehouses?: string[];
   stockLocations?: string[];
+  // Mätinstrument: the calibrations and the holders the file added.
+  calibrations?: string[];
+  assignments?: string[];
 }
 
 // One file's commit, or what is saved of it so far.

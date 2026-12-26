@@ -85,6 +85,11 @@ export const LABEL_PRINT: AccessRule = ["office"];
 // writes are also readOnlySafe — the list is personal, never business data
 // (article.md).
 export const COPIED_ARTICLES: AccessRule = ["office"];
+// Mätinstrument: who has an instrument is set by Kvalitet and, from the
+// personnel card, by Personal & lön — which edits nothing else in the
+// register. The employee's own list (GET /employees/:id/measuring-instruments)
+// follows the same rule.
+export const INSTRUMENT_HOLDER: AccessRule = ["kvalitet", "personal"];
 // Leverantörens handelsdensitet (material och densitet): the supplier's
 // invoice weighs by its own figure, so Inköp sets it as well as Artiklar.
 export const MATERIAL_SUPPLIER_DENSITY_WRITE: AccessRule = ["artiklar", "inkop"];

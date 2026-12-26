@@ -65,6 +65,9 @@ export const importEntitySchema = z.enum([
   "employees",
   "costCenters",
   "projects",
+  // Mätinstrument: an upsert on the number; the last calibration and the
+  // holder become history rows through the register's own writers.
+  "measuringInstruments",
 ]);
 export type ImportEntity = z.infer<typeof importEntitySchema>;
 
@@ -90,7 +93,8 @@ export const ARTICLE_BOUND_EXPORT_ENTITIES: ImportEntity[] = [
 // before everything keyed on an article number, and the balances last. The
 // grunddata comes first: the partner and article files name its codes (and
 // would create a missing one with nothing but its code), a varugrupp its
-// kostnadsställe. The employees name resources, a project its customer.
+// kostnadsställe. The employees name resources, an instrument its holder, a
+// project its customer.
 // Mirrored in apps/web/lib/importEntities.ts.
 export const IMPORT_COMMIT_ORDER: ImportEntity[] = [
   "costCenters",
@@ -114,6 +118,7 @@ export const IMPORT_COMMIT_ORDER: ImportEntity[] = [
   "workCenters",
   "legoWorkCenters",
   "employees",
+  "measuringInstruments",
   "stockLocations",
   "articles",
   "articleUnits",

@@ -4,6 +4,8 @@ import { AppShell } from "../../../../components/AppShell";
 import { EmployeeTabs } from "../../../../components/timereport/EmployeeTabs";
 import { apiGet, getCurrentUser } from "../../../../lib/api";
 import { stockholmToday } from "../../../../lib/date";
+import type { EmployeeInstruments } from "../../../../lib/measuringInstrument";
+import { satisfiesRule } from "../../../../lib/permissions";
 import type {
   Absence,
   AbsenceType,
@@ -66,7 +68,7 @@ export default async function EmployeeDetailPage(props: { params: Promise<{ id: 
   // the derived status + the system default rate for the hint. Frånvaro tab
   // gets the active absence-type register and three months back and twelve months ahead of absence bookings.
   const today = stockholmToday();
-  const [weekSchedules, daySchedules, overrides, calendar, absenceTypes, absences, atf, systemSettings, stations] =
+  const [weekSchedules, daySchedules, overrides, calendar, absenceTypes, absences, atf, systemSettings, stations, instruments] =
     await Promise.all([
       apiGet<WeekSchedule[]>("/api/v1/week-schedules", cookieHeader),
       apiGet<DaySchedule[]>("/api/v1/day-schedules", cookieHeader),
@@ -83,6 +85,9 @@ export default async function EmployeeDetailPage(props: { params: Promise<{ id: 
       apiGet<AtfStatus>(`/api/v1/employees/${params.id}/atf`, cookieHeader),
       apiGet<SystemSettings>("/api/v1/settings", cookieHeader),
       apiGet<TerminalStation[]>("/api/v1/terminal/stations", cookieHeader),
+      satisfiesRule(user, ["kvalitet", "personal"])
+        ? apiGet<EmployeeInstruments>(`/api/v1/employees/${params.id}/measuring-instruments`, cookieHeader)
+        : null,
     ]);
 
   return (
@@ -107,6 +112,7 @@ export default async function EmployeeDetailPage(props: { params: Promise<{ id: 
         systemSettings={systemSettings}
         userRole={user?.role ?? "user"}
         stations={stations}
+        instruments={instruments}
       />
     </AppShell>
   );
