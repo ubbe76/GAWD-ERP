@@ -100,7 +100,8 @@ const MESSAGES: Record<string, MessageEntry> = {
   "drawing-revision-file-type": "En ritningsrevisions fil ska vara en PDF, JPEG eller PNG — lägg DXF-filen under Filer.",
   // Företagsinfo's logo upload.
   "logo-file-missing": "Välj en bildfil att ladda upp.",
-  "invalid-logo-file-type": "Logotypen måste vara en bild (PNG, JPEG …).",
+  "logo-file-too-large": "Logotypen får vara högst 2 MB.",
+  "invalid-logo-file-type": "Logotypen måste vara en PNG- eller JPEG-bild som går att läsa.",
   "article-unit-not-found": "Enheten finns inte längre på artikeln — ladda om sidan.",
   "article-file-not-found": "Filen finns inte längre.",
   "document-file-missing": serverMessage("En av de valda filerna finns inte längre på orderns artiklar."),

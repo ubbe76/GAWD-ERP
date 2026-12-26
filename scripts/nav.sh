@@ -11,7 +11,10 @@
 #
 #   sudo gawd status | uppdatera [version] | säkerhetskopia | loggar [tjänst]
 #   sudo gawd starta | stoppa | omstart | kod | adress | version | hjälp
-#   sudo gawd exempeldata | börja-om
+#   sudo gawd återställ [fil] | exempeldata | börja-om
+#
+# Replacing the database by a backup (återställ), the backup files and the lock
+# are lib/aterstall.sh's.
 #
 # (On a Mac without sudo: Nav belongs to the logged-in user there.)
 #
@@ -62,19 +65,26 @@ add_gawd_links() {
   done
 }
 
-# The name to show: `gawd` once its link exists, until then `nav`.
+# The name the command has here: `gawd` once its link exists, until then
+# `nav`, and nothing on an installation made by hand, which has no link.
 command_name() {
-  local dir
-  for dir in $LINK_DIRS; do
-    if links_here "$dir/gawd"; then
-      echo gawd
-      return 0
-    fi
+  local dir name
+  for name in gawd nav; do
+    for dir in $LINK_DIRS; do
+      if links_here "$dir/$name"; then
+        echo "$name"
+        return 0
+      fi
+    done
   done
-  echo nav
 }
 add_gawd_links
-NAME=$(command_name)
+LINKED_NAME=$(command_name)
+NAME=${LINKED_NAME:-gawd}
+# What is typed to run it. Every line shown to the person is built from this
+# (NAV_CMD below, with sudo where that is how it is run), never a literal
+# "sudo gawd": without a link a command by that name does not exist.
+COMMAND=${LINKED_NAME:-\"$SCRIPT\"}
 
 IS_MAC=0
 IS_SYNOLOGY=0
@@ -84,33 +94,72 @@ if [ "$IS_MAC" = 1 ]; then
   # Docker Desktop's command line, also when its link in /usr/local/bin is
   # missing.
   PATH="$PATH:/usr/local/bin:$HOME/.docker/bin:/Applications/Docker.app/Contents/Resources/bin"
-  NAV_CMD="$NAME"
+  ADMIN=""
   WHERE="den här datorn"
 elif [ "$IS_SYNOLOGY" = 1 ]; then
   # Container Manager's docker, also when /usr/local/bin is missing from
   # sudo's PATH, and DSM's synopkg. Nav belongs to root there.
   PATH="$PATH:/usr/local/bin:/var/packages/ContainerManager/target/usr/bin:/usr/syno/bin:/usr/syno/sbin"
-  NAV_CMD="sudo $NAME"
+  ADMIN="sudo "
   WHERE="den här NAS:en"
 else
   # Without sudo (a minimal Debian used as root, the Proxmox container) the
   # command is typed as root, plainly.
-  NAV_CMD="sudo $NAME"
-  command -v sudo > /dev/null 2>&1 || NAV_CMD="$NAME"
+  ADMIN="sudo "
+  command -v sudo > /dev/null 2>&1 || ADMIN=""
   WHERE="den här servern"
 fi
+NAV_CMD="$ADMIN$COMMAND"
+
+# A file named to `återställ` is given from where the person stands, and this
+# script soon stands somewhere else — as another account.
+case "${1:-}" in
+  återställ | aterstall)
+    case "${2:-}" in
+      "" | /* | -*) ;;
+      *) if [ $# = 2 ] && [ -e "$2" ]; then set -- "$1" "$PWD/$2"; fi ;;
+    esac
+    ;;
+esac
+
+# The owner's home, and where its backups are (BACKUP_DIR below, for root).
+owner_home() { getent passwd "$NAV_USER" | cut -d: -f6; }
+as_owner() { runuser -u "$NAV_USER" -- "$@"; }
+
+# Decided here, by root: once the script runs as the owner, a file in the
+# administrator's closed home directory cannot be told from a misspelt name.
+# Says the one line that puts the file where the owner reads it.
+refuse_unreadable_copy() {
+  local named=$1 backups
+  if [ ! -f "$named" ] || as_owner test -r "$named"; then return 0; fi
+  backups=$(sed -n 's/^NAV_BACKUP_DIR=//p' "$NAV_DIR/.env" 2> /dev/null | sed -n 1p)
+  backups=${backups:-$(owner_home)/backups/nav-erp}
+  as_owner mkdir -p "$backups" 2> /dev/null || true
+  {
+    printf 'Kontot %s, som kör gawd, kan inte läsa filen %s.\n' "$NAV_USER" "$named"
+    printf 'Lägg den bland säkerhetskopiorna:\n'
+    printf '   %sinstall -o %s -m 600 "%s" "%s/"\n' "$ADMIN" "$NAV_USER" "$named" "$backups"
+    # With its whole path: the person still stands next to the file that
+    # cannot be read, and a bare name would mean that one again.
+    printf 'och kör sedan:\n   %s återställ "%s/%s"\n' "$NAV_CMD" "$backups" "$(basename "$named")"
+  } >&2
+  exit 1
+}
 
 if [ "$(id -un)" != "$NAV_USER" ]; then
   if [ "$(id -u)" = 0 ]; then
     if command -v runuser > /dev/null 2>&1; then
-      exec runuser -u "$NAV_USER" -- env HOME="$(getent passwd "$NAV_USER" | cut -d: -f6)" "$SCRIPT" "$@"
+      case "${1:-}" in
+        återställ | aterstall) if [ $# = 2 ]; then refuse_unreadable_copy "$2"; fi ;;
+      esac
+      exec runuser -u "$NAV_USER" -- env HOME="$(owner_home)" "$SCRIPT" "$@"
     fi
     exec sudo -u "$NAV_USER" -H "$SCRIPT" "$@"
   fi
   if [ "$IS_MAC" = 1 ]; then
     echo "gawd är installerat för kontot $NAV_USER — kör kommandot när du är inloggad som $NAV_USER." >&2
   else
-    echo "Kör kommandot med sudo (sudo $NAME $*) eller som $NAV_USER." >&2
+    echo "Kör kommandot med sudo (sudo $COMMAND $*) eller som $NAV_USER." >&2
   fi
   exit 1
 fi
@@ -135,6 +184,10 @@ env_value() { sed -n "s/^$1=//p" .env | head -1; }
 # backup-db.sh reads the same key.
 BACKUP_DIR=$(env_value NAV_BACKUP_DIR 2> /dev/null || true)
 BACKUP_DIR=${BACKUP_DIR:-$HOME/backups/nav-erp}
+
+# Replacing the database by a backup, the backup files and the lock.
+# shellcheck source=scripts/lib/aterstall.sh
+. "$NAV_DIR/scripts/lib/aterstall.sh"
 
 # KEY=value in .env in place (or appended). Written back into the same file,
 # so it keeps its owner and mode 600 — no sed -i, which differs between GNU
@@ -255,13 +308,8 @@ cmd_status() {
   docker compose ps --format 'table {{.Service}}\t{{.Status}}' 2> /dev/null || docker compose ps
   echo
   if wait_healthy_once; then ok "gawd svarar"; else warn "gawd svarar inte just nu — se: $NAV_CMD loggar"; fi
-  local last
-  last=$(ls -1t "$BACKUP_DIR"/erp-*.sql.gz 2> /dev/null | head -1 || true)
-  if [ -n "$last" ]; then
-    ok "Senaste säkerhetskopia: $(basename "$last") ($(du -h "$last" | cut -f1))"
-  else
-    warn "Ingen säkerhetskopia än — ta en med: $NAV_CMD säkerhetskopia"
-  fi
+  show_newest_copy
+  interrupted_restore || last_restore_result
   gawd_link_hint
 }
 
@@ -329,6 +377,9 @@ cmd_uppdatera() {
   printf '%sUppdaterar gawd %s → %s%s\n' "$BOLD" "$current" "${target#v}" "$RESET"
   echo "Nyheterna i versionen: https://gawd.se/versioner/"
 
+  # From here on nothing else starts, stops or replaces the database.
+  take_lock "$NAV_CMD uppdatera"
+  trap 'release_lock "$$"' EXIT
   echo "Säkerhetskopierar databasen först…"
   "$NAV_DIR/scripts/backup-db.sh" || die "Säkerhetskopian misslyckades — ingenting är uppdaterat."
 
@@ -413,6 +464,7 @@ cmd_exempeldata() {
 cmd_borja_om() {
   local answer=""
   need_docker
+  refuse_while_locked
   { : < /dev/tty; } 2> /dev/null || die "$NAV_CMD börja-om frågar innan den tömmer databasen — kör kommandot i en terminal."
   printf '%sDet här tömmer databasen helt.%s Alla artiklar, ordrar, kunder, leverantörer,\n' "$RED" "$RESET"
   echo "bokföring, användare och filer i gawd tas bort, och gawd startar som en ny installation."
@@ -420,6 +472,8 @@ cmd_borja_om() {
   printf 'Skriv RADERA för att fortsätta: ' > /dev/tty
   IFS= read -r answer < /dev/tty || answer=""
   [ "$answer" = RADERA ] || die "Avbrutet — ingenting har ändrats."
+  # The question may have waited for a while.
+  refuse_while_locked
 
   echo "Säkerhetskopierar databasen först…"
   "$NAV_DIR/scripts/backup-db.sh" || die "Säkerhetskopian misslyckades — ingenting har ändrats."
@@ -460,6 +514,7 @@ cmd_adress() {
     return 0
   fi
   need_docker
+  refuse_while_locked
   set_env_value WEB_ORIGIN "$origin"
   docker compose up -d --no-build
   echo "Väntar på att gawd ska svara…"
@@ -482,7 +537,7 @@ cmd_kod() {
 # A Mac where /usr/local/bin is root's: the owner adds the link with sudo.
 gawd_link_hint() {
   local dir
-  [ "$NAME" = nav ] || return 0
+  [ "$LINKED_NAME" = nav ] || return 0
   for dir in $LINK_DIRS; do
     if links_here "$dir/nav" && [ ! -e "$dir/gawd" ] && [ ! -L "$dir/gawd" ]; then
       printf '\nKommandot heter numera gawd. Lägg till det (nav fungerar också i fortsättningen):\n'
@@ -500,6 +555,9 @@ ${BOLD}$NAME${RESET} — sköt gawd|ERP på $WHERE
   $NAV_CMD uppdatera           uppdatera till senaste versionen (säkerhetskopierar först)
   $NAV_CMD uppdatera 0.8.43    uppdatera (eller gå tillbaka) till en viss version
   $NAV_CMD säkerhetskopia      ta en säkerhetskopia av databasen nu
+  $NAV_CMD återställ           visa säkerhetskopiorna och hur en läses in
+  $NAV_CMD återställ <fil>     läs in en säkerhetskopia i stället för det som finns nu (frågar först)
+  $NAV_CMD återställ --slutför gör klart en återställning som blev avbruten
   $NAV_CMD loggar [api|web]    visa loggarna (Ctrl+C avslutar)
   $NAV_CMD starta              starta gawd
   $NAV_CMD stoppa              stoppa gawd (datan finns kvar)
@@ -521,10 +579,11 @@ case "${1:-hjälp}" in
   status) cmd_status ;;
   uppdatera | update) shift; cmd_uppdatera "${1:-}" ;;
   säkerhetskopia | sakerhetskopia | backup) cmd_sakerhetskopia ;;
+  återställ | aterstall) shift; cmd_aterstall "$@" ;;
   loggar | logs) shift; cmd_loggar "${1:-}" ;;
-  starta | start) need_docker; docker compose up -d --no-build && ok "gawd startar — se läget med: $NAV_CMD status" ;;
-  stoppa | stop) need_docker; docker compose stop && ok "gawd är stoppat. Starta igen med: $NAV_CMD starta" ;;
-  omstart | restart) need_docker; docker compose restart && ok "gawd startar om" ;;
+  starta | start) need_docker; refuse_while_locked; docker compose up -d --no-build && ok "gawd startar — se läget med: $NAV_CMD status" ;;
+  stoppa | stop) need_docker; refuse_while_locked; docker compose stop && ok "gawd är stoppat. Starta igen med: $NAV_CMD starta" ;;
+  omstart | restart) need_docker; refuse_while_locked; docker compose restart && ok "gawd startar om" ;;
   kod) cmd_kod ;;
   adress) shift; cmd_adress "${1:-}" ;;
   version) current_version ;;

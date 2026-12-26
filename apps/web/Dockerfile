@@ -8,7 +8,8 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 COPY apps/web/package.json ./apps/web/package.json
 COPY apps/api/package.json ./apps/api/package.json
-COPY packages/db/package.json ./packages/db/package.json
+# patch-postgres.mjs is run by npm ci.
+COPY packages/db/package.json packages/db/patch-postgres.mjs ./packages/db/
 COPY packages/shared/package.json ./packages/shared/package.json
 
 RUN npm ci
@@ -39,7 +40,8 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 COPY apps/web/package.json ./apps/web/package.json
 COPY apps/api/package.json ./apps/api/package.json
-COPY packages/db/package.json ./packages/db/package.json
+# patch-postgres.mjs is run by npm ci.
+COPY packages/db/package.json packages/db/patch-postgres.mjs ./packages/db/
 COPY packages/shared/package.json ./packages/shared/package.json
 
 RUN npm ci --omit=dev

@@ -1,14 +1,21 @@
 import { spawn, type ChildProcessByStdio } from "node:child_process";
 import { createGzip } from "node:zlib";
 import { pipeline, Transform, type Readable } from "node:stream";
+import { stockholmDateOf } from "./delivery-days.js";
 
-// Timestamped, sortable name, e.g. erp-2026-07-24_0905.sql.gz. UTC-based so it
-// is deterministic (and matches the nightly cron script's naming style).
+const STOCKHOLM_CLOCK = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Europe/Stockholm",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+// Timestamped, sortable name, e.g. erp-2026-07-24_1105.sql.gz, in Swedish time
+// like the nightly copies (scripts/backup-db.sh): `gawd återställ` tells the
+// person the time in the name — the dump itself holds none.
 export function backupFilename(now: Date): string {
-  const iso = now.toISOString(); // 2026-07-24T09:05:12.345Z
-  const date = iso.slice(0, 10); // 2026-07-24
-  const time = iso.slice(11, 16).replace(":", ""); // 0905
-  return `erp-${date}_${time}.sql.gz`;
+  const time = STOCKHOLM_CLOCK.format(now).replace(":", ""); // 1105
+  return `erp-${stockholmDateOf(now)}_${time}.sql.gz`;
 }
 
 export interface DatabaseBackup {
