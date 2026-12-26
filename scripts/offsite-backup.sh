@@ -25,6 +25,9 @@
 # och ett mål som slutar ta emot kopior töms inte. Utan MONTHLY_COPIES gäller
 # MONTHLY_YEARS (år), som före den inställningen.
 #
+# På ett mål i LOCKED_REMOTES (gawd extern lås) får servern inte radera: där
+# göms det gamla, och lagringens egen regel tar bort det.
+#
 # Ordningen: dump, kryptering, uppladdning och rensning först. Årsarkiven,
 # lägesfilen och rapporten till gawd kommer sist, och inget fel där hindrar
 # nattens kopia.
@@ -111,12 +114,28 @@ encrypt() { # <file>
 # Each file and then its checksum, in the order given, and no further than the
 # first that does not get there: a checksum on the target says that its file
 # is whole, and the last one that the folder is.
+#
+# rclone asks to make the bucket before every upload, which the key of a locked
+# target may not. Said in the environment: an rclone that does not know the
+# setting stops at an unknown flag. For the others, whose first copy may be
+# what makes the bucket, only when the storage has refused: the key may be such
+# a one all the same, before `gawd extern lås` has been run or when it is
+# reached through another storage (crypt).
 upload() { # <folder on a target> <encrypted file> …
-  local folder=$1 file
+  local folder=$1 file part
   shift
+  if extern_is_locked "$folder"; then local -x RCLONE_S3_NO_CHECK_BUCKET=true; fi
   for file in "$@"; do
-    extern_rclone copyto "$file" "$folder/$(basename "$file")" || return 1
-    extern_rclone copyto "$file.sha256" "$folder/$(basename "$file").sha256" || return 1
+    for part in "$file" "$file.sha256"; do
+      until extern_rclone copyto "$part" "$folder/$(basename "$part")" 2> "$TMP/fel"; do
+        if [ "${RCLONE_S3_NO_CHECK_BUCKET:-}" = true ] || ! grep -E "$EXTERN_REFUSED" "$TMP/fel" > /dev/null; then
+          cat "$TMP/fel" >&2
+          return 1
+        fi
+        local -x RCLONE_S3_NO_CHECK_BUCKET=true
+      done
+      cat "$TMP/fel" >&2
+    done
   done
 }
 
@@ -124,7 +143,8 @@ upload() { # <folder on a target> <encrypted file> …
 # one of the latest days or months that have copies: on a new server the old
 # one's copies are all older than that, and the first thing it saves is its own
 # empty database. The same rule keeps a target that takes no more copies from
-# being emptied. Fails when the target cannot be read.
+# being emptied. The folders whose date has not come are left alone, and are in
+# $TMP/framtid afterwards. Fails when the target cannot be read.
 expired() { # <target> <days kept> <months kept>
   # Dates are compared as characters. In another language bash disregards
   # signs, and a year before 0 would be later than 2026.
@@ -134,6 +154,10 @@ expired() { # <target> <days kept> <months kept>
   daily=$EXTERN_LIST
   extern_list "$1/manad" -R || return 1
   monthly=$EXTERN_LIST
+  {
+    printf '%s\n' "$daily" | sed -nE 's#^([0-9]{4}-[0-9]{2}-[0-9]{2})/.*#\1#p' | extern_dated ahead | sort -u | sed 's#^#daglig/#'
+    printf '%s\n' "$monthly" | sed -nE 's#^([0-9]{4}-[0-9]{2})/.*#\1#p' | extern_dated ahead | sort -u | sed 's#^#manad/#'
+  } > "$TMP/framtid"
   cutoff_day="$(date -d "-$2 days" +%Y-%m-%d)" || return 1
   # A day whose upload never got there has a folder but no copy.
   oldest_day="$(printf '%s\n' "$daily" | extern_days_with_copy | tail -n "$2" | sed -n 1p)"
@@ -152,7 +176,7 @@ expired() { # <target> <days kept> <months kept>
 # Never under arkiv/. Each target for itself, also one that did not take the
 # new copy: a full one gets room no other way.
 prune() {
-  local days months remote old directory
+  local days months remote old directory clear refused ahead
   if ! days=$(extern_days_kept) || ! months=$(extern_months_kept); then
     # The function ran in a subshell: its word about which setting is lost.
     extern_days_kept > /dev/null && extern_months_kept > /dev/null
@@ -160,18 +184,34 @@ prune() {
     return
   fi
   extern_state_set_keep "$days" "$months"
+  for remote in $LOCKED_REMOTES; do
+    case " $REMOTES " in *" $remote "*) continue ;; esac
+    log "VARNING: LOCKED_REMOTES i $EXTERN_CONFIG har $(extern_target_name "$remote"), som inte finns i REMOTES. Rätta det med: sudo gawd extern lås"
+  done
   for remote in $REMOTES; do
+    # On a locked target the key may only hide, and a purge is refused.
+    clear=purge refused=0
+    if extern_is_locked "$remote"; then clear=delete; fi
     if ! old="$(expired "$remote" "$days" "$months")"; then
       log "VARNING: gamla kopior på $remote är inte rensade — det gick inte att läsa vilka som finns där"
       continue
     fi
+    if [ -s "$TMP/framtid" ]; then
+      ahead=$(wc -l < "$TMP/framtid")
+      [ "$ahead" = 1 ] && ahead="" || ahead=" och $((ahead - 1)) till"
+      log "VARNING: $remote har mappar med datum som inte har varit än: $(sed -n 1p "$TMP/framtid")$ahead. De räknas inte som kopior och rensas inte. Någon annan kan ha lagt dit dem."
+    fi
     for directory in $old; do
-      if extern_rclone purge "$directory"; then
+      if extern_rclone "$clear" "$directory" 2> "$TMP/fel"; then
         log "rensade $directory"
       else
+        cat "$TMP/fel" >&2
         log "VARNING: det gick inte att rensa $directory"
+        # Refused for the key, or because the file is locked still.
+        ! grep -E "$EXTERN_REFUSED|WORM" "$TMP/fel" > /dev/null || refused=1
       fi
     done
+    [ "$refused" = 0 ] || log "VARNING: lagringen hindrar servern från att rensa på $remote. Har du raderingslås där? Se vad som gäller: sudo gawd extern lås"
   done
 }
 

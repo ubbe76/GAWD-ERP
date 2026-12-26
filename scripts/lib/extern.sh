@@ -6,15 +6,20 @@
 # They are for Linux (flock, GNU date); nothing here is called on a Mac or a
 # Synology, where gawd does not keep the outside copy.
 #
-#   the settings    extern_read_config, extern_days_kept, extern_months_kept
+#   the settings    extern_read_config, extern_days_kept, extern_months_kept,
+#                   extern_put_setting
 #   the lock        extern_take_lock, extern_temp_dir
 #   other programs  extern_docker, extern_compose, extern_postgres,
 #                   extern_api_program, extern_rclone, extern_encrypt,
 #                   extern_decrypt, extern_own_lines
 #   what is shown   extern_as_typed, extern_target_name, extern_without_logins
-#   a target        extern_list, extern_whole_copies, extern_days_with_copy,
-#                   extern_months_with_copy, extern_newest_daily,
-#                   extern_whole_archives, extern_stamp_epoch
+#   a target        extern_list, extern_whole_copies, extern_dated,
+#                   extern_days_with_copy, extern_months_with_copy,
+#                   extern_newest_daily, extern_whole_archives,
+#                   extern_stamp_epoch
+#   its lock        extern_is_locked, extern_is_s3, extern_sees_versions,
+#                   extern_try_lock, extern_lock_says, extern_lock_limits,
+#                   extern_rclone_too_old, extern_stays_locked
 #   the state file  extern_state_read, extern_state_target,
 #                   extern_state_set_target, extern_state_set_keep,
 #                   extern_state_set_archives, extern_state_set_test,
@@ -32,6 +37,12 @@
 # in a pipe after rclone, gpg, gzip or a long listing: the writer's SIGPIPE
 # would be taken for its failure. A listing is read into EXTERN_LIST with its
 # exit status checked, and every reader of it reads to the end.
+
+# The names of the copies, their days and months, and the times in the log are
+# Swedish, as the local copies' (backup-db.sh) and all that gawd shows: a server
+# is often in UTC. The zone is spelled out: where the zone files are missing,
+# Europe/Stockholm silently means UTC.
+export TZ=CET-1CEST,M3.5.0,M10.5.0/3
 
 # --- The settings ---------------------------------------------------------------
 
@@ -66,6 +77,7 @@ extern_read_config() {
   DAILY_DAYS=${DAILY_DAYS:-30}
   MONTHLY_YEARS=${MONTHLY_YEARS:-8}
   MONTHLY_COPIES=${MONTHLY_COPIES:-}
+  LOCKED_REMOTES=${LOCKED_REMOTES:-}
   RCLONE=${RCLONE:-rclone}
   # Where the local copies are: NAV_BACKUP_DIR in .env, as nav.sh and
   # backup-db.sh read it.
@@ -100,6 +112,17 @@ extern_months_kept() {
     extern_is_count "$MONTHLY_YEARS" || return 1
     printf '%s\n' "$((10#$MONTHLY_YEARS * 12 + 1))"
   fi
+}
+
+# The line for a setting, in place of the last one that sets it (the one that
+# counts), or at the end.
+extern_put_setting() { # <file> <key> <line>
+  KEY=$2 LINE=$3 awk '
+    BEGIN { start = ENVIRON["KEY"] "=" }
+    NR == FNR { if (index($0, start) == 1) last = FNR; next }
+    FNR == last { print ENVIRON["LINE"]; next }
+    { print }
+    END { if (!last) print ENVIRON["LINE"] }' "$1" "$1" > "$1.2" && mv "$1.2" "$1"
 }
 
 # --- The lock and the working directory -----------------------------------------------
@@ -286,12 +309,14 @@ extern_remove_test_containers() {
 # Lists a path on a target into EXTERN_LIST, sorted by bytes; more arguments
 # are options to `rclone lsf` (-R, --dirs-only). A path that is not there is an
 # empty list (rclone's 3). False when the target did not say what it has —
-# which is never the same as having nothing.
+# which is never the same as having nothing. EXTERN_LIMIT is how many seconds
+# it is waited for, where someone sits and waits: rclone itself goes on for
+# hours with a storage that takes the connection and then says nothing.
 extern_list() { # <path> [option …]
   local status=0
   EXTERN_LIST=$(
     exec 9>&-
-    "$RCLONE" lsf "${@:2}" "$1" 2> /dev/null
+    ${EXTERN_LIMIT:+timeout "$EXTERN_LIMIT"} "$RCLONE" lsf "${@:2}" "$1" 2> /dev/null
   ) || status=$?
   if [ "$status" = 3 ]; then
     EXTERN_LIST=""
@@ -301,7 +326,7 @@ extern_list() { # <path> [option …]
   EXTERN_LIST=$(printf '%s\n' "$EXTERN_LIST" | LC_ALL=C sort)
 }
 
-# The four filters below read a listing (`lsf -R` of daglig, manad or arkiv) on
+# The filters below read a listing (`lsf -R` of daglig, manad or arkiv) on
 # stdin, and read all of it.
 
 # The dumps that are whole copies: the file and its .sha256, which is uploaded
@@ -313,21 +338,32 @@ extern_whole_copies() {
   ' | LC_ALL=C sort
 }
 
+# Of lines that start with a day or a month, those whose date has come, or
+# those whose date has not: later than tomorrow, by this server's clock. gawd
+# makes no such folder. Whoever has the server's key to the storage can fill it
+# with them, and if they counted, one of them would be the newest copy and the
+# real ones would be the old ones that are cleared away.
+extern_dated() { # <past|ahead>
+  LC_ALL=C awk -v kind="$1" -v last="$(date -d '+1 day' +%Y-%m-%d)" '
+    { date = $0; sub(/\/.*/, "", date) }
+    (date <= substr(last, 1, length(date))) == (kind == "past")'
+}
+
 # The days that have a copy, oldest first. On the dump alone, as it has always
 # been counted: an older rclone could leave a file without its checksum, and a
 # day too many is kept sooner than one too few.
 extern_days_with_copy() {
-  LC_ALL=C sed -nE 's#^([0-9]{4}-[0-9]{2}-[0-9]{2})/[^/]+\.sql\.gz\.gpg$#\1#p' | LC_ALL=C sort -u
+  LC_ALL=C sed -nE 's#^([0-9]{4}-[0-9]{2}-[0-9]{2})/[^/]+\.sql\.gz\.gpg$#\1#p' | extern_dated past | LC_ALL=C sort -u
 }
 
 # The months that have a whole copy, oldest first.
 extern_months_with_copy() {
-  extern_whole_copies | LC_ALL=C sed -nE 's#^([0-9]{4}-[0-9]{2})/[^/]+$#\1#p' | LC_ALL=C sort -u
+  extern_whole_copies | LC_ALL=C sed -nE 's#^([0-9]{4}-[0-9]{2})/[^/]+$#\1#p' | extern_dated past | LC_ALL=C sort -u
 }
 
 # The newest whole daily copy, as <day>/<file>; nothing when there is none.
 extern_newest_daily() {
-  extern_whole_copies | LC_ALL=C sed -nE '/^[0-9]{4}-[0-9]{2}-[0-9]{2}\/nav-erp-[^\/]+$/p' | tail -n 1
+  extern_whole_copies | LC_ALL=C sed -nE '/^[0-9]{4}-[0-9]{2}-[0-9]{2}\/nav-erp-[^\/]+$/p' | extern_dated past | tail -n 1
 }
 
 # The whole year archives, a line per fiscal year:
@@ -362,9 +398,230 @@ extern_whole_archives() {
   ' | LC_ALL=C sort
 }
 
-# The time in a copy's name (2026-12-25_0315, the server's own zone) as
-# seconds since 1970.
+# The time in a copy's name (2026-12-25_0315) as seconds since 1970. In the
+# names from before 0.8.58 it is by the server's own zone.
 extern_stamp_epoch() { date -d "${1:0:10} ${1:11:2}:${1:13:2}" +%s; }
+
+# --- What the server can delete on a target -------------------------------------------
+#
+# LOCKED_REMOTES in the settings has the storages of REMOTES where it is proved
+# that this server cannot delete a copy for good: its key there may add files
+# and hide them, and not remove a version. On them a copy is cleared away by
+# hiding it, and the storage's own rule removes it later. The key and the lock
+# are set at the storage, with a login that is never on the server: nothing
+# here can turn them on or off, or it could be done by whoever takes the server.
+#
+# Only what has been tried is called protected. A storage that does not answer,
+# or answers something else, could not be tried.
+
+# True for a storage in LOCKED_REMOTES, and for what is on it.
+extern_is_locked() { # <target, or a path on it>
+  local remote
+  for remote in ${LOCKED_REMOTES:-}; do
+    case "$1" in "$remote" | "$remote"/*) return 0 ;; esac
+  done
+  return 1
+}
+
+# How rclone reaches a target, also through an alias: 0 with S3, 1 in another
+# way, 2 when it does not say. Asked without the folder: rclone would look for
+# that first, and one that is not there is no answer.
+extern_is_s3() { # <target, or a path on it>
+  local said root=$1
+  case "$root" in *:*) root=${root%:*}: ;; esac
+  said=$(
+    exec 9>&-
+    timeout 60 "$RCLONE" backend features --retries 1 --low-level-retries 2 --contimeout 10s "$root" 2> /dev/null < /dev/null
+  ) || return 2
+  case "$said" in *'"String": "S3 '*) return 0 ;; esac
+  return 1
+}
+
+# rclone's version as <major>.<minor>.<patch>.
+extern_rclone_version() {
+  (
+    exec 9>&-
+    "$RCLONE" version 2> /dev/null < /dev/null
+  ) | sed -nE '1s/^rclone v([0-9]+(\.[0-9]+)*).*/\1/p'
+}
+
+# True when rclone knows old versions of files: 1.60 and later. Before that
+# its purge only hides, and proves nothing.
+extern_sees_versions() {
+  extern_rclone_version | awk -F . '{ seen = ($1 > 1 || ($1 == 1 && $2 >= 60)) } END { exit !seen }'
+}
+
+# rclone for the test, with a stdin from the caller: gives up within a minute,
+# also on a storage that takes the connection and says nothing, and leaves what
+# went wrong in TRY_SAID.
+try_rclone() {
+  local status=0
+  TRY_SAID=$(
+    exec 9>&-
+    timeout 60 "$RCLONE" "$1" --retries 1 --low-level-retries 2 --contimeout 10s --timeout 20s "${@:2}" 2>&1 > /dev/null
+  ) || status=$?
+  return "$status"
+}
+# How rclone says that an S3 storage refused: 1.60 and the later ones.
+EXTERN_REFUSED='AccessDenied|[Ss]tatus ?[Cc]ode: 403'
+try_was_refused() { [[ "$TRY_SAID" =~ $EXTERN_REFUSED ]]; }
+
+# Tries to delete a file on a target for good, with the server's own key:
+# uploads one, hides it, and has rclone remove every version of it. Leaves the
+# answer in EXTERN_LOCK:
+#   skyddad    the storage refused, and the version is still there
+#   oskyddad   it is gone, or it can be seen again: its marker was removed
+#   annan      not S3
+#   gammal     rclone is too old
+#   oprovad    it could not be tried, with why in EXTERN_LOCK_WHY
+# and for skyddad the lock that the storage put on the file, when it shows one:
+# EXTERN_LOCK_MODE and EXTERN_LOCK_DAYS. EXTERN_LOCK_WHY is låst for oskyddad
+# when only the lock kept the file.
+#
+# Under daglig/, where the storage's rule clears old versions away, and in a
+# folder of its own: what an earlier test left would be taken for this one's.
+extern_try_lock() { # <target>
+  local folder lock from until said refused=0 EXTERN_LIMIT=60
+  EXTERN_LOCK=oprovad EXTERN_LOCK_WHY="lagringen svarar inte" EXTERN_LOCK_MODE="" EXTERN_LOCK_DAYS="" TRY_SAID=""
+  extern_is_s3 "$1"
+  case $? in
+    0) ;;
+    1)
+      EXTERN_LOCK=annan
+      return
+      ;;
+    *)
+      extern_sees_versions || EXTERN_LOCK=gammal
+      return
+      ;;
+  esac
+  if ! extern_sees_versions; then
+    EXTERN_LOCK=gammal
+    return
+  fi
+  folder="$1/daglig/las-prov/$(date +%s)-$$"
+  # As an upload: see upload in offsite-backup.sh.
+  # Not a pipe: TRY_SAID would be lost in its subshell.
+  if ! RCLONE_S3_NO_CHECK_BUCKET=true try_rclone rcat "$folder/prov.txt" < <(echo gawd); then
+    ! try_was_refused || EXTERN_LOCK_WHY="servern får inte lägga filer där"
+    case "$TRY_SAID" in *NoSuchBucket* | *InvalidBucketName*) EXTERN_LOCK_WHY="det finns ingen bucket med det namnet" ;; esac
+    return
+  fi
+  # Only these three lines are kept: the rest has the key's id and signature.
+  lock=$(
+    exec 9>&-
+    timeout 60 "$RCLONE" lsl -vv --dump headers "$folder/prov.txt" 2>&1 < /dev/null |
+      tr -d '\r' | sed -nE 's/^(X-Amz-Object-Lock-)?(Mode|Retain-Until-Date|Last-Modified): *([A-Za-z0-9 ,:.+-]+)$/\2 \3/p'
+  ) || lock=""
+  if ! try_rclone delete "$folder" < /dev/null; then
+    ! try_was_refused || EXTERN_LOCK_WHY="servern får inte ta bort filer alls där, och då kan gawd inte rensa gamla kopior"
+    return
+  fi
+  try_rclone purge "$folder" < /dev/null || { ! try_was_refused || refused=1; }
+  said=$TRY_SAID
+  if ! extern_list "$folder"; then return; fi
+  if [ -n "$EXTERN_LIST" ]; then
+    EXTERN_LOCK=oskyddad EXTERN_LOCK_WHY=""
+    # The key may delete versions, but this one was locked.
+    case "$lock" in *"Mode "*) EXTERN_LOCK_WHY=låst ;; esac
+    try_rclone delete "$folder" < /dev/null || true
+    return
+  fi
+  EXTERN_LOCK_WHY="det går inte att se vilka versioner som finns där"
+  if ! extern_list "$folder" --s3-versions; then return; fi
+  if [ -z "$EXTERN_LIST" ]; then
+    EXTERN_LOCK=oskyddad
+    return
+  fi
+  # Hidden and still there, but nothing says that it was tried to be removed:
+  # the connection may have been lost just then.
+  EXTERN_LOCK_WHY="lagringen svarade inte som väntat"
+  if [ "$refused" = 0 ]; then
+    # rclone then takes it that there are no versions, and only hides.
+    case "$said" in *"versioning status"*) EXTERN_LOCK_WHY="servern får inte se om lagringen sparar gamla versioner (s3:GetBucketVersioning)" ;; esac
+    TRY_SAID=$said
+    return
+  fi
+  EXTERN_LOCK=skyddad
+  # From the upload, both by the storage's clock: the server's may be wrong.
+  from=$(printf '%s\n' "$lock" | sed -n 's/^Last-Modified //p' | sed -n 1p)
+  until=$(printf '%s\n' "$lock" | sed -n 's/^Retain-Until-Date //p' | sed -n 1p)
+  # An empty date is today's to date.
+  [ -n "$from" ] && [ -n "$until" ] || return 0
+  from=$(date -d "$from" +%s 2> /dev/null) || return 0
+  until=$(date -d "$until" +%s 2> /dev/null) || return 0
+  [ "$until" -gt "$from" ] || return 0
+  EXTERN_LOCK_DAYS=$(((until - from + 43200) / 86400))
+  [ "$EXTERN_LOCK_DAYS" -ge 1 ] || EXTERN_LOCK_DAYS=1
+  EXTERN_LOCK_MODE=$(printf '%s\n' "$lock" | sed -n 's/^Mode //p' | sed -n 1p)
+}
+
+# What the test showed, for the person at the terminal.
+extern_lock_says() { # <target>
+  local name days
+  name=$(extern_target_name "$1")
+  case "$EXTERN_LOCK" in
+    skyddad)
+      printf 'Provat nu: servern kan inte radera kopiorna på %s.\n' "$name"
+      if [ "$EXTERN_LOCK_DAYS" = 1 ]; then days="1 dag"; else days="$EXTERN_LOCK_DAYS dagar"; fi
+      case "$EXTERN_LOCK_MODE" in
+        "") printf 'Lagringen visar inget lås på filerna: det är nyckeln på servern som skyddar dem.\n' ;;
+        COMPLIANCE) printf 'Lagringen låser dessutom varje ny kopia i %s. Ingen kan radera den i\nförtid, inte heller du.\n' "$days" ;;
+        *) printf 'Lagringen låser dessutom varje ny kopia i %s.\n' "$days" ;;
+      esac
+      ;;
+    oskyddad)
+      printf 'Provat nu: servern kan radera kopiorna på %s för gott.\n' "$name"
+      printf 'Den som tar sig in på servern kan alltså göra det också.\n'
+      [ "$EXTERN_LOCK_WHY" != låst ] || printf 'Lagringens lås höll kvar provets fil. Det räcker inte: låset gäller bara de nyaste\nkopiorna, och en nyckel med för stora rättigheter kan ofta häva det också.\n'
+      printf 'Rätta det hos lagringstjänsten. Servern ska ha en egen nyckel som får lägga till\noch gömma filer men inte radera dem för gott, och lagringen ska spara gamla\nversioner. Så gör du: Raderingslås i manualen. Prova sedan igen med:\n  %s extern lås\n' "${NAV_CMD:-sudo gawd}"
+      ;;
+    annan)
+      printf 'Inget är provat: gawd når inte %s med S3, och raderingslås finns bara\nhos en S3-lagring. Vad som behövs står i manualen, under Raderingslås.\n' "$name"
+      ;;
+    gammal)
+      printf 'Det gick inte att prova %s.\n' "$name"
+      extern_rclone_too_old
+      ;;
+    *)
+      printf 'Det gick inte att prova %s: %s.\n' "$name" "$EXTERN_LOCK_WHY"
+      [ -z "$TRY_SAID" ] || printf 'rclone säger: %s\n' "$(extern_without_logins "$TRY_SAID" | sed -nE '1s/^[0-9/]+ [0-9:]+ *//p' | cut -c 1-300)"
+      # Waiting helps only when the storage did not answer.
+      case "$EXTERN_LOCK_WHY" in
+        "lagringen svar"*) printf 'Det säger inget om skyddet. Prova igen om en stund med:\n' ;;
+        *) printf 'Det säger inget om skyddet. Rätta det, som i manualen under Raderingslås, och\nprova igen med:\n' ;;
+      esac
+      printf '  %s extern lås\n' "${NAV_CMD:-sudo gawd}"
+      ;;
+  esac
+}
+
+# What the test cannot see, after every storage it could try.
+extern_lock_limits() {
+  printf 'Provet gjordes bara under daglig/. Förbudet att radera ska gälla hela bucketen, och\nnyckeln får inte ändra lagringens inställningar: jämför med listan i manualen.\n'
+}
+
+# rclone from the server's own package can be older than that (Ubuntu 22.04).
+# ~/.local/bin comes first in PATH for these scripts.
+extern_rclone_too_old() {
+  local machine version
+  version=$(extern_rclone_version)
+  case "$(uname -m)" in aarch64 | arm64) machine=arm64 ;; *) machine=amd64 ;; esac
+  printf 'Programmet rclone på servern är för gammalt: %s, och det behövs 1.60 eller\nsenare. Lägg in ett nyare med de här raderna, en i taget, och försök sedan igen:\n' "${version:-okänd version}"
+  printf '  sudo apt install unzip\n'
+  printf '  curl -fsSLo /tmp/rclone.zip https://downloads.rclone.org/rclone-current-linux-%s.zip\n' "$machine"
+  printf "  sudo -u %s -H sh -c 'mkdir -p ~/.local/bin && unzip -jo /tmp/rclone.zip \"*/rclone\" -d ~/.local/bin'\n" "$(id -un)"
+}
+
+# Whether a target belongs in LOCKED_REMOTES after extern_try_lock. One that
+# could not be tried stays as it was.
+extern_stays_locked() { # <target>
+  case "$EXTERN_LOCK" in
+    skyddad) return 0 ;;
+    oskyddad | annan) return 1 ;;
+    *) extern_is_locked "$1" ;;
+  esac
+}
 
 # --- The state file -------------------------------------------------------------------
 #

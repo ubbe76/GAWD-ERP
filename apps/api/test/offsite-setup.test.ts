@@ -3,7 +3,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, 
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { copyScripts, executable, readScript } from "./helpers/installation-scripts";
-import { DAY, daysBefore, LAGER, NAS, offsiteInstallation, range, removeOffsiteInstallations } from "./helpers/offsite-installation";
+import { DAY, daysBefore, epochOf, LAGER, NAS, offsiteInstallation, range, removeOffsiteInstallations } from "./helpers/offsite-installation";
 import { standInInstallation, type StandInInstallation } from "./helpers/stand-in-installation";
 
 // Uppsättningen av säkerhetskopian utanför servern (scripts/offsite-backup-
@@ -23,9 +23,6 @@ afterAll(removeOffsiteInstallations);
 const RCLONE = `#!/usr/bin/env bash
 case "$1" in
   listremotes) cat "$FAKE/remotes" 2> /dev/null; exit 0 ;;
-  mkdir)
-    if [ -e "$FAKE/refuses" ] && [[ "mkdir $2" == $(cat "$FAKE/refuses") ]]; then echo "ERROR : connection refused" >&2; exit 1; fi
-    mkdir -p "$FAKE/mal/\${2%%:*}/\${2#*:}"; exit 0 ;;
   config) IFS= read -r typed; echo "$typed" > "$FAKE/config-typed"; echo "ny:" >> "$FAKE/remotes"; exit 0 ;;
 esac
 exec "$(dirname "$0")/rclone-base" "$@"
@@ -527,6 +524,203 @@ describe("a new server on the storage of the old one", () => {
 // This account has no settings, and gawd is told about copies by a script.
 // nav.sh, as root, has looked for another account's settings, and says what it
 // found in NAV_OTHER_ACCOUNT ("Whose the copy is" in lib/extern.sh).
+// Raderingslås: tried as soon as the storages are chosen, since the first copy
+// gets there in another way with a key that may only add and hide.
+describe("the setup and raderingslås", () => {
+  const PROVED = `Provat nu: servern kan inte radera kopiorna på ${LAGER}.\nLagringen låser dessutom varje ny kopia i 35 dagar.\n`;
+  const UNPROTECTED = `${LAGER} är inte skyddad: den som tar sig in på servern kan radera kopiorna där.\nVad du kan göra visar: sudo gawd extern lås\n`;
+
+  it.each([
+    ["hides", PROVED, LAGER],
+    // It may delete, and gets its copies all the same; the sentence says so.
+    ["partly", UNPROTECTED, ""],
+  ])("takes a storage whose folder the key may not make, when the copies get there all the same: %s", async (key, says, locked) => {
+    const made = installation();
+    made.forget();
+    made.set("s3", `lager ${key} GOVERNANCE\n`);
+    const run = await made.converse((screen, step) => {
+      if (step === 0) return ["lager", "Nav-ERP", ""];
+      const phrase = LAST_FOUR.exec(screen);
+      return step === 1 && phrase && screen.includes("Skriv de fyra sista tecknen") ? [phrase[2]!, "", "", "", ""] : null;
+    });
+    expect(run.status, run.output).toBe(0);
+    expect(run.output).toContain(`  Tillagd: ${LAGER}\n`);
+    expect(run.output).toContain(says);
+    expect(/^LOCKED_REMOTES='(.*)'$/m.exec(made.config()!)?.[1] ?? "").toBe(locked);
+    // The first copy got there, and its test found the protection.
+    expect(made.on(`${LAGER}/daglig/${DAY}`)).toEqual([`nav-erp-${DAY}_0315.sql.gz.gpg`]);
+    expect(run.output.includes(`servern kan inte radera kopiorna på ${LAGER}`)).toBe(locked !== "");
+  });
+
+  it("takes no storage whose folder cannot be made otherwise, and says why", () => {
+    for (const [key, says] of [
+      ["adds", "Provet säger: servern får inte ta bort filer alls där"],
+      ["reads", "  Hos en S3-lagring börjar mappen med namnet på er bucket, till exempel min-bucket/Nav-ERP.\n"],
+    ] as const) {
+      const made = installation();
+      made.forget();
+      made.set("s3", `lager ${key} GOVERNANCE\n`);
+      const run = made.setup(["lager", "Nav-ERP", ""]);
+      expect(run.output).toContain(says);
+      expect(run.output).not.toContain("Tillagd");
+      expect(run.status).toBe(1);
+      expect(made.config()).toBeNull();
+    }
+    const made = installation();
+    made.forget();
+    made.set("s3", "lager hides GOVERNANCE\n");
+    made.set("rclone-version", "1.53.4-DEV");
+    expect(made.setup(["lager", "Nav-ERP", ""]).output).toContain("Programmet rclone på servern är för gammalt: 1.53.4");
+  });
+
+  it("changes nothing at Enter, whether the storage is protected, was not asked about, or is of another kind", () => {
+    for (const [s3, line, says] of [
+      ["lager hides GOVERNANCE\n", `LOCKED_REMOTES="${LAGER}"\n`, PROVED],
+      ["lager deletes none\n", "", UNPROTECTED],
+      ["", "", `${LAGER} kan inte få raderingslås: det går bara hos en S3-lagring.\nMer i manualen, under Raderingslås.\n`],
+    ] as const) {
+      const made = installation(`${line}DAILY_DAYS=30\nMONTHLY_COPIES=12\n`);
+      made.set("s3", s3);
+      const before = made.config();
+      expect(made.backup().status).toBe(0);
+      const run = made.setup(["", "", "", "", "", ""]);
+      expect(run.status, run.output).toBe(0);
+      expect(run.output).toContain(says);
+      expect(made.config()).toBe(before);
+    }
+  });
+
+  it("keeps what is known of a storage that does not answer, and forgets it when the key can delete", () => {
+    const made = installation(`LOCKED_REMOTES="${LAGER}"\nDAILY_DAYS=30\nMONTHLY_COPIES=12\n`);
+    made.set("s3", "lager hides GOVERNANCE\n");
+    const before = made.config()!;
+    expect(made.backup().status).toBe(0);
+    made.set("refuses", "rcat *");
+    const silent = made.setup(["", "", "", "", "n", "n"]);
+    expect(silent.output).toContain(`Det gick inte att prova om servern kan radera kopiorna på ${LAGER}.\nSe varför med: sudo gawd extern lås\n`);
+    expect(made.config()).toBe(before);
+    made.unset("refuses");
+    made.set("s3", "lager deletes GOVERNANCE\n");
+    expect(made.setup(["", "", "", "", "n", "n"]).output).toContain(UNPROTECTED);
+    expect(made.config()).toBe(before.replace(/^LOCKED_REMOTES=.*$/m, "LOCKED_REMOTES=''"));
+  });
+
+  it("does not wait long for a storage that says nothing", () => {
+    for (const [hangs, answers, says] of [
+      [`mkdir ${LAGER}`, ["lager", "Nav-ERP", ""], `  Mappen ${LAGER} gick inte att skapa. Se efter att lagringen svarar, och försök igen.\n`],
+      ["lsf *", ["lager", "Nav-ERP", ""], "Ingenting har ändrats."],
+    ] as const) {
+      const made = installation();
+      made.forget();
+      const limits = made.shortLimits();
+      made.set("hangs", hangs);
+      const run = made.setup([...answers]);
+      expect(run.status, hangs).toBe(1);
+      expect(run.output).toContain(says);
+      expect(made.config()).toBeNull();
+      expect(limits().find(([seconds, call]) => seconds === 30 && call.startsWith(hangs.split(" ")[0]!))).toBeDefined();
+      // The list of every copy may take its time, on a storage that answers.
+      expect(limits().map(([, call]) => call)).not.toContain("lsf -R");
+    }
+  }, 60_000);
+
+  // What a new server meets after an intrusion on the old one: a passphrase of
+  // its own beside the hidden copies would leave them unread, and so would a
+  // right one that is refused for somebody else's files.
+  describe("the passphrase of copies that the intruder has been at", () => {
+    const NAME = `nav-erp-${DAY}_0315.sql.gz.gpg`;
+    const COPY = `${LAGER}/daglig/${DAY}/${NAME}`;
+    const WRONG = MADE.replace("ABCD", "ABCE");
+    const FOREIGN = `Nyare filer på ${LAGER} öppnas inte med den. Någon annan kan ha lagt dit dem.\n`;
+    type Made = ReturnType<typeof installation>;
+    const gone = (version = "1.60.1") => {
+      const made = installation();
+      made.set("rclone-version", version);
+      made.set("s3", "lager hides GOVERNANCE\n");
+      writeFileSync(made.passphraseFile, MADE);
+      expect(made.backup().status).toBe(0);
+      made.set("now", `${DAY} 04:00`);
+      return made;
+    };
+    const rclone = (made: Made, ...args: string[]) =>
+      expect(spawnSync(join(made.bin, "rclone"), args, { env: { ...made.env, RCLONE_S3_NO_CHECK_BUCKET: "true" }, input: "skrap" }).status).toBe(0);
+    const foreign = (made: Made) =>
+      spawnSync("bash", ["-c", "printf 'CREATE TABLE y();' | gzip | gpg --batch --quiet --pinentry-mode loopback --passphrase inkräktarens --symmetric"], { env: made.env }).stdout;
+    // Files of the intruder's under names like gawd's, with a .sha256 each.
+    const files = (made: Made, dates: string[], content: string | Buffer, kind = "daglig") => {
+      for (const date of dates) for (const end of ["", ".sha256"]) made.taken(`${LAGER}/${kind}/${kind === "manad" ? date.slice(0, 7) : date}/nav-erp-${date}_0315.sql.gz.gpg${end}`, content, `${DAY} 04:00`);
+    };
+    // The wrong passphrase is refused, the right one taken. Gives back the
+    // files that were read for the two.
+    const opens = (made: Made, saysForeign: boolean) => {
+      made.forget();
+      made.forgetRcloneCalls();
+      const run = made.setup(["lager", "Nav-ERP", "", WRONG, MADE, ""]);
+      expect(run.status, run.output).toBe(0);
+      expect(run.output).toContain(`På ${LAGER} finns redan säkerhetskopior.`);
+      expect(run.output.match(/Den lösenfrasen öppnar inte kopiorna\./g)).toHaveLength(1);
+      expect(run.output).toContain(`Lösenfrasen stämmer.\n${saysForeign ? FOREIGN : "\n"}`);
+      // The newest in the list may be one of those files.
+      const intrusion = "Har någon brutit sig in på den gamla servern: skriv en dag före intrånget sist på\nraden i steg 1 och 2. Gör sedan resten under Efter ett intrång i manualen.\n";
+      expect(run.output.includes(intrusion)).toBe(saysForeign);
+      expect(run.output).not.toContain("NY LÖSENFRAS");
+      expect(made.passphrase()).toBe(MADE);
+      return made.rcloneCalls().filter((call) => call.startsWith("cat "));
+    };
+
+    it.each(["1.60.1", "1.76.1"])("opens copies that are all hidden or written over, with rclone %s", (version) => {
+      const made = gone(version);
+      rclone(made, "delete", LAGER);
+      rclone(made, "rcat", COPY);
+      rclone(made, "rcat", `${COPY}.sha256`);
+      opens(made, true);
+    });
+
+    it.each<[string, (made: Made) => void]>([
+      ["random files with later dates", (made) => files(made, range(-6, -1).map(daysBefore), "skrap")],
+      ["random files with dates far ahead", (made) => files(made, range(1, 6).map((n) => `209${n}-01-01`), "skrap")],
+      ["random files with earlier dates", (made) => files(made, range(1, 6).map((n) => `200${n}-01-01`), "skrap")],
+      ["more than forty files, encrypted with another passphrase", (made) => files(made, [...range(-24, -1), ...range(1, 20)].map(daysBefore), foreign(made))],
+      ["the same in every folder", (made) => ["daglig", "manad", "arkiv"].forEach((kind) => files(made, range(-6, 6).map(daysBefore), foreign(made), kind))],
+    ])("opens them among %s", (_, intrude) => {
+      const made = gone();
+      rclone(made, "delete", LAGER);
+      intrude(made);
+      // The newest, and at most two of each kind from before, once each.
+      const read = opens(made, true);
+      expect(new Set(read).size).toBe(read.length);
+      expect(read.length).toBeLessThanOrEqual(7);
+    });
+
+    it("reads the start of one file where nobody has been, and of the others only for a passphrase that is wrong", () => {
+      const made = gone();
+      made.forget();
+      made.forgetRcloneCalls();
+      expect(made.setup(["lager", "Nav-ERP", "", MADE, ""]).output).toContain("Lösenfrasen stämmer.\n\n");
+      const start = /^cat --head 1048576 lager:Nav-ERP\/(daglig|manad)\//;
+      expect(made.rcloneCalls().filter((call) => call.startsWith("cat "))).toEqual([expect.stringMatching(start)]);
+      expect(opens(made, false)).toEqual([expect.stringMatching(start), expect.stringMatching(start)]);
+    });
+
+    it("takes no passphrase for right because of a file that is not encrypted at all", () => {
+      const made = gone();
+      const packed = spawnSync("bash", ["-c", "printf x | gzip | gpg --batch --store"], { env: made.env }).stdout;
+      expect(packed.length).toBeGreaterThan(0);
+      files(made, range(-6, -1).map(daysBefore), packed);
+      opens(made, true);
+    });
+
+    it("says so of the passphrase that the server has too, and keeps it", () => {
+      const made = gone();
+      files(made, range(-6, -1).map(daysBefore), "skrap");
+      const run = made.setup(["", "", "", "", "n", "n"]);
+      expect(run.status, run.output).toBe(0);
+      expect(run.output).toContain(`Lösenfrasen på servern behålls.\n${FOREIGN}`);
+      expect(made.passphrase()).toBe(MADE);
+    });
+  });
+});
+
 describe("the copy is another account's, or gawd was moved here", () => {
   it("is refused when another account has the settings, naming it and where they are", () => {
     const made = installation();
@@ -564,7 +758,7 @@ describe("the copy is another account's, or gawd was moved here", () => {
     expect(made.crontab()).toContain(`${made.dir}/scripts/offsite-backup.sh >>`);
     // The first copy from this server is there, was tested, and gawd is told.
     expect(made.on(`${LAGER}/daglig/2026-12-27`)).toEqual(["nav-erp-2026-12-27_1000.sql.gz.gpg"]);
-    const now = String(Date.parse("2026-12-27T10:00:00Z") / 1000);
+    const now = String(epochOf("2026-12-27 10:00"));
     expect(made.state()!.find((line) => line[0] === "mal")).toEqual(["mal", LAGER, now, now, ""]);
     expect(made.state()!.find((line) => line[0] === "prov")![2]).toBe("ok");
     expect(made.reported()).toBe(made.stateText());
@@ -633,7 +827,7 @@ describe("gawd extern", () => {
       },
     };
   };
-  const COMMANDS = ["sätt-upp", "kopia", "prov", "lista", "hämta <fil>", "arkiv <år>"];
+  const COMMANDS = ["sätt-upp", "kopia", "prov", "lista", "hämta <fil>", "arkiv <år>", "lås"];
 
   it("says that the copy is not set up, and shows the commands", () => {
     const one = gawd();
@@ -642,7 +836,7 @@ describe("gawd extern", () => {
     expect(run.stdout).toContain("! Kopian utanför servern är inte uppsatt. Sätt upp den med: sudo gawd extern sätt-upp\n");
     expect([...run.stdout.matchAll(/^ {2}sudo gawd extern (\S+(?: <\S+>)?) {2,}\S/gm)].map((match) => match[1])).toEqual(COMMANDS);
     // Nothing is run without the settings, whatever is asked for.
-    for (const command of ["kopia", "prov", "lista", "hämta x", "arkiv 2026"]) {
+    for (const command of ["kopia", "prov", "lista", "hämta x", "arkiv 2026", "lås"]) {
       const refused = one.run(`gawd extern ${command}`);
       expect(refused.status).toBe(1);
       expect(refused.output).toContain("Kopian utanför servern är inte uppsatt. Sätt upp den med: sudo gawd extern sätt-upp");
@@ -795,6 +989,14 @@ describe("gawd extern", () => {
     // reads it, and the script's last line is given the command's name.
     const file = `${LAGER}/daglig/${DAY}/nav-erp-${DAY}_0315.sql.gz.gpg`;
     for (const name of ["hämta", "hamta"]) expect(said(`gawd extern ${name} ${file}`)).toBe(`offsite-restore.sh [hämta] [${file}] [${one.backups}] NAV_CMD=sudo gawd\n`);
+
+    // With a day: the copies as they were then.
+    expect(said("gawd extern lista 2026-12-20")).toBe("offsite-restore.sh [lista] [2026-12-20] NAV_CMD=sudo gawd\n");
+    expect(said(`gawd extern hämta ${file} 2026-12-20`)).toBe(`offsite-restore.sh [hämta] [${file}] [2026-12-20] [${one.backups}] NAV_CMD=sudo gawd\n`);
+    const wrong = one.run(`gawd extern hämta ${file} 20/12`);
+    expect(wrong.status).toBe(1);
+    expect(wrong.stderr).toContain("Datumet skrivs ÅÅÅÅ-MM-DD efter filen: sudo gawd extern hämta <fil> 2026-12-20");
+    for (const name of ["lås", "las"]) expect(said(`gawd extern ${name}`)).toBe("offsite-restore.sh [lås] NAV_CMD=sudo gawd\n");
 
     const none = one.run("gawd extern hämta");
     expect(none.status).toBe(1);

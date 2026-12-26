@@ -7,12 +7,23 @@
 #                                            målet, t.ex. lager:Nav-ERP/daglig/
 #                                            2026-10-06/nav-erp-….sql.gz.gpg),
 #                                            kontrollerar summan och dekrypterar
+#   offsite-restore.sh lista ÅÅÅÅ-MM-DD
+#   offsite-restore.sh hämta <fil> ÅÅÅÅ-MM-DD [katalog]
+#                                            samma, som det låg vid slutet av den
+#                                            dagen i svensk tid, även det som har
+#                                            raderats eller skrivits över sedan
+#                                            dess (S3 med versioner)
 #   offsite-restore.sh verifiera             återställningsprovet (cron, den 1:a
 #                                            varje månad): den senaste dagliga
 #                                            kopian på varje mål hämtas, läses in
 #                                            i en egen, tillfällig databas och
 #                                            jämförs med gawd; månadskopian och
-#                                            årsarkiven läses igenom
+#                                            årsarkiven läses igenom; och på ett
+#                                            mål i LOCKED_REMOTES provas att
+#                                            servern fortfarande inte kan radera
+#   offsite-restore.sh lås                   provar på varje mål om servern kan
+#                                            radera kopiorna, och skriver de som
+#                                            är skyddade i LOCKED_REMOTES
 #
 # En dekrypterad .sql.gz läses in med gawd återställ (ERSÄTTER allt i
 # databasen). En .se-fil (årsarkivets SIE 4) läses in i valfritt
@@ -30,11 +41,70 @@ fi
 # by the one who reads it at a terminal.
 log() { echo "$(date -Is) $(extern_as_typed "$(extern_without_logins "$*")")"; }
 
+# --- A day in the past ------------------------------------------------------------------
+#
+# On an S3 storage that keeps old versions, rclone shows what was there at a
+# moment. On any other storage it takes no notice of the question, and answers
+# with what is there now: so that is never asked.
+
+is_date() { case "$1" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) return 0 ;; esac; return 1; }
+
+# The moment a day ends in Sweden (TZ in lib/extern.sh), in AT. A bare date
+# would be the beginning of the day, and leave that night's copy out.
+end_of_day() { # <YYYY-MM-DD>
+  local end
+  if ! end=$(date -d "$1 1 day" +%s 2> /dev/null); then
+    echo "Det finns ingen dag som heter $1. Datumet skrivs ÅÅÅÅ-MM-DD, till exempel 2026-12-20." >&2
+    exit 2
+  fi
+  if [[ "$1" > "$(date +%Y-%m-%d)" ]]; then
+    echo "$1 har inte varit än. Skriv en dag då kopiorna var som de skulle." >&2
+    exit 2
+  fi
+  AT=$(date -d "@$end" -u +%Y-%m-%dT%H:%M:%SZ)
+}
+
+# True when a storage can be asked about another day; otherwise what stands in
+# the way, in NO_PAST.
+has_past() { # <target, or a path on it>
+  extern_is_s3 "$1"
+  case $? in
+    0) ;;
+    1)
+      NO_PAST="Här går bara det som finns nu att få fram: gawd når inte lagringen med S3."
+      return 1
+      ;;
+    *)
+      NO_PAST="Lagringen svarar inte."
+      return 1
+      ;;
+  esac
+  extern_sees_versions && return 0
+  NO_PAST=$(extern_rclone_too_old)
+  return 1
+}
+
+# For a storage that the server cannot delete on, when what is there is not
+# what it should be.
+older_versions() { echo "Har någon raderat eller skrivit över kopiorna kan de gamla finnas kvar. Se dem som de låg en dag då allt var som det skulle: ${NAV_CMD:-sudo gawd} extern lista ÅÅÅÅ-MM-DD"; }
+
 fetch() { # <remote-path-to-.gpg> <dir> → prints the decrypted file's path
   local src="$1" dir="$2" name
   name="$(basename "$src")"
-  extern_rclone copyto "$src" "$dir/$name" || return 1
-  if extern_rclone copyto "$src.sha256" "$dir/$name.sha256" 2>/dev/null; then
+  rm -f "$dir/$name" "$dir/$name.sha256"
+  if [ -n "$AT" ]; then
+    # Through its folder: for the file itself 1.60 answers with nothing.
+    extern_rclone copy --s3-version-at "$AT" --include "/$name" --include "/$name.sha256" "$(dirname "$src")" "$dir" || return 1
+  else
+    extern_rclone copyto "$src" "$dir/$name" || return 1
+    extern_rclone copyto "$src.sha256" "$dir/$name.sha256" 2>/dev/null || true
+  fi
+  # S3 has no folders, and a file that is not there is copied with success.
+  if [ ! -f "$dir/$name" ]; then
+    echo "FEL: $name finns inte på $(extern_target_name "$(dirname "$src")")${AT:+ den dagen}." >&2
+    return 1
+  fi
+  if [ -f "$dir/$name.sha256" ]; then
     (cd "$dir" && sha256sum --quiet -c "$name.sha256") || { echo "FEL: kontrollsumman stämmer inte för $name" >&2; return 1; }
   else
     echo "VARNING: ingen .sha256 hittades för $name — hoppar över kontrollen" >&2
@@ -67,6 +137,12 @@ TRIED=" "
 PROV=""
 PROV_PASSWORD=""
 DATABASES=0
+
+# What more there is to say about a daily copy that is no good, or not there:
+# on a locked storage it may have been overwritten or hidden.
+or_older() { # <target>
+  ! extern_is_locked "$1" || printf ' De äldre versionerna kan finnas kvar: sudo gawd extern lista ÅÅÅÅ-MM-DD.'
+}
 
 bad() {
   log "FEL: $1"
@@ -216,7 +292,7 @@ test_daily() { # <target> <day>/<file>
   case $? in
     0) ;;
     2)
-      bad "$what är skadad. Ta en ny: sudo gawd extern kopia."
+      bad "$what är skadad. Ta en ny: sudo gawd extern kopia.$(or_older "$remote")"
       return
       ;;
     *)
@@ -233,13 +309,13 @@ test_daily() { # <target> <day>/<file>
   esac
   TRIED="$TRIED$SUM "
   if ! extern_decrypt "$file" "$dump" 2> /dev/null; then
-    bad "$what går inte att öppna med lösenfrasen på servern. Ta en ny: sudo gawd extern kopia."
+    bad "$what går inte att öppna med lösenfrasen på servern. Ta en ny: sudo gawd extern kopia.$(or_older "$remote")"
     return
   fi
   # Only the dump from here on: the disk holds one of them at a time.
   : > "$file"
   if ! gzip -t "$dump" 2> /dev/null || ! gzip -dc "$dump" | tail -n 5 | grep "PostgreSQL database dump complete" > /dev/null; then
-    bad "$what är inte hel. Ta en ny: sudo gawd extern kopia."
+    bad "$what är inte hel. Ta en ny: sudo gawd extern kopia.$(or_older "$remote")"
     return
   fi
   bytes=$(gzip -dc < "$dump" | wc -c)
@@ -264,7 +340,7 @@ test_daily() { # <target> <day>/<file>
   if ! read_in "$dump" "$database"; then
     # A database that is gone says nothing about the copy.
     if database_answers; then
-      bad "$what går inte att läsa in i en databas. Ta en ny: sudo gawd extern kopia."
+      bad "$what går inte att läsa in i en databas. Ta en ny: sudo gawd extern kopia.$(or_older "$remote")"
     else
       undone "Den tillfälliga databasen slutade svara medan kopian lästes in."
     fi
@@ -319,7 +395,7 @@ year_name() { # <start> <end> <folder/>
 test_kept() { # <target>
   local remote=$1 newest month start end stamp folder year path
   if extern_list "$remote/manad" -R; then
-    newest=$(printf '%s\n' "$EXTERN_LIST" | extern_whole_copies | LC_ALL=C sed -nE '/^[0-9]{4}-[0-9]{2}\/[^\/]+$/p' | tail -n 1)
+    newest=$(printf '%s\n' "$EXTERN_LIST" | extern_whole_copies | LC_ALL=C sed -nE '/^[0-9]{4}-[0-9]{2}\/[^\/]+$/p' | extern_dated past | tail -n 1)
     if [ -n "$newest" ]; then
       month=${newest%%/*}
       read_through "$remote/manad/$newest"
@@ -358,6 +434,21 @@ test_kept() { # <target>
   done 3< "$TMP/arkiv"
 }
 
+# That the server still cannot delete on a target in LOCKED_REMOTES: its key
+# may have been changed for one that can, or its rights at the storage.
+test_lock() { # <target>
+  local lost="Skyddet"
+  # The sentence is what gawd shows, and says no more than what was tested.
+  [ -n "$BAD$UNDONE" ] || lost="Kopiorna går att läsa in, men skyddet"
+  extern_try_lock "$1"
+  case "$EXTERN_LOCK" in
+    skyddad) log "OK: servern kan inte radera kopiorna på $1" ;;
+    oskyddad) bad "$lost på $1 är borta: servern kan radera kopiorna där för gott. Se vad du ska göra: sudo gawd extern lås." ;;
+    gammal) undone "Det gick inte att prova om servern kan radera kopiorna på $1: programmet rclone är för gammalt. Se vad du ska göra: sudo gawd extern lås." ;;
+    *) undone "Det gick inte att prova om servern kan radera kopiorna på $1. Prova igen med: sudo gawd extern lås." ;;
+  esac
+}
+
 verify() {
   local remote newest now
   if [ ! -r "$PASSPHRASE_FILE" ]; then
@@ -389,12 +480,15 @@ verify() {
       if [ -n "$newest" ]; then
         test_daily "$remote" "$newest"
       else
-        undone "Det finns ingen daglig kopia på $remote."
+        undone "Det finns ingen daglig kopia på $remote.$(or_older "$remote")"
       fi
     else
       undone "Lagringen $remote svarar inte."
     fi
     test_kept "$remote"
+  done
+  for remote in $REMOTES; do
+    ! extern_is_locked "$remote" || test_lock "$remote"
   done
 
   now=$(date +%s)
@@ -423,24 +517,110 @@ verify() {
   log "OK: säkerhetskopian klarade provet. $PASSED"
 }
 
+# --- lås --------------------------------------------------------------------------------
+
+# Tries every storage, says what it showed, and writes the ones that are
+# protected as LOCKED_REMOTES: the whole line, from today's REMOTES.
+try_locks() {
+  local remote locked="" status=0 tried=0
+  extern_take_lock
+  if [ $? = 1 ]; then
+    echo "Kopian eller provet körs just nu. Försök igen när det är klart." >&2
+    exit 1
+  fi
+  echo "Provar om servern kan radera kopiorna för gott. Kopiorna rörs inte: provet görs"
+  echo "med en egen liten fil. Det tar upp till en minut för varje lagring."
+  for remote in $REMOTES; do
+    printf '\n== %s\n' "$(extern_target_name "$remote")"
+    extern_try_lock "$remote"
+    extern_lock_says "$remote"
+    case "$EXTERN_LOCK" in
+      skyddad | oskyddad) tried=1 ;;
+      gammal | oprovad) status=1 ;;
+    esac
+    ! extern_stays_locked "$remote" || locked="${locked:+$locked }$remote"
+  done
+  if [ "$tried" = 1 ]; then
+    echo
+    extern_lock_limits
+  fi
+  if [ "$locked" != "$LOCKED_REMOTES" ]; then
+    if ! (
+      umask 077
+      cat "$EXTERN_CONFIG" > "$EXTERN_CONFIG.ny" &&
+        extern_put_setting "$EXTERN_CONFIG.ny" LOCKED_REMOTES "LOCKED_REMOTES=$(extern_quoted "$locked")" &&
+        mv "$EXTERN_CONFIG.ny" "$EXTERN_CONFIG"
+    ); then
+      rm -f "$EXTERN_CONFIG.ny" "$EXTERN_CONFIG.ny.2"
+      echo "Svaret gick inte att spara i $EXTERN_CONFIG." >&2
+      exit 1
+    fi
+  fi
+  exit "$status"
+}
+
+# What is asked for as it was at another time; empty for now.
+AT=""
+
 case "${1:-}" in
   lista)
+    if [ -n "${2:-}" ]; then
+      is_date "$2" || { echo "Datumet skrivs ÅÅÅÅ-MM-DD, till exempel: ${NAV_CMD:-sudo gawd} extern lista 2026-12-20" >&2; exit 2; }
+      end_of_day "$2"
+      echo "Kopiorna som de låg vid slutet av $2 (klockan 24.00 svensk tid), även de som"
+      echo "har raderats eller skrivits över sedan dess, om lagringen sparar gamla versioner."
+    fi
+    any=0
     for remote in $REMOTES; do
       echo "== $remote"
+      if [ -n "$AT" ] && ! has_past "$remote"; then
+        printf '%s\n' "$NO_PAST" | sed 's/^/   /'
+        continue
+      fi
+      seen=1
       for kind in daglig manad arkiv; do
         echo "-- $kind"
-        if extern_list "$remote/$kind" -R --files-only; then
+        if extern_list "$remote/$kind" -R --files-only ${AT:+--s3-version-at "$AT"}; then
           printf '%s\n' "$EXTERN_LIST" | sed -n "/\.gpg\$/s|^|   $remote/$kind/|p"
+          case "$kind:$EXTERN_LIST" in *.gpg*) any=1 ;; daglig:*) seen=0 ;; esac
         else
           echo "   (lagringen svarar inte)"
         fi
       done
+      if [ "$seen" = 1 ]; then continue; fi
+      if [ -n "$AT" ]; then
+        echo "   Inga dagliga kopior låg här då. Prova en annan dag."
+      elif extern_is_locked "$remote"; then
+        echo "   Inga dagliga kopior syns här. $(older_versions)"
+      fi
     done
+    [ -z "$AT" ] || [ "$any" = 0 ] || printf '\nHämta en av dem som den var då: %s extern hämta <fil> %s\n' "${NAV_CMD:-sudo gawd}" "$2"
     ;;
   hämta | hamta)
-    [ -n "${2:-}" ] || { echo "Användning: $0 hämta <fil på målet> [katalog]" >&2; exit 2; }
-    mkdir -p "${3:-.}" && dir="$(cd "${3:-.}" && pwd)" || exit 1
-    out="$(fetch "$2" "$dir")" || exit 1
+    [ -n "${2:-}" ] || { echo "Användning: $0 hämta <fil på målet> [ÅÅÅÅ-MM-DD] [katalog]" >&2; exit 2; }
+    # A local file with the name of the copy is written over.
+    case "$2" in
+      *.gpg) ;;
+      *) echo "Skriv filen som den står i listan, med .gpg sist: ${NAV_CMD:-sudo gawd} extern lista" >&2; exit 2 ;;
+    esac
+    file=$2 into=${3:-.}
+    if is_date "$into"; then
+      end_of_day "$into"
+      day=$into into=${4:-.}
+      if ! has_past "$file"; then
+        printf '%s\n' "$NO_PAST" >&2
+        exit 1
+      fi
+    fi
+    mkdir -p "$into" && dir="$(cd "$into" && pwd)" || exit 1
+    if ! out="$(fetch "$file" "$dir")"; then
+      if [ -n "$AT" ]; then
+        echo "Prova en annan dag. Vad som låg där vid slutet av $day visar: ${NAV_CMD:-sudo gawd} extern lista $day" >&2
+      elif extern_is_locked "$file"; then
+        older_versions >&2
+      fi
+      exit 1
+    fi
     echo "Klar: $out"
     case "$out" in
       *.sql.gz)
@@ -452,8 +632,11 @@ case "${1:-}" in
   verifiera)
     verify
     ;;
+  lås | las)
+    try_locks
+    ;;
   *)
-    sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'
     exit 2
     ;;
 esac
