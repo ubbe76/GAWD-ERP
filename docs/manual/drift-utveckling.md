@@ -187,7 +187,7 @@ En installation som gjorts med skriptet sköts med kommandot `gawd`. Du behöver
 |---|---|
 | `sudo gawd status` | Version, adress, tjänsternas läge och hur gammal den senaste säkerhetskopian är. Varnar när den är äldre än två dygn, och säger till om en återställning blev avbruten |
 | `sudo gawd uppdatera` | Uppdaterar till senaste versionen — säkerhetskopierar databasen först |
-| `sudo gawd uppdatera 0.8.42` | Uppdaterar till, eller går tillbaka till, en viss version. Databasens ändringar backas inte: har en nyare version ändrat databasen läser du först in säkerhetskopian från före uppdateringen (se [Gå tillbaka till en äldre version](#ga-tillbaka-till-en-aldre-version)) |
+| `sudo gawd uppdatera 0.8.42` | Uppdaterar till en viss version, eller går tillbaka till den om databasen passar. Har en nyare version ändrat databasen stannar kommandot utan att ändra något, och visar hur du går tillbaka ändå (se [Gå tillbaka till en äldre version](#ga-tillbaka-till-en-aldre-version)) |
 | `sudo gawd version` | Visar vilken version som körs |
 | `sudo gawd säkerhetskopia` | Tar en säkerhetskopia av databasen nu |
 | `sudo gawd återställ` | Visar säkerhetskopiorna och hur en läses in. Ändrar ingenting |
@@ -489,39 +489,26 @@ Avinstallera inte gawd på den gamla servern förrän ni har sett att allt finns
 
 ### Gå tillbaka till en äldre version
 
-`sudo gawd uppdatera <version>` går också bakåt, men databasens ändringar går inte att backa. Har en nyare version ändrat databasen läser du därför in säkerhetskopian från före uppdateringen, med skriptet `restore-db.sh`. **Allt som skrivits in i gawd efter den kopian försvinner.**
+`sudo gawd uppdatera <version>` går också bakåt, så länge databasen passar den äldre versionen. Kommandot jämför innan det ändrar något.
 
-Använd inte `gawd återställ` här: det gör om kopian till den version som är installerad, alltså den du vill bort från. Kör raderna en i taget, i den här ordningen. De gäller en server med kontot `gawd`:
+Databasens ändringar går inte att backa. Har en nyare version ändrat databasen stannar kommandot med *Version … är för gammal för databasen*, och gawd fortsätter att köras som förut. Vill du gå tillbaka ändå läser du in säkerhetskopian från före uppdateringen. **Allt som skrivits in i gawd efter den kopian försvinner.**
 
-1. Stoppa gawd men låt databasen vara igång. `gawd stoppa` stoppar databasen också, så den raden går inte att använda här:
+Kommandot visar raderna färdiga att köra, med rätt mapp och rätt säkerhetskopia. Kör dem en i taget, precis som de står, i den här ordningen:
 
-   ```bash
-   sudo docker compose --project-directory /home/gawd/Nav-ERP stop api web
-   ```
+1. **Stoppa gawd men låt databasen vara igång** (`docker compose … stop api web`). Använd inte `gawd stoppa` här: det stoppar databasen också, och då går kopian inte att läsa in.
+2. **Spara databasen som den är nu** med `sudo gawd säkerhetskopia`. Då finns det senaste kvar i en fil. Är kopian i steg 3 nästan 30 dagar gammal står `env ERP_BACKUP_RETENTION_DAYS=9999` före `gawd`, så att den inte rensas bort här.
+3. **Läs in säkerhetskopian från före uppdateringen, och skriv ÅTERSTÄLL när skriptet frågar** (`restore-db.sh`). Använd inte `gawd återställ` här: det startar den nyare versionen, som ändrar databasen igen.
+4. **Kör samma kommando igen, utan att starta gawd emellan** (`sudo gawd uppdatera <version>`). Nu passar databasen, och gawd startar med den äldre versionen.
 
-2. Spara databasen som den är nu:
+Starta inte gawd mellan steg 3 och 4. Den nyare versionen ändrar databasen så fort den startar, och då får du börja om från steg 1. `restore-db.sh` sparar inte det som fanns före, så hoppa aldrig över steg 2. Ångrar du dig före steg 3 startar du gawd som vanligt med `sudo gawd starta`.
 
-   ```bash
-   sudo gawd säkerhetskopia
-   ```
+På en server och en Synology börjar raderna med `sudo`, på en Mac och i Proxmox LXC inte. Det går bra att köra `restore-db.sh` med `sudo` här, trots regeln att inte köra gawds skript som root: det skriver inga filer på servern.
 
-3. Läs in kopian från före uppdateringen, och skriv `ÅTERSTÄLL` när skriptet frågar:
+Säkerhetskopiorna på servern sparas i 30 dagar. Är kopian från före uppdateringen borttagen, och har du den inte någon annanstans, går det inte att gå tillbaka.
 
-   ```bash
-   sudo /home/gawd/Nav-ERP/scripts/restore-db.sh /home/gawd/backups/nav-erp/erp-2026-12-28_0815.sql.gz
-   ```
+Svarar databasen inte alls stannar kommandot åt båda hållen, utan att ha ändrat något. Framåt går säkerhetskopian före uppdateringen inte att ta, och bakåt går det inte att se om databasen passar.
 
-4. Installera den äldre versionen, som startar gawd:
-
-   ```bash
-   sudo gawd uppdatera 0.8.57
-   ```
-
-Starta inte gawd mellan steg 3 och 4. Den nyare versionen ändrar databasen så fort den startar, och då får du börja om från steg 1. `restore-db.sh` sparar inte det som fanns före, så hoppa aldrig över steg 2.
-
-På en Mac kör du raderna utan `sudo`, med `~/Nav-ERP` och `~/backups/nav-erp`. På en Synology är mapparna `/volume1/docker/nav-erp` och `/volume1/docker/nav-erp-backups`.
-
-> **Exempel:** Anna uppdaterar till en ny version på morgonen den 28 december och vill gå tillbaka en timme senare. Kopian som togs när hon uppdaterade heter `erp-2026-12-28_0815.sql.gz`. Hon kör de fyra raderna i tur och ordning. Den enda order som hann läggas in under timmen lägger hon in på nytt.
+> **Exempel:** Anna uppdaterar från 0.8.57 till en ny version på morgonen den 28 december och vill gå tillbaka en timme senare. `sudo gawd uppdatera 0.8.57` svarar att 0.8.57 är för gammal för databasen, och visar de fyra raderna. Hon kör dem i tur och ordning och läser in `erp-2026-12-28_0815.sql.gz`, kopian som togs när hon uppdaterade. Den enda order som hann läggas in under timmen lägger hon in på nytt.
 
 ### Titta i en kopia utan att röra gawd
 
@@ -558,9 +545,14 @@ Bokföringslagen (7 kap.) kräver att räkenskapsinformationen bevaras **på ett
 |---|---|---|
 | `daglig/ÅÅÅÅ-MM-DD/` | krypterad dump, varje natt 03:15 | 30 dagar (`DAILY_DAYS`) |
 | `manad/ÅÅÅÅ-MM/` | månadens första dagliga kopia | 8 år (`MONTHLY_YEARS`) |
-| `arkiv/ÅÅÅÅ/` | räkenskapsårets **SIE 4-fil** + full dump | raderas aldrig |
+| `arkiv/<räkenskapsår>/` | räkenskapsårets **SIE 4-fil** + full dump | raderas aldrig |
 
-Varje fil har en `.sha256`-fil bredvid sig. **Sätt upp från grunden**, som servicekontot, med
+- Varje fil har en `.sha256`-fil bredvid sig, med en kontrollsumma.
+- De 30 senaste dagarna som har kopior ligger alltid kvar, hur gamla kopiorna än är. En ny server som använder samma lagring rensar alltså bort den gamla serverns kopior först när den har fått egna, en dag i taget.
+- Varje mål rensas för sig. Slutar ett mål att ta emot nya kopior ligger de 30 senaste dagarna kvar där, och loggen `~/backups/nav-erp/offsite.log` säger det: `FEL: uppladdningen till … misslyckades`. Går databasen inte att kopiera rensas ingenting.
+- `DAILY_DAYS` och `MONTHLY_YEARS` står i `~/.config/nav-erp-backup/config` och ska vara heltal, minst 1. Annars rensas ingenting, och loggen säger vilken inställning som är fel.
+
+**Sätt upp från grunden**, som servicekontot, med
 
 ```bash
 scripts/offsite-backup-setup.sh
@@ -585,7 +577,9 @@ Skriptet kan köras om när som helst för att byta eller lägga till mål. En b
 
 Övrigt:
 
-- **Årsarkiv** efter varje årsbokslut: `scripts/offsite-backup.sh arkiv 2026` lägger räkenskapsårets SIE 4-fil (ett öppet standardformat som går att läsa utan PostgreSQL om sju år) och en full dump i `arkiv/2026/`. Etiketten är räkenskapsårets namn i **Ekonomi & lön → Räkenskapsår**.
+- **Årsarkiv** efter varje årsbokslut: `scripts/offsite-backup.sh arkiv 2026` lägger räkenskapsårets SIE 4-fil (ett öppet standardformat som går att läsa utan PostgreSQL om sju år) och en full dump i `arkiv/2026/`.
+  - `2026` är räkenskapsårets namn i **Ekonomi & lön → Räkenskapsår**. Heter året *2026/2027* skriver du `arkiv 2026/2027`, och filerna hamnar i `arkiv/2026-2027/`. Ett namn med mellanslag skriver du inom citattecken.
+  - Finns året inte sparas ingenting, och kommandot visar vilka som finns: `FEL: inget årsarkiv gjort. Räkenskapsåret 2027 finns inte. De som finns: 2025, 2026.`
 - **Lista och hämta:** `scripts/offsite-restore.sh lista` visar kopiorna. `scripts/offsite-restore.sh hämta <fil> [katalog]` laddar ner, kontrollerar summan och dekrypterar. En `.sql.gz` läses sedan in med `sudo gawd återställ <fil>`, även när skriptet visar en rad med `restore-db.sh`.
 - **Provåterställning:** `scripts/offsite-restore.sh verifiera` hämtar senaste dagliga kopian, kontrollerar summan, dekrypterar och testar att dumpen är komplett. Körs automatiskt varje månad; resultatet hamnar i `~/backups/nav-erp/offsite.log` (`OK:`/`FEL:`).
 
@@ -599,8 +593,8 @@ Skriptet kan köras om när som helst för att byta eller lägga till mål. En b
    read -rs -p "Lösenfras: " p; (umask 077; printf '%s' "$p" > ~/.config/nav-erp-backup/passphrase); unset p; echo
    ```
 
-3. Kör `scripts/offsite-backup-setup.sh` och lägg upp samma lagringstjänst i `rclone config` som förut. Skriptet ska säga *Befintlig lösenfras behålls*.
-4. `scripts/offsite-restore.sh lista` visar kopiorna. Hämta den senaste med `scripts/offsite-restore.sh hämta <fil>`.
+3. Kör `scripts/offsite-backup-setup.sh` och lägg upp samma lagringstjänst i `rclone config` som förut. Skriptet ska säga *Befintlig lösenfras behålls*. Svara `n` på den sista frågan, *Köra en första kopia och en provåterställning nu?* — databasen är ju tom än.
+4. `scripts/offsite-restore.sh lista` visar kopiorna. Hämta den senaste från den gamla servern med `scripts/offsite-restore.sh hämta <fil>`.
 5. Läs in den dekrypterade `.sql.gz`-filen med `sudo gawd återställ <fil>` (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)).
 
 > **Exempel:** Serverns disk har gått sönder. Ni installerar gawd på en ny dator, klistrar in lösenfrasen ur lösenordshanteraren i steg 2 och lägger upp samma molnlagring i `rclone config`. `offsite-restore.sh lista` visar gårdagens kopia under `daglig/`, och efter `hämta` och `gawd återställ` är gawd som i går kväll.

@@ -165,6 +165,31 @@ leaves_its_database() {
   [ "$lines" != 0 ]
 }
 
+# The newest migration in a backup file, nothing when it holds none. pg_dump
+# writes that table's rows before gawd's own, so only the beginning is unpacked:
+# this awk does stop early, hence `|| true`.
+newest_in_copy() {
+  gzip -dc < "$1" 2> /dev/null | awk -F '\t' '
+    /^COPY drizzle\.__drizzle_migrations / { rows = 1; next }
+    rows && $1 == "\\." { exit }
+    rows && $3 + 0 > newest + 0 { newest = $3 }
+    END { if (newest != "") print newest }' || true
+}
+
+# The newest regular backup that a version whose newest migration is $1 can run
+# on: normally the one the update took before it began. A whole one, since
+# restore-db.sh empties the database before it reads the file.
+fitting_copy() {
+  local file newest
+  while IFS= read -r file; do
+    newest=$(newest_in_copy "$file")
+    if [ -n "$newest" ] && [ "$newest" -le "$1" ] && dump_is_complete "$file"; then
+      printf '%s\n' "$file"
+      return 0
+    fi
+  done < <(copies_like "$REGULAR_COPY")
+}
+
 # True when a file can take this name: neither there nor being written.
 name_is_free() {
   [ ! -e "$1" ] && [ ! -L "$1" ] && [ ! -e "$1.part" ]

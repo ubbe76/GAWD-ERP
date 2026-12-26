@@ -302,6 +302,8 @@ describe("installationen på Mac", () => {
     ["scripts/nav.sh", nav],
     ["scripts/backup-db.sh", backup],
     ["scripts/lib/aterstall.sh", restoreLib],
+    // One of the lines nav.sh shows for going back a version.
+    ["scripts/restore-db.sh", read("scripts/restore-db.sh")],
   ])("%s uses only what macOS's bash 3.2 and BSD tools have", (path, script) => {
     expect(forbiddenIn(path, script, path === "scripts/nav.sh" ? LINUX_ONLY_IN_NAV : [])).toEqual([]);
   });

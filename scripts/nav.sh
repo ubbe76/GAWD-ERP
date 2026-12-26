@@ -315,13 +315,127 @@ cmd_status() {
 
 wait_healthy_once() { [ "$(health_of web)" = healthy ]; }
 
-# Linux: the git checkout moves to the tag.
+# --- Before the version changes ---------------------------------------------
+
+# The api migrates the database when it starts and never backwards: an older
+# version leaves what it does not know alone and runs against a newer database
+# as if nothing were wrong. So `uppdatera` compares first (packages/db/src/
+# migrations.ts: a migration is known by its "when", stored as created_at).
+JOURNAL=packages/db/drizzle/meta/_journal.json
+MIGRATED_SQL="SELECT coalesce(max(created_at), 0) FROM drizzle.__drizzle_migrations"
+# 1 when no version was named: the latest release is a way up.
+TO_LATEST=0
+
+# The newest "when" of the journal on stdin; nothing when there is none.
+newest_when() {
+  tr ',' '\n' | sed -n 's/.*"when": *\([0-9][0-9]*\).*/\1/p' | sort -n | tail -1
+}
+
+# True when version $1 is newer than $2 by the numbers (0.8.10 > 0.8.9). False
+# also when either is no version number, such as a branch's image tag.
+newer_version() {
+  awk -v a="${1#v}" -v b="${2#v}" 'BEGIN {
+    number = "^[0-9]+[.][0-9]+[.][0-9]+"
+    if (a !~ number || b !~ number) exit 1
+    split(a, x, "."); split(b, y, ".")
+    for (i = 1; i <= 3; i++) if (x[i] + 0 != y[i] + 0) exit (x[i] + 0 > y[i] + 0) ? 0 : 1
+    exit 1
+  }'
+}
+
+# How to go back to version $1, whose newest migration is $2, all the same: as
+# lines to run one at a time. The order matters: an api that runs, or restarts
+# by itself, migrates the copy as soon as it is read in, so it is stopped first
+# — but not with `gawd stoppa`, which stops Postgres too, and the copy is read
+# in through it. And the copy is read in with restore-db.sh, not `gawd
+# återställ`: that one starts the api again, the newer one, which would migrate
+# the copy forwards once more.
+how_to_go_back() {
+  local version=${1#v} copy keep="" missing=0
+  copy=$(fitting_copy "$2")
+  if [ -z "$copy" ]; then
+    missing=1
+    copy="$BACKUP_DIR/erp-ÅÅÅÅ-MM-DD_TTMM.sql.gz"
+  elif [ -n "$(find "$copy" -mtime +28)" ]; then
+    # Without a nightly backup a copy gets this old, and step 2 would clear it
+    # away (backup-db.sh, 30 days) just before step 3 needs it.
+    keep="env ERP_BACKUP_RETENTION_DAYS=9999 "
+  fi
+  printf '\nSå går du tillbaka till %s. Allt som skrivits in i gawd efter säkerhetskopian försvinner.\n' "$version"
+  printf '\n1. Stoppa gawd men låt databasen vara igång:\n   %sdocker compose --project-directory "%s" stop api web\n' "$ADMIN" "$NAV_DIR"
+  printf '\n2. Spara databasen som den är nu:\n   %s%s%s säkerhetskopia\n' "$ADMIN" "$keep" "$COMMAND"
+  printf '\n3. Läs in säkerhetskopian från före uppdateringen, och skriv ÅTERSTÄLL när skriptet frågar:\n   %s"%s/scripts/restore-db.sh" "%s"\n' "$ADMIN" "$NAV_DIR" "$copy"
+  if [ "$missing" = 1 ]; then
+    printf '   Ingen sådan kopia finns i %s (de sparas i 30 dagar). Har du den någon annanstans anger du den filen. Utan en kopia går det inte att gå tillbaka.\n' "$BACKUP_DIR"
+  fi
+  printf '\n4. Kör samma kommando igen, utan att starta gawd emellan:\n   %s uppdatera %s\n' "$NAV_CMD" "$version"
+  printf '\nStartar gawd före steg 4 ändras databasen igen, och du får börja om från steg 1.\n'
+  printf 'Ångrar du dig före steg 3 startar du gawd som vanligt: %s starta\n' "$NAV_CMD"
+}
+
+# Stops when the database is newer than version $1, whose newest migration is
+# $2. Without an answer (Postgres is down, no migration table, no journal) an
+# update goes on, and only a step back stops.
+refuse_newer_database() {
+  local target=$1 program=$2 current newest
+  current=$(current_version)
+  newest=$(pg_run psql -X -At -v ON_ERROR_STOP=1 -U erp -d "$LIVE" -c "$MIGRATED_SQL" < /dev/null 2> /dev/null) || newest=""
+  case "$newest" in *[!0-9]*) newest="" ;; esac
+  if [ -n "$program" ] && [ -n "$newest" ]; then
+    [ "$newest" -gt "$program" ] || return 0
+    {
+      printf '%sVersion %s är för gammal för databasen, som en nyare version av gawd har ändrat. Ingenting är uppdaterat.%s\n' "$RED" "${target#v}" "$RESET"
+      how_to_go_back "$target" "$program"
+    } >&2
+    exit 1
+  fi
+  if newer_version "$target" "$current"; then return 0; fi
+  if [ "$TO_LATEST" = 1 ] && ! newer_version "$current" "$target"; then return 0; fi
+  if [ -z "$program" ]; then
+    die "Version ${target#v} saknar listan över databasens ändringar, så det går inte att se om databasen passar den. gawd går inte tillbaka utan att veta det. Ingenting är uppdaterat."
+  fi
+  die "Databasen går inte att läsa, så det går inte att se om den passar version ${target#v}. gawd går inte tillbaka utan att veta det. Ingenting är uppdaterat. Se efter att postgres är igång med: $NAV_CMD status"
+}
+
+# A backup that leaves the one before it alone: backup-db.sh names the file by
+# the minute and writes over a file of that name. Going back a version takes one
+# before the old copy is read in and one after, and the first is then the only
+# place where the newest data is.
+take_copy() {
+  local waiting=0
+  while [ -e "$BACKUP_DIR/$LIVE-$(clock %Y-%m-%d_%H%M).sql.gz" ]; do
+    [ "$waiting" = 1 ] || echo "Det finns redan en säkerhetskopia från den här minuten. Väntar på nästa minut, så att den inte skrivs över…"
+    waiting=1
+    sleep 1
+  done
+  "$NAV_DIR/scripts/backup-db.sh"
+}
+
+# From here on nothing else starts, stops or replaces the database: the lock is
+# taken when the update is about to change something, and not before.
+backup_first() {
+  take_lock "$NAV_CMD uppdatera"
+  echo "Säkerhetskopierar databasen först…"
+  take_copy || die "Säkerhetskopian misslyckades — ingenting är uppdaterat."
+}
+
+# What an update that stops must not leave behind: a half new version, the lock.
+HALF_NEW=""
+update_cleanup() {
+  if [ -n "$HALF_NEW" ]; then rm -rf "$HALF_NEW"; fi
+  release_lock "$$"
+}
+
+# Linux: the git checkout moves to the tag. Everything that can stop the update
+# comes before the backup, here and for an archive.
 update_checkout() {
   local target=$1
   git fetch --quiet --depth 1 origin "refs/tags/$target:refs/tags/$target" || die "Hittar inte version $target."
   # A version before the installer has no command to come back with.
   git cat-file -e "$target:scripts/nav.sh" 2> /dev/null ||
     die "Version ${target#v} är äldre än installationsskriptet — $NAME kan inte gå tillbaka dit."
+  refuse_newer_database "$target" "$(git show "$target:$JOURNAL" 2> /dev/null | newest_when || true)"
+  backup_first
   git checkout --quiet "$target"
 }
 
@@ -330,7 +444,9 @@ update_checkout() {
 # <katalog>.forra until the next update. The directory keeps its name, so
 # Docker Compose's project (and its database volume) stays the same.
 update_archive() {
-  local target=$1 url new=$NAV_DIR.ny old=$NAV_DIR.forra
+  # The new directory is this process's own: two updates started at the same
+  # time both unpack, and only then does the lock stop one of them.
+  local target=$1 url new=$NAV_DIR.ny.$$ old=$NAV_DIR.forra left
   # The platform's installer: a version without it has no command for it.
   local installer=installera-mac.sh platform=Mac
   if [ "$IS_SYNOLOGY" = 1 ]; then
@@ -342,16 +458,22 @@ update_archive() {
   url=${NAV_ARCHIVE_URL:-$default_url}
   url=$(printf '%s' "$url" | sed "s#{ref}#$target#g")
   rm -rf "$new"
+  HALF_NEW=$new
   mkdir -p "$new"
   if ! curl -fsSL "$url" | tar -xzf - -C "$new" --strip-components 1; then
-    rm -rf "$new"
     die "Hittar inte version $target."
   fi
   if [ ! -f "$new/scripts/$installer" ]; then
-    rm -rf "$new"
     die "Version ${target#v} är äldre än $platform-installationen — $NAME kan inte gå dit."
   fi
+  refuse_newer_database "$target" "$(newest_when 2> /dev/null < "$new/$JOURNAL" || true)"
+  backup_first
+  # Left by updates that a power cut stopped.
+  for left in "$NAV_DIR.ny" "$NAV_DIR".ny.[0-9]*; do
+    [ "$left" = "$new" ] || rm -rf "$left"
+  done
   (umask 077 && cp .env "$new/.env")
+  HALF_NEW=""
   rm -rf "$old"
   mv "$NAV_DIR" "$old"
   mv "$new" "$NAV_DIR"
@@ -363,7 +485,10 @@ cmd_uppdatera() {
   local target=${1:-} current
   need_docker
   current=$(current_version)
-  [ -n "$target" ] || target=$(latest_release)
+  if [ -z "$target" ]; then
+    target=$(latest_release)
+    TO_LATEST=1
+  fi
   [ -n "$target" ] || die "Hittar ingen version att uppdatera till — har datorn kontakt med internet?"
   case "$target" in v*) ;; *) target="v$target" ;; esac
   if [ "${target#v}" = "$current" ]; then
@@ -374,14 +499,11 @@ cmd_uppdatera() {
     git status --short --untracked-files=no
     die "Filerna ovan är ändrade i $NAV_DIR — uppdateringen skulle skriva över dem. Ta bort ändringarna (git checkout -- <fil>) och försök igen."
   fi
+  # A restore under way swaps the database, so there is nothing to compare yet.
+  refuse_while_locked
+  trap update_cleanup EXIT
   printf '%sUppdaterar gawd %s → %s%s\n' "$BOLD" "$current" "${target#v}" "$RESET"
   echo "Nyheterna i versionen: https://gawd.se/versioner/"
-
-  # From here on nothing else starts, stops or replaces the database.
-  take_lock "$NAV_CMD uppdatera"
-  trap 'release_lock "$$"' EXIT
-  echo "Säkerhetskopierar databasen först…"
-  "$NAV_DIR/scripts/backup-db.sh" || die "Säkerhetskopian misslyckades — ingenting är uppdaterat."
 
   if [ -d .git ]; then
     update_checkout "$target"
@@ -430,7 +552,7 @@ prune_old_images() {
 
 cmd_sakerhetskopia() {
   need_docker
-  "$NAV_DIR/scripts/backup-db.sh"
+  take_copy
   ok "Säkerhetskopian ligger i $BACKUP_DIR"
 }
 
@@ -553,7 +675,7 @@ ${BOLD}$NAME${RESET} — sköt gawd|ERP på $WHERE
 
   $NAV_CMD status              läget: version, adress, tjänsterna, senaste säkerhetskopia
   $NAV_CMD uppdatera           uppdatera till senaste versionen (säkerhetskopierar först)
-  $NAV_CMD uppdatera 0.8.43    uppdatera (eller gå tillbaka) till en viss version
+  $NAV_CMD uppdatera 0.8.43    uppdatera till en viss version, eller gå tillbaka om databasen passar den
   $NAV_CMD säkerhetskopia      ta en säkerhetskopia av databasen nu
   $NAV_CMD återställ           visa säkerhetskopiorna och hur en läses in
   $NAV_CMD återställ <fil>     läs in en säkerhetskopia i stället för det som finns nu (frågar först)

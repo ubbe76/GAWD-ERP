@@ -20,9 +20,15 @@ external.push("drizzle-orm", "postgres");
 
 await esbuild.build({
   // dist/server.js, and the commands in src/cli, run in a container and never
-  // by the server: dist/exempeldata.js for `gawd exempeldata` and
-  // dist/kopia.js for `gawd återställ`.
-  entryPoints: { server: "src/server.ts", exempeldata: "src/cli/exempeldata.ts", kopia: "src/cli/kopia.ts" },
+  // by the server: dist/exempeldata.js for `gawd exempeldata`,
+  // dist/kopia.js for `gawd återställ` and dist/sie.js for the yearly archive
+  // (scripts/offsite-backup.sh arkiv).
+  entryPoints: {
+    server: "src/server.ts",
+    exempeldata: "src/cli/exempeldata.ts",
+    kopia: "src/cli/kopia.ts",
+    sie: "src/cli/sie.ts",
+  },
   outdir: "dist",
   bundle: true,
   platform: "node",

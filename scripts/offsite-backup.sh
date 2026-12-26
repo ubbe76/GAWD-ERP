@@ -9,12 +9,19 @@
 #
 #   offsite-backup.sh              daglig kopia (cron); första körningen varje
 #                                  månad sparas även som månadskopia
-#   offsite-backup.sh arkiv ÅÅÅÅ   årsarkiv: full dump + SIE 4-fil för
-#                                  räkenskapsåret ÅÅÅÅ — raderas aldrig
+#   offsite-backup.sh arkiv <räkenskapsår>
+#                                  årsarkiv: full dump + SIE 4-fil för
+#                                  räkenskapsåret, med namnet det har i gawd
+#                                  (2026 eller 2026/2027) — raderas aldrig
 #
-# Struktur per mål:  <mål>/daglig/ÅÅÅÅ-MM-DD/   sparas DAILY_DAYS dagar
-#                    <mål>/manad/ÅÅÅÅ-MM/       sparas MONTHLY_YEARS år
-#                    <mål>/arkiv/ÅÅÅÅ/          raderas aldrig
+# Struktur per mål:  <mål>/daglig/ÅÅÅÅ-MM-DD/    sparas DAILY_DAYS dagar
+#                    <mål>/manad/ÅÅÅÅ-MM/        sparas MONTHLY_YEARS år
+#                    <mål>/arkiv/<räkenskapsår>/ raderas aldrig (2026/2027
+#                                                blir mappen 2026-2027)
+#
+# De DAILY_DAYS senaste dagarna som har kopior på ett mål sparas alltid där,
+# hur gamla de än är: en ny server behåller den gamlas kopior tills den har
+# lika många egna, och ett mål som slutar ta emot kopior töms inte.
 #
 # Inställningar: ~/.config/nav-erp-backup/config (skapas av
 # scripts/offsite-backup-setup.sh). Återställning: scripts/offsite-restore.sh.
@@ -40,13 +47,18 @@ export PATH="$HOME/.local/bin:$PATH"
 
 MODE="${1:-daglig}"
 YEAR="${2:-}"
-if [ "$MODE" = "arkiv" ] && ! [[ "$YEAR" =~ ^[0-9]{4}$ ]]; then
-  echo "Användning: $0 arkiv ÅÅÅÅ" >&2
-  exit 2
-elif [ "$MODE" != "daglig" ] && [ "$MODE" != "arkiv" ]; then
-  echo "Användning: $0 [daglig | arkiv ÅÅÅÅ]" >&2
-  exit 2
-fi
+case "$MODE:$#:$YEAR" in
+  daglig:[01]:) ;;
+  arkiv:2:?*) ;;
+  *)
+    echo "Användning: $0 [daglig | arkiv <räkenskapsår>]" >&2
+    echo "Räkenskapsåret skrivs som det heter i gawd, till exempel arkiv 2026 eller arkiv 2026/2027. Ett namn med mellanslag skrivs inom citattecken." >&2
+    exit 2
+    ;;
+esac
+# The year's name is free text. The folder gets one that can be part of a
+# path, and the same one whatever language the server has.
+YEAR_PATH="$(printf '%s' "$YEAR" | LC_ALL=C tr -c 'A-Za-z0-9_-' '-')"
 
 log() { echo "$(date -Is) $*"; }
 if [ ! -r "$PASSPHRASE_FILE" ]; then
@@ -57,6 +69,7 @@ fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 STAMP="$(date +%Y-%m-%d_%H%M)"
+FAILED=0
 
 # `docker compose` through the SERVICE name (never a hardcoded container name);
 # `sg docker` because cron shells don't get the docker group membership —
@@ -69,40 +82,132 @@ compose_exec() {
   fi
 }
 
+# As one word for /bin/sh, which sg hands its line to. Not printf %q: bash then
+# writes some characters as $'…', which dash does not know.
+quoted() {
+  local quote="'\\''"
+  printf "'%s'" "${1//\'/$quote}"
+}
+
+# The SIE 4 file for the fiscal year — an open standard that stays readable for
+# seven years without PostgreSQL. Made by the api image's own program straight
+# from the database, in a container of its own: the api does not have to be up.
+# Returns the program's status (3: no such year); what it said is in $TMP/svar.
+export_sie() { # <out>
+  local status
+  sg docker -c "docker compose --project-directory $(quoted "$REPO_DIR") run --rm --no-deps -T api node apps/api/dist/sie.js $(quoted "$YEAR")" \
+    > "$1" 2> "$TMP/fel" < /dev/null
+  status=$?
+  # Without Compose's own lines about the container it makes for this.
+  grep -vE '^ *(Container|Network|Volume) .* [A-Z][a-z]+ *$|^\[\+\]|^time=' "$TMP/fel" > "$TMP/svar"
+  [ "$status" = 0 ] || return "$status"
+  # A docker client that is stopped can end without an error, in the middle of
+  # the file, so the program says how long the file is.
+  if ! grep -Fxq "SIE-filen är $(wc -c < "$1") byte." "$TMP/svar"; then
+    echo "SIE-filen blev inte hel." >> "$TMP/svar"
+    return 1
+  fi
+}
+
 encrypt() { # <in> <out>
   gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-file "$PASSPHRASE_FILE" \
     --symmetric --cipher-algo AES256 --output "$2" "$1"
 }
 
-# 1. Dump → gzip → verify it is complete → encrypt.
+# The days and months on a target that are past their time, a line each. Never
+# one of the DAILY_DAYS latest days that have copies: on a new server the old
+# one's copies are all older than that, and the first thing it saves is its own
+# empty database. The same rule keeps a target that takes no more copies from
+# being emptied. Fails when the target cannot be read.
+expired() { # <target>
+  # Dates are compared as characters. In another language bash disregards signs,
+  # and the year -7973 that MONTHLY_YEARS=9999 gives is then later than 2026.
+  local -x LC_ALL=C
+  local day='[0-9]{4}-[0-9]{2}-[0-9]{2}' daily monthly cutoff_day cutoff_month oldest_kept name
+  daily="$("$RCLONE" lsf -R "$1/daglig" 2>/dev/null)" || return 1
+  monthly="$("$RCLONE" lsf --dirs-only "$1/manad" 2>/dev/null)" || return 1
+  cutoff_day="$(date -d "-${DAILY_DAYS} days" +%Y-%m-%d)" || return 1
+  cutoff_month="$(date -d "-${MONTHLY_YEARS} years" +%Y-%m)" || return 1
+  # A day whose upload never got there has a folder but no copy.
+  oldest_kept="$(printf '%s\n' "$daily" | sed -nE "s#^($day)/[^/]+\.sql\.gz\.gpg\$#\1#p" | sort -u | tail -n "$DAILY_DAYS" | sed -n 1p)"
+  for name in $(printf '%s\n' "$daily" | sed -nE "s#^($day)/.*#\1#p" | sort -u); do
+    if [[ "$name" < "$cutoff_day" && "$name" < "$oldest_kept" ]]; then echo "$1/daglig/$name"; fi
+  done
+  for name in $(printf '%s\n' "$monthly" | sed -nE 's#^([0-9]{4}-[0-9]{2})/$#\1#p'); do
+    if [[ "$name" < "$cutoff_month" ]]; then echo "$1/manad/$name"; fi
+  done
+}
+
+# Never under arkiv/. Each target for itself, also one that did not take the
+# new copy: a full one gets room no other way.
+prune() {
+  local setting remote old directory
+  for setting in DAILY_DAYS MONTHLY_YEARS; do
+    if ! [[ "${!setting}" =~ ^0*[1-9][0-9]*$ ]]; then
+      log "VARNING: inga gamla kopior är rensade — $setting i $CONFIG är \"${!setting}\" men ska vara ett heltal, minst 1"
+      return
+    fi
+  done
+  for remote in $REMOTES; do
+    if ! old="$(expired "$remote")"; then
+      log "VARNING: gamla kopior på $remote är inte rensade — det gick inte att läsa vilka som finns där"
+      continue
+    fi
+    for directory in $old; do
+      if "$RCLONE" purge "$directory"; then
+        log "rensade $directory"
+      else
+        log "VARNING: det gick inte att rensa $directory"
+      fi
+    done
+  done
+}
+
+# Ends the run before anything has been uploaded or cleared away.
+give_up() {
+  log "FEL: $1"
+  exit 1
+}
+
+FILES=()
+
+# 1. Årsarkiv: the SIE file first — without the year there is nothing to
+#    archive, and the program says which years there are.
+if [ "$MODE" = "arkiv" ]; then
+  export_sie "$TMP/sie"
+  case $? in
+    0) ;;
+    3) give_up "inget årsarkiv gjort. $(cat "$TMP/svar")" ;;
+    *)
+      if grep -q 'Cannot find module' "$TMP/svar"; then
+        give_up "inget årsarkiv gjort. Den version av gawd som körs är äldre än skriptet. Gör klart uppdateringen av gawd och försök igen."
+      fi
+      cat "$TMP/svar"
+      give_up "kunde inte exportera SIE-filen för $YEAR — inget årsarkiv gjort"
+      ;;
+  esac
+  # Named by the year's days: 2026/2027 and 2026-2027 are two names in gawd but
+  # one folder here, and two years never have the same days.
+  SIE="$TMP/nav-erp-$(LC_ALL=C sed -nE 's/^#RAR 0 ([0-9]+) ([0-9]+).*/\1-\2/p' "$TMP/sie").se"
+  mv "$TMP/sie" "$SIE"
+  FILES+=("$SIE")
+fi
+
+# 2. Dump → gzip → verify it is complete → encrypt.
 DUMP="$TMP/nav-erp-$STAMP.sql.gz"
 if ! compose_exec "pg_dump -U ${DB_USER} ${DB_NAME}" | gzip >"$DUMP"; then
-  log "FEL: pg_dump misslyckades — ingen säkerhetskopia gjord"
-  exit 1
+  give_up "pg_dump misslyckades — ingen säkerhetskopia gjord"
 fi
 # pg_dump ends a finished dump with this line — a truncated stream lacks it.
 if ! gzip -dc "$DUMP" | tail -n 5 | grep -q "PostgreSQL database dump complete"; then
-  log "FEL: dumpen är ofullständig — ingen säkerhetskopia gjord"
-  exit 1
+  give_up "dumpen är ofullständig — ingen säkerhetskopia gjord"
 fi
-FILES=("$DUMP")
-
-# 2. Årsarkiv: also the SIE 4 file for the fiscal year — an open standard
-#    that stays readable for seven years without PostgreSQL.
-if [ "$MODE" = "arkiv" ]; then
-  SIE="$TMP/nav-erp-$YEAR.se"
-  if ! "$REPO_DIR/scripts/lib/export-sie.sh" "$YEAR" "$SIE"; then
-    log "FEL: kunde inte exportera SIE-filen för $YEAR — inget årsarkiv gjort"
-    exit 1
-  fi
-  FILES+=("$SIE")
-fi
+FILES+=("$DUMP")
 
 ENCRYPTED=()
 for f in "${FILES[@]}"; do
   if ! encrypt "$f" "$f.gpg"; then
-    log "FEL: krypteringen av $(basename "$f") misslyckades"
-    exit 1
+    give_up "krypteringen av $(basename "$f") misslyckades"
   fi
   (cd "$(dirname "$f")" && sha256sum "$(basename "$f").gpg" >"$(basename "$f").gpg.sha256")
   ENCRYPTED+=("$f.gpg" "$f.gpg.sha256")
@@ -110,16 +215,16 @@ done
 
 # 3. Upload to every target. rclone verifies size/checksum of each transfer;
 #    one failing target doesn't stop the others, but fails the run.
-FAILED=0
 TODAY="$(date +%Y-%m-%d)"
 MONTH="$(date +%Y-%m)"
 for remote in $REMOTES; do
   if [ "$MODE" = "arkiv" ]; then
-    dests=("$remote/arkiv/$YEAR")
+    dests=("$remote/arkiv/$YEAR_PATH")
   else
     dests=("$remote/daglig/$TODAY")
-    # First run of the month also becomes that month's copy.
-    if ! "$RCLONE" lsf "$remote/manad/$MONTH" 2>/dev/null | grep -q .; then
+    # First run of the month also becomes that month's copy. A checksum
+    # alone is what an upload that was cut short leaves behind.
+    if ! "$RCLONE" lsf "$remote/manad/$MONTH" 2>/dev/null | grep '\.sql\.gz\.gpg$' > /dev/null; then
       dests+=("$remote/manad/$MONTH")
     fi
   fi
@@ -135,24 +240,9 @@ for remote in $REMOTES; do
       FAILED=1
     fi
   done
-
-  # 4. Prune — never under arkiv/.
-  if [ "$MODE" = "daglig" ]; then
-    cutoff_day="$(date -d "-${DAILY_DAYS} days" +%Y-%m-%d)"
-    for dir in $("$RCLONE" lsf --dirs-only "$remote/daglig" 2>/dev/null); do
-      d="${dir%/}"
-      if [[ "$d" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] && [[ "$d" < "$cutoff_day" ]]; then
-        "$RCLONE" purge "$remote/daglig/$d" && log "rensade $remote/daglig/$d"
-      fi
-    done
-    cutoff_month="$(date -d "-${MONTHLY_YEARS} years" +%Y-%m)"
-    for dir in $("$RCLONE" lsf --dirs-only "$remote/manad" 2>/dev/null); do
-      m="${dir%/}"
-      if [[ "$m" =~ ^[0-9]{4}-[0-9]{2}$ ]] && [[ "$m" < "$cutoff_month" ]]; then
-        "$RCLONE" purge "$remote/manad/$m" && log "rensade $remote/manad/$m"
-      fi
-    done
-  fi
 done
+
+# 4. Prune — after the uploads, so that today's copies count.
+[ "$MODE" = "arkiv" ] || prune
 
 exit "$FAILED"

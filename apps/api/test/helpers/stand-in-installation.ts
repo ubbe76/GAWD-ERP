@@ -26,7 +26,39 @@ const DOCKER = readFileSync(fileURLToPath(new URL("./stand-in-docker.sh", import
 
 export const FIRST: Facts = { id: "id-verkstad", users: 3, name: "Verkstad AB" };
 
-export function standInInstallation(databases: Record<string, Facts> = { erp: FIRST }, options: { link?: boolean } = {}) {
+// A version of gawd, as far as `gawd uppdatera` looks: the scripts, and the
+// list of the database's changes with `newest` as the last (null: no list).
+export function writeVersion(dir: string, version: string, newest: number | null) {
+  copyScripts(dir, ["nav.sh", "backup-db.sh", "restore-db.sh"]);
+  // An archive is only for a platform that has its installer in it.
+  for (const platform of ["mac", "synology"]) writeFileSync(join(dir, `scripts/installera-${platform}.sh`), "");
+  writeFileSync(join(dir, ".gitignore"), ".env\n");
+  writeFileSync(join(dir, ".env.example"), "NAV_VERSION=\nNAV_BACKUP_DIR=\n");
+  writeFileSync(join(dir, "VERSION"), version);
+  const meta = join(dir, "packages/db/drizzle/meta");
+  rmSync(meta, { recursive: true, force: true });
+  if (newest === null) return;
+  mkdirSync(meta, { recursive: true });
+  const entries = [1780000000000, newest].map((when, idx) => ({ idx, version: "7", when, tag: `000${idx}_x`, breakpoints: true }));
+  writeFileSync(join(meta, "_journal.json"), JSON.stringify({ version: "7", dialect: "postgresql", entries }, null, 2));
+}
+
+// The same as a release archive, <directory>/v<version>.tar.gz.
+export function publishVersion(directory: string, version: string, newest: number | null) {
+  const name = `GAWD-ERP-${version}`;
+  writeVersion(join(directory, name), version, newest);
+  const packed = spawnSync("tar", ["-czf", join(directory, `v${version}.tar.gz`), "-C", directory, name], { encoding: "utf8" });
+  if (packed.status !== 0) throw new Error(`tar: ${packed.stderr}`);
+}
+
+interface Options {
+  link?: boolean;
+  version?: string;
+  // Puts the program in its directory, instead of just the scripts.
+  place?: (dir: string) => void;
+}
+
+export function standInInstallation(databases: Record<string, Facts> = { erp: FIRST }, options: Options = {}) {
   const home = realpathSync(mkdtempSync(join(tmpdir(), "gawd-aterstall-")));
   const dir = join(home, "Nav-ERP");
   const bin = join(home, "bin");
@@ -35,11 +67,14 @@ export function standInInstallation(databases: Record<string, Facts> = { erp: FI
   mkdirSync(bin);
   mkdirSync(join(fake, "db"), { recursive: true });
   mkdirSync(backups, { recursive: true });
-  copyScripts(dir, ["nav.sh", "backup-db.sh", "restore-db.sh"]);
-  writeFileSync(join(dir, ".env"), "NAV_VERSION=0.9.0\nWEB_ORIGIN=http://gawd.example:3000\n");
+  const version = options.version ?? "0.9.0";
+  if (options.place) options.place(dir);
+  else copyScripts(dir, ["nav.sh", "backup-db.sh", "restore-db.sh"]);
+  writeFileSync(join(dir, ".env"), `NAV_VERSION=${version}\nWEB_ORIGIN=http://gawd.example:3000\n`);
   for (const [name, facts] of Object.entries(databases)) writeFileSync(join(fake, "db", name), factLines(facts));
   writeFileSync(join(fake, "api-state"), "running\n");
   writeFileSync(join(fake, "api-started"), "1\n");
+  writeFileSync(join(fake, "api-version"), `${version}\n`);
   writeFileSync(join(fake, "looks"), "");
   writeFileSync(join(fake, "calls"), "");
   writeFileSync(join(fake, "dump-end"), DUMP_END);
@@ -56,6 +91,9 @@ export function standInInstallation(databases: Record<string, Facts> = { erp: FI
     FAKE: fake,
     FAKE_LOCK: join(backups, ".gawd-las"),
     NAV_LINK_DIRS: bin,
+    // Published versions (publishVersion), never the real ones.
+    NAV_ARCHIVE_URL: `file://${home}/versioner/{ref}.tar.gz`,
+    NAV_RELEASES_API: `file://${home}/versioner/latest.json`,
     // The waits of a real run, made short.
     NAV_LOOK_EVERY: "0.1",
     NAV_SHORT_PAUSE: "0.1",

@@ -132,5 +132,6 @@ fi
 
 echo
 echo "Klart. Efter varje årsbokslut: kör"
-echo "  $REPO_DIR/scripts/offsite-backup.sh arkiv ÅÅÅÅ"
-echo "för att lägga räkenskapsårets SIE-fil och en full dump i arkiv/ÅÅÅÅ (raderas aldrig)."
+echo "  $REPO_DIR/scripts/offsite-backup.sh arkiv <räkenskapsår>"
+echo "för att lägga räkenskapsårets SIE-fil och en full dump under arkiv/ (raderas aldrig)."
+echo "Räkenskapsåret skrivs som det heter i gawd, till exempel 2026 eller 2026/2027."

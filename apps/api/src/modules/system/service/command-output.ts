@@ -1,19 +1,19 @@
 // How a command in the api's image answers the script that runs it
-// (src/cli/kopia.ts, scripts/lib/aterstall.sh): stdout is the DATA, lines the
-// script reads, and everything meant for a person goes to stderr. So a command
+// (src/cli/kopia.ts, src/cli/sie.ts): stdout is the DATA, lines or a file that
+// the script reads, and everything meant for a person goes to stderr. So a command
 // returns its data instead of printing it, and nothing half done reaches the
 // script.
 
 export type Say = (line: string) => void;
 
-export interface CommandResult {
+export interface CommandResult<Data extends string | Buffer = string> {
   code: number;
-  stdout: string;
+  stdout: Data;
 }
 
 // The entry's only call. Ends the process: the database pools would keep it
 // alive for a while.
-export async function runCommand(command: (say: Say) => Promise<CommandResult>): Promise<void> {
+export async function runCommand(command: (say: Say) => Promise<CommandResult<string | Buffer>>): Promise<void> {
   // runMigrations and postgres.js report Postgres's notices with console.log,
   // which would land in the middle of the data. Dozens of them say that a long
   // name was shortened (42622) each time an older database is migrated: those
@@ -35,9 +35,9 @@ export async function runCommand(command: (say: Say) => Promise<CommandResult>):
 
 // Settles when stdout has taken all of it: process.exit() does not wait for
 // what is still on its way, and a closed pipe is a failure.
-function written(data: string): Promise<void> {
+function written(data: string | Buffer): Promise<void> {
   return new Promise((resolve, reject) => {
-    if (data === "") return resolve();
+    if (data.length === 0) return resolve();
     process.stdout.once("error", reject);
     process.stdout.write(data, (err) => (err ? reject(err) : resolve()));
   });
