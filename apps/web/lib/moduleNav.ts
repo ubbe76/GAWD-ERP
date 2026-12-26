@@ -947,7 +947,7 @@ export const SYSTEM_SECTIONS: ModuleNavSection[] = [
       {
         href: "/system/sakerhetskopiering",
         title: "Säkerhetskopiering",
-        description: "Se hur mycket utrymme de uppladdade filerna tar och ladda ner en säkerhetskopia av databasen.",
+        description: "Se att kopian utanför servern går som den ska, hur mycket filerna tar och ladda ner en säkerhetskopia.",
       },
       {
         href: "/system/handelselogg",

@@ -1,8 +1,8 @@
 // How a command in the api's image answers the script that runs it
-// (src/cli/kopia.ts, src/cli/sie.ts): stdout is the DATA, lines or a file that
-// the script reads, and everything meant for a person goes to stderr. So a command
-// returns its data instead of printing it, and nothing half done reaches the
-// script.
+// (src/cli/kopia.ts, sie.ts, extern-kopia.ts): stdout is the DATA, lines or a
+// file that the script reads, and everything meant for a person goes to stderr.
+// So a command returns its data instead of printing it, and nothing half done
+// reaches the script.
 
 export type Say = (line: string) => void;
 
@@ -41,6 +41,16 @@ function written(data: string | Buffer): Promise<void> {
     process.stdout.once("error", reject);
     process.stdout.write(data, (err) => (err ? reject(err) : resolve()));
   });
+}
+
+// What somebody has typed, as part of a line with tabs that a script reads and
+// a terminal shows: no tabs, newlines or escape codes, nothing invisible, and
+// only ordinary spaces.
+export function oneLine(text: string): string {
+  return text
+    .replace(/\p{Cf}/gu, "")
+    .replace(/[\p{Cc}\s]+/gu, " ")
+    .trim();
 }
 
 // Postgres's own words: drizzle wraps them in "Failed query: …" with the whole

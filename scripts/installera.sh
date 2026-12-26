@@ -64,10 +64,8 @@ MIN_DISK_GB=10
 # sudo — a minimal Debian used as root, the Proxmox container
 # (installera-proxmox.sh).
 NAV_CMD="sudo gawd"
-AS_NAV_LOGIN="sudo -iu $NAV_USER"
 if ! command -v sudo > /dev/null 2>&1; then
   NAV_CMD="gawd"
-  AS_NAV_LOGIN="su - $NAV_USER -c"
 fi
 
 NAV_REF=""
@@ -569,8 +567,12 @@ ${GREEN}${BOLD}gawd är installerat — version ${NAV_REF#v}${RESET}
   Nästa steg:
   - Vill ni prova med ett påhittat företag först: $NAV_CMD exempeldata
     (och $NAV_CMD börja-om när ni vill börja på riktigt)
-  - Bokföringslagen kräver en säkerhetskopia på en annan plats än servern:
-      $AS_NAV_LOGIN $NAV_DIR/scripts/offsite-backup-setup.sh
+  - Säkerhetskopiorna ligger på servern. Brinner den eller blir den stulen är
+    de borta, bokföringen också. Sätt upp en kopia utanför servern:
+      $NAV_CMD extern sätt-upp
+    och skriv sedan ut nödbladet, som behövs för att få tillbaka gawd på en
+    ny server:
+      $NAV_CMD nödblad
   - Nå gawd hemifrån eller på resa utan att öppna servern mot internet:
       se guiderna på https://gawd.se/guider/
   - Komma igång i gawd: Hjälp i menyn, eller https://gawd.se/kom-igang/

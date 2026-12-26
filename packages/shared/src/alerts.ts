@@ -22,6 +22,7 @@ export const ALERT_KINDS = [
   "einvoice_failed",
   "einvoice_receive_failed",
   "email_failed",
+  "offsite_backup",
   "plugin_delivery_failed",
   "recurring_verification_failed",
   "leasing_contract_due",
@@ -35,6 +36,10 @@ export const ALERT_KINDS = [
 ] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 export const alertKindSchema = z.enum(ALERT_KINDS);
+
+// In the daily digest of everyone who may see them, also of a person who has
+// chosen kinds: the box under Ta med is ticked and locked.
+export const ALERT_DIGEST_ALWAYS_KINDS: readonly AlertKind[] = ["offsite_backup"];
 
 // GET /alerts?kinds=a,b — only these kinds (still narrowed to what the user
 // may see); absent = every visible kind. Översikten's single-kind cards ask

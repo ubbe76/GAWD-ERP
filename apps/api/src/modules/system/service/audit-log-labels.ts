@@ -68,6 +68,7 @@ export const AUDIT_ENTITY_TYPE_LABELS: Record<string, string> = {
   order_confirmation: "Ordererkännande",
   theme: "Tema",
   plugin: "Tillägg",
+  offsite_backup: "Säkerhetskopia utanför servern",
 };
 
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
@@ -206,6 +207,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   // Prognos (#10): own monthly quantities changed on an article.
   forecast_updated: "Prognos ändrad",
   default_favorites_changed: "Förvalda favoriter ändrade",
+  // Säkerhetskopian utanför servern: Den sköts på annat sätt, och Ta bort.
+  handled_elsewhere: "Sköts på annat sätt",
+  handled_elsewhere_removed: "Sköts inte längre på annat sätt",
 };
 
 export function auditEntityTypeLabel(entityType: string): string {

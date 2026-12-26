@@ -29,6 +29,7 @@ import {
   type AlertSupplierSection,
   supplierSections,
 } from "../../lib/alerts";
+import { alwaysInDigest, inDigest, toggledDigestKinds } from "../../lib/alertDigest";
 import styles from "./AlertsPageClient.module.css";
 import { apiErrorMessage } from "../../lib/errorMessages";
 
@@ -83,13 +84,9 @@ export function AlertsPageClient({ initial, digest, email, digestTime, smtpMissi
 
   // The groups in the response are exactly the kinds this user may see.
   const visibleKinds = alerts.groups.map((g) => g.kind);
-  const isChecked = (kind: AlertKind) => kinds === null || kinds.includes(kind);
 
   function toggleKind(kind: AlertKind) {
-    const current = visibleKinds.filter(isChecked);
-    const next = current.includes(kind) ? current.filter((k) => k !== kind) : [...current, kind];
-    // Every visible kind ticked = "all", which keeps following new kinds.
-    void saveDigest({ alertDigestKinds: next.length === visibleKinds.length ? null : next });
+    void saveDigest({ alertDigestKinds: toggledDigestKinds(kind, kinds, visibleKinds) });
   }
 
   // Skapa inköpsorder (Behöver beställas): the picked rows' proposals go to
@@ -273,8 +270,11 @@ export function AlertsPageClient({ initial, digest, email, digestTime, smtpMissi
                 <div className={styles.kindAreaTitle}>{ALERT_AREA_LABELS[area]}</div>
                 {inArea.map((g) => (
                   <label key={g.kind} className={styles.check}>
-                    <Checkbox checked={isChecked(g.kind)} onChange={() => toggleKind(g.kind)} />
-                    <span>{g.label}</span>
+                    <Checkbox checked={inDigest(g.kind, kinds)} disabled={alwaysInDigest(g.kind)} onChange={() => toggleKind(g.kind)} />
+                    <span>
+                      {g.label}
+                      {alwaysInDigest(g.kind) && " (alltid med)"}
+                    </span>
                   </label>
                 ))}
               </div>

@@ -51,6 +51,8 @@ const nav = read("scripts/nav.sh");
 const backup = read("scripts/backup-db.sh");
 // What nav.sh sources: gawd återställ, the backup files' age and the lock.
 const restoreLib = read("scripts/lib/aterstall.sh");
+// And gawd nödblad, the sheet to print.
+const sheetLib = read("scripts/lib/nodblad.sh");
 const compose = read("docker-compose.yml");
 const workflow = read(".github/workflows/images.yml");
 const envExample = read(".env.example");
@@ -200,7 +202,23 @@ describe("installationsskriptet", () => {
     const help = body(nav, "cmd_hjalp");
     const commands = [...help.matchAll(/\$NAV_CMD ([a-zåäö-]+)/g)].map((m) => m[1]!);
     expect(new Set(commands)).toEqual(
-      new Set(["status", "uppdatera", "säkerhetskopia", "återställ", "loggar", "starta", "stoppa", "omstart", "kod", "adress", "version", "exempeldata", "börja-om"])
+      new Set([
+        "status",
+        "uppdatera",
+        "säkerhetskopia",
+        "återställ",
+        "loggar",
+        "starta",
+        "stoppa",
+        "omstart",
+        "kod",
+        "adress",
+        "version",
+        "exempeldata",
+        "börja-om",
+        "extern",
+        "nödblad",
+      ])
     );
     const dispatch = nav.slice(nav.lastIndexOf('case "${1:-hjälp}" in'));
     for (const command of commands) expect(dispatch).toMatch(new RegExp(`(^|\\n)\\s+(\\S+ \\| )*${command}( \\||\\))`));
@@ -287,8 +305,11 @@ describe("installationen på Mac", () => {
   // are skipped; nav.sh's Linux-only lines: switching to the owner with runuser (behind
   // its check), the git checkout's release lookup and Linux's advice when
   // Docker does not answer. And the two helpers that only the root branch
-  // behind that check calls.
+  // behind that check calls, and root's look for another account's settings
+  // for the copy outside the server, behind a check of its own.
   const LINUX_ONLY_IN_NAV = [
+    /^\s+command -v getent > \/dev\/null 2>&1 \|\| return 0$/,
+    /^\s+done < <\(getent passwd\)$/,
     /^\s+if command -v runuser > \/dev\/null 2>&1; then$/,
     /^\s+exec runuser /,
     /^owner_home\(\) \{ getent passwd /,
@@ -302,10 +323,16 @@ describe("installationen på Mac", () => {
     ["scripts/nav.sh", nav],
     ["scripts/backup-db.sh", backup],
     ["scripts/lib/aterstall.sh", restoreLib],
+    ["scripts/lib/nodblad.sh", sheetLib],
     // One of the lines nav.sh shows for going back a version.
     ["scripts/restore-db.sh", read("scripts/restore-db.sh")],
   ])("%s uses only what macOS's bash 3.2 and BSD tools have", (path, script) => {
-    expect(forbiddenIn(path, script, path === "scripts/nav.sh" ? LINUX_ONLY_IN_NAV : [])).toEqual([]);
+    const allowed: Record<string, RegExp[]> = {
+      "scripts/nav.sh": LINUX_ONLY_IN_NAV,
+      // A line of the sheet, for the person to type on a new Synology.
+      "scripts/lib/nodblad.sh": [/^\s+printf ".*\\n {6}sudo sed -i 's\/\^SECRETS_KEY=/],
+    };
+    expect(forbiddenIn(path, script, allowed[path] ?? [])).toEqual([]);
   });
 
   it("keeps nav.sh's Linux-only lines behind their checks", () => {
@@ -407,16 +434,39 @@ describe("installationen på Proxmox VE", () => {
   });
 
   it("shows gawd without sudo where there is none — the container has no sudo", () => {
-    expect(installer).toMatch(/NAV_CMD="sudo gawd"\nAS_NAV_LOGIN="sudo -iu \$NAV_USER"\nif ! command -v sudo > \/dev\/null 2>&1; then\n\s+NAV_CMD="gawd"/);
+    expect(installer).toMatch(/NAV_CMD="sudo gawd"\nif ! command -v sudo > \/dev\/null 2>&1; then\n\s+NAV_CMD="gawd"/);
     expect(nav).toMatch(/ADMIN="sudo "\n\s+command -v sudo > \/dev\/null 2>&1 \|\| ADMIN=""/);
     expect(nav).toContain('NAV_CMD="$ADMIN$COMMAND"');
     // Every line nav.sh and its restore show is built from that, never a
     // literal "sudo gawd": an installation made by hand has no such command.
+    // The one exception puts NAV_CMD where the api's lines say "sudo gawd"
+    // (offsite-setup.test.ts runs it without sudo and without the link).
+    const REPLACES = 'text=${text//sudo gawd/"$NAV_CMD"}';
+    expect(body(nav, "show_offsite_lines")).toContain(`    ${REPLACES}\n`);
     for (const script of [nav, restoreLib]) {
-      expect(code(script).filter(({ line }) => /sudo (gawd|nav)\b/.test(line)).map(({ line }) => line.trim())).toEqual([]);
+      expect(
+        code(script)
+          .filter(({ line }) => /sudo (gawd|nav)\b/.test(line) && line.trim() !== REPLACES)
+          .map(({ line }) => line.trim())
+      ).toEqual([]);
     }
     const literal = installer.split("\n").filter((line) => /sudo (gawd|nav|-iu)/.test(line) && !line.trim().startsWith("#"));
-    expect(literal).toEqual(['NAV_CMD="sudo gawd"', 'AS_NAV_LOGIN="sudo -iu $NAV_USER"']);
+    expect(literal).toEqual(['NAV_CMD="sudo gawd"']);
+    // The copy outside the server and the sheet to print are commands of gawd's.
+    expect(installer).toContain("      $NAV_CMD extern sätt-upp\n");
+    expect(installer).toContain("      $NAV_CMD nödblad\n");
+    expect(installer).not.toContain("offsite-backup-setup.sh");
+  });
+
+  // Why the copy is needed, in a sentence anyone understands. What the law
+  // asks for is in the manual, which says no more than is known.
+  it.each([
+    ["scripts/installera.sh", installer, "servern"],
+    ["scripts/installera-mac.sh", macInstaller, "Macen"],
+    ["scripts/installera-synology.sh", synologyInstaller, "NAS:en"],
+  ])("%s says why a copy somewhere else is needed, without quoting the law", (_, script, machine) => {
+    expect(script).toContain(`  - Säkerhetskopiorna ligger på ${machine}. Brinner den eller blir den stulen är\n    de borta, bokföringen också.`);
+    expect(script).not.toMatch(/Bokföringslagen kräver/);
   });
 });
 

@@ -1,4 +1,4 @@
-import { effectivePermissions, type AlertGroup, type AlertKind, type AlertsResponse } from "@navet/shared";
+import { ALERT_DIGEST_ALWAYS_KINDS, effectivePermissions, type AlertGroup, type AlertKind, type AlertsResponse } from "@navet/shared";
 import { decodeAlertDigestKinds } from "../../auth/service/user-settings.service.js";
 import { MailSendError, type OutgoingMail } from "../../mail/service/mail.service.js";
 import { stockholmNow } from "../../shipping/service/pickup.js";
@@ -51,12 +51,14 @@ export function createAlertDigestService(deps: {
   const now = deps.now ?? (() => new Date());
   const log = deps.log ?? ((msg: string, extra?: unknown) => console.error(msg, extra));
 
-  // visibleKinds(user) ∩ alertDigestKinds (null = all visible). A stored
-  // kind the user may no longer see is dropped, never refused.
+  // visibleKinds(user) ∩ alertDigestKinds (null = all visible), and the kinds
+  // nobody can leave out: a choice made before such a kind was there would
+  // otherwise hide it. A stored kind the user may no longer see is dropped,
+  // never refused.
   function kindsFor(recipient: DigestRecipient): AlertKind[] {
     const visible = visibleKinds({ role: recipient.role, permissions: effectivePermissions(recipient.role, recipient.groupPermissions) });
     const chosen = decodeAlertDigestKinds(recipient.alertDigestKindsRaw);
-    return chosen === null ? visible : visible.filter((k) => chosen.includes(k));
+    return chosen === null ? visible : visible.filter((k) => chosen.includes(k) || ALERT_DIGEST_ALWAYS_KINDS.includes(k));
   }
 
   async function sendOne(recipient: DigestRecipient, runId: string, date: string, groups: AlertGroup[], baseUrl: string) {

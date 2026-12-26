@@ -61,7 +61,7 @@ gawd installeras för det lokala nätverket, över vanlig HTTP.
 - Skriptet öppnar ingenting mot internet.
 - Har servern en publik adress varnar skriptet och frågar innan det fortsätter.
 - Fjärråtkomst ordnas hellre med ett privat nät, se guiderna på [gawd.se/guider](https://gawd.se/guider/).
-- Bokföringslagen kräver dessutom en säkerhetskopia på en annan plats än servern, se [Krypterad extern backup](#krypterad-extern-backup-bokforingslagen).
+- Säkerhetskopian på servern försvinner om servern brinner eller blir stulen. Lägg därför en kopia på en annan plats också, med `sudo gawd extern sätt-upp`. Se [Krypterad extern backup](#krypterad-extern-backup-bokforingslagen).
 
 Skriptet går att köra igen: finns gawd redan installerat ändras ingenting, och skriptet hänvisar till `sudo gawd uppdatera`. Allt som händer skrivs i `/var/log/nav-installera.log`. Andra system och en installation för hand beskrivs i README:n under *Driftsätta på en annan server*.
 
@@ -96,7 +96,7 @@ Bra att veta om en Mac som server:
 
 - gawd körs så länge någon är inloggad på Macen och Docker Desktop är igång. Ska Macen starta gawd själv efter en omstart behövs **automatisk inloggning** (Systeminställningar → Användare och grupper), som inte går att kombinera med FileVault.
 - Frågar Macen om Docker får ta emot inkommande anslutningar, svara **Tillåt** — annars når de andra datorerna inte gawd.
-- Bokföringslagen kräver en säkerhetskopia på en annan plats än datorn. Skriptet för [krypterad extern backup](#krypterad-extern-backup-bokforingslagen) finns ännu bara för Linux; på en Mac tar Time Machine med `~/backups/nav-erp` till en disk som kan förvaras någon annanstans.
+- **Kopia på en annan plats:** på en Mac sköter gawd inte kopian utanför datorn. Använd Time Machine på mappen `~/backups/nav-erp`, till en disk som förvaras någon annanstans. Ange det sedan i gawd under **System → Säkerhetskopiering** med **Den sköts på annat sätt…**, annars varnar gawd. Se [Utanför servern](/hjalp/system#utanfor-servern).
 - Allt som händer under installationen skrivs i `~/Library/Logs/nav-installera.log`.
 
 ## Installera på Proxmox VE
@@ -124,7 +124,7 @@ Bra att veta:
 
 - **Kommandot `gawd`** körs i LXC:n, utan `sudo`. Öppna LXC:ns **Console** i Proxmox (den öppnar ett skal som root i LXC:n), eller skriv `pct enter <id>` i serverns skal och sedan `gawd status`. Direkt från serverns skal går också `pct exec <id> -- gawd status`, till exempel `pct exec 120 -- gawd status` när LXC:n har id 120.
 - **Adressen:** får LXC:n sin adress från routern, reservera den i routern så att den inte byts — gawd behöver samma adress hela tiden. Byts den ändå ändrar du den med `gawd adress <ny adress>` i LXC:n.
-- **Säkerhetskopior:** säkerhetskopian varje natt hamnar inne i LXC:n. Säkerhetskopiera också hela LXC:n med Proxmox (**Datacenter → Backup**, läget *Snapshot* går medan gawd körs) till en annan disk eller en Proxmox Backup Server. Programmet följer med, så en sådan kopia blir 2–3 GB även med en liten databas.
+- **Säkerhetskopior:** säkerhetskopian varje natt hamnar inne i LXC:n. Säkerhetskopiera också hela LXC:n med Proxmox (**Datacenter → Backup**, läget *Snapshot* går medan gawd körs) till en annan disk eller en Proxmox Backup Server. Programmet följer med, så en sådan kopia blir 2–3 GB även med en liten databas. Ligger kopian på en annan plats kan den ersätta gawds [egen kopia utanför servern](#krypterad-extern-backup-bokforingslagen). Ange det då under **System → Säkerhetskopiering** med **Den sköts på annat sätt…**.
 - **Lagringen:** på en tunt allokerad lagring (`local-lvm`, ZFS) tar LXC:ns disk bara det som skrivs. Har lagringen mindre ledigt än diskens storlek varnar skriptet och frågar; under 6 GB avbryter det.
 - LXC:ns anteckningar (**Notes**) i Proxmox har adressen och de vanligaste kommandona.
 - Allt som händer skrivs i `/var/log/nav-proxmox.log` på Proxmox-servern och i `/var/log/nav-installera.log` i LXC:n.
@@ -170,7 +170,7 @@ Bra att veta:
 
 - **Kommandot `gawd`** körs med `sudo` över SSH: `sudo gawd status`, `sudo gawd uppdatera` och de andra i tabellen nedan. Behöver du inte SSH mellan gångerna kan du stänga av det igen.
 - **Omstart:** gawd startar av sig självt när NAS:en startar. gawds containrar syns i Container Manager (`nav-erp-api-1` och de andra). Sköt dem med `gawd`, inte där.
-- **Extern säkerhetskopia:** bokföringslagen kräver en kopia på en annan plats än NAS:en. Lägg till mappen `docker/nav-erp-backups` i en **Hyper Backup**-uppgift till en extern disk eller en molntjänst.
+- **Kopia på en annan plats:** på en Synology sköter gawd inte kopian utanför NAS:en. Lägg till mappen `docker/nav-erp-backups` i en **Hyper Backup**-uppgift till en molntjänst eller en NAS någon annanstans. Ange det sedan i gawd under **System → Säkerhetskopiering** med **Den sköts på annat sätt…**, annars varnar gawd. Se [Utanför servern](/hjalp/system#utanfor-servern).
 - **Adressen:** ge NAS:en en fast adress (**Control Panel → Network**) eller en reservation i routern. Byts den ändå ändrar du den med `sudo gawd adress <ny adress>`.
 - **Brandväggen:** är DSM:s brandvägg påslagen, tillåt porten gawd fick (3000), annars når de andra datorerna inte gawd.
 - **Portar:** databasen och API:t lyssnar bara på NAS:ens egen adress. Använder DSM eller ett paket redan port 5432 får databasen nästa lediga.
@@ -185,7 +185,7 @@ En installation som gjorts med skriptet sköts med kommandot `gawd`. Du behöver
 
 | Kommando | Gör |
 |---|---|
-| `sudo gawd status` | Version, adress, tjänsternas läge och hur gammal den senaste säkerhetskopian är. Varnar när den är äldre än två dygn, och säger till om en återställning blev avbruten |
+| `sudo gawd status` | Version, adress, tjänsternas läge och hur gammal den senaste säkerhetskopian är. Varnar när den är äldre än två dygn, när något är fel med kopian utanför servern och när en återställning blev avbruten |
 | `sudo gawd uppdatera` | Uppdaterar till senaste versionen — säkerhetskopierar databasen först |
 | `sudo gawd uppdatera 0.8.42` | Uppdaterar till en viss version, eller går tillbaka till den om databasen passar. Har en nyare version ändrat databasen stannar kommandot utan att ändra något, och visar hur du går tillbaka ändå (se [Gå tillbaka till en äldre version](#ga-tillbaka-till-en-aldre-version)) |
 | `sudo gawd version` | Visar vilken version som körs |
@@ -193,6 +193,8 @@ En installation som gjorts med skriptet sköts med kommandot `gawd`. Du behöver
 | `sudo gawd återställ` | Visar säkerhetskopiorna och hur en läses in. Ändrar ingenting |
 | `sudo gawd återställ <fil>` | Läser in en säkerhetskopia i stället för det som finns nu — frågar först, och sparar det som fanns före i en fil (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)) |
 | `sudo gawd återställ --slutför` | Gör klart en återställning som blev avbruten |
+| `sudo gawd extern` | Visar hur det går med säkerhetskopian utanför servern, och kommandona för den: `sätt-upp`, `kopia`, `prov`, `lista`, `hämta` och `arkiv` (se [Kommandona för kopian utanför servern](#kommandona-for-kopian-utanfor-servern)) |
+| `sudo gawd nödblad` | Visar ett blad att skriva ut, med allt som behövs när servern är borta (se [Nödbladet](#nodbladet)) |
 | `sudo gawd loggar` | Visar loggarna (`sudo gawd loggar api` bara API:ts); Ctrl+C avslutar |
 | `sudo gawd starta`, `stoppa`, `omstart` | Startar, stoppar eller startar om gawd — datan finns kvar |
 | `sudo gawd kod` | Engångskoden för den första användaren |
@@ -387,7 +389,7 @@ Databasen säkerhetskopieras på tre sätt:
 
 - **varje natt**, till en fil på servern
 - **på begäran**, när en administratör laddar ner en kopia i webbläsaren
-- **utanför servern**, krypterat, när [den externa backupen](#krypterad-extern-backup-bokforingslagen) är uppsatt.
+- **utanför servern**, krypterat varje natt, när [den externa backupen](#krypterad-extern-backup-bokforingslagen) är uppsatt. Den behövs om servern går sönder, brinner eller blir stulen.
 
 Observera att backupen täcker **databasen**, som innehåller allt inklusive uppladdade ritningar, underlag och arkiverade fakturor samt företagslogotyp. Själva volymen `erp_postgres_data` säkerhetskopieras inte separat.
 
@@ -481,7 +483,7 @@ All data ligger i databasen, så det räcker att flytta en säkerhetskopia och k
 2. Byt `SECRETS_KEY` i den nya serverns `.env` mot den gamla serverns nyckel, innan du läser in kopian (se [Krypteringsnyckeln](#krypteringsnyckeln)). Filen ligger i mappen med gawd, på en server `/home/gawd/Nav-ERP/.env`.
 3. Be alla att sluta arbeta i gawd. Kör `sudo gawd säkerhetskopia` på den gamla servern och sedan `sudo gawd stoppa`, så att ingen skriver in något där som inte följer med.
 4. Kopiera filen till den nya servern och läs in den med `sudo gawd återställ <fil>` (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)).
-5. Logga in på den nya serverns adress med samma användare och lösenord som förut. Sätt också upp den [externa backupen](#krypterad-extern-backup-bokforingslagen) på den nya servern, med samma lösenfras som på den gamla.
+5. Logga in på den nya serverns adress med samma användare och lösenord som förut. Sätt också upp [kopian utanför servern](#krypterad-extern-backup-bokforingslagen) på den nya servern med `sudo gawd extern sätt-upp`, med samma lagring och samma lösenfras som på den gamla. Svara nej på frågan *Ska gawd på den här servern ersättas med en kopia därifrån?* — ni har redan läst in den. Vänta inte med det: tills kopian är uppsatt visar **System → Säkerhetskopiering** den gamla serverns kopior, som inte fylls på längre.
 
 Avinstallera inte gawd på den gamla servern förrän ni har sett att allt finns på den nya.
 
@@ -529,7 +531,7 @@ docker compose exec -T postgres psql -U erp -d postgres -c 'DROP DATABASE erp_ko
 
 **`SECRETS_KEY` ingår inte i backupen.** De API-nycklar och lösenord som sparas under System ligger krypterade i databasen med nyckeln `SECRETS_KEY` i `.env` (se README:ns installation).
 
-- Spara en kopia av nyckeln i en lösenordshanterare eller ett kassaskåp, skilt från kopiorna. Då avslöjar en kopia som hamnar fel inga nycklar.
+- Spara en kopia av nyckeln i en lösenordshanterare eller ett kassaskåp, skilt från kopiorna. Då avslöjar en kopia som hamnar fel inga nycklar. Den står också på [nödbladet](#nodbladet).
 - Läses en kopia in på en server med en annan nyckel läses de sparade nycklarna och lösenorden som tomma och skrivs in igen under System. Resten av datan påverkas inte.
 - När `api` startar krypteras nycklar och lösenord som fortfarande ligger okrypterade (från en version före 0.8.33, eller en äldre dump).
 
@@ -537,69 +539,171 @@ docker compose exec -T postgres psql -U erp -d postgres -c 'DROP DATABASE erp_ko
 
 ### Krypterad extern backup (bokföringslagen)
 
-Den nattliga dumpen ligger på **samma disk** som databasen och sparas bara 30 dagar. Den skyddar mot misstag, inte mot en trasig disk, brand eller stöld.
+Den nattliga säkerhetskopian ligger på **samma disk** som databasen. Den hjälper mot misstag, men inte mot en trasig disk, brand eller stöld. Därför kan gawd varje natt lägga en krypterad kopia **utanför servern**: hos en lagringstjänst, eller på en NAS någon annanstans.
 
-Bokföringslagen (7 kap.) kräver att räkenskapsinformationen bevaras **på ett betryggande sätt i 7 år** efter utgången av det kalenderår då räkenskapsåret avslutades. Därför finns en krypterad kopia utanför servern, byggd på `rclone` (valfri lagringstjänst) och `gpg` (AES-256):
-
-| Mapp på målet | Innehåll | Sparas |
+| Mapp hos lagringen | Innehåll | Sparas |
 |---|---|---|
-| `daglig/ÅÅÅÅ-MM-DD/` | krypterad dump, varje natt 03:15 | 30 dagar (`DAILY_DAYS`) |
-| `manad/ÅÅÅÅ-MM/` | månadens första dagliga kopia | 8 år (`MONTHLY_YEARS`) |
-| `arkiv/<räkenskapsår>/` | räkenskapsårets **SIE 4-fil** + full dump | raderas aldrig |
+| `daglig/ÅÅÅÅ-MM-DD/` | hela databasen, varje natt klockan 03.15 | de 30 senaste dagarna |
+| `manad/ÅÅÅÅ-MM/` | månadens första kopia | de 12 senaste månaderna |
+| `arkiv/<räkenskapsår>/` | [årsarkivet](#arsarkivet): räkenskapsårets SIE-fil och hela databasen | alltid, gawd raderar dem aldrig |
 
-- Varje fil har en `.sha256`-fil bredvid sig, med en kontrollsumma.
-- De 30 senaste dagarna som har kopior ligger alltid kvar, hur gamla kopiorna än är. En ny server som använder samma lagring rensar alltså bort den gamla serverns kopior först när den har fått egna, en dag i taget.
-- Varje mål rensas för sig. Slutar ett mål att ta emot nya kopior ligger de 30 senaste dagarna kvar där, och loggen `~/backups/nav-erp/offsite.log` säger det: `FEL: uppladdningen till … misslyckades`. Går databasen inte att kopiera rensas ingenting.
-- `DAILY_DAYS` och `MONTHLY_YEARS` står i `~/.config/nav-erp-backup/config` och ska vara heltal, minst 1. Annars rensas ingenting, och loggen säger vilken inställning som är fel.
+**Vad bokföringslagen kräver.** Det är **bokföringen** som ska bevaras, till och med det sjunde året efter det kalenderår då räkenskapsåret avslutades (7 kap. 2 §). Kravet gäller informationen, inte säkerhetskopiorna.
 
-**Sätt upp från grunden**, som servicekontot, med
+- Varje kopia innehåller hela databasen, också de gamla åren. Därför räcker det med de senaste dagarna och månaderna.
+- Bokföringsnämndens råd (BFNAR 2013:2) säger att säkerhetskopian ska förvaras skild från originalet. De säger inte hur många kopior som ska finnas eller hur länge de ska sparas.
+- Så tolkar vi reglerna. Stäm av med revisorn.
 
-```bash
-scripts/offsite-backup-setup.sh
-```
+gawd sköter kopian på en server med Linux och i Proxmox LXC. På en Mac och en Synology använder du i stället Time Machine eller Hyper Backup, se [Installera på en Mac](#installera-pa-en-mac) och [Installera på Synology NAS](#installera-pa-synology-nas).
 
-Efter en installation med skriptet på en server blir det `sudo -iu gawd /home/gawd/Nav-ERP/scripts/offsite-backup-setup.sh` (utan `sudo`, som i Proxmox LXC: `su - gawd -c /home/gawd/Nav-ERP/scripts/offsite-backup-setup.sh`). Installationsskriptet visade raden när det var klart.
+#### Sätt upp kopian utanför servern
 
-Skriptet
+Välj först en lagring, och ha inloggningen till den framme. Det kan vara en lagringstjänst (S3 eller WebDAV) eller en NAS på en annan plats (SFTP).
 
-1. kontrollerar att `gpg` och `rclone` finns
-2. låter dig välja ett eller flera befintliga rclone-mål — eller skapa ett nytt med `rclone config` (t.ex. en svensk/EU-molntjänst via S3 eller WebDAV, en NAS via SFTP eller Google Drive)
-3. skapar **lösenfrasen** som krypterar kopiorna
-4. skriver `~/.config/nav-erp-backup/config`
-5. lägger in cron (daglig kopia + **provåterställning** den 1:a varje månad)
-6. kör valfritt en första kopia och provåterställning direkt.
+**Välj helst en lagring i Sverige.** Det är oklart om en kopia i ett annat land måste anmälas när bokföringen själv finns i Sverige. Fråga revisorn innan ni väljer en lagring utomlands.
 
-Skriptet kan köras om när som helst för att byta eller lägga till mål. En befintlig lösenfras behålls.
+1. Kör `sudo gawd extern sätt-upp` på servern. Saknas `gpg` eller `rclone` visar kommandot raden som installerar dem: `sudo apt install gnupg rclone`. Kör den och börja om.
+2. Skriv namnet på lagringen. Är den inte upplagd än skriver du `ny`, så öppnas `rclone config` där du lägger upp den. Ange sedan vilken mapp kopiorna ska ligga i. Du kan lägga till flera lagringar, och då får alla en kopia varje natt. Tryck Enter när du är klar.
+3. Spara **lösenfrasen** som visas, i en lösenordshanterare eller på papper. Den är 10 grupper om 4 tecken med bindestreck emellan. Kommandot frågar sedan efter de fyra sista tecknen, *från platsen där du sparade den*.
+4. Svara hur många dagar och månader som ska sparas. Förvalen är 30 dagar och 12 månader.
+5. Svara ja på att lägga in körningarna: en kopia klockan 03.15 varje natt och [ett prov](#provet-varje-manad) den 1:a varje månad.
+6. Svara ja på *Ta en kopia och prova den nu?*
+7. Skriv ut [nödbladet](#nodbladet) med `sudo gawd nödblad`.
 
-**Lösenfrasen visas en gång vid installationen — spara den i en lösenordshanterare eller ett kassaskåp.** Utan den går kopiorna inte att läsa, och kopian på servern försvinner med servern.
+Kör samma kommando igen när du vill byta lagring eller ändra hur många kopior som sparas. Det som gäller i dag är förval i varje fråga, så Enter på allt ändrar ingenting. Lösenfrasen byts aldrig.
 
-**Förvaringsort:** huvudregeln är att räkenskapsinformation förvaras i Sverige. Elektronisk förvaring i ett annat EU-land kräver anmälan till Skatteverket, utanför EU krävs tillstånd. Välj en lagring i Sverige/EU eller stäm av med revisorn.
+**Färre kopior kräver ett ja.** Finns det fler hos lagringen än du vill spara frågar kommandot först: *På lager:Nav-ERP finns 97 månadskopior. Ska de 85 äldsta raderas i natt? De går inte att få tillbaka.* Trycker du bara Enter raderas ingenting.
 
-Övrigt:
+**Satte du upp kopian med en äldre version** sparas månadskopiorna i 8 år, som förut. Vill du ha färre kör du `sudo gawd extern sätt-upp` och svarar ja på *Ändra till 12?* Gör ni bokslutet i ett annat program gör du [årsarkiven](#arsarkivet) först.
 
-- **Årsarkiv** efter varje årsbokslut: `scripts/offsite-backup.sh arkiv 2026` lägger räkenskapsårets SIE 4-fil (ett öppet standardformat som går att läsa utan PostgreSQL om sju år) och en full dump i `arkiv/2026/`.
-  - `2026` är räkenskapsårets namn i **Ekonomi & lön → Räkenskapsår**. Heter året *2026/2027* skriver du `arkiv 2026/2027`, och filerna hamnar i `arkiv/2026-2027/`. Ett namn med mellanslag skriver du inom citattecken.
-  - Finns året inte sparas ingenting, och kommandot visar vilka som finns: `FEL: inget årsarkiv gjort. Räkenskapsåret 2027 finns inte. De som finns: 2025, 2026.`
-- **Lista och hämta:** `scripts/offsite-restore.sh lista` visar kopiorna. `scripts/offsite-restore.sh hämta <fil> [katalog]` laddar ner, kontrollerar summan och dekrypterar. En `.sql.gz` läses sedan in med `sudo gawd återställ <fil>`, även när skriptet visar en rad med `restore-db.sh`.
-- **Provåterställning:** `scripts/offsite-restore.sh verifiera` hämtar senaste dagliga kopian, kontrollerar summan, dekrypterar och testar att dumpen är komplett. Körs automatiskt varje månad; resultatet hamnar i `~/backups/nav-erp/offsite.log` (`OK:`/`FEL:`).
+> **Exempel:** Anna har öppnat ett konto hos en svensk lagringstjänst. Hon kör `sudo gawd extern sätt-upp`, skriver `ny`, lägger upp lagringen under namnet `lager` och anger mappen `Nav-ERP`. Lösenfrasen sparar hon i företagets lösenordshanterare, och på resten trycker hon Enter. När kopian är gjord visar **System → Säkerhetskopiering** den under **Utanför servern**. Till sist skriver hon ut nödbladet och låser in det på en annan plats.
 
-**Återställa på en ny server.** När den gamla servern är borta finns lösenfrasen bara där du sparade den. Lägg in den innan skriptet körs, annars skapar skriptet en ny lösenfras som inte kan läsa de gamla kopiorna.
+#### Kommandona för kopian utanför servern
 
-1. Installera gawd på den nya servern som vanligt. Ge `.env` samma `SECRETS_KEY` som den gamla servern hade, om du har den sparad (se [Krypteringsnyckeln](#krypteringsnyckeln)).
-2. Som servicekontot, lägg in den sparade lösenfrasen. Raden frågar efter den utan att visa den, och den hamnar inte i kommandohistoriken:
+| Kommando | Gör |
+|---|---|
+| `sudo gawd extern` | Visar hur det går, och de andra kommandona |
+| `sudo gawd extern sätt-upp` | Sätter upp kopian, eller ändrar den |
+| `sudo gawd extern kopia` | Tar en kopia nu |
+| `sudo gawd extern prov` | Gör [provet](#provet-varje-manad) nu |
+| `sudo gawd extern lista` | Visar kopiorna som finns hos lagringen |
+| `sudo gawd extern hämta <fil>` | Hämtar en kopia och låser upp den, så att den går att läsa in |
+| `sudo gawd extern arkiv <år>` | Gör ett [årsarkiv](#arsarkivet) för hand |
 
-   ```bash
-   mkdir -p ~/.config/nav-erp-backup
-   read -rs -p "Lösenfras: " p; (umask 077; printf '%s' "$p" > ~/.config/nav-erp-backup/passphrase); unset p; echo
-   ```
+I Proxmox LXC skriver du dem utan `sudo`. `satt-upp` och `hamta` utan prickar går också bra. Är gawd installerat för hand och kommandot `gawd` saknas skriver du `scripts/nav.sh extern …` som servicekontot, i katalogen med `docker-compose.yml`.
 
-3. Kör `scripts/offsite-backup-setup.sh` och lägg upp samma lagringstjänst i `rclone config` som förut. Skriptet ska säga *Befintlig lösenfras behålls*. Svara `n` på den sista frågan, *Köra en första kopia och en provåterställning nu?* — databasen är ju tom än.
-4. `scripts/offsite-restore.sh lista` visar kopiorna. Hämta den senaste från den gamla servern med `scripts/offsite-restore.sh hämta <fil>`.
-5. Läs in den dekrypterade `.sql.gz`-filen med `sudo gawd återställ <fil>` (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)).
+**Hämta en enskild kopia.** Kör `sudo gawd extern lista` och kopiera hela raden med filen du vill ha. Kör sedan `sudo gawd extern hämta <fil>`. Kommandot hämtar filen, kontrollerar att den är hel, låser upp den och lägger den bland säkerhetskopiorna på servern (`/home/gawd/backups/nav-erp`). Till sist visar det raden som läser in den med `gawd återställ`.
 
-> **Exempel:** Serverns disk har gått sönder. Ni installerar gawd på en ny dator, klistrar in lösenfrasen ur lösenordshanteraren i steg 2 och lägger upp samma molnlagring i `rclone config`. `offsite-restore.sh lista` visar gårdagens kopia under `daglig/`, och efter `hämta` och `gawd återställ` är gawd som i går kväll.
+> **Exempel:** I januari upptäcker ni att någon tog bort priserna på 40 artiklar i oktober. Säkerhetskopiorna på servern går bara 30 dagar tillbaka, men `sudo gawd extern lista` visar `lager:Nav-ERP/manad/2026-10/nav-erp-2026-10-01_0315.sql.gz.gpg`. Anna hämtar filen och läser in den i en egen databas, utan att röra gawd (se [Titta i en kopia utan att röra gawd](#titta-i-en-kopia-utan-att-rora-gawd)). Där ser hon de gamla priserna.
 
-> **Exempel:** När årsbokslutet för 2026 är klart kör ni `scripts/offsite-backup.sh arkiv 2026`. I `arkiv/2026/` hos lagringstjänsten ligger då räkenskapsårets SIE 4-fil och en full dump, och de raderas aldrig. Om sju år kan SIE-filen läsas av ett annat bokföringsprogram, även om gawd inte finns kvar.
+#### Årsarkivet
+
+När ett räkenskapsår har [stängts under Årsbokslut](/hjalp/ekonomi#stang-aret) lägger gawd natten efter ett årsarkiv hos varje lagring. Du behöver inte göra något. Arkivet har:
+
+- årets **SIE-fil**, som andra bokföringsprogram kan läsa, även om gawd inte finns kvar
+- en kopia av hela databasen, som den var den natten.
+
+gawd raderar aldrig något i mappen `arkiv/`. Öppnas året igen och stängs på nytt görs ett nytt årsarkiv, och det gamla ligger kvar.
+
+**Gör ni bokslutet i ett annat program** stängs året kanske aldrig i gawd. Kör då `sudo gawd extern arkiv 2026` när bokslutet är klart.
+
+- `2026` är räkenskapsårets namn i **Ekonomi & lön → Räkenskapsår**. Heter året *2026/2027* skriver du `arkiv 2026/2027`, och filerna hamnar i `arkiv/2026-2027/`. Ett namn med mellanslag skriver du inom citattecken.
+- Finns året inte sparas ingenting, och kommandot visar vilka som finns: `FEL: inget årsarkiv gjort. Räkenskapsåret 2027 finns inte. De som finns: 2025, 2026.`
+
+> **Exempel:** Anna stänger 2026 under **Årsbokslut** den 14 april 2027. Klockan 03.15 natten efter läggs SIE-filen och en kopia av databasen i `arkiv/2026/`, och morgonen därpå står *2026: gjort 2027-04-15* under **System → Säkerhetskopiering**. Bokföringen för 2026 ska bevaras till och med 2033.
+
+#### Provet varje månad
+
+En kopia som ingen har provat att läsa in vet ingen om den duger. Därför gör gawd ett prov den 1:a varje månad klockan 05:
+
+1. Den senaste kopian hämtas från varje lagring, kontrolleras och låses upp.
+2. Den läses in i en tillfällig databas, som tas bort efteråt. gawds egen databas rörs inte.
+3. gawd ser efter att kopian har minst lika många bokförda verifikat som gawd hade när den togs.
+4. Den senaste månadskopian och alla årsarkiv läses igenom, för att se att ingen fil är skadad.
+
+Resultatet står under **System → Säkerhetskopiering**, till exempel *Kopian har 1 234 artiklar, 412 kundordrar och 2 087 bokförda verifikat, senast A-2026-212.* Gör provet när som helst med `sudo gawd extern prov`.
+
+Klarar kopian inte provet varnar gawd och säger vad du ska göra, oftast att ta en ny kopia. Gör sedan provet igen, så försvinner varningen. Går provet inte att göra, till exempel för att lagringen inte svarar, sparas inget resultat, och efter 40 dagar utan prov varnar gawd om det.
+
+#### Varningarna
+
+gawd säger till när något är fel med kopian, med samma text på tre ställen:
+
+- under **System → Säkerhetskopiering**
+- under [Aviseringar](/hjalp/aviseringar#system), och i den dagliga sammanställningen till administratörer som har slagit på den
+- i `sudo gawd status` på servern.
+
+Varningen säger vad du ska göra, och den försvinner när det är gjort. Ingen behöver alltså läsa loggen varje dag.
+
+Kommer varningen om en gammal kopia tillbaka efter ett par dagar är den nattliga körningen kanske inte inlagd. Det säger `sudo gawd extern`: *Den nattliga kopian är inte inlagd*. Kör då `sudo gawd extern sätt-upp` och svara ja på att lägga in körningarna.
+
+> **Exempel:** En morgon står det *Ingen ny säkerhetskopia till lager:Nav-ERP sedan den 23 december* i Annas sammanställning. Hon loggar in hos lagringstjänsten och ser att kontot är fullt. Hon köper mer utrymme och kör `sudo gawd extern kopia`. Varningen försvinner när kopian har kommit fram.
+
+#### Lösenfrasen
+
+Kopiorna är krypterade med lösenfrasen (AES-256). Lagringstjänsten kan alltså inte läsa dem.
+
+**Utan lösenfrasen går kopiorna inte att läsa.** På servern ligger den i `~/.config/nav-erp-backup/passphrase` hos kontot som kör gawd, och den försvinner med servern. Spara den därför på ett ställe till, och skriv ut nödbladet, där den också står.
+
+En lösenfras som finns byts aldrig ut, eftersom de gamla kopiorna då inte skulle gå att läsa. Finns det redan kopior hos lagringen när du sätter upp en ny server frågar `sudo gawd extern sätt-upp` efter lösenfrasen de har, och provar den mot kopiorna innan något sparas. Små bokstäver går bra, och bindestrecken kan utelämnas.
+
+#### Nödbladet
+
+När servern är borta behövs det som bara fanns på den. Nödbladet samlar det på ett papper:
+
+- adressen till gawd, versionen, katalogen och kontot
+- krypteringsnyckeln `SECRETS_KEY` och lösenfrasen
+- för varje lagring: raden som lägger upp den på en ny server, och tomma rader för vem kontot hos lagringstjänsten står på och var inloggningen finns
+- stegen på en ny server, i ordning.
+
+Så skriver du ut det:
+
+1. Logga in på servern från din dator och kör `sudo gawd nödblad`.
+2. Markera allt mellan de två raderna med likhetstecken och kopiera det.
+3. Klistra in det i Anteckningar (inte Word) och skriv ut.
+4. Stäng Anteckningar **utan att spara**.
+5. Rensa urklippshistoriken. I Windows: Windows-tangenten + V, sedan **Rensa alla**.
+6. Tryck Enter på servern när bladet är utskrivet. Då töms skärmen.
+7. Fyll i de tomma raderna för hand.
+
+En lagring som du har loggat in på i webbläsaren, eller som använder en nyckelfil, går inte att skriva av från ett papper. Då säger bladet hur du loggar in på nytt eller skaffar en ny nyckel. Inloggningen i webbläsaren görs på en dator som har både webbläsare och rclone, eftersom servern saknar webbläsare.
+
+**Den som har bladet kan läsa allt i gawd.** Förvara det inlåst, på en annan plats än servern. gawd sparar inte bladet i någon fil, och visar det inte i webbläsaren, eftersom trafiken i det lokala nätet inte är krypterad.
+
+Skriv ut ett nytt blad när du har bytt lagring, eller lösenord eller nyckel till den, och förstör det gamla. Utan kopia utanför servern, och på en Mac och en Synology, har bladet krypteringsnyckeln och var säkerhetskopiorna ligger.
+
+> **Exempel:** Anna skriver ut två blad. Det ena ligger i företagets bankfack och det andra i kassaskåpet hemma hos ägaren. När de byter lagringstjänst två år senare skriver hon ut nya och river de gamla.
+
+#### Ny server när den gamla är borta
+
+Ta fram [nödbladet](#nodbladet). Stegen står också på det, med era egna värden ifyllda.
+
+1. Installera gawd på den nya servern med raden under [Installera på en server](#installera-pa-en-server). Skapa ingen användare: användarna följer med kopian.
+2. Öppna inställningarna med `sudo nano /home/gawd/Nav-ERP/.env` och byt raden som börjar med `SECRETS_KEY=` mot raden på nödbladet. Kör sedan `sudo gawd starta`. (`omstart` räcker inte, den läser inte om filen.)
+3. Installera programmen för kopiorna: `sudo apt install gnupg rclone`.
+4. Lägg upp lagringen med raden som står under dess namn på nödbladet. Den börjar med `sudo -u gawd -H rclone config create`.
+5. Kör `sudo gawd extern sätt-upp`. Svara med lagringens namn och mapp som de står på bladet. Har ni flera lagringar anger du dem en i taget. Tryck Enter när alla är inlagda, och skriv lösenfrasen när den efterfrågas. Svara ja på frågan *Ska gawd på den här servern ersättas med en kopia därifrån?* Då tas ingen kopia av den tomma databasen.
+6. Kör `sudo gawd extern lista` och välj den nyaste raden under `daglig`. Datumet står i namnet.
+7. Hämta den med `sudo gawd extern hämta <raden>`.
+8. Läs in den med raden som steg 7 slutar med: `sudo gawd återställ "<fil>"` (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)).
+9. Kör `sudo gawd extern sätt-upp` en gång till, med Enter på varje fråga. Nu tas en kopia varje natt igen, från den nya servern.
+
+gawd öppnas sedan på den nya serverns adress, med samma inloggningar som förut.
+
+Saknar du nödbladet går det ändå, om du har lösenfrasen och inloggningen till lagringstjänsten. Skriv då `ny` i steg 5 och lägg upp lagringen där. Saknar du `SECRETS_KEY` skriver ni in lösenord och nycklar på nytt under System, se [Krypteringsnyckeln](#krypteringsnyckeln).
+
+> **Exempel:** Serverns disk har gått sönder. Anna hämtar nödbladet ur bankfacket, installerar gawd på en ny dator och följer stegen. `sudo gawd extern lista` visar nattens kopia, och efter `hämta` och `återställ` är gawd som klockan 03.15 i natt. Det som skrevs in under morgonen lägger de in på nytt.
+
+#### Inställningar och logg
+
+För den som sköter servern. Inställningarna står i `~/.config/nav-erp-backup/config` hos kontot som kör gawd, och varje körning loggas i `~/backups/nav-erp/offsite.log`.
+
+- `DAILY_DAYS` är antalet dagar och `MONTHLY_COPIES` antalet månader. Saknas `MONTHLY_COPIES` gäller `MONTHLY_YEARS`, antalet år, som i äldre versioner. De ska vara hela tal, minst 1. Annars rensas ingenting, och loggen säger vilken inställning som är fel.
+- Det som räknas är dagar och månader **som har en kopia**, hur gamla de än är. Slutar en lagring att ta emot kopior töms den alltså inte. En ny server som använder samma lagring rensar bort den gamla serverns kopior först när den har fått egna.
+- Varje lagring rensas för sig, efter att nattens kopia har laddats upp. Går databasen inte att kopiera rensas ingenting.
+- Varje fil har en `.sha256`-fil bredvid sig, med en kontrollsumma. Den laddas upp sist.
+- Körs kopian av ett annat konto på servern, till exempel root, säger `sudo gawd extern` vilket. Den fortsätter att gå som förut. Vill du ändra den kör du `sudo gawd extern sätt-upp`, som visar raden att skriva.
+- Utan `sudo` kan kommandot inte se de andra kontona. Då frågar `sätt-upp` *Körs kopian utanför servern redan av ett annat konto på den här servern?*, men bara när gawd känner till kopior som kontot saknar inställningar för. Svara nej om gawd är flyttat hit från en annan server.
+- Skripten är `scripts/offsite-backup.sh` och `scripts/offsite-restore.sh`. De körs av servicekontots cron klockan 03.15 varje natt och klockan 05 den 1:a varje månad.
 
 ## Windows
 

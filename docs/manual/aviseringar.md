@@ -85,6 +85,12 @@ Typerna här ser bara administratörer.
 
 - **E-fakturor kunde inte hämtas** (röd) — hämtningen av mottagna e-fakturor misslyckades vid senaste körningen, eller mottagna e-fakturor kunde inte läsas och väntar i mottagningsloggen. Raden länkar till sidan E-faktura, se [Mottagning](/hjalp/system#mottagning).
 - **Utskick som misslyckades** (röd) — mejl med status **Misslyckat** de senaste 14 dagarna, utan ett senare lyckat utskick av samma dokument. Testmejl räknas inte.
+- **Säkerhetskopia utanför servern att åtgärda** (röd, eller gul när något bara behöver ses över) — något är fel med [säkerhetskopian utanför servern](/hjalp/system#utanfor-servern). Raden säger vad du ska göra. Den visas när:
+  - ingen kopia har kommit fram på två dygn, eller när gawd inte känner till någon kopia alls (en ny installation får sju dagar på sig)
+  - månadens kopia inte har kommit fram den 3:e, fast de dagliga gör det
+  - den senaste kopian inte klarade provet, eller när inget prov har gjorts på 40 dagar
+  - ett stängt räkenskapsår saknar årsarkiv
+  - kopian sköts på annat sätt och ingen har kontrollerat den på 90 dagar.
 - **Tillägg som inte tar emot händelser** (röd) — tillägg som har misslyckade leveranser de senaste 7 dagarna utan en lyckad leverans efter det. Raden länkar till [Tillägg](/hjalp/tillagg#leveranser-och-felsokning).
 - **E-postlådan för fakturor kunde inte läsas** (röd) — e-postlådan som läses av [Fakturaskanning](/hjalp/system#fakturaskanning) har inte gått att läsa vid senaste körningen. Raden visar orsaken och länkar till inställningssidan, där **Testa anslutning** kan hjälpa. Aviseringen försvinner när en körning lyckas.
 - **E-postlådan för ordererkännanden kunde inte läsas** (röd) — samma sak för lådan under [E-postlåda för ordererkännanden](/hjalp/system#e-postlada-for-ordererkannanden).
@@ -104,7 +110,7 @@ Du ser bara de typer som din behörighetsgrupp ger. Typen hör till området med
 - **Sena tillverkningsordrar** och **Behöver tillverkas**: menyn **Tillverkning**.
 - **Återkommande verifikat som misslyckats**, **Leasingavtal att säga upp eller avsluta**, **Bokningar utan kostnadsställe** och **Omatchade bankposter**: menyn **Ekonomi**.
 - **Avvikelser som passerat Åtgärd senast** och **Mätinstrument att kalibrera**: menyn **Kvalitet**.
-- **Utskick som misslyckades**, **Tillägg som inte tar emot händelser**, **E-postlådan för fakturor kunde inte läsas**, **E-postlådan för ordererkännanden kunde inte läsas** och **E-fakturor kunde inte hämtas**: bara administratörer.
+- **Utskick som misslyckades**, **Säkerhetskopia utanför servern att åtgärda**, **Tillägg som inte tar emot händelser**, **E-postlådan för fakturor kunde inte läsas**, **E-postlådan för ordererkännanden kunde inte läsas** och **E-fakturor kunde inte hämtas**: bara administratörer.
 
 Administratörer ser allt. Sidan kräver minst en meny. Även ett konto med **Endast läsning** ser aviseringarna.
 
@@ -179,6 +185,7 @@ Längst ned på sidan, under **Daglig sammanställning via e-post**, kan du få 
 
 - **Skicka mig en sammanställning varje arbetsdag**: slår på mejlet. Valet sparas direkt.
 - Kryssrutorna under **Ta med** väljer vilka typer mejlet innehåller. Du ser bara typerna du får se, och har du kryssat i alla följer mejlet också nya typer.
+- **Säkerhetskopia utanför servern att åtgärda** är alltid med för administratörer. Rutan är ikryssad och går inte att ändra: en kopia som har slutat fungera märks annars först när den behövs.
 - Texten under kryssrutan visar vilken e-postadress mejlet går till och, om du får läsa inställningen, klockan hur dags det skickas.
 - Saknar ditt konto e-postadress varnar sidan, och då kan inget mejl skickas. Adressen anges under **System → Användare**.
 - Är SMTP inte konfigurerat varnar sidan administratörer, eftersom inga mejl skickas då (se [E-post (SMTP)](/hjalp/system#e-post-smtp)).

@@ -92,6 +92,10 @@ describe("händelseloggens etiketter", () => {
     ["action", "ended"],
     ["action", "file_added"],
     ["action", "file_deleted"],
+    // Säkerhetskopian utanför servern.
+    ["entity", "offsite_backup"],
+    ["action", "handled_elsewhere"],
+    ["action", "handled_elsewhere_removed"],
   ])("labels the %s %s on both sides", (kind, key) => {
     const api = kind === "entity" ? AUDIT_ENTITY_TYPE_LABELS : AUDIT_ACTION_LABELS;
     expect(api[key]).toMatch(/\S/);

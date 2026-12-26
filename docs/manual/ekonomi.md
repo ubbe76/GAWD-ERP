@@ -1850,6 +1850,8 @@ Avstämningen kan bara skilja om ingående balanser har importerats till nästa 
 
 **Stäng räkenskapsåret** låser alla perioder och markerar året som stängt. Därefter kan inga verifikat bokföras i året — inte heller från ett skript eller direkt i databasen — och perioderna kan inte låsas upp.
 
+Har ni en [säkerhetskopia utanför servern](/hjalp/drift-utveckling#krypterad-extern-backup-bokforingslagen) läggs årets SIE-fil och en kopia av hela databasen där som ett [årsarkiv](/hjalp/drift-utveckling#arsarkivet), natten efter att året har stängts. Du behöver inte göra något. Datumet visas under **System → Säkerhetskopiering**.
+
 ### Öppna året igen
 
 På ett stängt år finns **Öppna året igen**, som kräver en **Motivering**.
@@ -1857,6 +1859,7 @@ På ett stängt år finns **Öppna året igen**, som kräver en **Motivering**.
 - Resultatöverföringen omförs och bokslutsmånaden låses upp. Övriga månader förblir låsta och kan låsas upp en i taget under [Räkenskapsår och perioder](#rakenskapsar-och-perioder).
 - Lagerförändring, avskrivningar, periodiseringar och valutaomvärdering ligger kvar.
 - Året kan inte öppnas om nästa räkenskapsår är stängt eller om en vinstdisposition är bokförd — ångra den först (så länge dispositionen är bokförd är **Öppna året igen** avstängd).
+- När året stängs igen görs ett nytt [årsarkiv](/hjalp/drift-utveckling#arsarkivet) natten efter. Det gamla ligger kvar.
 - Händelsen loggas i händelseloggen.
 
 ### Vinstdisposition

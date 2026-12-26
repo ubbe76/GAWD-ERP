@@ -6154,6 +6154,7 @@ export const AUDIT_ENTITY_TYPE_LABELS: Record<string, string> = {
   order_confirmation: "Ordererkännande",
   theme: "Tema",
   plugin: "Tillägg",
+  offsite_backup: "Säkerhetskopia utanför servern",
 };
 
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
@@ -6309,6 +6310,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   plugin_uninstalled: "Tillägg avinstallerat",
   forecast_updated: "Prognos ändrad",
   default_favorites_changed: "Förvalda favoriter ändrade",
+  // Säkerhetskopian utanför servern: Den sköts på annat sätt, och Ta bort.
+  handled_elsewhere: "Sköts på annat sätt",
+  handled_elsewhere_removed: "Sköts inte längre på annat sätt",
 };
 
 export function auditEntityTypeLabel(entityType: string): string {
@@ -7657,6 +7661,31 @@ export interface StorageUsage {
   databaseBytes: number;
   filesBytes: number;
   kinds: { key: string; label: string; count: number; bytes: number }[];
+}
+
+// Säkerhetskopian utanför servern (GET /backup/offsite, admin) — mirror of
+// @navet/shared's offsite-backup.ts. The texts come from the API.
+export interface OffsiteFinding {
+  key: string;
+  severity: "red" | "yellow";
+  title: string;
+  text: string;
+  date: string | null;
+}
+
+export interface OffsiteBackupStatus {
+  mode: "script" | "elsewhere" | "none";
+  receivedAt: string | null;
+  // null also when the script could not read its own settings.
+  keep: { days: number; months: number } | null;
+  targets: { name: string; lastCopyAt: string | null; lastAttemptAt: string; error: string | null }[];
+  test: { at: string; ok: boolean; text: string } | null;
+  // The closed fiscal years, oldest first. missingOn names every storage
+  // without an archive, also the night before gawd has had time to make it.
+  years: { label: string; closedAt: string; archivedAt: string | null; missingOn: string[] }[];
+  elsewhere: { note: string; checkedAt: string; checkedBy: string } | null;
+  // Red before yellow.
+  findings: OffsiteFinding[];
 }
 
 // Produkter i arbete (PIA) per datum (#25) — mirror of @navet/shared's

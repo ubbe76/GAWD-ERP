@@ -686,17 +686,20 @@ installationsskriptet) och se att kopiorna går som de ska med
 `scripts/nav.sh status`, som varnar när den senaste är äldre än två dygn. Se
 [Återställa en säkerhetskopia](docs/manual/drift-utveckling.md#återställa-en-säkerhetskopia).
 
-De nattliga dumparna ligger på **samma disk** som databasen. Bokföringslagen
-kräver att räkenskapsinformationen bevaras på ett betryggande sätt i sju år,
-så sätt också upp den **krypterade externa säkerhetskopian** (gpg + valfritt
-rclone-mål, med årsarkiv som innehåller räkenskapsårets SIE-fil):
+De nattliga dumparna ligger på **samma disk** som databasen. Brinner servern
+eller blir den stulen är de borta, och med dem bokföringen, som ska bevaras i
+sju år. Sätt därför också upp den **krypterade säkerhetskopian utanför
+servern** (gpg + valfritt rclone-mål, med ett årsarkiv per stängt räkenskapsår
+där årets SIE-fil ingår):
 
 ```bash
-scripts/offsite-backup-setup.sh
+sudo gawd extern sätt-upp
 ```
 
-Se manualens kapitel [Drift & utveckling](docs/manual/drift-utveckling.md#krypterad-extern-backup-bokforingslagen)
-för detaljer, återställning och krav på förvaringsort.
+Är gawd installerat för hand kör du `scripts/offsite-backup-setup.sh` som
+servicekontot. Se manualens kapitel
+[Drift & utveckling](docs/manual/drift-utveckling.md#krypterad-extern-backup-bokföringslagen)
+för kommandona, återställning och val av lagring.
 
 ## Status
 

@@ -22,6 +22,7 @@ import * as webShipping from "../../web/lib/shipping.js";
 import * as webSerials from "../../web/lib/serials.js";
 import * as webMailSignature from "../../web/lib/mailSignature.js";
 import * as webWeight from "../../web/lib/weight.js";
+import type * as webTypes from "../../web/lib/types.js";
 
 describe("units mirror (apps/web/lib/units.ts)", () => {
   const factors = [null, undefined, "", 0, -2, 1, 0.5, 2, "2", "7.38", 12.5, 0.3, 1000];
@@ -106,6 +107,18 @@ describe("alerts mirror", () => {
     expect([...webAlerts.ALERT_KINDS]).toEqual([...shared.ALERT_KINDS]);
     expect([...webAlerts.ALERT_AREAS]).toEqual([...shared.ALERT_AREAS]);
     expect(webAlerts.ALERT_AREA_LABELS).toEqual(shared.ALERT_AREA_LABELS);
+  });
+
+  it("locks the same boxes under Ta med", () => {
+    expect([...webAlerts.ALERT_DIGEST_ALWAYS_KINDS]).toEqual([...shared.ALERT_DIGEST_ALWAYS_KINDS]);
+  });
+});
+
+describe("offsite backup mirror", () => {
+  it("has the same status (checked by typecheck:test, not when it runs)", () => {
+    type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+    const same: Same<shared.OffsiteBackupStatus, webTypes.OffsiteBackupStatus> = true;
+    expect(same).toBe(true);
   });
 });
 

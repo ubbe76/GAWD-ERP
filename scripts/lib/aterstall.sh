@@ -848,6 +848,20 @@ open_or_put_back() {
   fi
 }
 
+# The restored database carries what it was told about the copies outside the
+# server when its backup was taken, and would warn about them until the next
+# night's run. So it is told again, from the state file that
+# scripts/offsite-backup.sh keeps for the account (lib/extern.sh) — when there
+# is one. Nothing depends on it: the next run sends the same file.
+report_offsite_state() {
+  local state
+  state=$(dirname "${NAV_ERP_BACKUP_CONFIG:-${HOME:-}/.config/nav-erp-backup/config}")/lage
+  [ -r "$state" ] || return 0
+  if ! docker compose run --rm --no-deps -T api node apps/api/dist/extern-kopia.js rapport < "$state" > /dev/null 2>&1; then
+    log "Läget för säkerhetskopian utanför servern gick inte att föra över. Det rättas vid nästa natts kopia."
+  fi
+}
+
 # Steps 5–8. Everything it says goes to the log; the last line is
 # `==== slut: klart` or `==== slut: inte klart`.
 replace_database() {
@@ -927,6 +941,7 @@ replace_database() {
     log "Gör klart med: $NAV_CMD återställ --slutför"
     finish "inte klart"
   fi
+  report_offsite_state
   log "Klart: gawd kör nu på ${FILE##*/}. Det som fanns före är sparat i $SAVED_AS"
   finish klart
 }
@@ -1086,6 +1101,7 @@ finish_swapped() {
   if has_name "$names" "$OLD"; then
     die "Inte klart: det som fanns före ligger kvar i databasen $OLD, orört. Gör klart med: $NAV_CMD återställ --slutför"
   fi
+  report_offsite_state
 }
 
 # --- What `gawd status` says ------------------------------------------------------------

@@ -1315,3 +1315,66 @@ describe("the lines it shows are the lines to type", () => {
     expect(existsSync(join(made.backups, FILE))).toBe(true);
   });
 });
+
+// The copies outside the server (scripts/offsite-backup.sh) keep a state file
+// for the account, and gawd has what it was last told in its database — which
+// a restore replaces with what the backup was told.
+describe("gawd återställ and the state of the copies outside the server", () => {
+  const STATE = "version\t1\nsedan\t1798000000\nmal\tlager:Nav-ERP\t1798254900\t1798254900\t\n";
+  const withState = () => {
+    const made = installation();
+    made.copy(FILE, COPY);
+    mkdirSync(join(made.home, ".config/nav-erp-backup"), { recursive: true });
+    writeFileSync(join(made.home, ".config/nav-erp-backup/lage"), STATE);
+    return made;
+  };
+  const told = (made: StandInInstallation) => (made.has("rapport") ? readFileSync(join(made.fake, "rapport"), "utf8") : null);
+
+  it("tells the restored database the state again, once it is the one gawd runs on", () => {
+    const made = withState();
+    const run = made.run(`gawd återställ ${FILE}`, YES);
+    expect(run.status, run.output).toBe(0);
+    // The whole file, to the copy's database and not the one it replaced.
+    expect(told(made)).toBe(`${STATE}till: 2\n`);
+    expect(called(made, /extern-kopia\.js rapport/)).toEqual(["compose run --rm --no-deps -T api node apps/api/dist/extern-kopia.js rapport"]);
+    const calls = made.calls();
+    expect(calls.findIndex((call) => /extern-kopia\.js rapport/.test(call))).toBeGreaterThan(calls.findIndex((call) => /DROP DATABASE IF EXISTS "gammal_erp"/.test(call)));
+    expect(made.log().trim().split("\n").slice(-2)).toEqual([expect.stringContaining("Klart: gawd kör nu på"), expect.stringContaining("==== slut: klart")]);
+  });
+
+  it("tells nothing where no copies are kept outside the server, and nothing when nothing was restored", () => {
+    const without = installation();
+    without.copy(FILE, COPY);
+    expect(without.run(`gawd återställ ${FILE}`, YES).status).toBe(0);
+    expect(called(without, /extern-kopia/)).toEqual([]);
+
+    const made = withState();
+    expect(made.run(`gawd återställ ${FILE}`, ["nej"]).status).toBe(1);
+    expect(told(made)).toBeNull();
+  });
+
+  it("is finished all the same when the state does not get there, with a line in the log", () => {
+    const made = withState();
+    made.set("rapport-fails");
+    const run = made.run(`gawd återställ ${FILE}`, YES);
+    expect(run.status, run.output).toBe(0);
+    expect(made.database("erp")).toContain("users=2");
+    expectTidy(made, ["erp"]);
+    expect(made.log()).toContain("Läget för säkerhetskopian utanför servern gick inte att föra över. Det rättas vid nästa natts kopia.");
+    expect(made.log()).toContain("Klart: gawd kör nu på");
+  });
+
+  it("tells it from --slutför too, when that is what finishes the restore", () => {
+    const made = withState();
+    made.set("die-at", "up -d");
+    expect(made.run(`gawd återställ ${FILE}`, YES).status).toBe(1);
+    expect(told(made)).toBeNull();
+    const finished = made.run("gawd återställ --slutför");
+    expect(finished.status, finished.output).toBe(0);
+    expect(told(made)).toBe(`${STATE}till: 2\n`);
+    // Nothing was restored the second time.
+    made.unset("rapport");
+    expect(made.run("gawd återställ --slutför").status).toBe(0);
+    expect(told(made)).toBeNull();
+  });
+});
