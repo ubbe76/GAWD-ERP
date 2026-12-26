@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { backupFilename } from "../src/modules/system/service/backup.js";
 import { executable, readScript } from "./helpers/installation-scripts";
-import { FIRST, standInInstallation, until, type Facts, type StandInInstallation } from "./helpers/stand-in-installation";
+import { FIRST, publishVersion, standInInstallation, until, type Facts, type StandInInstallation } from "./helpers/stand-in-installation";
 
 // `gawd återställ` (scripts/nav.sh, scripts/lib/aterstall.sh): the database is
 // replaced by a backup. The scripts run for real, in a directory of the
@@ -905,6 +905,7 @@ describe("a restore that is cut off, and what the person does next", () => {
     expect(existsSync(old)).toBe(true);
     // Not the newest copy in anyone's eyes, and no update on top of it.
     expect(made.run("gawd status").stdout).toContain("Senaste säkerhetskopia: erp-2026-01-01_0230.sql.gz");
+    publishVersion(join(made.home, "versioner"), "9.9.9", null);
     expect(made.run("gawd uppdatera 9.9.9").stderr).toContain("Säkerhetskopian misslyckades — ingenting är uppdaterat.");
     expect(made.locked()).toBe(false);
     expect(made.run("gawd återställ --slutför").status).toBe(0);

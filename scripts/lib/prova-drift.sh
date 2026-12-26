@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Provar kommandona för säkerhetskopior på riktigt (CI, och för hand före en
 # release): en tillfällig installation, och `gawd säkerhetskopia` och `gawd
-# återställ` körda som en människa kör dem.
+# återställ` körda som en människa kör dem. Och att `gawd uppdatera` stannar
+# när versionen är för gammal för databasen.
 #
 #   scripts/lib/prova-drift.sh <tagg>
 #
@@ -309,6 +310,23 @@ gawd_does "" status
 says "Senaste säkerhetskopia: ${copy##*/}"
 says "mindre än en timme gammal"
 
+step "gawd uppdatera vägrar en version som är för gammal för databasen"
+migrations() { library pg_run psql -X -q -At -v ON_ERROR_STOP=1 -U erp -d erp -c "$1" < /dev/null 2> "$out" || fail "databasens lista över ändringar går inte att läsa eller ändra"; }
+newest="$(migrations "SELECT max(created_at) FROM drizzle.__drizzle_migrations")"
+# The version has every change that the copy has, and the database one more.
+mkdir -p "$tmp/versioner/gawd/scripts" "$tmp/versioner/gawd/packages/db/drizzle/meta"
+: > "$tmp/versioner/gawd/scripts/installera-mac.sh"
+printf '{ "entries": [{ "when": %s }] }\n' "$newest" > "$tmp/versioner/gawd/packages/db/drizzle/meta/_journal.json"
+tar -czf "$tmp/versioner/v0.0.1.tar.gz" -C "$tmp/versioner" gawd
+migrations "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('nyare', 9999999999999)"
+started="$(api_start)"
+there="$(ls -A "$tmp" "$copies"; cat .env)"
+NAV_ARCHIVE_URL="file://$tmp/versioner/{ref}.tar.gz" gawd_refuses "Version 0.0.1 är för gammal för databasen" "" uppdatera 0.0.1
+says "/scripts/restore-db.sh\" \"$copy\""
+[ "$(ls -A "$tmp" "$copies"; cat .env)" = "$there" ] || fail "$said har ändrat eller lämnat något efter sig"
+unchanged_since "$started" Kopians-kund
+migrations "DELETE FROM drizzle.__drizzle_migrations WHERE hash = 'nyare'"
+
 step "gawd återställ: ändringen efter kopian försvinner, och finns i filen"
 add_customer Efter-kopian
 gawd_does "" återställ
@@ -408,5 +426,28 @@ rejected="$(sed -n 's/^Det nya innehållet är sparat i \(.*\.sql\.gz\)$/\1/p' "
 still_signed_in
 customer_is here Fore-det-trasiga
 databases_are erp
+
+step "Årsarkivets SIE-fil, för ett räkenskapsår med snedstreck i namnet"
+sie_program() {
+  said="sie.js $1"
+  status=0
+  dc run --rm --no-deps -T api node apps/api/dist/sie.js "$1" > "$tmp/arkiv.se" 2> "$out" < /dev/null || status=$?
+}
+call POST /fiscal-years '{"label":"2026/2027","startDate":"2026-05-01","endDate":"2027-04-30"}'
+expect 201 "ett brutet räkenskapsår"
+# The year's own id comes first, before those of its periods.
+year="$(grep -o '"id":"[0-9a-f-]*"' "$tmp/svar" | sed -n 1p | cut -d '"' -f 4)"
+sie_program 2026/2027
+[ "$status" = 0 ] || fail "$said slutade med $status"
+[ "$(head -c 7 "$tmp/arkiv.se")" = "#FLAGGA" ] || fail "$said ger ingen SIE-fil"
+# As offsite-backup.sh looks for it.
+grep -Fxq "SIE-filen är $(wc -c < "$tmp/arkiv.se") byte." "$out" || fail "$said säger inte hur stor filen är"
+call GET "/sie/export?fiscalYearId=$year"
+expect 200 "SIE-filen från gawd"
+# #GEN holds who made it.
+[ "$(grep -av '^#GEN ' "$tmp/arkiv.se" | cksum)" = "$(grep -av '^#GEN ' "$tmp/svar" | cksum)" ] || fail "$said ger en annan fil än Ekonomi → SIE-filer"
+sie_program 2026
+[ "$status" = 3 ] || fail "$said slutade med $status, inte 3"
+says "Räkenskapsåret 2026 finns inte. De som finns: 2026/2027."
 
 step "Städar"

@@ -2,8 +2,12 @@
 # Restore the Nav-ERP Postgres database from a logical backup (.sql.gz) created
 # by scripts/backup-db.sh or by System → Säkerhetskopiering.
 #
-# WARNING: this REPLACES everything in the target database. Used both for
-# disaster recovery and for moving the ERP to a new server.
+# WARNING: this REPLACES everything in the target database, in place and with
+# no way back. An installation is restored with `gawd återställ <fil>`
+# (scripts/lib/aterstall.sh), which saves what was there and starts the api.
+# This script is for going back a version, where the api must not start on the
+# copy (nav.sh shows the line), and for reading a copy into a database of its
+# own. Portable to macOS, as nav.sh.
 set -euo pipefail
 
 # Resolve the postgres container through the compose SERVICE name — the
@@ -21,6 +25,8 @@ if [ -z "$CONTAINER" ]; then
 fi
 DB_NAME="${ERP_DB_NAME:-erp}"
 DB_USER="${ERP_DB_USER:-erp}"
+# A format BSD date (macOS) also has.
+now() { date '+%Y-%m-%dT%H:%M:%S%z'; }
 
 FILE="${1:-}"
 if [ -z "$FILE" ]; then
@@ -50,11 +56,14 @@ fi
 # ON_ERROR_STOP — which is what happens whenever the target has been migrated
 # before, and the api container migrates on start. IF EXISTS because older
 # installs may predate the drizzle schema.
-echo "$(date -Is) Rensar schemana i '${DB_NAME}'…"
+echo "$(now) Rensar schemana i '${DB_NAME}'…"
 $DOCKER exec -i "$CONTAINER" psql -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 \
   -c "DROP SCHEMA IF EXISTS drizzle CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
 
-echo "$(date -Is) Återställer från ${FILE}…"
+echo "$(now) Återställer från ${FILE}…"
 gunzip -c "$FILE" | $DOCKER exec -i "$CONTAINER" psql -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 >/dev/null
 
-echo "$(date -Is) OK: databasen '${DB_NAME}' återställd. Starta om vid behov: docker compose restart api web"
+echo "$(now) OK: databasen '${DB_NAME}' återställd."
+# A start here, on the way back to an older version, would migrate the copy.
+echo "Går du tillbaka till en äldre version av gawd startar du inte gawd nu, utan kör uppdateringen till den versionen."
+echo "Annars startar du om gawd med: docker compose restart api web"

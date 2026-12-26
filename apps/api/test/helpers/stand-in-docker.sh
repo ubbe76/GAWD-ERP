@@ -4,9 +4,11 @@
 #
 #   db/<name>      a database: lines key=value (id, users, name, changed) and
 #                  what the test says about it: tables=0 (empty), gawd=no,
-#                  newer=yes, migrate=fails, opens=no, opens=late, opens=never
+#                  newer=yes, migrate=fails, opens=no, opens=late, opens=never,
+#                  newest=<its newest migration> (none: no migration table)
 #   api-state      running | stopped | restarting
 #   api-started    counts the api container's starts
+#   api-version    the version the api container was made from
 #   calls          every call, a line each
 #
 # Files that make something go wrong, once or always (see each below):
@@ -35,10 +37,25 @@ fi
 
 value() { sed -n "s/^$2=//p" "$FAKE/db/$1" 2> /dev/null | head -n 1; }
 
+# The version in .env, which is the image's tag.
+wanted_version() { sed -n 's/^NAV_VERSION=//p' .env 2> /dev/null; }
+
+# What the api does with the database when it starts: forwards to the newest
+# migration of the version that is installed, never backwards.
+migrate() {
+  local newest program
+  newest=$(value erp newest)
+  program=$(sed -n 's/.*"when": \([0-9]*\).*/\1/p' packages/db/drizzle/meta/_journal.json 2> /dev/null | tail -n 1)
+  [ -n "$newest" ] && [ "${program:-0}" -gt "$newest" ] || return 0
+  sed "s/^newest=.*/newest=$program/" "$FAKE/db/erp" > "$FAKE/migrated" && mv "$FAKE/migrated" "$FAKE/db/erp"
+}
+
 # The api starts: it migrates the database and opens it, or its process ends
 # and Docker starts it over and over.
 start_api() {
   [ ! -e "$FAKE/up-fails" ] || return 0
+  wanted_version > "$FAKE/api-version"
+  migrate
   # What must never happen: the api starting while a rename is on its way.
   [ ! -e "$FAKE/swap-session" ] || : > "$FAKE/started-during-swap"
   local same
@@ -163,6 +180,11 @@ case "$all" in
       echo "pg_dump: error: could not write" >&2
       exit 1
     fi
+    if [ -n "$(value "$database" newest)" ]; then
+      # First of all rows, and a larger number after them.
+      printf 'COPY drizzle.__drizzle_migrations (id, hash, created_at) FROM stdin;\n1\tabc\t1780000000000\n2\tdef\t%s\n\\.\n' "$(value "$database" newest)"
+      printf 'COPY public.articles (id, name, weight) FROM stdin;\n1\tx\t9999999999999\n\\.\n'
+    fi
     cat "$FAKE/db/$database" || exit 1
     # The client was stopped: it ends in the middle, without an error.
     if [ -e "$FAKE/pg_dump-cut" ] && grep -Fxq "$database" "$FAKE/pg_dump-cut"; then exit 0; fi
@@ -182,6 +204,14 @@ case "$all" in
             ;;
           *"FROM pg_database WHERE datname = 'gammal_erp'"*) if [ -e "$FAKE/db/gammal_erp" ]; then echo 1; else echo 0; fi ;;
           *"count(*) FROM users"*) value "$database" users ;;
+          *"max(created_at)"*)
+            if [ -z "$(value "$database" newest)" ]; then
+              echo 'ERROR: relation "drizzle.__drizzle_migrations" does not exist' >&2
+              exit 1
+            fi
+            value "$database" newest
+            ;;
+          *"DROP SCHEMA"*) echo "tables=0" > "$FAKE/db/$database" ;;
           *pg_stat_activity*) if [ -e "$FAKE/swap-session" ]; then echo 1; else echo 0; fi ;;
           *"DROP DATABASE IF EXISTS"*)
             name=$(printf '%s\n' "$last" | sed 's/^DROP DATABASE IF EXISTS "\(.*\)" WITH (FORCE)$/\1/')
@@ -239,7 +269,7 @@ case "$all" in
           *)
             # A backup file read in.
             [ -e "$FAKE/db/$database" ] || exit 2
-            printf '%s\n' "$script" | grep -E '^(id|users|name|changed|gawd|newer|migrate|opens|tables)=' > "$FAKE/db/$database"
+            printf '%s\n' "$script" | grep -E '^(id|users|name|changed|gawd|newer|migrate|opens|tables|newest)=' > "$FAKE/db/$database"
             if [ -e "$FAKE/load-cut" ]; then exit 0; fi
             case "$script" in
               *"SELECT 'gawd: ' || 'hela kopian är inläst';"*) echo "gawd: hela kopian är inläst" ;;
@@ -267,10 +297,11 @@ case "$all" in
     echo stopped > "$FAKE/api-state"
     ;;
   *" up -d "*)
-    # Leaves a container that Docker is starting over and over to Docker.
+    # Leaves a container that Docker is starting over and over to Docker, and
+    # makes a new one when the image is another.
     case "$all" in
       *" postgres "*) rm -f "$FAKE/psql-down" ;;
-      *) [ "$(cat "$FAKE/api-state")" != stopped ] || start_api ;;
+      *) if [ "$(cat "$FAKE/api-state")" = stopped ] || [ "$(cat "$FAKE/api-version")" != "$(wanted_version)" ]; then start_api; fi ;;
     esac
     ;;
   *" restart "*) start_api ;;
