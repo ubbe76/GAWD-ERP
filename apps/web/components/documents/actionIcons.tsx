@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  BadgeCheck,
   Ban,
   Banknote,
   BellRing,
@@ -29,6 +30,7 @@ import {
   Stamp,
   ThumbsDown,
   Truck,
+  UserPlus,
   type LucideIcon,
 } from "lucide-react";
 
@@ -70,6 +72,10 @@ const EXACT: Record<string, LucideIcon> = {
   "Genomför nu": Check,
   Ångra: RotateCcw,
   "Ny med samma urval": FilePlus2,
+  // Mätinstrument.
+  "Registrera kalibrering": BadgeCheck,
+  Tilldela: UserPlus,
+  Återlämna: RotateCcw,
 };
 
 // A label not listed: by its first word.

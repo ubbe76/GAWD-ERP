@@ -27,6 +27,8 @@ function blockerText(blocker: EmployeeErasureBlocker): string {
       return "Den anställde har en öppen närvaro eller stämpling.";
     case "open-period":
       return `Löneperioden är inte låst för ${blocker.months.map(monthLabel).join(", ")}.`;
+    case "measuring-instruments":
+      return `Den anställde har mätinstrument: ${blocker.numbers.join(", ")} — återlämna dem först.`;
   }
 }
 

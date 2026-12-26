@@ -8,6 +8,8 @@
 // in sync with the costing (sub-assemblies first: their standard cost is the
 // material cost of the level above).
 
+import type { InstrumentCalibrationResult } from "@navet/shared";
+
 export type DemoUnit = "st" | "m";
 export type DemoLocation = "raw" | "components";
 
@@ -87,7 +89,34 @@ export interface DemoDeviationReason extends DemoCode {
   scrap: boolean;
 }
 
+export interface DemoEmployee {
+  employeeNumber: string;
+  name: string;
+}
+
+// Mätinstrument (Kvalitet). Every day is counted back from the day the
+// company is made, so the statuses are the same whenever that is: a next
+// calibration is the days ago against the interval in months.
+export interface DemoInstrument {
+  name: string;
+  type: string;
+  model: string;
+  serialNumber: string;
+  measuringRange: string;
+  resolution: string | null;
+  location: string;
+  // null = Kalibreras inte.
+  calibrationIntervalMonths: number | null;
+  // Oldest first, as the holders.
+  calibrations: { daysAgo: number; result: InstrumentCalibrationResult; certificateNumber: string; note?: string }[];
+  // The last one has the instrument now.
+  holders: { employeeNumber: string; daysAgo: number }[];
+  blocked?: { daysAgo: number; reason: string };
+}
+
 export interface DemoData {
+  employees: DemoEmployee[];
+  instruments: DemoInstrument[];
   articleGroups: DemoCode[];
   deviationReasons: DemoDeviationReason[];
   paymentTerm: DemoCode;
@@ -103,7 +132,82 @@ export const DEMO_LOCATIONS: Record<DemoLocation, string> = {
   components: "Komponentlager",
 };
 
+// Who calibrates the instruments, and makes them.
+export const DEMO_CALIBRATION_LAB = "Exempel Mätteknik AB";
+export const DEMO_INSTRUMENT_MANUFACTURER = "Exempelverktyg";
+
 export const DEMO_DATA: DemoData = {
+  // The numbers leave 1, 2, 3 … to the user's own.
+  employees: [
+    { employeeNumber: "101", name: "Maria Exempel" },
+    { employeeNumber: "102", name: "Oskar Exempel" },
+    { employeeNumber: "103", name: "Elin Exempel" },
+  ],
+  instruments: [
+    // Kalibrerad.
+    {
+      name: "Skjutmått 150 mm, digitalt", type: "Skjutmått", model: "D-150", serialNumber: "EX-24-0117", measuringRange: "0–150 mm", resolution: "0,01 mm", location: "Mätrummet",
+      calibrationIntervalMonths: 12,
+      calibrations: [{ daysAgo: 485, result: "approved", certificateNumber: "KAL-0231" }, { daysAgo: 120, result: "approved", certificateNumber: "KAL-0312" }],
+      holders: [{ employeeNumber: "101", daysAgo: 480 }],
+    },
+    // Kalibreras snart.
+    {
+      name: "Skjutmått 300 mm", type: "Skjutmått", model: "S-300", serialNumber: "EX-22-0045", measuringRange: "0–300 mm", resolution: "0,05 mm", location: "Mätrummet",
+      calibrationIntervalMonths: 12,
+      calibrations: [{ daysAgo: 350, result: "approved", certificateNumber: "KAL-0254" }],
+      holders: [{ employeeNumber: "102", daysAgo: 340 }],
+    },
+    // Förfallen.
+    {
+      name: "Mikrometer 0–25 mm", type: "Mikrometer", model: "M-25", serialNumber: "EX-21-0388", measuringRange: "0–25 mm", resolution: "0,001 mm", location: "Mätrummet",
+      calibrationIntervalMonths: 12,
+      calibrations: [{ daysAgo: 410, result: "approved", certificateNumber: "KAL-0242" }],
+      holders: [{ employeeNumber: "101", daysAgo: 400 }],
+    },
+    // Underkänd, and two have measured with it since it was last approved.
+    {
+      name: "Vinkelhake 300 × 200", type: "Vinkelhake", model: "V-300", serialNumber: "EX-19-0072", measuringRange: "300 × 200 mm", resolution: null, location: "Kantpressen",
+      calibrationIntervalMonths: 24,
+      calibrations: [
+        { daysAgo: 700, result: "approved", certificateNumber: "KAL-0198" },
+        { daysAgo: 5, result: "rejected", certificateNumber: "KAL-0329", note: "Vinkelfel 0,3 mm på 200 mm. Får inte användas." },
+      ],
+      holders: [{ employeeNumber: "102", daysAgo: 690 }, { employeeNumber: "103", daysAgo: 150 }],
+    },
+    // Spärrad.
+    {
+      name: "Höjdmätare 600 mm", type: "Höjdmätare", model: "H-600", serialNumber: "EX-20-0019", measuringRange: "0–600 mm", resolution: "0,01 mm", location: "Mätrummet",
+      calibrationIntervalMonths: 12,
+      calibrations: [{ daysAgo: 200, result: "approved", certificateNumber: "KAL-0290" }],
+      holders: [],
+      blocked: { daysAgo: 12, reason: "Tappad i golvet, ska kontrolleras" },
+    },
+    // Ej kalibrerad.
+    {
+      name: "Digital vinkelmätare", type: "Vinkelmätare", model: "VM-360", serialNumber: "EX-26-0006", measuringRange: "0–360°", resolution: "0,1°", location: "Kantpressen",
+      calibrationIntervalMonths: 12,
+      calibrations: [],
+      holders: [],
+    },
+    // Kalibreras inte: no interval.
+    {
+      name: "Måttband 5 m", type: "Måttband", model: "B-5", serialNumber: "EX-25-0203", measuringRange: "0–5 m", resolution: "1 mm", location: "Montering",
+      calibrationIntervalMonths: null,
+      calibrations: [],
+      holders: [{ employeeNumber: "103", daysAgo: 90 }],
+    },
+    // Kalibrerad after an adjustment, and handed over since.
+    {
+      name: "Momentnyckel 20–100 Nm", type: "Momentnyckel", model: "N-100", serialNumber: "EX-23-0154", measuringRange: "20–100 Nm", resolution: "1 Nm", location: "Montering",
+      calibrationIntervalMonths: 12,
+      calibrations: [
+        { daysAgo: 420, result: "approved", certificateNumber: "KAL-0239" },
+        { daysAgo: 60, result: "adjusted", certificateNumber: "KAL-0321", note: "Visade 3 % för lågt vid 100 Nm, justerad." },
+      ],
+      holders: [{ employeeNumber: "102", daysAgo: 300 }, { employeeNumber: "103", daysAgo: 40 }],
+    },
+  ],
   articleGroups: [
     { code: "100", name: "Råvaror" },
     { code: "200", name: "Halvfabrikat" },

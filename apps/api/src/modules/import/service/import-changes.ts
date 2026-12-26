@@ -82,6 +82,7 @@ export const IMPORT_CHANGE_KEYS: Record<ImportEntity, ImportChangeKeys> = {
   // read as one material removed and one new. Two of the same name are told
   // apart by the export's order (the oldest first).
   materials: { scope: ["name"], key: ["name"] },
+  measuringInstruments: { scope: ["number"], key: ["number"] },
 };
 
 // A cell as the export writes it: a number with decimal comma, an empty cell

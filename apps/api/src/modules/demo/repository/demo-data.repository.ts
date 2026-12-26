@@ -8,6 +8,8 @@ import {
   customerDeliveryAddresses,
   customers,
   deviationReasons,
+  employees,
+  measuringInstruments,
   paymentTerms,
   productionGroups,
   stockLocations,
@@ -22,22 +24,28 @@ import { createArticleSchema } from "@navet/shared";
 import { insertArticle } from "../../article/repository/article.repository.js";
 import { insertBomRows } from "../../article/repository/bom-write.js";
 import { insertRoutingOperations } from "../../manufacturing/repository/routing-write.js";
+import { sharePayrollConfigInTx } from "../../payroll/repository/payroll-period-guard.js";
 import { replacePriceBreaks } from "../../purchase/repository/price-breaks.js";
+import { updateInstrument } from "../../quality/repository/measuring-instrument.repository.js";
+import { addCalibrationInTx, assignInstrumentInTx, insertInstrumentInTx } from "../../quality/service/measuring-instrument-tx.js";
+import { addDays, stockholmToday } from "../../system/service/delivery-days.js";
 import { resolveStockLocation } from "../../stock/service/location-resolver.js";
 import { defaultWarehouseId } from "../../stock/service/warehouse-mode.js";
 import { getNextOrderNumber } from "../../system/service/number-series.js";
 import { assertLocationNotUnderCount } from "../../stock/service/count-guard.js";
-import { DEMO_LOCATIONS, type DemoData, type DemoLocation } from "../service/demo-data.js";
+import { DEMO_CALIBRATION_LAB, DEMO_INSTRUMENT_MANUFACTURER, DEMO_LOCATIONS, type DemoData, type DemoLocation } from "../service/demo-data.js";
 
-// The four registers that decide whether the demo company may be created —
-// base data (groups, terms, locations, units) is reused instead.
-export type DemoBlocker = "articles" | "customers" | "suppliers" | "workCenters";
+// The registers that decide whether the demo company may be created — base
+// data (groups, terms, locations, units) is reused instead.
+export type DemoBlocker = "articles" | "customers" | "suppliers" | "workCenters" | "employees" | "measuringInstruments";
 
 export interface DemoDataCounts {
   articles: number;
   workCenters: number;
   customers: number;
   suppliers: number;
+  employees: number;
+  measuringInstruments: number;
   stockTransactions: number;
 }
 
@@ -47,6 +55,8 @@ export async function findDemoBlockers(executor: Db | Tx): Promise<DemoBlocker[]
   if ((await executor.select({ id: customers.id }).from(customers).limit(1)).length) blockers.push("customers");
   if ((await executor.select({ id: suppliers.id }).from(suppliers).limit(1)).length) blockers.push("suppliers");
   if ((await executor.select({ id: workCenters.id }).from(workCenters).limit(1)).length) blockers.push("workCenters");
+  if ((await executor.select({ id: employees.id }).from(employees).limit(1)).length) blockers.push("employees");
+  if ((await executor.select({ id: measuringInstruments.id }).from(measuringInstruments).limit(1)).length) blockers.push("measuringInstruments");
   return blockers;
 }
 
@@ -106,8 +116,29 @@ async function locationIds(tx: Tx): Promise<Record<DemoLocation, string>> {
   return result;
 }
 
+// The employees and the instruments they have, through the register's own
+// writers (measuring-instrument-tx.ts).
+async function writeInstruments(tx: Tx, data: DemoData, userId: string | null): Promise<void> {
+  const today = stockholmToday();
+  const ctx = { userId, today };
+  // Like every undated writer of the personnel card (payroll-period-guard.ts).
+  await sharePayrollConfigInTx(tx);
+  const rows = await tx.insert(employees).values(data.employees).returning({ id: employees.id, employeeNumber: employees.employeeNumber });
+  const employeeIds = new Map(rows.map((row) => [row.employeeNumber, row.id]));
+  for (const { calibrations, holders, blocked, ...fields } of data.instruments) {
+    const instrument = await insertInstrumentInTx(tx, { ...fields, manufacturer: DEMO_INSTRUMENT_MANUFACTURER }, ctx);
+    for (const { daysAgo, ...calibration } of calibrations) {
+      await addCalibrationInTx(tx, instrument, { ...calibration, calibratedOn: addDays(today, -daysAgo), performedBy: DEMO_CALIBRATION_LAB }, ctx);
+    }
+    for (const holder of holders) {
+      await assignInstrumentInTx(tx, instrument, { employeeId: employeeIds.get(holder.employeeNumber)!, assignedOn: addDays(today, -holder.daysAgo) }, ctx);
+    }
+    if (blocked) await updateInstrument(tx, instrument.id, { blockedOn: addDays(today, -blocked.daysAgo), blockReason: blocked.reason });
+  }
+}
+
 // Writes the whole company inside the caller's transaction, in dependency
-// order. The caller has locked and checked that the four registers are empty.
+// order. The caller has locked and checked that the registers are empty.
 export async function writeDemoData(tx: Tx, data: DemoData, userId: string | null): Promise<DemoDataCounts> {
   const groupIds = await codeIds(tx, articleGroups, data.articleGroups, true);
   const prodGroupIds = await codeIds(tx, productionGroups, data.productionGroups, false);
@@ -269,11 +300,15 @@ export async function writeDemoData(tx: Tx, data: DemoData, userId: string | nul
     stockRows++;
   }
 
+  await writeInstruments(tx, data, userId);
+
   const counts: DemoDataCounts = {
     articles: data.articles.length,
     workCenters: data.workCenters.length,
     customers: data.customers.length,
     suppliers: data.suppliers.length,
+    employees: data.employees.length,
+    measuringInstruments: data.instruments.length,
     stockTransactions: stockRows,
   };
   await tx.insert(auditLog).values({ entityType: "system", entityId: null, action: "demo_data_created", detail: counts, userId });

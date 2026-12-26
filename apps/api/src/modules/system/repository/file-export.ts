@@ -12,8 +12,10 @@ import {
   invoiceDocuments,
   invoices,
   invoiceScans,
+  instrumentFiles,
   leasingContractFiles,
   leasingContracts,
+  measuringInstruments,
   supplierOrderConfirmations,
   routingOperationFiles,
   routingOperations,
@@ -109,6 +111,23 @@ export const FILE_EXPORT_KINDS: ExportKind[] = [
       return rows.map((r) => ({ id: r.id, folder: ["Avvikelser", r.number], filename: r.filename, modified: r.modified }));
     },
     data: (db, ids) => db.select({ id: deviationFiles.id, data: deviationFiles.data }).from(deviationFiles).where(inArray(deviationFiles.id, ids)),
+  },
+  {
+    key: "instrumentFiles",
+    async list(db) {
+      const rows = await db
+        .select({
+          id: instrumentFiles.id,
+          number: measuringInstruments.number,
+          filename: instrumentFiles.filename,
+          modified: instrumentFiles.createdAt,
+        })
+        .from(instrumentFiles)
+        .innerJoin(measuringInstruments, eq(measuringInstruments.id, instrumentFiles.instrumentId))
+        .orderBy(asc(measuringInstruments.number), asc(instrumentFiles.createdAt));
+      return rows.map((r) => ({ id: r.id, folder: ["Mätinstrument", r.number], filename: r.filename, modified: r.modified }));
+    },
+    data: (db, ids) => db.select({ id: instrumentFiles.id, data: instrumentFiles.data }).from(instrumentFiles).where(inArray(instrumentFiles.id, ids)),
   },
   {
     key: "leasingContractFiles",

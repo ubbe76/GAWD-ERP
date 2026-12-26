@@ -3475,7 +3475,11 @@ export interface EmployeeDirectoryEntry {
 }
 
 // GET /employees/:id/erasure — what Radera/Anonymisera would do now (admin).
-export type EmployeeErasureBlocker = { code: "active" } | { code: "open-session" } | { code: "open-period"; months: string[] };
+export type EmployeeErasureBlocker =
+  | { code: "active" }
+  | { code: "open-session" }
+  | { code: "open-period"; months: string[] }
+  | { code: "measuring-instruments"; numbers: string[] };
 export interface EmployeeErasurePlan {
   action: "delete" | "anonymize" | "anonymized";
   blockers: EmployeeErasureBlocker[];
@@ -4062,6 +4066,8 @@ export interface SystemSettings {
   alertBatchExpiryDays?: number;
   // Leasingavtal: påminn dagar före.
   alertLeasingDays?: number;
+  // Kalibrering inom (dagar).
+  alertCalibrationDays?: number;
   // Offertens giltighetstid (dagar), 0–365; 0 = ingen giltighetstid.
   quoteValidityDays: number;
   // Marginal i leveransprecisionen (#29), whole days 0–365 per side: Sen
@@ -4394,6 +4400,7 @@ export type NumberSeriesKey =
   | "supplier"
   | "fixed_asset"
   | "leasing_contract"
+  | "measuring_instrument"
   | "price_adjustment"
   | "payment_batch"
   | "delivery"
@@ -4422,6 +4429,7 @@ export const NUMBER_SERIES_LABELS: Record<NumberSeriesKey, string> = {
   supplier: "Leverantörsnummer",
   fixed_asset: "Anläggning",
   leasing_contract: "Leasingavtal",
+  measuring_instrument: "Mätinstrument",
   price_adjustment: "Prisjustering",
   payment_batch: "Betalfil",
   delivery: "Följesedel",
@@ -6129,6 +6137,8 @@ export const AUDIT_ENTITY_TYPE_LABELS: Record<string, string> = {
   fixed_asset_depreciation_run: "Avskrivningskörning",
   // Leasingavtal (Ekonomi).
   leasing_contract: "Leasingavtal",
+  // Mätinstrument (Kvalitet).
+  measuring_instrument: "Mätinstrument",
   // Prisjustering i bulk (Artiklar).
   price_adjustment: "Prisjustering",
   // Bankfiler (ISO 20022).
@@ -6201,6 +6211,16 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   reopened: "Öppnad igen",
   // Leasingavtal: Avsluta avtal.
   ended: "Avslutad",
+  // Mätinstrument: the holder, the calibrations, Spärra and Kassera.
+  assigned: "Tilldelad",
+  returned: "Återlämnad",
+  calibration_added: "Kalibrering registrerad",
+  calibration_updated: "Kalibrering ändrad",
+  calibration_deleted: "Kalibrering borttagen",
+  blocked: "Spärrad",
+  unblocked: "Spärr hävd",
+  retired: "Kasserad",
+  taken_into_use: "Tagen i bruk igen",
   // Prisjustering: Genomförd (direkt, Genomför nu eller av jobbet) och Ångrad.
   applied: "Genomförd",
   undone: "Ångrad",

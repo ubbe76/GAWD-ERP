@@ -10,6 +10,7 @@ import { DURATION_HINT, durationFromHours, formatDuration, hoursFromDuration, pa
 import { apiFetch } from "../../lib/api";
 import { apiErrorMessage } from "../../lib/errorMessages";
 import { confirmDelete } from "../../lib/confirm";
+import type { EmployeeInstruments } from "../../lib/measuringInstrument";
 import { useUnsavedGuard } from "../../lib/unsavedGuard";
 import {
   ATF_MODE_LABELS,
@@ -35,6 +36,7 @@ import {
 import { formatHours } from "./SchedulesPageClient";
 import { FranvaroTab } from "./FranvaroTab";
 import { EmployeeErasureSection } from "./EmployeeErasureSection";
+import { EmployeeInstrumentsTab } from "./EmployeeInstrumentsTab";
 import { EmployeeTerminalPinSection } from "./EmployeeTerminalPinSection";
 import { formatStockholmDate, stockholmToday, stockholmYear } from "../../lib/date";
 import styles from "./EmployeeTabs.module.css";
@@ -42,7 +44,7 @@ import { Card } from "../ui/Card";
 import { Form, FormActions, FormError, FormHint, FormRow, FormSaved } from "../ui/Form";
 import { GatedLink } from "../ui/GatedLink";
 
-const TABS = ["Allmänt", "Anställning", "Schema", "Frånvaro", "ATF"] as const;
+const TABS = ["Allmänt", "Anställning", "Schema", "Frånvaro", "ATF", "Mätinstrument"] as const;
 type Tab = (typeof TABS)[number];
 
 interface EmployeeTabsProps {
@@ -57,6 +59,8 @@ interface EmployeeTabsProps {
   systemSettings: SystemSettings;
   userRole: UserRole;
   stations: TerminalStation[];
+  // null = the user may not see them, and the tab is not shown.
+  instruments: EmployeeInstruments | null;
 }
 
 // Empty input = null in the register (fields are all optional).
@@ -74,6 +78,7 @@ export function EmployeeTabs({
   systemSettings,
   userRole,
   stations,
+  instruments,
 }: EmployeeTabsProps) {
   const [activeTab, setActiveTab] = useState<Tab>("Allmänt");
   // A tab that has been opened stays mounted (hidden), so half-typed values
@@ -105,7 +110,7 @@ export function EmployeeTabs({
   return (
     <div>
       <div className={styles.tabStrip}>
-        {TABS.map((tab) => (
+        {TABS.filter((tab) => tab !== "Mätinstrument" || instruments !== null).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -157,6 +162,11 @@ export function EmployeeTabs({
       {openedTabs.has("ATF") && (
         <div hidden={activeTab !== "ATF"}>
           <AtfTab employee={employee} atf={atf} systemSettings={systemSettings} onDirtyChange={setTabDirty("ATF")} />
+        </div>
+      )}
+      {instruments && openedTabs.has("Mätinstrument") && (
+        <div hidden={activeTab !== "Mätinstrument"}>
+          <EmployeeInstrumentsTab employee={employee} instruments={instruments} />
         </div>
       )}
     </div>

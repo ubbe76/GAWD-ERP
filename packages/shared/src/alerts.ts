@@ -31,6 +31,7 @@ export const ALERT_KINDS = [
   "invoice_scan_mail_failed",
   "order_confirmation_mail_failed",
   "deviations_overdue",
+  "instrument_calibration_due",
 ] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 export const alertKindSchema = z.enum(ALERT_KINDS);

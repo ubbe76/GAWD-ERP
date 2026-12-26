@@ -1,0 +1,133 @@
+/* Mätinstrument — the card, the new-instrument dialog and the employee
+   card's tab. The list borrows Deviations.module.css. */
+
+/* The company's own marking is up to 30 characters, often without a space or
+   a hyphen: broken in its narrow column instead of drawn over the next one. */
+.number {
+  overflow-wrap: anywhere;
+}
+
+/* First on the card: what the status is in plain words, and who has it. */
+.lead {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+.leadLabel {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.leadValue {
+  margin: 2px 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.leadValue[data-tone="stopped"] {
+  color: var(--status-stopped-text);
+}
+.leadValue[data-tone="delayed"] {
+  color: var(--status-delayed-text);
+}
+.leadDetail {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.rejection {
+  grid-column: 1 / -1;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-divider);
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-text-primary);
+}
+.rejection ul {
+  margin: var(--space-2) 0 0;
+  padding-left: 20px;
+}
+
+.form {
+  max-width: 760px;
+}
+.fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.note {
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.fileList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* One element in the cell: the phone's stacked cell is a flex row, which
+   would put the note beside the result and stretch the pill. */
+.result {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .result {
+    text-align: right;
+  }
+  .fileList {
+    align-items: flex-end;
+  }
+}
+.uploadRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: center;
+  margin: 12px 0;
+}
+.empty {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.moreToggle {
+  margin-bottom: var(--space-3);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+/* The employee card's picker: number and name, and who has it under them. */
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.optionInfo {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.tabActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

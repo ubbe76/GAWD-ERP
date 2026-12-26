@@ -74,6 +74,8 @@ import {
   ALERT_BATCH_EXPIRY_DAYS_KEY,
   decodeAlertLeasingDays,
   ALERT_LEASING_DAYS_KEY,
+  decodeAlertCalibrationDays,
+  ALERT_CALIBRATION_DAYS_KEY,
   decodeAlertSupplierInvoiceDays,
   decodePublicBaseUrl,
   PUBLIC_BASE_URL_KEY,
@@ -484,6 +486,7 @@ export function createSystemService(repo: SystemRepository, audit: AuditWriter =
       alertQuoteFollowupDays: decodeAlertQuoteFollowupDays(get(ALERT_QUOTE_FOLLOWUP_DAYS_KEY)),
       alertBatchExpiryDays: decodeAlertBatchExpiryDays(get(ALERT_BATCH_EXPIRY_DAYS_KEY)),
       alertLeasingDays: decodeAlertLeasingDays(get(ALERT_LEASING_DAYS_KEY)),
+      alertCalibrationDays: decodeAlertCalibrationDays(get(ALERT_CALIBRATION_DAYS_KEY)),
       publicBaseUrl: decodePublicBaseUrl(get(PUBLIC_BASE_URL_KEY)),
       // Uppföljning av offerter — quote-settings.ts owns the key and default.
       quoteValidityDays: decodeQuoteValidityDays(get(QUOTE_VALIDITY_DAYS_KEY)),
@@ -965,6 +968,9 @@ export function createSystemService(repo: SystemRepository, audit: AuditWriter =
         }
         if (input.alertLeasingDays !== undefined) {
           await set(ALERT_LEASING_DAYS_KEY, String(input.alertLeasingDays));
+        }
+        if (input.alertCalibrationDays !== undefined) {
+          await set(ALERT_CALIBRATION_DAYS_KEY, String(input.alertCalibrationDays));
         }
         if (input.quoteValidityDays !== undefined) await set(QUOTE_VALIDITY_DAYS_KEY, String(input.quoteValidityDays));
         if (input.precisionSalesLateMarginDays !== undefined) {

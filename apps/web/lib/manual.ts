@@ -118,7 +118,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
     slug: "kvalitet",
     title: "Kvalitet",
     file: "kvalitet.md",
-    description: "Reklamationer och avvikelser: kundreklamationer, leverantörsavvikelser och interna avvikelser med kostnader, genvägar och kvalitetsorsaker.",
+    description: "Reklamationer och avvikelser: kundreklamationer, leverantörsavvikelser och interna avvikelser med kostnader, genvägar och kvalitetsorsaker. Mätinstrument med kalibreringar och innehavare.",
     group: "Flöden",
   },
   {

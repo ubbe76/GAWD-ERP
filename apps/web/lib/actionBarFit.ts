@@ -23,12 +23,13 @@ export interface ActionBarItem {
 }
 
 // Indexes of the items to hide, in the items' order. `moreWidth` is the ⋯
-// menu's width (0 when unknown — a stand-in is used).
-export function actionsToHide(items: ActionBarItem[], available: number, gap: number, moreWidth: number): number[] {
+// menu's width (0 when unknown — a stand-in is used); `moreAlways` = the menu
+// has items of its own, so it takes its room even when everything fits.
+export function actionsToHide(items: ActionBarItem[], available: number, gap: number, moreWidth: number, moreAlways = false): number[] {
   const shown = items.map((item, index) => ({ item, index })).filter(({ item }) => item.rendered);
   const total = shown.reduce((sum, { item }) => sum + item.width, 0) + gap * Math.max(0, shown.length - 1);
-  if (total <= available + 0.5) return [];
   let used = (moreWidth > 0 ? moreWidth : 36) + gap;
+  if (total + (moreAlways ? used : 0) <= available + 0.5) return [];
   // Text and the primary action first, then the rest in their order — the
   // last ones give way first.
   const rank = (item: ActionBarItem) => (!item.action ? 0 : item.primary ? 1 : 2);

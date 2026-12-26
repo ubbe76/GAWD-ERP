@@ -76,14 +76,14 @@ Filerna läses in i den här ordningen, hur de än släpps:
 
 1. Kostnadsställen och övrig grunddata: enheter, artikelkoder, kollityper, villkor, speditörer, orsaker, material och varugrupper
 2. Leverantörer med kontakter, adresser och betaluppgifter
-3. Produktionsgrupper, resurser och legoresurser, och sedan anställda
+3. Produktionsgrupper, resurser och legoresurser, sedan anställda och därefter mätinstrument
 4. Lagerplatser, artiklar, alternativa enheter och alternativa platser
 5. Operationer och struktur
 6. Inköpspriser och prislistepriser
 7. Kunder med kontakter och leveransadresser, sedan projekt och kundpriser
 8. Lagersaldon
 
-Vad varje fil får innehålla, och reglerna för den, står i kapitlet den hör till: [Artiklar](/hjalp/artiklar#importera-alla-filer), [Lager](/hjalp/lager#importera-lagersaldon), [Inköp](/hjalp/inkop#importera-alla-leverantorsfiler), [Försäljning](/hjalp/forsaljning#importera-alla-kundfiler), [Tillverkning](/hjalp/tillverkning#importera-resurser), [Grunddata](/hjalp/grunddata#importera-grunddata), [Personal & lön](/hjalp/lon#importera-anstallda) och [Ekonomi](/hjalp/ekonomi#importera-kostnadsstallen-och-projekt).
+Vad varje fil får innehålla, och reglerna för den, står i kapitlet den hör till: [Artiklar](/hjalp/artiklar#importera-alla-filer), [Lager](/hjalp/lager#importera-lagersaldon), [Inköp](/hjalp/inkop#importera-alla-leverantorsfiler), [Försäljning](/hjalp/forsaljning#importera-alla-kundfiler), [Tillverkning](/hjalp/tillverkning#importera-resurser), [Kvalitet](/hjalp/kvalitet#importera-matinstrument), [Grunddata](/hjalp/grunddata#importera-grunddata), [Personal & lön](/hjalp/lon#importera-anstallda) och [Ekonomi](/hjalp/ekonomi#importera-kostnadsstallen-och-projekt).
 
 ### Stora filer
 

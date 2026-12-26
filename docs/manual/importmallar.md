@@ -72,6 +72,7 @@ Strukturen följer den överordnade artikeln. **Bara aktiva** gäller alla typer
 - kundens engångsadresser
 - rabatter per varugrupp
 - anställdas PIN-kod, inloggning och saldon
+- mätinstrumentens spärr och kassering, äldre kalibreringar, intyg och tidigare innehavare
 - leverantörernas egna densiteter på ett material.
 
 Ett negativt lagersaldo exporteras som det är, men kan inte läsas in.
@@ -613,6 +614,28 @@ Exporten kräver, som importen, en administratör.
 | **ATF: uttagsläge** | Nej | Tidbank eller Veckouttag. En ny anställd utan värde får Tidbank. Tom cell lämnar fältet orört på en befintlig post. | Tidbank |
 | **ATF per vecka (minuter)** | Nej | Hela minuter per vecka, 0–600: 72 eller 1:12. En anställd utan värde följer systemets inställning. Tom cell lämnar fältet orört på en befintlig post. | 72 |
 | **ATF: intjäning från** | Nej | Datum, ÅÅÅÅ-MM-DD. Utan datum tjänas ingen ATF in. Tom cell lämnar fältet orört på en befintlig post. | 2024-08-01 |
+
+## Mätinstrument
+
+[Ladda ned mallen](/importmallar/importmall-matinstrument.xlsx) — filtypen **Mätinstrument**. Reglerna beskrivs i [Kvalitet](/hjalp/kvalitet#importera-matinstrument).
+
+| Kolumn | Obligatorisk | Förklaring | Exempel |
+| --- | --- | --- | --- |
+| **Nummer** | Ja | Numret som instrumentet är märkt med, max 30 tecken. Finns numret redan uppdateras instrumentet, annars skapas ett nytt. Numret kan inte bytas genom filen. | SKJ-04 |
+| **Benämning** | Nej | Max 200 tecken. Krävs för ett nytt instrument. Tom cell lämnar fältet orört på en befintlig post. | Skjutmått 150 mm digitalt |
+| **Typ** | Nej | Fri text, max 100 tecken. Tom cell lämnar fältet orört på en befintlig post. | Skjutmått |
+| **Tillverkare** | Nej | Max 100 tecken. Tom cell lämnar fältet orört på en befintlig post. | Exempelverktyg |
+| **Modell** | Nej | Max 100 tecken. Tom cell lämnar fältet orört på en befintlig post. | D-150 |
+| **Serienummer** | Nej | Max 100 tecken. Tom cell lämnar fältet orört på en befintlig post. | 0012345 |
+| **Mätområde** | Nej | Som det står på instrumentet, max 100 tecken. Tom cell lämnar fältet orört på en befintlig post. | 0–150 mm |
+| **Upplösning** | Nej | Som det står på instrumentet, max 100 tecken. Tom cell lämnar fältet orört på en befintlig post. | 0,01 mm |
+| **Förvaras** | Nej | Var instrumentet ligger när ingen har det, max 100 tecken. Tom cell lämnar fältet orört på en befintlig post. | Mätrummet, skåp 2 |
+| **Kalibreringsintervall (månader)** | Nej | Hela månader, 1–120: 12, 12 mån eller 1 år. Ett nytt instrument utan intervall kalibreras inte. Tom cell lämnar fältet orört på en befintlig post. | 12 |
+| **Senast kalibrerad** | Nej | Datum, ÅÅÅÅ-MM-DD, inte senare än i dag. Är det senare än instrumentets senaste kalibrering läggs en kalibrering till med det datumet. Samma eller äldre datum, eller en tom cell, ändrar inget. | 2026-03-02 |
+| **Resultat** | Nej | Resultatet av kalibreringen i Senast kalibrerad: Godkänd, Godkänd efter justering eller Underkänd. Tom cell = Godkänd. Läses bara när Senast kalibrerad ger en ny kalibrering. | Godkänd |
+| **Nästa kalibrering** | Nej | Datum, ÅÅÅÅ-MM-DD. Läses bara när Senast kalibrerad ger en ny kalibrering, och behövs bara när datumet är ett annat än kalibreringsintervallet ger. En underkänd kalibrering ger ingen nästa dag. | 2027-03-02 |
+| **Innehavare (anställningsnummer)** | Nej | Den anställda som har instrumentet: anställningsnumret, eller namnet när bara en heter så. Den anställda måste finnas och vara aktiv. En annan än den som har det nu blir ny innehavare från i dag, och den förra står kvar i historiken. Tom cell ändrar inget — filen kan inte återlämna ett instrument. | 104 |
+| **Anteckning** | Nej | Fri text, max 5000 tecken. Tom cell lämnar fältet orört på en befintlig post. | Lånas ut till montaget vid behov |
 
 ## Kostnadsställen
 

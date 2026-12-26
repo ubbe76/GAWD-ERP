@@ -60,6 +60,7 @@ export const IMPORT_CATALOG: ImportCatalogGroup[] = [
       { entity: "productionGroups", label: "Produktionsgrupper", about: "Avdelningarna som resurserna hör till." },
       { entity: "workCenters", label: "Resurser", about: "Maskiner och arbetsplatser med timkostnad." },
       { entity: "legoWorkCenters", label: "Legoresurser", about: "Arbete som köps av en leverantör." },
+      { entity: "measuringInstruments", label: "Mätinstrument", about: "Mätinstrumenten med senaste kalibrering och vem som har dem." },
     ],
   },
   {

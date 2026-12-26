@@ -102,6 +102,7 @@ const alerts = createAlertsService({
     quoteFollowupDays: async () => quoteFollowupDays,
     batchExpiryDays: async () => batchExpiryDays,
     leasingDays: async () => 30,
+    calibrationDays: async () => 30,
   },
   today: () => TODAY,
 });
@@ -878,7 +879,7 @@ describe("computeAlerts", () => {
         orderPlanSummaries: async () => new Map(),
         deliveryRiskOrders: async () => [],
       },
-      settings: { supplierInvoiceDays: async () => 7, quoteFollowupDays: async () => 7, batchExpiryDays: async () => 30, leasingDays: async () => 30 },
+      settings: { supplierInvoiceDays: async () => 7, quoteFollowupDays: async () => 7, batchExpiryDays: async () => 30, leasingDays: async () => 30, calibrationDays: async () => 30 },
       today: () => TODAY,
       log: () => {},
     });

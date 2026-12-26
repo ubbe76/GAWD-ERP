@@ -64,8 +64,8 @@ export class EmployeeNotFoundError extends Error {
 }
 
 // GDPR (#2): something still in play blocks Radera/Anonymisera — the
-// employee is active, has an open session, or has time in an unlocked
-// payroll month. 409 employee-erasure-blocked, with the blockers.
+// employee is active, has an open session, has time in an unlocked payroll
+// month, or still has a mätinstrument. 409 employee-erasure-blocked, with the blockers.
 export class EmployeeErasureBlockedError extends Error {
   constructor(public blockers: ErasureBlocker[]) {
     super(`Employee cannot be erased yet: ${blockers.map((b) => b.code).join(", ")}`);

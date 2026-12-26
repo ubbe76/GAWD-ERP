@@ -17,6 +17,7 @@ import { LEGO_WORK_CENTER_HEADER_ALIASES } from "./lego-work-centers.js";
 import { suggestArticleMapping } from "./articles.js";
 import { detectResourceFile, hasResourceNumber } from "./detect-resources.js";
 import { detectRegisterFile, isProjectFile } from "./detect-registers.js";
+import { MEASURING_INSTRUMENT_HEADINGS, suggestMeasuringInstrumentMapping } from "./measuring-instruments.js";
 
 interface Signature {
   entity: ImportEntity;
@@ -211,6 +212,16 @@ function detectStockLocationFile(present: Set<string>): ImportEntity | null {
   return present.has("lagerplats") && !present.has("artikelnummer") ? "stockLocations" : null;
 }
 
+// Mätinstrument: a calibration, a mätområde or an instrument's own number is
+// in no other file. Asked before the partner, place and resource rules, for
+// such a list may well have a Leverantör, a Lagerplats or a Nummer + Typ. A
+// file without a number column is still the instruments': the page asks for it.
+function detectInstrumentFile(present: Set<string>, headers: string[]): ImportEntity | null {
+  if (present.has("artikelnummer") || ![...MEASURING_INSTRUMENT_HEADINGS].some((heading) => present.has(heading))) return null;
+  const fields = new Set(Object.values(suggestMeasuringInstrumentMapping(headers)));
+  return (fields.has("number") || fields.has("name")) && headers.length > 1 ? "measuringInstruments" : null;
+}
+
 const hasPartnerKey = (present: Set<string>) => [...CUSTOMER_KEY_HEADINGS, ...SUPPLIER_KEY_HEADINGS].some((heading) => present.has(heading));
 
 function presentHeadings(headers: string[]): Set<string> {
@@ -235,6 +246,7 @@ export function detectImportEntity(headers: string[]): ImportEntity | null {
   if (whole === null && !other && isProjectFile(present, headers, suggestCustomerMapping(headers))) return null;
   return (
     whole ??
+    detectInstrumentFile(present, headers) ??
     detectCustomerFile(present, headers) ??
     detectSupplierFile(present, headers) ??
     detectStockLocationFile(present) ??

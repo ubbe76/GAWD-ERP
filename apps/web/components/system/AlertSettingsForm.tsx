@@ -15,6 +15,7 @@ export function AlertSettingsForm({ settings }: { settings: SystemSettings }) {
   const [quoteDays, setQuoteDays] = useState(String(settings.alertQuoteFollowupDays));
   const [batchDays, setBatchDays] = useState(String(settings.alertBatchExpiryDays ?? 30));
   const [leasingDays, setLeasingDays] = useState(String(settings.alertLeasingDays ?? 30));
+  const [calibrationDays, setCalibrationDays] = useState(String(settings.alertCalibrationDays ?? 30));
   // The last values the server holds; a blur that changes nothing sends no PATCH.
   const [last, setLast] = useState({
     url: settings.publicBaseUrl,
@@ -23,6 +24,7 @@ export function AlertSettingsForm({ settings }: { settings: SystemSettings }) {
     quoteDays: settings.alertQuoteFollowupDays,
     batchDays: settings.alertBatchExpiryDays ?? 30,
     leasingDays: settings.alertLeasingDays ?? 30,
+    calibrationDays: settings.alertCalibrationDays ?? 30,
   });
   const [saved, setSaved] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +42,7 @@ export function AlertSettingsForm({ settings }: { settings: SystemSettings }) {
       setQuoteDays(String(updated.alertQuoteFollowupDays));
       setBatchDays(String(updated.alertBatchExpiryDays ?? 30));
       setLeasingDays(String(updated.alertLeasingDays ?? 30));
+      setCalibrationDays(String(updated.alertCalibrationDays ?? 30));
       setLast({
         url: updated.publicBaseUrl,
         time: updated.alertDigestTime,
@@ -47,6 +50,7 @@ export function AlertSettingsForm({ settings }: { settings: SystemSettings }) {
         quoteDays: updated.alertQuoteFollowupDays,
         batchDays: updated.alertBatchExpiryDays ?? 30,
         leasingDays: updated.alertLeasingDays ?? 30,
+        calibrationDays: updated.alertCalibrationDays ?? 30,
       });
       setSaved(field);
     } catch (err) {
@@ -109,6 +113,16 @@ export function AlertSettingsForm({ settings }: { settings: SystemSettings }) {
     }
     if (value === last.leasingDays) return;
     void save("leasingDays", { alertLeasingDays: value });
+  }
+
+  function saveCalibrationDays(badInput: boolean) {
+    const value = calibrationDays.trim() === "" ? NaN : Number(calibrationDays);
+    if (badInput || !Number.isInteger(value) || value < 0 || value > 365) {
+      setError("Antal dagar måste vara ett heltal 0–365");
+      return;
+    }
+    if (value === last.calibrationDays) return;
+    void save("calibrationDays", { alertCalibrationDays: value });
   }
 
   return (
@@ -245,6 +259,33 @@ export function AlertSettingsForm({ settings }: { settings: SystemSettings }) {
             onBlur={(e) => saveLeasingDays(e.currentTarget.validity.badInput)}
           />
           {saved === "leasingDays" && <span className={styles.saved}>Sparat</span>}
+        </div>
+      </div>
+      <div className={styles.row}>
+        <div className={styles.texts}>
+          <div className={styles.label}>Kalibrering inom (dagar)</div>
+          <div className={styles.description}>
+            Hur långt framåt aviseringen Mätinstrument att kalibrera tittar, och när ett mätinstrument får statusen
+            Kalibreras snart. 0 = mätinstrument som ska kalibreras senast i dag.
+          </div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <input
+            type="number"
+            min="0"
+            max={365}
+            step="1"
+            aria-label="Kalibrering inom (dagar)"
+            className={styles.numberInput}
+            value={calibrationDays}
+            disabled={pending}
+            onChange={(e) => {
+              setSaved(null);
+              setCalibrationDays(e.target.value);
+            }}
+            onBlur={(e) => saveCalibrationDays(e.currentTarget.validity.badInput)}
+          />
+          {saved === "calibrationDays" && <span className={styles.saved}>Sparat</span>}
         </div>
       </div>
       {settings.batchTrackingEnabled && (

@@ -32,6 +32,14 @@ describe("actionsToHide", () => {
     expect(hidden).not.toContain(4);
   });
 
+  it("counts the ⋯ menu when it has items of its own (Mätinstrument: Spärra, Kassera)", () => {
+    const items = [button(100), button(100), button(120, true)];
+    // The buttons alone fill 336; with ⋯ always there they need 336 + 8 + 30.
+    expect(actionsToHide(items, 336, 8, 30)).toEqual([]);
+    expect(actionsToHide(items, 374, 8, 30, true)).toEqual([]);
+    expect(actionsToHide(items, 373, 8, 30, true)).toEqual([1]);
+  });
+
   // The bar: the breadcrumb at the left, the actions box beside it on the
   // same line when crumb + actions fit (the box then grows to the rest), else
   // the actions wrap to a line of their own with the bar's full width. The
