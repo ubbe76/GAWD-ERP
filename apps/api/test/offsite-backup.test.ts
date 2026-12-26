@@ -293,6 +293,161 @@ describe("offsite-backup.sh clears away", () => {
   });
 });
 
+describe("offsite-backup.sh and raderingslås", () => {
+  const LOCK_CONFIG = `LOCKED_REMOTES='${LAGER}'\n`;
+  const VERBS = /^(NO_CHECK_BUCKET )?(copyto|delete|purge) /;
+
+  it("hides what it clears away where the server cannot delete, and asks for no bucket when it uploads there", () => {
+    const installation = install(LOCK_CONFIG);
+    installation.set("s3", "lager hides GOVERNANCE\n");
+    for (const remote of REMOTES) nights(installation, remote, range(1, 32));
+    const run = installation.backup();
+    expect(run.status, run.output).toBe(0);
+    expect(logged(run.stdout, "VARNING")).toEqual([]);
+    expect(logged(run.stdout, "rensade")).toEqual([...[32, 31].map((ago) => `${LAGER}/daglig/${daysBefore(ago)}`), ...[32, 31].map((ago) => `${NAS}/daglig/${daysBefore(ago)}`)]);
+    const asked = installation.rcloneCalls().filter((call) => VERBS.test(call));
+    const uploads = (remote: string, prefix: string) => ["daglig/" + DAY, "manad/2026-12"].flatMap((folder) => ["", ".sha256"].map((end) => `${prefix}copyto <tmp>/${FILE}${end} ${remote}/${folder}/${FILE}${end}`));
+    expect(asked.filter((call) => call.includes("copyto"))).toEqual([...uploads(LAGER, "NO_CHECK_BUCKET "), ...uploads(NAS, "")]);
+    expect(asked.filter((call) => !call.includes("copyto"))).toEqual([
+      ...[32, 31].map((ago) => `delete ${LAGER}/daglig/${daysBefore(ago)}`),
+      ...[32, 31].map((ago) => `purge ${NAS}/daglig/${daysBefore(ago)}`),
+    ]);
+    // They are hidden and still there, and not cleared away once more.
+    expect(installation.oldVersions(`${LAGER}/daglig/${daysBefore(32)}`)).toBe(2);
+    installation.set("now", "2026-12-25 04:15");
+    installation.forgetRcloneCalls();
+    expect(installation.backup().status).toBe(0);
+    expect(installation.rcloneCalls().filter((call) => /^(delete|purge) /.test(call))).toEqual([]);
+  });
+
+  // Before lås has been run, and for a key that shares its bucket with nobody.
+  it("tries an upload that the storage refuses once more without asking for the bucket, and says nothing of it", () => {
+    const installation = install("", [LAGER]);
+    installation.set("s3", "lager hides GOVERNANCE\n");
+    const run = installation.backup();
+    expect(run.status, run.output).toBe(0);
+    expect(run.output).not.toContain("AccessDenied");
+    const to = (folder: string, end = "") => `copyto <tmp>/${FILE}${end} ${LAGER}/${folder}/${FILE}${end}`;
+    expect(installation.rcloneCalls().filter((call) => call.includes("copyto"))).toEqual(
+      [`daglig/${DAY}`, "manad/2026-12"].flatMap((folder) => [to(folder), `NO_CHECK_BUCKET ${to(folder)}`, `NO_CHECK_BUCKET ${to(folder, ".sha256")}`])
+    );
+  });
+
+  it("gives up an upload that is refused both times, or for another reason, and shows what rclone said", () => {
+    for (const [key, refuses, says, times] of [
+      ["reads", "", "AccessDenied", 2],
+      ["deletes", `copyto ${LAGER}/*`, "connection refused", 1],
+    ] as const) {
+      const installation = install("", [LAGER]);
+      installation.set("s3", `lager ${key} GOVERNANCE\n`);
+      if (refuses) installation.set("refuses", refuses);
+      const run = installation.backup();
+      expect(run.status).toBe(1);
+      expect(logged(run.stdout, "FEL")).toContain(`uppladdningen till ${LAGER}/daglig/${DAY} misslyckades`);
+      expect(run.output).toContain(says);
+      expect(installation.rcloneCalls().filter((call) => call.includes(`copyto <tmp>/${FILE} ${LAGER}/daglig/`))).toHaveLength(times);
+    }
+  });
+
+  // The calls of the scripts from before raderingslås, which made this very
+  // list when it was written.
+  it("asks rclone for the same as before where there is no lock, on an S3 storage too", () => {
+    const installation = install("DAILY_DAYS=2\nMONTHLY_COPIES=1\n", [LAGER]);
+    installation.set("s3", "lager deletes none\n");
+    nights(installation, LAGER, [1, 2, 26]);
+    installation.put(`${LAGER}/manad/2026-11`);
+    expect(installation.backup().status).toBe(0);
+    expect(installation.restore("verifiera").status).toBe(0);
+    expect(installation.restore("lista").status).toBe(0);
+    const daily = `${LAGER}/daglig/${DAY}/${FILE}`;
+    const monthly = `${LAGER}/manad/2026-12/${FILE}`;
+    expect(installation.restore("hämta", daily, "hämtat").status).toBe(0);
+    const [night, test, list, fetch] = [
+      [
+        `lsf -R ${LAGER}/daglig`,
+        `lsf ${LAGER}/manad/2026-12`,
+        `copyto <tmp>/${FILE} ${daily}`,
+        `copyto <tmp>/${FILE}.sha256 ${daily}.sha256`,
+        `copyto <tmp>/${FILE} ${monthly}`,
+        `copyto <tmp>/${FILE}.sha256 ${monthly}.sha256`,
+        `lsf -R ${LAGER}/daglig`,
+        `lsf -R ${LAGER}/manad`,
+        `purge ${LAGER}/daglig/${daysBefore(26)}`,
+        `purge ${LAGER}/manad/2026-11`,
+      ],
+      [
+        `lsf -R ${LAGER}/daglig`,
+        `lsf --format s ${daily}`,
+        `copyto ${daily} <tmp>/${FILE}`,
+        `copyto ${daily}.sha256 <tmp>/${FILE}.sha256`,
+        `lsf -R ${LAGER}/manad`,
+        `cat ${monthly}.sha256`,
+        `cat ${monthly}`,
+        `lsf -R ${LAGER}/arkiv`,
+      ],
+      ["daglig", "manad", "arkiv"].map((kind) => `lsf -R --files-only ${LAGER}/${kind}`),
+      ["", ".sha256"].map((end) => `copyto ${daily}${end} ~/hämtat/${FILE}${end}`),
+    ];
+    expect(installation.rcloneCalls().map((call) => call.replace(`${installation.home}/`, "~/"))).toEqual([...night!, ...test!, ...list!, ...fetch!]);
+  });
+
+  const CLEARS_NOT = `lagringen hindrar servern från att rensa på ${LAGER}. Har du raderingslås där? Se vad som gäller: sudo gawd extern lås`;
+  it("says what to do when a storage refuses to clear away, and names a line about one that is not in use", () => {
+    const installation = install("LOCKED_REMOTES='moln:gammal'\n");
+    installation.set("s3", "lager hides GOVERNANCE\n");
+    nights(installation, LAGER, range(1, 32));
+    const run = installation.backup();
+    expect(run.status, run.output).toBe(0);
+    expect(logged(run.stdout, "VARNING")).toEqual([
+      `LOCKED_REMOTES i ${join(installation.settings, "config")} har moln:gammal, som inte finns i REMOTES. Rätta det med: sudo gawd extern lås`,
+      ...[32, 31].map((ago) => `det gick inte att rensa ${LAGER}/daglig/${daysBefore(ago)}`),
+      CLEARS_NOT,
+    ]);
+    // What rclone said is there too.
+    expect(run.output).toContain("AccessDenied");
+  });
+
+  it("does not tell gawd that a copy with a date that has not come is the newest", () => {
+    const installation = install("", [LAGER]);
+    for (const day of ["2026-12-20", "2031-05-01"]) installation.put(`${LAGER}/daglig/${day}`);
+    installation.set("refuses", "copyto *");
+    expect(installation.backup().status).toBe(1);
+    expect(installation.state()!.find(([kind]) => kind === "mal")!.slice(0, 3)).toEqual(["mal", LAGER, String(epochOf("2026-12-20 03:15"))]);
+  });
+
+  // A key that may delete too much, and a lock that keeps the newest files.
+  it("says so when the lock keeps what is to be cleared away, and clears it when the lock has ended", () => {
+    const installation = install("", [LAGER]);
+    installation.set("s3", "lager partly GOVERNANCE\n");
+    nights(installation, LAGER, range(1, 32));
+    const run = installation.backup();
+    expect(run.status, run.output).toBe(0);
+    expect(logged(run.stdout, "VARNING")).toEqual([32, 31].map((ago) => `det gick inte att rensa ${LAGER}/daglig/${daysBefore(ago)}`).concat(CLEARS_NOT));
+    expect(run.output).toContain("WORM protected");
+    installation.set("s3", "lager partly none\n");
+    const next = installation.backup();
+    expect(logged(next.stdout, "VARNING")).toEqual([]);
+    expect(logged(next.stdout, "rensade")).toEqual([32, 31].map((ago) => `${LAGER}/daglig/${daysBefore(ago)}`));
+  });
+
+  // They would otherwise be the newest ones, and the copies that are kept
+  // nobody's: the month's own is the one that would be cleared away.
+  it("neither counts nor clears away folders with a date that has not come, and names them in one line", () => {
+    const installation = install("DAILY_DAYS=3\nMONTHLY_COPIES=1\n", [LAGER]);
+    nights(installation, LAGER, [...range(-32, -1), 5, 6]);
+    for (const month of ["2026-11", "2027-01", "2027-02"]) installation.put(`${LAGER}/manad/${month}`);
+    const run = installation.backup();
+    expect(run.status, run.output).toBe(0);
+    // Tomorrow is a day that a server with another time zone may be in.
+    expect(logged(run.stdout, "rensade")).toEqual([`${LAGER}/daglig/${daysBefore(6)}`, `${LAGER}/manad/2026-11`]);
+    expect(installation.days(LAGER)).toEqual([...range(-32, 0), 5].map(daysBefore).reverse());
+    expect(installation.months(LAGER)).toEqual(["2026-12", "2027-01", "2027-02"]);
+    expect(logged(run.stdout, "VARNING")).toEqual([
+      `${LAGER} har mappar med datum som inte har varit än: daglig/${daysBefore(-2)} och 32 till. De räknas inte som kopior och rensas inte. Någon annan kan ha lagt dit dem.`,
+    ]);
+  });
+});
+
 describe("offsite-backup.sh arkiv", () => {
   it("saves the year's SIE file and a copy of the database, and nothing else", () => {
     const installation = install();
@@ -830,14 +985,14 @@ describe("offsite-backup.sh and what must not stop the night's copy", () => {
     installation.put(`${LAGER}/manad/2026-12`, "a-nav-erp-2026-12-01_0315.sql.gz.gpg");
     for (const number of many) {
       installation.put(`${LAGER}/manad/2026-12`, `anteckning-${number}-${"x".repeat(40)}.txt`, [""]);
-      installation.put(`${LAGER}/manad/${String(1000 + number)}-01`);
+      installation.put(`${LAGER}/manad/${1000 + Math.floor((number - 1) / 12)}-${String(((number - 1) % 12) + 1).padStart(2, "0")}`);
       installation.put(`${LAGER}/arkiv/gammalt/${number}`, `nav-erp-2019-01-01_${String(number).padStart(4, "0")}.sql.gz.gpg`);
     }
     const run = installation.backup();
     expect(run.status, run.output).toBe(0);
     expect(installation.all(`${LAGER}/manad/2026-12`)).not.toContain(FILE);
     expect(installation.on(`${LAGER}/arkiv/2025`)).toEqual([SIE_2025, FILE]);
-    expect(logged(run.stdout, "rensade")).toEqual([`${LAGER}/manad/1001-01`]);
+    expect(logged(run.stdout, "rensade")).toEqual([`${LAGER}/manad/1000-01`]);
     expect(installation.days(LAGER)).toHaveLength(2501);
   }, 120_000);
 });

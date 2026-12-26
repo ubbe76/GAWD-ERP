@@ -60,6 +60,9 @@ sheet_section() { # <name>
 # One storage as the line that makes it again: rclone's own settings, with
 # every value as it is kept there (a password is already obscured, hence
 # --no-obscure on the line). What cannot be typed from paper is said in words.
+# Each setting as <key> <value>: with <key>=<value>, the rclone of Ubuntu 22.04
+# (1.53) takes them two and two, makes a storage that does not work, and says
+# that all went well. After `--`, since a value may begin with a hyphen.
 # A storage built on another one brings that one along.
 sheet_storage() { # <name>
   local name=$1 shown="" line key value type="" pairs="" first="" notes="" bases="" flags="--no-obscure" other single="'" quote="'\\''" IFS=$IFS
@@ -107,7 +110,7 @@ sheet_storage() { # <name>
     done
     case "$key" in
       key_file)
-        pairs="$pairs key_file='$NEW_KEY_FILE'"
+        pairs="$pairs key_file '$NEW_KEY_FILE'"
         first="    Nyckelfilen ($value) finns bara på servern. Skapa först en ny nyckel:
       sudo -u $NEW_ACCOUNT -H ssh-keygen -t ed25519 -N '' -f $NEW_KEY_FILE
     och lägg in den hos lagringstjänsten. Det som ska läggas in visas med:
@@ -119,7 +122,7 @@ sheet_storage() { # <name>
       key_file_pass) continue ;;
       *_file)
         notes="$notes    $key: filen $value finns bara på servern. Skaffa en ny hos lagringstjänsten,
-      lägg den på den nya servern och lägg till $key='<filens plats>' i raden ovan.
+      lägg den på den nya servern och lägg till $key '<filens plats>' sist i raden ovan.
 "
         continue
         ;;
@@ -137,20 +140,20 @@ sheet_storage() { # <name>
 "
       else
         notes="$notes    $key är för långt för bladet och finns bara på servern. Skaffa ett nytt hos
-      lagringstjänsten och lägg till $key='<värdet>' i raden ovan.
+      lagringstjänsten och lägg till $key '<värdet>' sist i raden ovan.
 "
       fi
       continue
     fi
-    pairs="$pairs $key='${value//$single/$quote}'"
+    pairs="$pairs $key '${value//$single/$quote}'"
   done
   set +f
 
   printf '%s' "$first"
   printf '    Läggs upp på en ny server med den här raden. Skriv allt på en rad:\n'
   case "$name" in
-    *[!A-Za-z0-9_-]*) printf "      sudo -u %s -H rclone config create '%s' %s%s %s\n" "$NEW_ACCOUNT" "${name//$single/$quote}" "$type" "$pairs" "$flags" ;;
-    *) printf '      sudo -u %s -H rclone config create %s %s%s %s\n' "$NEW_ACCOUNT" "$name" "$type" "$pairs" "$flags" ;;
+    *[!A-Za-z0-9_-]*) printf "      sudo -u %s -H rclone config create %s -- '%s' %s%s\n" "$NEW_ACCOUNT" "$flags" "${name//$single/$quote}" "$type" "$pairs" ;;
+    *) printf '      sudo -u %s -H rclone config create %s -- %s %s%s\n' "$NEW_ACCOUNT" "$flags" "$name" "$type" "$pairs" ;;
   esac
   printf '%s' "$notes"
   for other in $bases; do
@@ -204,6 +207,39 @@ sheet_outside() { # <settings file>
     sheet_storage "$name"
     set -f
   done
+  set +f
+  sheet_locked "$1" "$remotes"
+}
+
+# The storages where the server cannot delete the copies: whoever took the
+# server may have hidden them or written over them, and the ones from before
+# are still there. What is done differently then in the steps further down: the
+# key first, for the one in the line above is the intruder's too. The command
+# with the login that can lift the lock removes exactly the hidden ones.
+sheet_locked() { # <settings file> <the storages of REMOTES>
+  local locked remote shown=""
+  locked=$(sheet_setting "$1" LOCKED_REMOTES)
+  set -f
+  for remote in $locked; do
+    case " $2 " in *" $remote "*) shown="$shown $remote" ;; esac
+  done
+  if [ -n "$shown" ]; then
+    printf '\n  Raderingslås\n'
+    printf '    Servern kan inte radera kopiorna för gott på:%s\n' "$shown"
+    for remote in $shown; do
+      printf '    Inloggningen som kan häva låset på %s finns: %s\n' "$remote" "$BLANK"
+    done
+    printf '    Har någon brutit sig in på servern:\n'
+    printf '     - Logga först in hos lagringstjänsten från en annan dator. Ta bort serverns\n'
+    printf '       nyckel och skapa en ny med samma rättigheter. Skriv den nya nyckeln i raden\n'
+    printf '       här ovan, i stället för den gamla.\n'
+    printf '     - Följ sedan stegen här under, men skriv en dag före intrånget i steg 6 och 7:\n'
+    printf '         sudo gawd extern lista ÅÅÅÅ-MM-DD\n'
+    printf '         sudo gawd extern hämta <raden> ÅÅÅÅ-MM-DD\n'
+    printf '     - När gawd är igång igen: gör resten av stegen under Efter ett intrång i manualen.\n'
+    printf '     - Kör aldrig rclone purge eller rclone backend cleanup-hidden med inloggningen\n'
+    printf '       som kan häva låset. De raderar just de gömda, hela kopiorna.\n'
+  fi
   set +f
 }
 
@@ -289,7 +325,7 @@ sheet_advice() {
     printf ' 3. Stäng Anteckningar utan att spara.\n'
     printf ' 4. Rensa urklippshistoriken: Windows-tangenten + V, sedan Rensa alla.\n'
     printf ' 5. Förvara bladet inlåst, utanför lokalen där servern står.\n'
-    printf 'Skriv ut ett nytt blad när lagringen eller lösenfrasen har ändrats.\n'
+    printf 'Skriv ut ett nytt blad när du har bytt lagring, eller lösenord eller nyckel till\nden, och förstör det gamla.\n'
   } >&2
 }
 

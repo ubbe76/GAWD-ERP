@@ -12,7 +12,8 @@
 #   sudo gawd status | uppdatera [version] | säkerhetskopia | loggar [tjänst]
 #   sudo gawd starta | stoppa | omstart | kod | adress | version | hjälp
 #   sudo gawd återställ [fil] | titta [fil] | exempeldata | börja-om
-#   sudo gawd extern [sätt-upp | kopia | prov | lista | hämta <fil> | arkiv <år>]
+#   sudo gawd extern [sätt-upp | kopia | prov | lista [datum] |
+#                     hämta <fil> [datum] | arkiv <år> | lås]
 #   sudo gawd nödblad
 #
 # Replacing the database by a backup (återställ), the backup files and the lock
@@ -439,6 +440,12 @@ offsite_commands() {
   $NAV_CMD extern lista          visa kopiorna hos lagringen
   $NAV_CMD extern hämta <fil>    hämta en kopia till $WHERE
   $NAV_CMD extern arkiv <år>     gör årsarkivet för ett räkenskapsår
+  $NAV_CMD extern lås            prova om servern kan radera kopiorna för gott
+
+Har någon raderat eller förstört kopiorna: skriv en dag då de var som de skulle,
+så visas och hämtas de som de låg då (S3 med gamla versioner sparade):
+  $NAV_CMD extern lista ÅÅÅÅ-MM-DD
+  $NAV_CMD extern hämta <fil> ÅÅÅÅ-MM-DD
 EOF
 }
 
@@ -499,14 +506,22 @@ cmd_extern() {
       ;;
     lista)
       need_offsite_config
-      exec "$scripts/offsite-restore.sh" lista
+      exec "$scripts/offsite-restore.sh" lista "$@"
       ;;
     hämta | hamta)
-      [ $# = 1 ] || die "Skriv vilken fil som ska hämtas, som den står i: $NAV_CMD extern lista"
+      [ $# = 1 ] || [ $# = 2 ] || die "Skriv vilken fil som ska hämtas, som den står i: $NAV_CMD extern lista"
+      case "${2:-2026-12-20}" in
+        [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+        *) die "Datumet skrivs ÅÅÅÅ-MM-DD efter filen: $NAV_CMD extern hämta <fil> 2026-12-20" ;;
+      esac
       need_offsite_config
       # Among the backups, where the account that runs gawd reads it.
       mkdir -p "$BACKUP_DIR"
-      exec "$scripts/offsite-restore.sh" hämta "$1" "$BACKUP_DIR"
+      exec "$scripts/offsite-restore.sh" hämta "$@" "$BACKUP_DIR"
+      ;;
+    lås | las)
+      need_offsite_config
+      exec "$scripts/offsite-restore.sh" lås
       ;;
     arkiv)
       [ $# = 1 ] || die "Skriv räkenskapsåret som det heter i gawd, till exempel: $NAV_CMD extern arkiv 2026"

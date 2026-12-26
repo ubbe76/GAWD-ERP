@@ -2,7 +2,8 @@
 # Sätter upp gawds krypterade säkerhetskopia utanför servern, eller ändrar den
 # (sudo gawd extern sätt-upp):
 #   1. kontrollerar att gpg och rclone finns
-#   2. frågar vart kopian ska gå: en eller flera lagringar i rclone
+#   2. frågar vart kopian ska gå: en eller flera lagringar i rclone, och provar
+#      om servern kan radera kopiorna där (raderingslås)
 #   3. lösenfrasen som krypterar kopiorna: den som finns, den som kopiorna på
 #      lagringen redan har, eller en ny
 #   4. hur många dagar och månader som sparas
@@ -45,6 +46,11 @@ export PATH="$HOME/.local/bin:$PATH"
 DAYS_DEFAULT=30
 MONTHS_DEFAULT=12
 YEARS_BEFORE=8
+
+# Someone sits at the terminal: a storage that says nothing is given up after
+# this many seconds. Only for what takes a moment where there is an answer; the
+# list of all the copies can be long, and has no limit.
+ANSWER_LIMIT=30
 
 stop() {
   printf '%s\n' "$*" >&2
@@ -107,6 +113,8 @@ echo
 
 HAD_CONFIG=0
 WAS_REMOTES="" WAS_PASSPHRASE_FILE="" WAS_DAYS="" WAS_YEARS="" WAS_COPIES="" WAS_REPO=""
+# What lib/extern.sh reads: the storages where the server cannot delete.
+LOCKED_REMOTES=""
 RCLONE=rclone
 if [ -e "$CONFIG" ]; then
   [ -r "$CONFIG" ] || stop "Inställningarna $CONFIG går inte att läsa. Ingenting har ändrats."
@@ -117,6 +125,7 @@ if [ -e "$CONFIG" ]; then
   WAS_YEARS=$(setting MONTHLY_YEARS)
   WAS_COPIES=$(setting MONTHLY_COPIES)
   WAS_REPO=$(setting REPO_DIR)
+  LOCKED_REMOTES=$(setting LOCKED_REMOTES)
   RCLONE=$(setting RCLONE)
   RCLONE=${RCLONE:-rclone}
 elif [ "$(extern_whose)" = found ]; then
@@ -171,7 +180,7 @@ fits_in_settings() {
 known_storages() { "$RCLONE" listremotes 2> /dev/null; }
 
 choose_storages() {
-  local known name folder
+  local known name folder made
   known=$(known_storages)
   echo "Lagringar som rclone känner till på servern:"
   if [ -n "$known" ]; then printf '%s\n' "$known" | sed 's/^/  /'; else echo "  (inga än)"; fi
@@ -204,9 +213,28 @@ choose_storages() {
       echo "  Namnet och mappen får bara ha bokstäverna a–z, siffror och tecknen _ . - + @ /. Försök igen."
       continue
     fi
-    if ! "$RCLONE" mkdir "$name:$folder" 2> /dev/null; then
-      echo "  Mappen $name:$folder gick inte att skapa. Se efter att lagringen svarar, och försök igen."
-      continue
+    made=0
+    timeout "$ANSWER_LIMIT" "$RCLONE" mkdir "$name:$folder" 2> /dev/null < /dev/null || made=$?
+    if [ "$made" != 0 ]; then
+      # A key of the server's own may not do this, nor is it needed: the test
+      # of the lock shows whether a file gets there. 124: it said nothing.
+      EXTERN_LOCK=oprovad EXTERN_LOCK_WHY="lagringen svarar inte"
+      [ "$made" = 124 ] || extern_try_lock "$name:$folder"
+      case "$EXTERN_LOCK" in
+        skyddad | oskyddad) ;;
+        *)
+          echo "  Mappen $name:$folder gick inte att skapa. Se efter att lagringen svarar, och försök igen."
+          case "$EXTERN_LOCK:$EXTERN_LOCK_WHY" in
+            gammal:*) extern_rclone_too_old | sed 's/^/  /' ;;
+            oprovad:"lagringen svarar inte") ;;
+            oprovad:*)
+              echo "  Provet säger: $EXTERN_LOCK_WHY."
+              case "$EXTERN_LOCK_WHY" in *bucket\ med* | *"lägga filer"*) echo "  Hos en S3-lagring börjar mappen med namnet på er bucket, till exempel min-bucket/Nav-ERP." ;; esac
+              ;;
+          esac
+          continue
+          ;;
+      esac
     fi
     REMOTES="${REMOTES:+$REMOTES }$name:$folder"
     echo "  Tillagd: $name:$folder"
@@ -216,6 +244,31 @@ choose_storages() {
     REMOTES=$WAS_REMOTES
     echo "Kopian går som förut till: $REMOTES"
   fi
+}
+
+# Whether the server can delete on each storage (extern_try_lock), before the
+# first copy: how that one gets there depends on it. Leaves the ones where it
+# cannot in LOCKED_NOW. A sentence, and no more, for one that has no such
+# protection: most have none.
+try_storages() {
+  local remote name proved=0
+  LOCKED_NOW=""
+  echo
+  for remote in $REMOTES; do
+    extern_try_lock "$remote"
+    ! extern_stays_locked "$remote" || LOCKED_NOW="${LOCKED_NOW:+$LOCKED_NOW }$remote"
+    name=$(extern_target_name "$remote")
+    case "$EXTERN_LOCK" in
+      skyddad)
+        proved=1
+        extern_lock_says "$remote"
+        ;;
+      oskyddad) printf '%s är inte skyddad: den som tar sig in på servern kan radera kopiorna där.\nVad du kan göra visar: %s extern lås\n' "$name" "$NAV_CMD" ;;
+      annan) printf '%s kan inte få raderingslås: det går bara hos en S3-lagring.\nMer i manualen, under Raderingslås.\n' "$name" ;;
+      *) printf 'Det gick inte att prova om servern kan radera kopiorna på %s.\nSe varför med: %s extern lås\n' "$name" "$NAV_CMD" ;;
+    esac
+  done
+  [ "$proved" = 0 ] || extern_lock_limits
 }
 
 # The files to try a passphrase against, a line each and the best first, from
@@ -236,19 +289,45 @@ copies_to_try() {
     }' | LC_ALL=C sort -t "$(printf '\t')" -k 1,1 -k 2,2r -k 3,3 | cut -f 3 | sed -n 1,5p
 }
 
+# The same where the server cannot delete, from a listing of every version with
+# the time the storage took it (<YYYY-MM-DD HH:MM:SS>;<path>). Whoever has had
+# the server's key may have hidden the copies, written over them, and uploaded
+# any number of files with any names, but cannot make a file older than the
+# copies that were there before. So: the newest dump, which is the only one
+# that is read when all is well, and the two oldest of each kind. The other
+# encrypted files when there is no dump.
+versions_to_try() {
+  LC_ALL=C sort | awk '
+    { path = substr($0, 21); kind = path; sub(/\/.*/, "", kind) }
+    path ~ /\.sql\.gz(-v[-0-9]+)?\.gpg$/ { last = path; if (++count[kind] <= 2) try[++tries] = path; next }
+    path ~ /\.gpg$/ { other[++others] = path }
+    END {
+      if (!tries) for (i = 1; i <= others && i <= 5; i++) print other[i]
+      if (tries) print last
+      for (i = 1; i <= tries; i++) if (try[i] != last) print try[i]
+    }'
+}
+
 # What each storage holds, in the order of REMOTES: the days and the months
 # with a copy, and the files a passphrase is tried against. Every encrypted
 # file counts as "there are copies here" — a year's archive alone, or a file
 # whose checksum never got there: a new passphrase beside them would leave
 # them unreadable with what is on the emergency sheet. A storage that does
 # not say what it has is in UNLISTED, and is never taken for an empty one.
+# Where the server cannot delete, what counts is what has been uploaded there:
+# after an intrusion the copies may be hidden or written over, and it is then
+# that a new server is set up on them.
 look_at_storages() {
-  local remote days months copies copy kind all listed
-  HELD_DAYS=() HELD_MONTHS=() HELD_COPIES=() UNLISTED=""
+  local remote days months copies copy kind all listed versions choose
+  HELD_DAYS=() HELD_MONTHS=() HELD_COPIES=() HELD_VERSIONS=() UNLISTED=""
   MOST_DAYS=0 MOST_MONTHS=0 WITH_COPIES=""
   for remote in $REMOTES; do
-    days=0 months=0 copies="" all="" listed=1
+    days=0 months=0 copies="" all="" listed=1 versions=0 choose=copies_to_try
+    case " $LOCKED_NOW " in *" $remote "*) versions=1 choose=versions_to_try ;; esac
+    # Does it answer at all?
+    EXTERN_LIMIT=$ANSWER_LIMIT extern_list "$remote" || listed=0
     for kind in daglig manad arkiv; do
+      [ "$listed" = 1 ] || break
       if ! extern_list "$remote/$kind" -R; then
         listed=0
         break
@@ -257,17 +336,24 @@ look_at_storages() {
         daglig) days=$(printf '%s\n' "$EXTERN_LIST" | extern_days_with_copy | grep -c . || true) ;;
         manad) months=$(printf '%s\n' "$EXTERN_LIST" | extern_months_with_copy | grep -c . || true) ;;
       esac
-      all="$all$(printf '%s\n' "$EXTERN_LIST" | sed -n "/./s|^|$kind/|p")"$'\n'
+      if [ "$versions" = 0 ]; then
+        all="$all$(printf '%s\n' "$EXTERN_LIST" | sed -n "/./s|^|$kind/|p")"$'\n'
+      elif TZ=UTC extern_list "$remote/$kind" -R --s3-versions --use-server-modtime --format tp; then
+        all="$all$(printf '%s\n' "$EXTERN_LIST" | sed -n "s|;|;$kind/|p")"$'\n'
+      else
+        listed=0
+        break
+      fi
     done
     if [ "$listed" = 1 ]; then
       while IFS= read -r copy; do
         [ -z "$copy" ] || copies="$copies$remote/$copy"$'\n'
-      done < <(printf '%s' "$all" | copies_to_try)
+      done < <(printf '%s' "$all" | "$choose")
       copies=${copies%$'\n'}
     else
       UNLISTED="${UNLISTED:+$UNLISTED }$remote"
     fi
-    HELD_DAYS+=("$days") HELD_MONTHS+=("$months") HELD_COPIES+=("$copies")
+    HELD_DAYS+=("$days") HELD_MONTHS+=("$months") HELD_COPIES+=("$copies") HELD_VERSIONS+=("$versions")
     [ "$days" -le "$MOST_DAYS" ] || MOST_DAYS=$days
     [ "$months" -le "$MOST_MONTHS" ] || MOST_MONTHS=$months
     [ -z "$copies" ] || WITH_COPIES="${WITH_COPIES:+$WITH_COPIES }$remote"
@@ -276,63 +362,83 @@ look_at_storages() {
 
 # --- The passphrase -------------------------------------------------------------------
 
-# True when the copy opens with the passphrase on descriptor 4: what comes out
-# starts as a gzip file. No exit status is read: head leaves when it has its
-# two bytes, and the others in the pipe are then stopped.
-copy_opens() { # <a copy on a storage>
-  local start
-  start=$("$RCLONE" cat "$1" 2> /dev/null |
-    gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 4 --decrypt 2> /dev/null |
-    head -c 2 | od -An -tx1 | tr -d ' \n')
-  [ "$start" = 1f8b ]
+# The start of a copy, in the file START: a passphrase is tried on that, and the
+# copies can be large. Fetched once, however many passphrases are typed. An old
+# version is read through its folder: rclone 1.60 says nothing about the file
+# itself, and that all went well.
+STARTS=$(mktemp -d) || stop "Det går inte att skriva i ${TMPDIR:-/tmp}. Ingenting har ändrats."
+trap 'rm -rf "$STARTS"' EXIT
+fetch_start() { # <a copy on a storage>
+  local name
+  name=$(printf '%s' "$1" | sha256sum)
+  START=$STARTS/${name%% *}
+  [ ! -s "$START" ] || return 0
+  case "$1" in
+    *-v[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9].gpg)
+      timeout 60 "$RCLONE" cat --head 1048576 --s3-versions --include "/${1##*/}" "${1%/*}"
+      ;;
+    *) timeout 60 "$RCLONE" cat --head 1048576 "$1" ;;
+  esac 2> /dev/null > "$START" < /dev/null || : > "$START"
 }
 
-# True when gpg itself says that the passphrase on descriptor 4 is not the
-# copy's. A copy that does not open says less: a file that was cut short at
-# its very start, or that the storage does not hand over, opens with no
-# passphrase at all.
-passphrase_is_wrong() { # <a copy on a storage>
+# Tries the passphrase on descriptor 4 on START: 0 when it opens, which is that
+# something was decrypted and starts as a gzip file, and 1 when gpg itself says
+# that it is not the copy's. 2 says less: a file that was cut short at its very
+# start, that is no copy at all, or that the storage does not hand over, opens
+# with no passphrase.
+try_passphrase() {
   local said
-  said=$("$RCLONE" cat "$1" 2> /dev/null |
-    gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 4 --status-fd 1 --decrypt --output /dev/null 2> /dev/null)
-  case "$said" in *BAD_PASSPHRASE*) return 0 ;; esac
-  return 1
-}
-
-# One of the two above, with the passphrase $3 — or the one in the file — on
-# descriptor 4, which is read to its end each time.
-with_passphrase() { # <copy_opens|passphrase_is_wrong> <a copy on a storage> [<passphrase>]
-  if [ $# = 2 ]; then
-    "$1" "$2" 4< "$PASSPHRASE_FILE"
-  else
-    "$1" "$2" 4< <(printf '%s' "$3")
-  fi
+  said=$(
+    {
+      gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 4 --status-fd 7 --decrypt < "$START" 2> /dev/null |
+        head -c 2 | od -An -tx1
+    } 7>&1
+  )
+  case "$said" in
+    *BAD_PASSPHRASE*) return 1 ;;
+    *BEGIN_DECRYPTION*) case "$said" in *" 1f 8b"*) return 0 ;; esac ;;
+  esac
+  return 2
 }
 
 # True when every storage that has copies has one that opens with the
 # passphrase $1; without $1, with the one in the file. The next file is tried
 # only while nothing says that the passphrase is the wrong one: a file that is
-# no good must not be taken for that. PASSPHRASE_REFUSED is 1 afterwards when
-# gpg said it of any file.
+# no good must not be taken for that. Where the versions are tried, all of them
+# are: one that does not open may be somebody else's, and FOREIGN names the
+# storages that had such a one among the newest. PASSPHRASE_REFUSED is 1
+# afterwards when gpg said it of any file.
 opens_all() {
-  local copies copy opened
-  for copies in "${HELD_COPIES[@]}"; do
+  local remote copies copy opened tried versions i=0
+  FOREIGN=""
+  for remote in $REMOTES; do
+    copies=${HELD_COPIES[$i]} versions=${HELD_VERSIONS[$i]}
+    i=$((i + 1))
     [ -n "$copies" ] || continue
-    opened=0
+    opened=0 tried=0
     # Descriptor 6: rclone must not read the list.
     while IFS= read -r copy <&6; do
-      if with_passphrase copy_opens "$copy" "$@"; then
-        opened=1
-        break
-      fi
-      if with_passphrase passphrase_is_wrong "$copy" "$@"; then
-        PASSPHRASE_REFUSED=1
-        break
-      fi
+      tried=$((tried + 1))
+      fetch_start "$copy"
+      if [ $# = 0 ]; then try_passphrase 4< "$PASSPHRASE_FILE"; else try_passphrase 4< <(printf '%s' "$1"); fi
+      case $? in
+        0)
+          opened=1
+          [ "$versions:$tried" = 1:1 ] || [ "$versions" = 0 ] || FOREIGN="${FOREIGN:+$FOREIGN }$(extern_target_name "$remote")"
+          break
+          ;;
+        1)
+          PASSPHRASE_REFUSED=1
+          [ "$versions" = 1 ] || break
+          ;;
+      esac
     done 6< <(printf '%s\n' "$copies")
     [ "$opened" = 1 ] || return 1
   done
 }
+
+# After a passphrase that opens the copies.
+say_foreign() { [ -z "$FOREIGN" ] || echo "Nyare filer på $FOREIGN öppnas inte med den. Någon annan kan ha lagt dit dem."; }
 
 # What the person may have meant, a line each: as typed; without the blanks
 # that a line break in the middle of it leaves; and as gawd writes a
@@ -370,6 +476,7 @@ settle_passphrase() {
       stop "Ingenting har ändrats. Välj en annan mapp för den här servern, eller försök igen senare."
     fi
     echo "Lösenfrasen på servern behålls."
+    say_foreign
     return 0
   fi
   [ -z "$UNLISTED" ] || stop "$UNLISTED svarar inte, så det går inte att se om det redan finns kopior där. Ingenting har ändrats. Försök igen när lagringen svarar."
@@ -403,6 +510,7 @@ settle_passphrase() {
       if opens_all "$candidate"; then
         NEW_PASSPHRASE=$candidate
         echo "Lösenfrasen stämmer."
+        say_foreign
         return 0
       fi
     done 5< <(candidates "$ANSWER")
@@ -416,6 +524,7 @@ settle_passphrase() {
 
 while :; do
   choose_storages
+  try_storages
   look_at_storages
   settle_passphrase && break
   echo
@@ -518,17 +627,6 @@ fi
 
 NEW=$CONFIG.ny
 
-# The line for a setting, in place of the last one that sets it (the one that
-# counts), or at the end.
-put_setting() { # <key> <line>
-  KEY=$1 LINE=$2 awk '
-    BEGIN { start = ENVIRON["KEY"] "=" }
-    NR == FNR { if (index($0, start) == 1) last = FNR; next }
-    FNR == last { print ENVIRON["LINE"]; next }
-    { print }
-    END { if (!last) print ENVIRON["LINE"] }' "$NEW" "$NEW" > "$NEW.2" && mv "$NEW.2" "$NEW"
-}
-
 # Only what has another value than before is written: every other line stays
 # as it is, also one that somebody has added or written in a way of their own.
 write_settings() {
@@ -540,18 +638,19 @@ write_settings() {
     else
       printf '# gawd: krypterad säkerhetskopia utanför servern. Skriven av gawd extern sätt-upp.\n# Lagringarna (rclone) skiljs åt med mellanslag.\n' > "$NEW"
     fi
-    [ "$REMOTES" = "$WAS_REMOTES" ] || put_setting REMOTES "REMOTES=\"$REMOTES\""
-    [ "$PASSPHRASE_FILE" = "$WAS_PASSPHRASE_FILE" ] || put_setting PASSPHRASE_FILE "PASSPHRASE_FILE=$(extern_quoted "$PASSPHRASE_FILE")"
-    [ "$HAD_CONFIG" = 1 ] && extern_is_count "$WAS_DAYS" && [ "$DAYS" = "$((10#$WAS_DAYS))" ] || put_setting DAILY_DAYS "DAILY_DAYS=$DAYS"
+    [ "$REMOTES" = "$WAS_REMOTES" ] || extern_put_setting "$NEW" REMOTES "REMOTES=\"$REMOTES\""
+    [ "$LOCKED_NOW" = "$LOCKED_REMOTES" ] || extern_put_setting "$NEW" LOCKED_REMOTES "LOCKED_REMOTES=$(extern_quoted "$LOCKED_NOW")"
+    [ "$PASSPHRASE_FILE" = "$WAS_PASSPHRASE_FILE" ] || extern_put_setting "$NEW" PASSPHRASE_FILE "PASSPHRASE_FILE=$(extern_quoted "$PASSPHRASE_FILE")"
+    [ "$HAD_CONFIG" = 1 ] && extern_is_count "$WAS_DAYS" && [ "$DAYS" = "$((10#$WAS_DAYS))" ] || extern_put_setting "$NEW" DAILY_DAYS "DAILY_DAYS=$DAYS"
     if [ "$KEEP_YEARS" = 0 ]; then
       if ! extern_is_count "$WAS_COPIES" || [ "$MONTHS" != "$((10#$WAS_COPIES))" ]; then
-        put_setting MONTHLY_COPIES "MONTHLY_COPIES=$MONTHS"
+        extern_put_setting "$NEW" MONTHLY_COPIES "MONTHLY_COPIES=$MONTHS"
         # Says nothing any more, and would be read as if it did.
         grep -v '^MONTHLY_YEARS=' "$NEW" > "$NEW.2"
         mv "$NEW.2" "$NEW"
       fi
     fi
-    [ "$REPO_DIR" = "$WAS_REPO" ] || put_setting REPO_DIR "REPO_DIR=$(extern_quoted "$REPO_DIR")"
+    [ "$REPO_DIR" = "$WAS_REPO" ] || extern_put_setting "$NEW" REPO_DIR "REPO_DIR=$(extern_quoted "$REPO_DIR")"
   ) || {
     rm -f "$NEW" "$NEW.2"
     stop "Inställningarna gick inte att skriva i $CONFIG_DIR. Ingenting har ändrats."
@@ -588,6 +687,12 @@ if [ "$REPLACE" = 1 ]; then
   echo "       $NAV_CMD återställ <fil>"
   echo "  4. Sätt upp den nattliga kopian härifrån:"
   echo "       $NAV_CMD extern sätt-upp"
+  # The newest in the list may then be somebody else's file.
+  if [ -n "$FOREIGN" ]; then
+    echo
+    echo "Har någon brutit sig in på den gamla servern: skriv en dag före intrånget sist på"
+    echo "raden i steg 1 och 2. Gör sedan resten under Efter ett intrång i manualen."
+  fi
   exit 0
 fi
 

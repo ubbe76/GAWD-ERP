@@ -194,7 +194,7 @@ En installation som gjorts med skriptet sköts med kommandot `gawd`. Du behöver
 | `sudo gawd återställ <fil>` | Läser in en säkerhetskopia i stället för det som finns nu — frågar först, och sparar det som fanns före i en fil (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)) |
 | `sudo gawd återställ --slutför` | Gör klart en återställning som blev avbruten |
 | `sudo gawd titta <fil>` | Öppnar en gammal säkerhetskopia bredvid gawd, bara för att titta i den (se [Titta i en kopia utan att röra gawd](#titta-i-en-kopia-utan-att-rora-gawd)). Utan fil visar det kopiorna som finns |
-| `sudo gawd extern` | Visar hur det går med säkerhetskopian utanför servern, och kommandona för den: `sätt-upp`, `kopia`, `prov`, `lista`, `hämta` och `arkiv` (se [Kommandona för kopian utanför servern](#kommandona-for-kopian-utanfor-servern)) |
+| `sudo gawd extern` | Visar hur det går med säkerhetskopian utanför servern, och kommandona för den: `sätt-upp`, `kopia`, `prov`, `lista`, `hämta`, `arkiv` och `lås` (se [Kommandona för kopian utanför servern](#kommandona-for-kopian-utanfor-servern)) |
 | `sudo gawd nödblad` | Visar ett blad att skriva ut, med allt som behövs när servern är borta (se [Nödbladet](#nodbladet)) |
 | `sudo gawd loggar` | Visar loggarna (`sudo gawd loggar api` bara API:ts); Ctrl+C avslutar |
 | `sudo gawd starta`, `stoppa`, `omstart` | Startar, stoppar eller startar om gawd — datan finns kvar |
@@ -578,25 +578,41 @@ gawd sköter kopian på en server med Linux och i Proxmox LXC. På en Mac och en
 
 #### Sätt upp kopian utanför servern
 
-Välj först en lagring, och ha inloggningen till den framme. Det kan vara en lagringstjänst (S3 eller WebDAV) eller en NAS på en annan plats (SFTP).
+Välj först en lagring, och ha inloggningen till den framme. Det kan vara en lagringstjänst (S3 eller WebDAV) eller en NAS på en annan plats (SFTP). S3 är ett vanligt sätt att nå en lagringstjänst. En *bucket* är lagringens översta mapp, som du skapar och ger ett namn hos tjänsten.
+
+**Kan den som tar sig in på servern radera kopiorna?** Ja, med de flesta lagringar. Hos en del S3-tjänster går det att hindra. Läs [Raderingslås](#raderingslas) innan du väljer, eftersom en del ställs in när lagringen skapas.
 
 **Välj helst en lagring i Sverige.** Det är oklart om en kopia i ett annat land måste anmälas när bokföringen själv finns i Sverige. Fråga revisorn innan ni väljer en lagring utomlands.
 
 1. Kör `sudo gawd extern sätt-upp` på servern. Saknas `gpg` eller `rclone` visar kommandot raden som installerar dem: `sudo apt install gnupg rclone`. Kör den och börja om.
-2. Skriv namnet på lagringen. Är den inte upplagd än skriver du `ny`, så öppnas `rclone config` där du lägger upp den. Ange sedan vilken mapp kopiorna ska ligga i. Du kan lägga till flera lagringar, och då får alla en kopia varje natt. Tryck Enter när du är klar.
-3. Spara **lösenfrasen** som visas, i en lösenordshanterare eller på papper. Den är 10 grupper om 4 tecken med bindestreck emellan. Kommandot frågar sedan efter de fyra sista tecknen, *från platsen där du sparade den*.
-4. Svara hur många dagar och månader som ska sparas. Förvalen är 30 dagar och 12 månader.
-5. Svara ja på att lägga in körningarna: en kopia klockan 03.15 varje natt och [ett prov](#provet-varje-manad) den 1:a varje månad.
-6. Svara ja på *Ta en kopia och prova den nu?*
-7. Skriv ut [nödbladet](#nodbladet) med `sudo gawd nödblad`.
+2. Skriv namnet på lagringen. Är den inte upplagd än gör du det först: en S3-lagring med [raden nedan](#lagg-upp-en-s3-lagring), en annan genom att skriva `ny`. Då öppnas `rclone config`, som är på engelska. Avsluta det med `q`, och skriv sedan namnet du gav lagringen.
+3. Ange vilken mapp kopiorna ska ligga i. Hos en S3-lagring börjar mappen med namnet på er bucket, till exempel `min-bucket/Nav-ERP`. Du kan lägga till flera lagringar, och då får alla en kopia varje natt. Tryck Enter när du är klar. Kommandot provar då om servern kan radera kopiorna där (se [Raderingslås](#raderingslas)).
+4. Spara **lösenfrasen** som visas, i en lösenordshanterare eller på papper. Den är 10 grupper om 4 tecken med bindestreck emellan. Kommandot frågar sedan efter de fyra sista tecknen, *från platsen där du sparade den*.
+5. Svara hur många dagar och månader som ska sparas. Förvalen är 30 dagar och 12 månader.
+6. Svara ja på att lägga in körningarna: en kopia klockan 03.15 varje natt och [ett prov](#provet-varje-manad) den 1:a varje månad.
+7. Svara ja på *Ta en kopia och prova den nu?*
+8. Skriv ut [nödbladet](#nodbladet) med `sudo gawd nödblad`.
 
 Kör samma kommando igen när du vill byta lagring eller ändra hur många kopior som sparas. Det som gäller i dag är förval i varje fråga, så Enter på allt ändrar ingenting. Lösenfrasen byts aldrig.
 
-**Färre kopior kräver ett ja.** Finns det fler hos lagringen än du vill spara frågar kommandot först: *På lager:Nav-ERP finns 97 månadskopior. Ska de 85 äldsta raderas i natt? De går inte att få tillbaka.* Trycker du bara Enter raderas ingenting.
+**Färre kopior kräver ett ja.** Finns det fler hos lagringen än du vill spara frågar kommandot först: *På lager:min-bucket/Nav-ERP finns 97 månadskopior. Ska de 85 äldsta raderas i natt? De går inte att få tillbaka.* Trycker du bara Enter raderas ingenting.
 
 **Satte du upp kopian med en äldre version** sparas månadskopiorna i 8 år, som förut. Vill du ha färre kör du `sudo gawd extern sätt-upp` och svarar ja på *Ändra till 12?* Gör ni bokslutet i ett annat program gör du [årsarkiven](#arsarkivet) först.
 
-> **Exempel:** Anna har öppnat ett konto hos en svensk lagringstjänst. Hon kör `sudo gawd extern sätt-upp`, skriver `ny`, lägger upp lagringen under namnet `lager` och anger mappen `Nav-ERP`. Lösenfrasen sparar hon i företagets lösenordshanterare, och på resten trycker hon Enter. När kopian är gjord visar **System → Säkerhetskopiering** den under **Utanför servern**. Till sist skriver hon ut nödbladet och låser in det på en annan plats.
+> **Exempel:** Anna har öppnat ett konto hos en svensk lagringstjänst med S3 och skapat bucketen `min-bucket`. Hon lägger upp lagringen med raden nedan, under namnet `lager`. Sedan kör hon `sudo gawd extern sätt-upp`, skriver `lager` och anger mappen `min-bucket/Nav-ERP`. Lösenfrasen sparar hon i företagets lösenordshanterare, och på resten trycker hon Enter. När kopian är gjord visar **System → Säkerhetskopiering** den under **Utanför servern**. Till sist skriver hon ut nödbladet och låser in det på en annan plats.
+
+#### Lägg upp en S3-lagring
+
+Skriv raden på servern, med nyckelns två delar och adressen från lagringstjänsten i stället för orden med stora bokstäver:
+
+```bash
+sudo -u gawd -H rclone config create lager s3 provider Other access_key_id NYCKELNS-ID secret_access_key HEMLIGA-NYCKELN endpoint https://ADRESSEN
+```
+
+- `lager` är namnet du ger lagringen på servern.
+- Vill tjänsten ha en region lägger du till den sist: `region NAMNET`.
+- Heter kontot som kör gawd `naverp` (se `sudo gawd hjälp`) skriver du det i stället för `gawd`.
+- I Proxmox LXC kör du först `apt install sudo`.
 
 #### Kommandona för kopian utanför servern
 
@@ -607,14 +623,17 @@ Kör samma kommando igen när du vill byta lagring eller ändra hur många kopio
 | `sudo gawd extern kopia` | Tar en kopia nu |
 | `sudo gawd extern prov` | Gör [provet](#provet-varje-manad) nu |
 | `sudo gawd extern lista` | Visar kopiorna som finns hos lagringen |
+| `sudo gawd extern lista 2026-12-20` | Visar kopiorna som de låg den dagen, även de som har raderats sedan dess. Går bara hos en S3-lagring som sparar gamla versioner (se [Efter ett intrång](#efter-ett-intrang)) |
 | `sudo gawd extern hämta <fil>` | Hämtar en kopia och låser upp den, så att den går att läsa in |
+| `sudo gawd extern hämta <fil> 2026-12-20` | Hämtar kopian som den var den dagen, hos samma sorts lagring |
 | `sudo gawd extern arkiv <år>` | Gör ett [årsarkiv](#arsarkivet) för hand |
+| `sudo gawd extern lås` | Provar om servern kan radera kopiorna för gott (se [Raderingslås](#raderingslas)) |
 
-I Proxmox LXC skriver du dem utan `sudo`. `satt-upp` och `hamta` utan prickar går också bra. Är gawd installerat för hand och kommandot `gawd` saknas skriver du `scripts/nav.sh extern …` som servicekontot, i katalogen med `docker-compose.yml`.
+I Proxmox LXC skriver du dem utan `sudo`. `satt-upp`, `hamta` och `las` utan prickar går också bra. Är gawd installerat för hand och kommandot `gawd` saknas skriver du `scripts/nav.sh extern …` som servicekontot, i katalogen med `docker-compose.yml`.
 
 **Hämta en enskild kopia.** Kör `sudo gawd extern lista` och kopiera hela raden med filen du vill ha. Kör sedan `sudo gawd extern hämta <fil>`. Kommandot hämtar filen, kontrollerar att den är hel, låser upp den och lägger den bland säkerhetskopiorna på servern (`/home/gawd/backups/nav-erp`). Till sist visar det två rader: en som öppnar kopian bredvid gawd, för att titta i den (`gawd titta`), och en som läser in den i stället för det som finns i gawd nu (`gawd återställ`).
 
-> **Exempel:** I januari upptäcker ni att någon tog bort priserna på 40 artiklar i oktober. Säkerhetskopiorna på servern går bara 30 dagar tillbaka, men `sudo gawd extern lista` visar `lager:Nav-ERP/manad/2026-10/nav-erp-2026-10-01_0315.sql.gz.gpg`. Anna hämtar filen med `sudo gawd extern hämta` och öppnar den med `sudo gawd titta nav-erp-2026-10-01_0315.sql.gz`, bredvid gawd (se [Titta i en kopia utan att röra gawd](#titta-i-en-kopia-utan-att-rora-gawd)). Där ser hon de gamla priserna och skriver in dem igen i gawd. Alla andra arbetar som vanligt under tiden.
+> **Exempel:** I januari upptäcker ni att någon tog bort priserna på 40 artiklar i oktober. Säkerhetskopiorna på servern går bara 30 dagar tillbaka, men `sudo gawd extern lista` visar `lager:min-bucket/Nav-ERP/manad/2026-10/nav-erp-2026-10-01_0315.sql.gz.gpg`. Anna hämtar filen med `sudo gawd extern hämta` och öppnar den med `sudo gawd titta nav-erp-2026-10-01_0315.sql.gz`, bredvid gawd (se [Titta i en kopia utan att röra gawd](#titta-i-en-kopia-utan-att-rora-gawd)). Där ser hon de gamla priserna och skriver in dem igen i gawd. Alla andra arbetar som vanligt under tiden.
 
 #### Årsarkivet
 
@@ -640,6 +659,7 @@ En kopia som ingen har provat att läsa in vet ingen om den duger. Därför gör
 2. Den läses in i en tillfällig databas, som tas bort efteråt. gawds egen databas rörs inte.
 3. gawd ser efter att kopian har minst lika många bokförda verifikat som gawd hade när den togs.
 4. Den senaste månadskopian och alla årsarkiv läses igenom, för att se att ingen fil är skadad.
+5. Har lagringen [raderingslås](#raderingslas) provas det också, så att servern fortfarande inte kan radera kopiorna.
 
 Resultatet står under **System → Säkerhetskopiering**, till exempel *Kopian har 1 234 artiklar, 412 kundordrar och 2 087 bokförda verifikat, senast A-2026-212.* Gör provet när som helst med `sudo gawd extern prov`.
 
@@ -657,7 +677,83 @@ Varningen säger vad du ska göra, och den försvinner när det är gjort. Ingen
 
 Kommer varningen om en gammal kopia tillbaka efter ett par dagar är den nattliga körningen kanske inte inlagd. Det säger `sudo gawd extern`: *Den nattliga kopian är inte inlagd*. Kör då `sudo gawd extern sätt-upp` och svara ja på att lägga in körningarna.
 
-> **Exempel:** En morgon står det *Ingen ny säkerhetskopia till lager:Nav-ERP sedan den 23 december* i Annas sammanställning. Hon loggar in hos lagringstjänsten och ser att kontot är fullt. Hon köper mer utrymme och kör `sudo gawd extern kopia`. Varningen försvinner när kopian har kommit fram.
+> **Exempel:** En morgon står det *Ingen ny säkerhetskopia till lager:min-bucket/Nav-ERP sedan den 23 december* i Annas sammanställning. Hon loggar in hos lagringstjänsten och ser att kontot är fullt. Hon köper mer utrymme och kör `sudo gawd extern kopia`. Varningen försvinner när kopian har kommit fram.
+
+#### Raderingslås
+
+Den som tar sig in på servern når också lagringen, eftersom servern har nyckeln dit. Utan skydd kan hen radera kopiorna först och förstöra gawd sedan. Hos en S3-tjänst går det att hindra, med två saker som du ställer in **hos lagringstjänsten**:
+
+- **En egen nyckel åt servern**, som får lägga till, läsa och gömma filer men inte radera dem för gott. Det är nyckeln som är skyddet.
+- **Ett lås på filerna i 35 dagar.** Det hjälper om nyckeln av misstag får radera, men inte om den också får häva lås. Därför måste nyckeln vara rätt.
+
+Lagringen sparar då gamla versioner av varje fil. När servern "raderar" en fil göms den bara, och kan hämtas fram igen. gawd kan varken slå på eller stänga av skyddet. Kunde gawd det, så kunde den som har tagit servern det också.
+
+**Det skyddar inte mot allt:**
+
+- De gömda kopiorna finns kvar i 35 dagar. Så länge har ni på er att märka ett intrång. Årsarkiven finns kvar längre.
+- Varningarna i gawd kommer från servern, och den som har tagit den kan stänga av dem. Logga därför in hos lagringstjänsten från en annan dator någon gång i månaden, och se efter att nattens kopia finns.
+- Den som kan logga in på ert konto hos lagringstjänsten kan häva låset eller avsluta kontot. Ha tvåstegsinloggning på kontot, och spara aldrig den inloggningen på servern.
+- Den som har tagit servern kan läsa kopiorna. Låset hindrar bara att de försvinner.
+
+**Fråga tjänsten innan du väljer den:** *Kan jag få en nyckel som får skriva, läsa och gömma filer, men inte radera versioner eller häva lås?* Är svaret nej går det inte att få skyddet där. Inställningarna här är provade mot en testlagring, inte mot någon viss tjänst. Därför provar gawd hur det är hos er.
+
+**Så ställer du in det**, inloggad hos lagringstjänsten med din egen inloggning:
+
+1. Skapa en ny bucket med **versioner** (versioning) och **lås** (object lock) påslagna. Hos många tjänster går låset bara att slå på när bucketen skapas.
+2. Sätt förvalet för låset till **GOVERNANCE** och **35 dagar**. Välj inte COMPLIANCE: då kan ingen radera kopiorna i förtid, inte heller du.
+3. Lägg in [reglerna](#regler-och-rattigheter-for-raderingslaset) (lifecycle) som städar bort det som är gömt. Annars växer lagringen för alltid.
+4. Skapa en egen nyckel åt servern, med [rättigheterna i listan](#regler-och-rattigheter-for-raderingslaset).
+5. Lägg upp lagringen på servern med den nya nyckeln (se [Lägg upp en S3-lagring](#lagg-upp-en-s3-lagring)).
+6. Kör `sudo gawd extern sätt-upp`. Skriv lagringens namn, och mappen precis som i reglerna, med bucketens namn först: `min-bucket/Nav-ERP`.
+7. Skriv ut [nödbladet](#nodbladet).
+
+**Hade ni redan kopior hos lagringstjänsten?** Då finns det två sätt:
+
+- **Ny bucket och ny nyckel.** Följ stegen ovan, men ge lagringen ett nytt namn i steg 5, till exempel `lager2`. Skriv bara det namnet i steg 6, så går kopiorna dit i fortsättningen. De gamla följer inte med. Behåll den gamla bucketen så länge ni behöver dem. Årsarkiven för år som är stängda i gawd görs om i den nya. De som du har gjort för hand gör du om med `sudo gawd extern arkiv <år>`.
+- **Samma bucket och ny nyckel**, om versioner går att slå på i den. Gör steg 2–4 och byt sedan nyckeln på servern: `sudo -u gawd -H rclone config update lager access_key_id NYCKELNS-ID secret_access_key HEMLIGA-NYCKELN`. Kör därefter `sudo gawd extern lås`.
+
+Ta bort den gamla nyckeln hos lagringstjänsten när ingenting använder den längre. Skriv ut ett nytt nödblad och förstör det gamla, som har den gamla nyckeln.
+
+**Prova det** med `sudo gawd extern lås`. Provet lägger upp en liten egen fil och försöker radera den för gott. Kopiorna rörs inte. `sätt-upp` gör samma prov, och det görs om i [provet varje månad](#provet-varje-manad).
+
+| Svaret | Det betyder |
+|---|---|
+| *Provat nu: servern kan inte radera kopiorna på …* | Skyddet fungerar. Raden under säger om filerna också är låsta, och i hur många dagar. |
+| *Lagringen visar inget lås på filerna …* | Nyckeln skyddar, men låset i steg 2 är inte på. |
+| *Provat nu: servern kan radera kopiorna på … för gott.* | Inget skydd. Nyckeln har för stora rättigheter, eller så sparar bucketen inte gamla versioner. *Lagringens lås höll kvar provets fil* betyder att låset är på, men att nyckeln måste bytas. |
+| *Inget är provat: gawd når inte … med S3 …* | Lagringen är av en annan sort, till exempel en NAS, och kan inte få skyddet. |
+| *Det gick inte att prova …* | Raden säger varför. Det säger inget om skyddet. |
+
+- Provet görs bara under `daglig/`, och ser inte om nyckeln får ändra bucketens inställningar. Jämför därför rättigheterna med [listan](#regler-och-rattigheter-for-raderingslaset).
+- gawd minns vilka lagringar som är skyddade. Där göms gamla kopior i stället för att raderas, så lagringen har ungefär 35 dagars fler kopior än du ser i listan.
+- Provet behöver `rclone` 1.60 eller senare. Är serverns äldre, som i Ubuntu 22.04, visar kommandot raderna som lägger in ett nyare.
+- **Vill du bli av med låset** loggar du in hos lagringstjänsten och stänger av förvalet från steg 2. Kör sedan `sudo gawd extern lås`. När det svarar *Lagringen visar inget lås på filerna* är det gjort. Kopior som redan är låsta är det tills deras 35 dagar har gått.
+- Servern kan fortfarande inte radera kopiorna, eftersom det är nyckeln som hindrar den. Ska den få det ger du den en nyckel som får radera versioner, och kör `sudo gawd extern lås` en gång till. Då svarar det att servern kan radera kopiorna. Att det ber dig rätta det kan du bortse från.
+
+#### Efter ett intrång
+
+Har lagringen [raderingslås](#raderingslas) finns kopiorna från före intrånget kvar i 35 dagar, även om någon har raderat eller skrivit över dem. Följ listan från början till slut:
+
+1. Logga in hos lagringstjänsten **från en annan dator**. Ta bort serverns nyckel och skapa en ny med samma rättigheter.
+2. Gör steg 1–5 under [Ny server när den gamla är borta](#ny-server-nar-den-gamla-ar-borta). I raden från nödbladet skriver du den nya nyckeln i stället för den gamla.
+3. Välj en dag före intrånget, och visa kopiorna som de låg då: `sudo gawd extern lista 2026-12-20`. Det gäller slutet av dagen, klockan 24.00 svensk tid.
+4. Hämta den nyaste under `daglig` med samma datum sist: `sudo gawd extern hämta <raden> 2026-12-20`. Läs in den med raden som börjar med *Läs in den med*.
+5. Kör `sudo gawd extern sätt-upp` en gång till, med Enter på varje fråga. Nu tas en kopia varje natt igen, och skyddet provas från den nya servern. Säger provet att en dagskopia inte går att öppna är det troligen en fil som någon annan har lagt dit. Den tar du bort i steg 7.
+6. Byt allas lösenord under **System → Användare**, och de lösenord och nycklar till andra tjänster som finns under System. Den som tog servern kan ha läst dem.
+7. Ta fram månadskopiorna som ni vill ha kvar, och ta bort filerna som någon annan har lagt dit, så som det står nedan. Kör sedan `sudo gawd extern kopia` och `sudo gawd extern prov`.
+8. Skriv ut ett nytt [nödblad](#nodbladet) och förstör det gamla.
+
+Kör aldrig `rclone purge` eller `rclone backend cleanup-hidden` med inloggningen som kan häva låset. De raderar just de gömda, hela kopiorna.
+
+**Ta fram månadskopiorna inom 35 dagar från intrånget.** Sedan städas de gömda bort för gott. Logga in hos lagringstjänsten med din egen inloggning, och visa versionerna av filerna under `manad/`. Varje kopia har två filer, och den ena slutar på `.sha256`.
+
+- **Filen fanns i listan i steg 3:** ta bort raderingsmarkeringen (delete marker) som ligger överst, så syns filen igen. Ta aldrig bort en version. Låset på en gammal månadskopia har gått ut, så den vore borta för gott.
+- **Filen fanns i listan, men har mer än en version:** någon har skrivit över den. Hämta den som i steg 4. Ta sedan bort den som filerna i nästa punkt.
+- **Filen fanns inte i listan:** någon annan har lagt dit den. Sluta visa versionerna och ta bort filen, en i taget. Då göms den bara, så blev det fel går den att ta fram igen.
+
+Gör likadant under `daglig/` och `arkiv/`. Årsarkiven städas aldrig bort, så de har ingen brådska.
+
+> **Exempel:** På tisdagsmorgonen den 22 december går gawd inte att öppna, och `sudo gawd extern lista` visar inga kopior alls. Någon har tagit sig in på servern under natten. Anna byter nyckeln hos lagringstjänsten från sin egen dator och installerar gawd på en ny server. Där visar `sudo gawd extern lista 2026-12-21` alla kopior som fanns kvar på måndagskvällen. Hon hämtar den nyaste med samma datum, och gawd är som klockan 03.15 i måndags. Det som skrevs in under måndagen lägger de in på nytt.
 
 #### Lösenfrasen
 
@@ -674,7 +770,8 @@ När servern är borta behövs det som bara fanns på den. Nödbladet samlar det
 - adressen till gawd, versionen, katalogen och kontot
 - krypteringsnyckeln `SECRETS_KEY` och lösenfrasen
 - för varje lagring: raden som lägger upp den på en ny server, och tomma rader för vem kontot hos lagringstjänsten står på och var inloggningen finns
-- stegen på en ny server, i ordning.
+- stegen på en ny server, i ordning
+- för en lagring med [raderingslås](#raderingslas): en tom rad för var inloggningen som kan häva låset finns, och vad du gör först efter ett [intrång](#efter-ett-intrang).
 
 Så skriver du ut det:
 
@@ -703,7 +800,7 @@ Ta fram [nödbladet](#nodbladet). Stegen står också på det, med era egna vär
 3. Installera programmen för kopiorna: `sudo apt install gnupg rclone`.
 4. Lägg upp lagringen med raden som står under dess namn på nödbladet. Den börjar med `sudo -u gawd -H rclone config create`.
 5. Kör `sudo gawd extern sätt-upp`. Svara med lagringens namn och mapp som de står på bladet. Har ni flera lagringar anger du dem en i taget. Tryck Enter när alla är inlagda, och skriv lösenfrasen när den efterfrågas. Svara ja på frågan *Ska gawd på den här servern ersättas med en kopia därifrån?* Då tas ingen kopia av den tomma databasen.
-6. Kör `sudo gawd extern lista` och välj den nyaste raden under `daglig`. Datumet står i namnet.
+6. Kör `sudo gawd extern lista` och välj den nyaste raden under `daglig`. Datumet står i namnet. Har någon raderat eller förstört kopiorna gör du som under [Efter ett intrång](#efter-ett-intrang).
 7. Hämta den med `sudo gawd extern hämta <raden>`.
 8. Läs in den med raden som steg 7 slutar med: `sudo gawd återställ "<fil>"` (se [Återställa en säkerhetskopia](#aterstalla-en-sakerhetskopia)).
 9. Kör `sudo gawd extern sätt-upp` en gång till, med Enter på varje fråga. Nu tas en kopia varje natt igen, från den nya servern.
@@ -720,11 +817,89 @@ För den som sköter servern. Inställningarna står i `~/.config/nav-erp-backup
 
 - `DAILY_DAYS` är antalet dagar och `MONTHLY_COPIES` antalet månader. Saknas `MONTHLY_COPIES` gäller `MONTHLY_YEARS`, antalet år, som i äldre versioner. De ska vara hela tal, minst 1. Annars rensas ingenting, och loggen säger vilken inställning som är fel.
 - Det som räknas är dagar och månader **som har en kopia**, hur gamla de än är. Slutar en lagring att ta emot kopior töms den alltså inte. En ny server som använder samma lagring rensar bort den gamla serverns kopior först när den har fått egna.
+- Mappar med ett datum som inte har varit än räknas inte och rensas inte. Loggen säger till om de finns.
+- `LOCKED_REMOTES` är lagringarna där gawd har provat att servern inte kan radera kopiorna. Raden skrivs av `sätt-upp` och `lås`. Ändra den inte för hand: på en lagring som står där göms gamla kopior bara.
 - Varje lagring rensas för sig, efter att nattens kopia har laddats upp. Går databasen inte att kopiera rensas ingenting.
 - Varje fil har en `.sha256`-fil bredvid sig, med en kontrollsumma. Den laddas upp sist.
 - Körs kopian av ett annat konto på servern, till exempel root, säger `sudo gawd extern` vilket. Den fortsätter att gå som förut. Vill du ändra den kör du `sudo gawd extern sätt-upp`, som visar raden att skriva.
 - Utan `sudo` kan kommandot inte se de andra kontona. Då frågar `sätt-upp` *Körs kopian utanför servern redan av ett annat konto på den här servern?*, men bara när gawd känner till kopior som kontot saknar inställningar för. Svara nej om gawd är flyttat hit från en annan server.
 - Skripten är `scripts/offsite-backup.sh` och `scripts/offsite-restore.sh`. De körs av servicekontots cron klockan 03.15 varje natt och klockan 05 den 1:a varje månad.
+
+#### Regler och rättigheter för raderingslåset
+
+Till steg 3 och 4 under [Raderingslås](#raderingslas).
+
+**Reglerna**, för en tjänst som tar emot dem som JSON. Heter er mapp något annat än `Nav-ERP` byter du det på båda ställena. Annars städas ingenting, och lagringen växer.
+
+```json
+{
+  "Rules": [
+    {
+      "ID": "gawd-daglig",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "Nav-ERP/daglig/" },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 35 },
+      "Expiration": { "ExpiredObjectDeleteMarker": true }
+    },
+    {
+      "ID": "gawd-manad",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "Nav-ERP/manad/" },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 35 },
+      "Expiration": { "ExpiredObjectDeleteMarker": true }
+    }
+  ]
+}
+```
+
+Ställer du in dem för hand ska gamla versioner (noncurrent versions) tas bort efter 35 dagar under `Nav-ERP/daglig/` och `Nav-ERP/manad/`. Ta också bort ensamma raderingsmarkeringar (expired delete markers) där. Avbrutna uppladdningar (incomplete multipart uploads) kan tas bort efter 7 dagar. Lägg **ingen** regel på `Nav-ERP/arkiv/`: där skulle ett årsarkiv som någon har gömt eller skrivit över försvinna.
+
+**Rättigheterna för serverns nyckel.** Byt `min-bucket` mot namnet på er bucket:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket", "s3:ListBucketVersions", "s3:GetBucketVersioning", "s3:GetBucketLocation"],
+      "Resource": ["arn:aws:s3:::min-bucket"]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:GetObjectVersion",
+        "s3:GetObjectRetention",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Resource": ["arn:aws:s3:::min-bucket/*"]
+    },
+    {
+      "Effect": "Deny",
+      "Action": ["s3:DeleteObjectVersion", "s3:BypassGovernanceRetention", "s3:PutObjectRetention", "s3:PutObjectLegalHold"],
+      "Resource": ["arn:aws:s3:::min-bucket/*"]
+    },
+    {
+      "Effect": "Deny",
+      "Action": [
+        "s3:PutBucketObjectLockConfiguration",
+        "s3:PutBucketVersioning",
+        "s3:PutLifecycleConfiguration",
+        "s3:PutBucketPolicy",
+        "s3:DeleteBucketPolicy",
+        "s3:DeleteBucket"
+      ],
+      "Resource": ["arn:aws:s3:::min-bucket"]
+    }
+  ]
+}
+```
+
+`s3:DeleteObject` ska vara med. Den gömmer bara, och behövs för att gawd ska kunna rensa gamla kopior. De två sista delarna säger vad nyckeln **aldrig** får: radera versioner, röra låset, och ändra bucketens inställningar.
 
 ## Windows
 

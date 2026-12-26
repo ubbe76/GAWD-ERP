@@ -111,7 +111,7 @@ describe("gawd nödblad", () => {
     // Every value as rclone keeps it, the empty one left out, and each one
     // word for the shell.
     expect(run.stdout).toContain(
-      "      sudo -u gawd -H rclone config create lager s3 provider='Other' access_key_id='AKPROV123' secret_access_key='hemlig/nyckel+1' endpoint='https://s3.lagring.example' acl='private' --no-obscure\n"
+      "      sudo -u gawd -H rclone config create --no-obscure -- lager s3 provider 'Other' access_key_id 'AKPROV123' secret_access_key 'hemlig/nyckel+1' endpoint 'https://s3.lagring.example' acl 'private'\n"
     );
     // rclone is never left to ask for a password.
     for (const call of readFileSync(join(one.fake, "rclone-calls"), "utf8").trim().split("\n")) expect(call).toMatch(/^--ask-password=false /);
@@ -128,7 +128,7 @@ describe("gawd nödblad", () => {
         " 3. Stäng Anteckningar utan att spara.\n" +
         " 4. Rensa urklippshistoriken: Windows-tangenten + V, sedan Rensa alla.\n" +
         " 5. Förvara bladet inlåst, utanför lokalen där servern står.\n" +
-        "Skriv ut ett nytt blad när lagringen eller lösenfrasen har ändrats.\n"
+        "Skriv ut ett nytt blad när du har bytt lagring, eller lösenord eller nyckel till\nden, och förstör det gamla.\n"
     );
     expect(run.stderr).not.toContain(SECRETS_KEY);
     expect(run.stdout).not.toContain("Anteckningar");
@@ -169,7 +169,7 @@ describe("gawd nödblad", () => {
         "    och lägg in den hos lagringstjänsten. Det som ska läggas in visas med:\n" +
         "      sudo cat /home/gawd/.ssh/gawd-lagring.pub\n" +
         "    Läggs upp på en ny server med den här raden. Skriv allt på en rad:\n" +
-        "      sudo -u gawd -H rclone config create nas sftp host='nas.example' user='gawd' port='2222' key_file='/home/gawd/.ssh/gawd-lagring' shell_type='unix' --no-obscure\n"
+        "      sudo -u gawd -H rclone config create --no-obscure -- nas sftp host 'nas.example' user 'gawd' port '2222' key_file '/home/gawd/.ssh/gawd-lagring' shell_type 'unix'\n"
     );
     // The password of the old key file opens nothing.
     expect(stdout).not.toContain("key_file_pass");
@@ -181,8 +181,8 @@ describe("gawd nödblad", () => {
   it("has a password as rclone's file holds it, whatever order and other lines the file has", () => {
     const one = installation({ nas: `# flyttad 2026\n${SFTP_PASSWORD}port = \n; gammal = rad\n`, wd: "type = webdav\nurl = https://moln.example/dav\npass = abc_DEF-123\n" }, "nas:kopior wd:gawd");
     const { stdout } = one.sheet();
-    expect(stdout).toContain(`      sudo -u gawd -H rclone config create nas sftp pass='${OBSCURED}' host='nas.example' user='o'\\''brien x' --no-obscure\n`);
-    expect(stdout).toContain("      sudo -u gawd -H rclone config create wd webdav url='https://moln.example/dav' pass='abc_DEF-123' --no-obscure\n");
+    expect(stdout).toContain(`      sudo -u gawd -H rclone config create --no-obscure -- nas sftp pass '${OBSCURED}' host 'nas.example' user 'o'\\''brien x'\n`);
+    expect(stdout).toContain("      sudo -u gawd -H rclone config create --no-obscure -- wd webdav url 'https://moln.example/dav' pass 'abc_DEF-123'\n");
     expect(stdout).not.toContain("ENCRYPTED");
     expect(stdout).not.toContain("flyttad");
     expect(stdout).not.toContain("gammal");
@@ -195,7 +195,7 @@ describe("gawd nödblad", () => {
   // Seen in rclone 1.60.1 and 1.76.1: secret_access_key a"b`c.
   it("leaves out the quotes that rclone's file puts around a value", () => {
     const one = installation({ lager: 'type = s3\nsecret_access_key = """a"b`c"""\nregion = "norr"\n' });
-    expect(one.sheet().stdout).toContain("      sudo -u gawd -H rclone config create lager s3 secret_access_key='a\"b`c' region='\"norr\"' --no-obscure\n");
+    expect(one.sheet().stdout).toContain("      sudo -u gawd -H rclone config create --no-obscure -- lager s3 secret_access_key 'a\"b`c' region '\"norr\"'\n");
   });
 
   it("leaves a sign-in token out, makes the line end without a web browser, and says how to sign in again", () => {
@@ -204,7 +204,7 @@ describe("gawd nödblad", () => {
     // Without the token and without --non-interactive, rclone waits for a web
     // browser on the server.
     expect(stdout).toContain(
-      "      sudo -u gawd -H rclone config create moln onedrive drive_id='b!abc123' drive_type='business' --no-obscure --non-interactive\n" +
+      "      sudo -u gawd -H rclone config create --no-obscure --non-interactive -- moln onedrive drive_id 'b!abc123' drive_type 'business'\n" +
         "    Inloggningen står inte här. Raden ovan svarar med en text inom { }, som inte\n" +
         "    betyder något här. Logga sedan in på nytt med:\n" +
         "      sudo -u gawd -H rclone config reconnect moln:\n" +
@@ -218,7 +218,7 @@ describe("gawd nödblad", () => {
   it("brings along the storage that another one is built on, once", () => {
     const one = installation({ skyddad: CRYPT, moln: DRIVE, lager: S3, annan: "type = alias\nremote = lager:arkiv\n" }, "skyddad:gawd moln:gawd-oskyddad");
     const { stdout } = one.sheet();
-    expect(stdout).toContain("      sudo -u gawd -H rclone config create skyddad crypt remote='moln:hemligt/gawd' password='Zm9vYmFy-obscured' filename_encryption='standard' --no-obscure\n");
+    expect(stdout).toContain("      sudo -u gawd -H rclone config create --no-obscure -- skyddad crypt remote 'moln:hemligt/gawd' password 'Zm9vYmFy-obscured' filename_encryption 'standard'\n");
     expect(stdout).toContain("    skyddad bygger på lagringen moln, som också ska läggas upp:\n\n  Lagringen moln\n");
     expect(stdout.match(/^ {2}Lagringen /gm)).toEqual(["  Lagringen ", "  Lagringen "]);
     // The ones the copy does not use are not on the sheet.
@@ -229,10 +229,18 @@ describe("gawd nödblad", () => {
   it("quotes a name and a value that the shell would read as something else", () => {
     const one = installation({ "min.lagring": "type = alias\nremote = /mnt/disk\nnote = it's = $HOME `id`\n" }, "min.lagring:x");
     const { stdout } = one.sheet();
-    expect(stdout).toContain("      sudo -u gawd -H rclone config create 'min.lagring' alias remote='/mnt/disk' note='it'\\''s = $HOME `id`' --no-obscure\n");
+    expect(stdout).toContain("      sudo -u gawd -H rclone config create --no-obscure -- 'min.lagring' alias remote '/mnt/disk' note 'it'\\''s = $HOME `id`'\n");
     // What the shell makes of that line is the name and the values again.
-    const line = /config create (.*) --no-obscure/.exec(stdout)![1]!;
-    expect(spawnSync("bash", ["-c", `printf '%s|' ${line}`], { encoding: "utf8" }).stdout).toBe("min.lagring|alias|remote=/mnt/disk|note=it's = $HOME `id`|");
+    const line = /config create --no-obscure -- (.*)/.exec(stdout)![1]!;
+    expect(spawnSync("bash", ["-c", `printf '%s|' ${line}`], { encoding: "utf8" }).stdout).toBe("min.lagring|alias|remote|/mnt/disk|note|it's = $HOME `id`|");
+  });
+
+  // The rclone of Ubuntu 22.04 (1.53) takes <key>=<value> <key>=<value> for one
+  // setting, and says that all went well. A value may begin with a hyphen: an
+  // obscured password is base64url.
+  it("has each setting as its name and its value, after the options", () => {
+    const one = installation({ nas: "type = sftp\nhost = nas.example\npass = -abc=\n" }, "nas:gawd");
+    expect(one.sheet().stdout).toContain("      sudo -u gawd -H rclone config create --no-obscure -- nas sftp host 'nas.example' pass '-abc='\n");
   });
 
   it("leaves a line to fill in when rclone's settings are locked with a password, and shows none of them", () => {
@@ -307,6 +315,33 @@ describe("gawd nödblad", () => {
     expect(setup).toContain('agrees "Ska gawd på den här servern ersättas med en kopia därifrån?" j');
     expect(setup).toContain("Den står på nödbladet.");
     expect(readScript("offsite-restore.sh")).toContain('echo "Läs in den med: ${NAV_CMD:-sudo gawd} återställ \\"$out\\""');
+  });
+
+  it("says what to do first after an intrusion where the server cannot delete the copies, and what never to run", () => {
+    const one = installation({ lager: S3, nas: SFTP }, "lager:Nav-ERP nas:kopior/gawd");
+    const plain = one.sheet().stdout;
+    expect(plain).not.toContain("Raderingslås");
+    writeFileSync(join(one.settings, "config"), "LOCKED_REMOTES='lager:Nav-ERP moln:gammal'\n", { flag: "a" });
+    const { stdout } = one.sheet();
+    const part = stdout.slice(stdout.indexOf("\n  Raderingslås\n"), stdout.indexOf("SÅ FÅR DU TILLBAKA GAWD"));
+    expect(part).toContain("    Servern kan inte radera kopiorna för gott på: lager:Nav-ERP\n    Inloggningen som kan häva låset på lager:Nav-ERP finns: ____");
+    expect([...part.matchAll(/^ {9}(sudo .*)$/gm)].map((match) => match[1])).toEqual(["sudo gawd extern lista ÅÅÅÅ-MM-DD", "sudo gawd extern hämta <raden> ÅÅÅÅ-MM-DD"]);
+    // The key in the line above is the intruder's too: that comes first.
+    expect(part.replace(/\n {7}(?=\S)/g, " ")).toContain(
+      "    Har någon brutit sig in på servern:\n     - Logga först in hos lagringstjänsten från en annan dator. Ta bort serverns nyckel och skapa en ny med samma rättigheter. Skriv den nya nyckeln i raden här ovan, i stället för den gamla.\n     - Följ sedan stegen här under, men skriv en dag före intrånget i steg 6 och 7:\n"
+    );
+    // Those are the steps that list and fetch.
+    const steps = stdout.slice(stdout.indexOf("SÅ FÅR DU TILLBAKA GAWD"));
+    expect(steps).toMatch(/^ 6\..*\n(?: {4}.*\n)*? +sudo gawd extern lista$/m);
+    expect(steps).toMatch(/^ 7\..*\n(?: {4}.*\n)*? +sudo gawd extern hämta /m);
+    expect(part).toContain("gör resten av stegen under Efter ett intrång i manualen.");
+    expect(readFileSync(new URL("../../../docs/manual/drift-utveckling.md", import.meta.url), "utf8")).toContain("\n#### Efter ett intrång\n");
+    expect(part).toContain("Kör aldrig rclone purge eller rclone backend cleanup-hidden");
+    // A line about a storage that is not in use says nothing.
+    expect(part).not.toContain("moln");
+    // The rest of the sheet is as it was.
+    const without = (text: string) => text.replace(/^.*(skapat|Utskrivet).*$/gim, "");
+    expect(without(stdout.replace(part, "\n"))).toBe(without(plain));
   });
 
   // The setup asks about a storage again after each one: Enter at the second

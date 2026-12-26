@@ -1,5 +1,5 @@
-import { spawn } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { appendFileSync, existsSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import {
@@ -355,5 +355,339 @@ describe("offsite-restore.sh", () => {
     const damaged = installation.restore(verb, `${NAS}/daglig/${DAY}/${FILE}`, "skadat");
     expect(damaged.status).toBe(1);
     expect(damaged.output).toContain(`FEL: kontrollsumman stämmer inte för ${FILE}`);
+  });
+});
+
+// Raderingslås: what is proved about each storage, and the copies as they
+// were on a day. The storages are the stand-in's (RCLONE_S3 in
+// helpers/offsite-installation.ts), which answers as the real ones did.
+describe("offsite-restore.sh lås", () => {
+  const LIMITS = "Provet gjordes bara under daglig/. Förbudet att radera ska gälla hela bucketen, och\nnyckeln får inte ändra lagringens inställningar: jämför med listan i manualen.\n";
+  const CANNOT = `Provat nu: servern kan inte radera kopiorna på ${LAGER}.\n`;
+  const CAN = `Provat nu: servern kan radera kopiorna på ${LAGER} för gott.\nDen som tar sig in på servern kan alltså göra det också.\n`;
+  const empty = (s3: string, config = "") => {
+    const installation = offsiteInstallation(config, [LAGER]);
+    installation.set("s3", s3);
+    return installation;
+  };
+  const config = (installation: Installation) => readFileSync(join(installation.settings, "config"), "utf8");
+  const locked = (installation: Installation) => /^LOCKED_REMOTES=.*$/m.exec(config(installation))?.[0] ?? null;
+
+  it.each([
+    ["hides GOVERNANCE", `${CANNOT}Lagringen låser dessutom varje ny kopia i 35 dagar.\n`],
+    ["hides COMPLIANCE", `${CANNOT}Lagringen låser dessutom varje ny kopia i 35 dagar. Ingen kan radera den i\nförtid, inte heller du.\n`],
+    ["hides none", `${CANNOT}Lagringen visar inget lås på filerna: det är nyckeln på servern som skyddar dem.\n`],
+  ])("says that the server cannot delete, and remembers it: %s", (storage, says) => {
+    const installation = empty(`lager ${storage}\n`);
+    const before = config(installation);
+    const run = installation.restore("lås");
+    expect(run.status, run.output).toBe(0);
+    expect(run.stdout).toContain(`== ${LAGER}\n${says}\n${LIMITS}`);
+    expect(config(installation)).toBe(`${before}LOCKED_REMOTES='${LAGER}'\n`);
+    expect(statSync(join(installation.settings, "config")).mode & 0o777).toBe(0o600);
+    // What rclone shows of its headers has the key's id and signature.
+    expect(run.output).not.toMatch(/HEMLIG-ID|Signature/);
+    // Nothing shows of the test, and once more changes nothing.
+    expect(installation.restore("lista").stdout).not.toContain("las-prov");
+    const after = config(installation);
+    expect(installation.restore("las").status).toBe(0);
+    expect(config(installation)).toBe(after);
+  });
+
+  // Where only the lock kept the file, that is said too: it is what was seen.
+  const HELD = "Lagringens lås höll kvar provets fil. Det räcker inte: låset gäller bara de nyaste\nkopiorna, och en nyckel med för stora rättigheter kan ofta häva det också.\n";
+  it.each([
+    ["deletes GOVERNANCE", HELD],
+    ["deletes COMPLIANCE", HELD],
+    ["partly GOVERNANCE", HELD],
+    ["deletes none", ""],
+    ["deletes unversioned", ""],
+    ["hides unversioned", ""],
+  ])("says that the server can delete, and what to do: %s", (storage, held) => {
+    const installation = empty(`lager ${storage}\n`);
+    const run = installation.restore("lås");
+    expect(run.status, run.output).toBe(0);
+    expect(run.stdout).toContain(`== ${LAGER}\n${CAN}${held}Rätta det hos lagringstjänsten.`);
+    expect(run.stdout).toContain("Så gör du: Raderingslås i manualen. Prova sedan igen med:\n  sudo gawd extern lås\n");
+    expect(run.stdout).not.toContain("kan inte radera");
+    expect(locked(installation)).toBeNull();
+  });
+
+  it("proves nothing when the storage does not answer, whatever it stops at, and forgets nothing", () => {
+    for (const [refuses, why] of [
+      [`rcat ${LAGER}/*`, "lagringen svarar inte"],
+      [`delete ${LAGER}/*`, "lagringen svarar inte"],
+      // The file is hidden and its version is there, as when it is protected.
+      [`purge ${LAGER}/*`, "lagringen svarade inte som väntat"],
+      [`lsf ${LAGER}/*`, "lagringen svarar inte"],
+    ] as const) {
+      const installation = empty("lager hides GOVERNANCE\n", `LOCKED_REMOTES='${LAGER}'\n`);
+      installation.set("refuses", refuses);
+      const run = installation.restore("lås");
+      expect(run.status, refuses).toBe(1);
+      expect(run.stdout, refuses).toContain(`Det gick inte att prova ${LAGER}: ${why}.\n`);
+      expect(run.stdout).toContain("Det säger inget om skyddet. Prova igen om en stund med:\n  sudo gawd extern lås\n");
+      expect(run.stdout).not.toContain("Provat nu");
+      expect(locked(installation)).toBe(`LOCKED_REMOTES='${LAGER}'`);
+    }
+  });
+
+  it("proves nothing with a key that may not hide files either: gawd could not clear away", () => {
+    const run = empty("lager adds GOVERNANCE\n").restore("lås");
+    expect(run.status).toBe(1);
+    expect(run.stdout).toContain(`Det gick inte att prova ${LAGER}: servern får inte ta bort filer alls där, och då kan gawd inte rensa gamla kopior.\n`);
+  });
+
+  it("names the right that the test needs when the key may not see whether there are versions: rclone then only hides", () => {
+    const run = empty("lager blind GOVERNANCE\n").restore("lås");
+    expect(run.status).toBe(1);
+    expect(run.stdout).toContain(`Det gick inte att prova ${LAGER}: servern får inte se om lagringen sparar gamla versioner (s3:GetBucketVersioning).\n`);
+    // Waiting does not help.
+    expect(run.stdout).toContain("Det säger inget om skyddet. Rätta det, som i manualen under Raderingslås, och\nprova igen med:\n  sudo gawd extern lås\n");
+    expect(run.stdout).not.toContain("Provat nu");
+  });
+
+  it("counts the days by the storage's clock, not the server's", () => {
+    const installation = empty("lager hides GOVERNANCE\n");
+    installation.set("s3-ahead", String(3 * 86400));
+    expect(installation.restore("lås").stdout).toContain("låser dessutom varje ny kopia i 35 dagar.");
+  });
+
+  it("says how to get a newer rclone when the server's is too old, which would look like a protection", () => {
+    const installation = empty("lager deletes GOVERNANCE\n");
+    installation.set("rclone-version", "1.53.4-DEV");
+    const run = installation.restore("lås");
+    expect(run.status).toBe(1);
+    expect(run.stdout).toContain("Programmet rclone på servern är för gammalt: 1.53.4, och det behövs 1.60 eller\nsenare.");
+    expect(run.stdout).toContain("~/.local/bin");
+    expect(run.stdout).not.toContain("Provat nu");
+    expect(locked(installation)).toBeNull();
+    expect(installation.rcloneCalls().filter((call) => /rcat|purge/.test(call))).toEqual([]);
+  });
+
+  it("says that a storage of another kind has no such protection", () => {
+    const run = offsiteInstallation("", [NAS]).restore("lås");
+    expect(run.status, run.output).toBe(0);
+    expect(run.stdout).toContain(`Inget är provat: gawd når inte ${NAS} med S3, och raderingslås finns bara\nhos en S3-lagring.`);
+    expect(run.stdout).not.toContain("Provet gjordes");
+  });
+
+  it("writes the whole line from the storages of today, in place of the old one", () => {
+    const installation = offsiteInstallation(`LOCKED_REMOTES='moln:gammal ${NAS}'\nDAILY_DAYS=30\n`);
+    installation.set("s3", "lager hides GOVERNANCE\nnas deletes GOVERNANCE\n");
+    const before = config(installation);
+    expect(installation.restore("lås").status).toBe(0);
+    expect(config(installation)).toBe(before.replace(/^LOCKED_REMOTES=.*$/m, `LOCKED_REMOTES='${LAGER}'`));
+  });
+
+  // It means that the server was tried and cannot delete there, whatever the
+  // key may do besides.
+  it("forgets a storage where the server can delete, whether its key may make a bucket or not", () => {
+    for (const key of ["deletes", "partly"]) {
+      const installation = empty(`lager ${key} GOVERNANCE\n`, `LOCKED_REMOTES='${LAGER}'\n`);
+      expect(installation.restore("lås").status).toBe(0);
+      expect(locked(installation), key).toBe("LOCKED_REMOTES=''");
+    }
+  });
+
+  it("gives up a storage that says nothing at all, at every step and within a minute for each", () => {
+    for (const step of ["rcat", "lsl", "delete", "purge", "lsf"]) {
+      const installation = empty("lager hides GOVERNANCE\n", `LOCKED_REMOTES='${LAGER}'\n`);
+      const limits = installation.shortLimits();
+      installation.set("hangs", `${step} ${LAGER}/*`);
+      const run = installation.restore("lås");
+      // The lock's days are extra: without them the protection is proved still.
+      expect(run.status, `${step} ${run.output}`).toBe(step === "lsl" ? 0 : 1);
+      expect(locked(installation)).toBe(`LOCKED_REMOTES='${LAGER}'`);
+      expect(Math.max(...limits().map(([seconds]) => seconds))).toBe(60);
+    }
+  }, 60_000);
+
+  it("waits for its turn", () => {
+    const installation = empty("lager hides GOVERNANCE\n");
+    const holder = spawn("flock", [join(installation.settings, "las"), "sleep", "30"], { stdio: "ignore", detached: true });
+    try {
+      const until = Date.now() + 5000;
+      while (spawnSync("flock", ["-n", join(installation.settings, "las"), "true"]).status === 0 && Date.now() < until);
+      const run = installation.restore("lås");
+      expect(run.status).toBe(1);
+      expect(run.output).toContain("Kopian eller provet körs just nu. Försök igen när det är klart.");
+      expect(installation.rcloneCalls()).toEqual([]);
+    } finally {
+      process.kill(-holder.pid!);
+    }
+  });
+});
+
+describe("offsite-restore.sh verifiera and dates that have not come", () => {
+  it("tests the newest real copies, not folders that somebody else has put there", () => {
+    const installation = install();
+    for (const folder of ["daglig/2027-01-03", "daglig/2031-05-01", "manad/2027-02", "manad/2031-05"]) installation.put(`${LAGER}/${folder}`);
+    const run = verify(installation);
+    expect(run.status, run.output).toBe(0);
+    expect(logged(run.stdout, "OK")).toContain(`månadskopian 2026-12 på ${LAGER} är hel`);
+    expect(run.output).not.toContain("2031");
+    expect(result(installation)![2]).toBe("ok");
+  });
+
+  it("has no copy to test where there are only such folders", () => {
+    const installation = offsiteInstallation("", [LAGER]);
+    installation.put(`${LAGER}/daglig/2031-05-01`);
+    const run = verify(installation);
+    expect(run.status).toBe(1);
+    expect(run.output).toContain(`Det finns ingen daglig kopia på ${LAGER}.`);
+  });
+});
+
+describe("offsite-restore.sh verifiera and raderingslås", () => {
+  const installLocked = () => {
+    const installation = offsiteInstallation(`LOCKED_REMOTES='${LAGER}'\n`, [LAGER]);
+    installation.set("s3", "lager hides GOVERNANCE\n");
+    expect(installation.backup().status).toBe(0);
+    installation.set("now", TEST_TIME);
+    return installation;
+  };
+
+  it("tests the protection too", () => {
+    const run = verify(installLocked());
+    expect(run.status, run.output).toBe(0);
+    expect(logged(run.stdout, "OK")).toContain(`servern kan inte radera kopiorna på ${LAGER}`);
+  });
+
+  it("fails when the server's key can delete by now, and says that the copies can be read", () => {
+    const installation = installLocked();
+    installation.set("s3", "lager deletes GOVERNANCE\n");
+    const run = verify(installation);
+    expect(run.status).toBe(1);
+    const text = `Kopiorna går att läsa in, men skyddet på ${LAGER} är borta: servern kan radera kopiorna där för gott. Se vad du ska göra: sudo gawd extern lås.`;
+    expect(logged(run.stdout, "FEL")).toContain(`säkerhetskopian klarade inte provet. ${text}`);
+    expect(result(installation)!.at(-1)).toBe(text);
+    expect(installation.reported()).toBe(installation.stateText());
+  });
+
+  it("points at the older versions when the copies are gone", () => {
+    const installation = installLocked();
+    rmSync(installation.target(`${LAGER}/daglig`), { recursive: true });
+    const run = verify(installation);
+    expect(run.status).toBe(1);
+    expect(run.output).toContain(`Det finns ingen daglig kopia på ${LAGER}. De äldre versionerna kan finnas kvar: sudo gawd extern lista ÅÅÅÅ-MM-DD.`);
+    // On a storage without a lock nothing promises that.
+    installation.writeConfig("");
+    expect(verify(installation).output).not.toContain("versionerna");
+  });
+});
+
+describe("offsite-restore.sh with a day", () => {
+  const daily = (day: string) => `${LAGER}/daglig/${day}/nav-erp-${day}_0315.sql.gz.gpg`;
+  // Copies from three nights, and an intrusion on the fourth day with the
+  // server's own key: everything hidden, and the newest written over.
+  const attacked = () => {
+    const installation = offsiteInstallation(`LOCKED_REMOTES='${LAGER}'\n`, [LAGER]);
+    installation.set("s3", "lager hides GOVERNANCE\n");
+    for (const day of ["2026-12-18", "2026-12-19", "2026-12-20"]) {
+      installation.set("now", `${day} 03:15`);
+      expect(installation.backup().status).toBe(0);
+    }
+    installation.set("now", "2026-12-21 12:00");
+    const rclone = (...args: string[]) => expect(spawnSync(join(installation.bin, "rclone"), args, { env: { ...installation.env, RCLONE_S3_NO_CHECK_BUCKET: "true" }, input: "skrap" }).status).toBe(0);
+    rclone("delete", LAGER);
+    rclone("rcat", daily("2026-12-20"));
+    installation.set("now", "2026-12-26 10:00");
+    return installation;
+  };
+
+  it("lists and fetches the copies as they were then, though they were hidden and written over", () => {
+    const installation = attacked();
+    expect(installation.restore("lista").stdout).not.toContain("2026-12-19");
+    const list = installation.restore("lista", "2026-12-20");
+    expect(list.status, list.output).toBe(0);
+    expect(list.stdout).toContain("Kopiorna som de låg vid slutet av 2026-12-20 (klockan 24.00 svensk tid)");
+    for (const day of ["2026-12-18", "2026-12-19", "2026-12-20"]) expect(list.stdout).toContain(`   ${daily(day)}\n`);
+    expect(list.stdout).toContain("\nHämta en av dem som den var då: sudo gawd extern hämta <fil> 2026-12-20\n");
+    expect(installation.restore("lista", "2026-12-18").stdout).not.toContain("2026-12-19_0315");
+
+    const spoilt = installation.restore("hämta", daily("2026-12-20"), "hämtat");
+    expect(spoilt.status).toBe(1);
+    expect(spoilt.output).toContain("Har någon raderat eller skrivit över kopiorna kan de gamla finnas kvar.");
+    expect(spoilt.output).toContain("sudo gawd extern lista ÅÅÅÅ-MM-DD");
+    const run = installation.restore("hämta", daily("2026-12-20"), "2026-12-20", "hämtat");
+    expect(run.status, run.output).toBe(0);
+    const file = join(installation.home, "hämtat/nav-erp-2026-12-20_0315.sql.gz");
+    expect(run.stdout).toBe(`Klar: ${file}\nTitta i den, utan att röra gawd, med: sudo gawd titta "${file}"\nLäs in den med: sudo gawd återställ "${file}"\n`);
+    expect(spawnSync("gzip", ["-t", file]).status).toBe(0);
+  });
+
+  it("says so when there was nothing that day, and offers nothing to fetch", () => {
+    const installation = attacked();
+    const list = installation.restore("lista", "2026-12-10");
+    expect(list.stdout).toContain("Inga dagliga kopior låg här då. Prova en annan dag.");
+    expect(list.stdout).not.toContain("Hämta en av dem");
+    const run = installation.restore("hämta", daily("2026-12-20"), "2026-12-19", "hämtat");
+    expect(run.status).toBe(1);
+    expect(run.output).toContain("nav-erp-2026-12-20_0315.sql.gz.gpg finns inte på");
+    expect(run.output).toContain("Prova en annan dag. Vad som låg där vid slutet av 2026-12-19 visar: sudo gawd extern lista 2026-12-19");
+  });
+
+  // Swedish time on a server with another one, and without the time zones'
+  // files; the days in March and October when the clock is moved too.
+  it.each([
+    ["2026-01-15", "2026-01-15T23:00:00Z"],
+    ["2026-07-15", "2026-07-15T22:00:00Z"],
+    ["2026-03-28", "2026-03-28T23:00:00Z"],
+    ["2026-03-29", "2026-03-29T22:00:00Z"],
+    ["2026-10-24", "2026-10-24T22:00:00Z"],
+    ["2026-10-25", "2026-10-25T23:00:00Z"],
+  ])("means the end of %s in Sweden, whatever the server's clock is set to", (day, moment) => {
+    for (const zone of ["UTC", "America/New_York", "Asia/Tokyo"]) {
+      const installation = attacked();
+      installation.forgetRcloneCalls();
+      expect(installation.restoreWith({ TZ: zone }, "lista", day).status).toBe(0);
+      expect(installation.rcloneCalls().filter((call) => call.startsWith("lsf"))).toEqual(["daglig", "manad", "arkiv"].map((kind) => `lsf -R --files-only --s3-version-at ${moment} ${LAGER}/${kind}`));
+    }
+  });
+
+  it("refuses what is no day that has been, before anything is asked of the storage", () => {
+    const installation = attacked();
+    installation.forgetRcloneCalls();
+    expect(installation.restore("lista", "2026-02-30").output).toContain("Det finns ingen dag som heter 2026-02-30.");
+    expect(installation.restore("lista", "2026-12-27").output).toContain("2026-12-27 har inte varit än.");
+    expect(installation.restore("lista", "i går").output).toContain("Datumet skrivs ÅÅÅÅ-MM-DD, till exempel: sudo gawd extern lista 2026-12-20");
+    expect(installation.restore("hämta", daily("2026-12-20"), "2026-13-01").output).toContain("Det finns ingen dag som heter 2026-13-01.");
+    expect(installation.rcloneCalls()).toEqual([]);
+  });
+
+  it("shows nothing in place of the past: another kind of storage has none, and an old rclone cannot see it", () => {
+    const other = install();
+    const listed = other.restore("lista", DAY);
+    expect(listed.stdout).toContain("Här går bara det som finns nu att få fram: gawd når inte lagringen med S3.");
+    expect(listed.stdout).not.toContain(".gpg");
+    const fetched = other.restore("hämta", `${LAGER}/daglig/${DAY}/${FILE}`, DAY, "hämtat");
+    expect(fetched.status).toBe(1);
+    expect(fetched.output).toContain("gawd når inte lagringen med S3.");
+
+    const old = attacked();
+    old.set("rclone-version", "1.53.4-DEV");
+    const run = old.restore("lista", "2026-12-20");
+    expect(run.stdout).toContain("Programmet rclone på servern är för gammalt: 1.53.4");
+    expect(run.stdout).not.toContain(".gpg");
+  });
+
+  it("touches no local file when the name of the copy is not typed as it is listed", () => {
+    const installation = attacked();
+    const own = join(installation.home, "nav-erp-2026-12-20_0315.sql.gz");
+    writeFileSync(own, "egen");
+    const run = installation.restore("hämta", daily("2026-12-20").replace(".gpg", ""));
+    expect(run.status).toBe(2);
+    expect(run.output).toContain("Skriv filen som den står i listan, med .gpg sist: sudo gawd extern lista");
+    expect(readFileSync(own, "utf8")).toBe("egen");
+  });
+
+  // rclone copies a file that is not on an S3 storage with success.
+  it("tells a file that is not there from one that is damaged", () => {
+    const installation = attacked();
+    const gone = installation.restore("hämta", daily("2026-12-19"), "hämtat");
+    expect(gone.status).toBe(1);
+    expect(gone.output).toContain(`FEL: nav-erp-2026-12-19_0315.sql.gz.gpg finns inte på ${LAGER}/daglig/2026-12-19.`);
+    expect(gone.output).not.toContain("kontrollsumman");
   });
 });
