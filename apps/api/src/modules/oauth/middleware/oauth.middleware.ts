@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { AuthService } from "../../auth/service/auth.service.js";
-import { authenticatePluginKey, pluginKeyOf, sessionCookieOf, sessionGuards } from "../../auth/middleware/auth.middleware.js";
+import { authenticatePluginKey, pluginKeyOf, SESSION_COOKIE, sessionGuards } from "../../auth/middleware/auth.middleware.js";
 import type { OAuthService, PublicApiClient } from "../service/oauth.service.js";
 
 declare module "fastify" {
@@ -17,7 +17,7 @@ export function requireAuthOrClient(authService: AuthService, oauthService: OAut
     // Tillägg: a plugin key acts as its technical user, like a session.
     const pluginKey = pluginKeyOf(req);
     if (pluginKey) return authenticatePluginKey(authService, pluginKey, req, reply);
-    const sessionToken = req.cookies[sessionCookieOf(req)];
+    const sessionToken = req.cookies[SESSION_COOKIE];
     const user = sessionToken ? await authService.verifyToken(sessionToken) : null;
     if (user) {
       req.user = user;

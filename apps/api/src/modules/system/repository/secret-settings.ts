@@ -35,9 +35,7 @@ const PLUGIN_SECRET_CONTEXT = "plugins:webhook_secret";
 
 // A secret that does not open (another SECRETS_KEY) is read as not set — the
 // page then shows it as missing and the administrator enters it again. The
-// server log gets the key's name once per stored value, never the value: two
-// companies' secrets under the same key are two lines (a sealed text is never
-// the same twice), and one read again and again is one.
+// server log gets the key's name once per process, never a value.
 const reported = new Set<string>();
 let report: (place: string) => void = (place) => {
   console.warn(`[secrets] ${place} kunde inte dekrypteras med SECRETS_KEY — läses som inte satt`);
@@ -45,10 +43,9 @@ let report: (place: string) => void = (place) => {
 export function onUnreadableSecret(fn: (place: string) => void): void {
   report = fn;
 }
-function unreadable(place: string, stored: string): null {
-  const value = `${place} ${stored}`;
-  if (!reported.has(value)) {
-    reported.add(value);
+function unreadable(place: string): null {
+  if (!reported.has(place)) {
+    reported.add(place);
     report(place);
   }
   return null;
@@ -63,7 +60,7 @@ export function storedSettingValue(key: string, value: string): string {
 export function openSetting(key: string, stored: string | null | undefined): string | null {
   if (stored === null || stored === undefined) return null;
   if (!isSecretSetting(key)) return stored;
-  return openSecret(secretsKey(), stored, settingContext(key)) ?? unreadable(key, stored);
+  return openSecret(secretsKey(), stored, settingContext(key)) ?? unreadable(key);
 }
 
 // Rows read with a select on system_settings as a Map — an unreadable secret
@@ -94,7 +91,7 @@ export function sealPluginSecret(secret: string): string {
 // hemlighet on the plugin card gives a new one.
 export function openPluginSecret<T extends { webhookSecret: string }>(row: T): T {
   const secret = openSecret(secretsKey(), row.webhookSecret, PLUGIN_SECRET_CONTEXT);
-  return { ...row, webhookSecret: secret ?? unreadable("plugins.webhook_secret", row.webhookSecret) ?? "" };
+  return { ...row, webhookSecret: secret ?? unreadable("plugins.webhook_secret") ?? "" };
 }
 
 // --- At start: seal what is still stored in plain text ---
@@ -102,25 +99,16 @@ export function openPluginSecret<T extends { webhookSecret: string }>(row: T): T
 // Secrets saved before encryption (or restored from an older dump) are
 // sealed once, in one transaction, when the API starts (server.ts). Values
 // already sealed are left as they are — even when they do not open with
-// this key, so a wrong SECRETS_KEY never destroys them. Those are returned by
-// name (unreadable), for a log line that says whose they are, and are not
-// reported again when they are read.
-export async function sealStoredSecrets(db: Db): Promise<{ settings: number; plugins: number; unreadable: string[] }> {
+// this key, so a wrong SECRETS_KEY never destroys them.
+export async function sealStoredSecrets(db: Db): Promise<{ settings: number; plugins: number }> {
   return db.transaction(async (tx) => {
     let settingCount = 0;
-    const unreadable = new Set<string>();
-    const check = (place: string, stored: string, context: string) => {
-      if (openSecret(secretsKey(), stored, context) !== null) return;
-      reported.add(`${place} ${stored}`);
-      unreadable.add(place);
-    };
     const rows = await tx
       .select()
       .from(systemSettings)
       .where(inArray(systemSettings.key, [...SECRET_SETTING_KEYS]))
       .for("update");
     for (const row of rows) {
-      if (isSealed(row.value)) check(row.key, row.value, settingContext(row.key));
       if (row.value === "" || isSealed(row.value)) continue;
       await tx.update(systemSettings).set({ value: storedSettingValue(row.key, row.value) }).where(eq(systemSettings.key, row.key));
       settingCount++;
@@ -133,8 +121,6 @@ export async function sealStoredSecrets(db: Db): Promise<{ settings: number; plu
     for (const row of pluginRows) {
       await tx.update(plugins).set({ webhookSecret: sealPluginSecret(row.webhookSecret) }).where(eq(plugins.id, row.id));
     }
-    const sealedPlugins = await tx.select({ webhookSecret: plugins.webhookSecret }).from(plugins).where(like(plugins.webhookSecret, "nav-sealed:%"));
-    for (const row of sealedPlugins) check("plugins.webhook_secret", row.webhookSecret, PLUGIN_SECRET_CONTEXT);
-    return { settings: settingCount, plugins: pluginRows.length, unreadable: [...unreadable].sort() };
+    return { settings: settingCount, plugins: pluginRows.length };
   });
 }

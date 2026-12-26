@@ -108,11 +108,10 @@ services:
       SETUP_CODE: ${SETUP_CODE:-}
     # Loopback only. The browser never talks to the api directly — the web
     # container proxies /api/v1/* (including the OAuth token endpoint for
-    # integrations) over the Docker network — so only a program on the
-    # machine itself that calls the api without going through the web needs
-    # this port. The installation's own scripts do not.
-    # API_PORT: the port on the machine's loopback; the container always
-    # listens on 4000.
+    # integrations) over the Docker network — so only host-side scripts
+    # (scripts/lib/export-sie.sh) need this port.
+    # API_PORT: the port on the machine's loopback (host-side scripts such
+    # as scripts/lib/export-sie.sh); the container always listens on 4000.
     ports:
       - "127.0.0.1:${API_PORT:-4000}:4000"
     # Hardening: the api runs as the unprivileged "node" user (Dockerfile),
@@ -135,11 +134,11 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-      # The first start on an empty database runs every migration before
-      # /health answers 200 (503 until then) — 1–2 minutes on a small server
-      # (the installer's test, 2026-12-09). Within start_period a failed check
-      # does not count, so `docker compose up` waits for it instead of giving
-      # up after ~50 s with web left in Created.
+      # The first start on an empty database runs every migration before the
+      # server listens — 1–2 minutes on a small server (the installer's test,
+      # 2026-12-09). Within start_period a failed check does not count, so
+      # `docker compose up` waits for it instead of giving up after ~50 s
+      # with web left in Created.
       start_period: 10m
 
   web:

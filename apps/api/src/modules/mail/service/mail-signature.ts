@@ -9,7 +9,6 @@ import {
 } from "@navet/shared";
 import { documentTexts } from "./document-texts.js";
 import { escapeHtml } from "./mail-html.js";
-import { logoContentType } from "../../system/service/logo-file.js";
 
 // E-postsignatur (2026-11-14): the block under a document mail — the
 // sender's own details (chosen in Mina inställningar, stored as ONE user
@@ -106,8 +105,10 @@ interface PdfImageOpener {
 // clients and pdfkit both read — pdfkit's own parser gives the size), scaled
 // into the box. Anything else (or a broken file) = no logo.
 export function signatureLogo(content: Buffer | null | undefined): SignatureLogo | null {
-  const contentType = content ? logoContentType(content) : null;
-  if (!content || !contentType) return null;
+  if (!content || content.length < 4) return null;
+  const isPng = content[0] === 0x89 && content[1] === 0x50 && content[2] === 0x4e && content[3] === 0x47;
+  const isJpeg = content[0] === 0xff && content[1] === 0xd8;
+  if (!isPng && !isJpeg) return null;
   let width: number;
   let height: number;
   try {
@@ -123,8 +124,8 @@ export function signatureLogo(content: Buffer | null | undefined): SignatureLogo
   const scale = Math.min(1, SIGNATURE_LOGO_MAX_WIDTH / width, SIGNATURE_LOGO_MAX_HEIGHT / height);
   return {
     content,
-    contentType,
-    filename: contentType === "image/png" ? "logo.png" : "logo.jpg",
+    contentType: isPng ? "image/png" : "image/jpeg",
+    filename: isPng ? "logo.png" : "logo.jpg",
     width: Math.max(1, Math.round(width * scale)),
     height: Math.max(1, Math.round(height * scale)),
   };

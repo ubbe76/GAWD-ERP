@@ -1,9 +1,6 @@
-import { fileURLToPath } from "node:url";
 import postgres from "postgres";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { runMigrations } from "@navet/db";
-import { firstCompany } from "../src/companies/company-context.js";
-import { createCompanyRuntime } from "../src/companies/company-runtime.js";
 
 // A fresh install migrates an EMPTY database through every migration in one
 // run. The suite's own database is migrated one version at a time, so it
@@ -48,24 +45,6 @@ describe("fresh install", () => {
           select unnest(enum_range(null::costing_material_source))::text as v
         `;
         expect(values.map((r) => r.v)).toContain("actual");
-
-        // And the server opens it: what `docker compose up -d` does on an
-        // empty database, one user short of a login.
-        const log = { info: () => {}, warn: () => {}, error: vi.fn() };
-        const runtime = createCompanyRuntime({
-          companies: [firstCompany({ DATABASE_URL: freshUrl.toString(), JWT_SECRET: "test" })],
-          migrationsFolder: fileURLToPath(new URL("../../../packages/db/drizzle", import.meta.url)),
-          log,
-          startJobs: false,
-        });
-        await runtime.start();
-        try {
-          expect(runtime.healthy()).toBe(true);
-          expect(await runtime.find("1")!.app!.setup.needsSetup()).toBe(true);
-          expect(log.error).not.toHaveBeenCalled();
-        } finally {
-          await runtime.stop();
-        }
       } finally {
         await fresh.end();
       }
