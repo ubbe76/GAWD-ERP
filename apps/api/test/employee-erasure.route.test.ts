@@ -13,7 +13,7 @@ import { withoutFreeText } from "../src/modules/timereport/repository/employee-e
 // permission_groups is NOT truncated (migration seeds) — only the group this
 // file creates (code GD…) is removed.
 const TRUNCATE = sql`TRUNCATE atf_transactions, attendance_sessions, stamp_sessions, time_reports, absences,
-  overtime_dispositions, payroll_attestations, payroll_periods, employees, audit_log, users CASCADE`;
+  overtime_dispositions, payroll_attestations, payroll_periods, measuring_instruments, employees, audit_log, users CASCADE`;
 const PASSWORD = "ett-tillräckligt-långt-lösenord";
 
 let app: ReturnType<typeof buildApp>;
@@ -75,15 +75,15 @@ async function lockFebruary(employeeId: string, others: { employeeId: string; na
 }
 
 describe("erasurePlan (pure)", () => {
-  const facts = { hasHistory: true, openSession: true, openMonths: ["2026-02"] };
+  const facts = { hasHistory: true, openSession: true, openMonths: ["2026-02"], heldInstruments: ["MI-1", "MI-4"] };
   it("deletes without history and anonymizes with it, listing every blocker", () => {
-    expect(erasurePlan({ active: false, anonymizedAt: null }, { hasHistory: false, openSession: false, openMonths: [] })).toEqual({
+    expect(erasurePlan({ active: false, anonymizedAt: null }, { hasHistory: false, openSession: false, openMonths: [], heldInstruments: [] })).toEqual({
       action: "delete",
       blockers: [],
     });
     expect(erasurePlan({ active: true, anonymizedAt: null }, facts)).toEqual({
       action: "anonymize",
-      blockers: [{ code: "active" }, { code: "open-session" }, { code: "open-period", months: ["2026-02"] }],
+      blockers: [{ code: "active" }, { code: "open-session" }, { code: "open-period", months: ["2026-02"] }, { code: "measuring-instruments", numbers: ["MI-1", "MI-4"] }],
     });
     expect(erasurePlan({ active: false, anonymizedAt: new Date() }, facts)).toEqual({ action: "anonymized", blockers: [] });
   });
@@ -148,6 +148,55 @@ describe("Radera — an employee without history", () => {
     const res = await call("DELETE", `/employees/${id}`);
     expect(res.statusCode).toBe(409);
     expect(res.json().code).toBe("employee-has-history");
+  });
+});
+
+// Mätinstrument: whoever still has one gives it back first, on either path;
+// having had one is no history of time or pay.
+describe("an employee with a mätinstrument", () => {
+  const instrument = async (employeeId: string, number: string) => {
+    const res = await call("POST", "/measuring-instruments", { name: "Skjutmått", number, employeeId });
+    expect(res.statusCode).toBe(201);
+    return res.json().id as string;
+  };
+
+  it("is deleted once it is returned, and leaves the instrument's history without a name", async () => {
+    const id = await makeEmployee("501", true);
+    const [first, second] = [await instrument(id, "SK-2"), await instrument(id, "SK-1")];
+    await call("PATCH", `/employees/${id}`, { active: false });
+    const blockers = [{ code: "measuring-instruments", numbers: ["SK-1", "SK-2"] }];
+    expect((await call("GET", `/employees/${id}/erasure`)).json()).toEqual({ action: "delete", blockers });
+    const refused = await call("DELETE", `/employees/${id}`);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({ code: "employee-erasure-blocked", blockers });
+
+    await call("POST", `/measuring-instruments/${first}/return`);
+    expect((await call("POST", `/measuring-instruments/${second}/retire`, { reason: "Sliten" })).statusCode).toBe(200);
+    expect((await call("GET", `/employees/${id}/erasure`)).json()).toEqual({ action: "delete", blockers: [] });
+    expect((await call("DELETE", `/employees/${id}`)).statusCode).toBe(204);
+    expect((await call("GET", `/measuring-instruments/${first}`)).json().assignments).toMatchObject([
+      { employeeId: null, employeeNumber: null, employeeName: null },
+    ]);
+  });
+
+  it("is anonymized once it is returned, and the history follows with the anonymized name", async () => {
+    const id = await makeEmployee("502", true);
+    const held = await instrument(id, "SK-1");
+    await db.insert(atfTransactions).values({ employeeId: id, date: "2026-02-10", type: "adjustment", minutes: 60 });
+    await lockFebruary(id);
+    await call("PATCH", `/employees/${id}`, { active: false });
+    const refused = await call("POST", `/employees/${id}/anonymize`);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().blockers).toEqual([{ code: "measuring-instruments", numbers: ["SK-1"] }]);
+
+    await call("POST", `/measuring-instruments/${held}/return`);
+    expect((await call("POST", `/employees/${id}/anonymize`)).statusCode).toBeLessThan(300);
+    expect((await call("GET", `/measuring-instruments/${held}`)).json().assignments).toMatchObject([
+      { employeeId: id, employeeNumber: "502", employeeName: "Anonymiserad anställd", employeeActive: false },
+    ]);
+    const res = await call("POST", `/measuring-instruments/${held}/assign`, { employeeId: id });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().code).toBe("instrument-employee-inactive");
   });
 });
 

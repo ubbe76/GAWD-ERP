@@ -1,6 +1,8 @@
 # Kvalitet
 
-Gruppen **Kvalitet** i menyn **Tillverkning** samlar reklamationer och avvikelser:
+Gruppen **Kvalitet** i menyn **Tillverkning** samlar reklamationer och avvikelser, och era [mätinstrument](#matinstrument) med kalibreringar.
+
+En avvikelse är till exempel
 
 - kundens reklamation på något vi levererat
 - ett fel i det vi fått från en leverantör
@@ -8,14 +10,14 @@ Gruppen **Kvalitet** i menyn **Tillverkning** samlar reklamationer och avvikelse
 
 Varje avvikelse är ett ärende med orsak, utredning, åtgärd, kostnad och koppling till kund eller leverantör, order, artikel och tillverkningsorder.
 
-Gruppen har **Avvikelser**, uppföljningen i rapporterna **Leveransprecision** och **Kassation**, och registret **Kvalitetsorsaker**, som också finns under Grunddata.
+Gruppen har **Avvikelser**, **Mätinstrument**, uppföljningen i rapporterna **Leveransprecision** och **Kassation**, och registret **Kvalitetsorsaker**, som också finns under Grunddata.
 
 Avvikelsen bokför ingenting och flyttar inget lager. För karantän och kassation i lagret, se [Spärrade lagerplatser](/hjalp/lager#sparrade-lagerplatser).
 
 - Kostnaderna på ärendet är underlag för uppföljning.
 - Dokumenten som ärendet leder till — kreditfaktura, ersättningsorder, inköpsorder, tillverkningsorder — skapas med de vanliga rutinerna och kopplas till ärendet.
 
-**Avvikelser** och **Kvalitetsorsaker** kräver rättigheten **Kvalitet** (se [Behörighet](#behorighet)). Rapporterna **Leveransprecision** och **Kassation** i samma grupp kräver **Rapporter**.
+**Avvikelser**, **Mätinstrument** och **Kvalitetsorsaker** kräver rättigheten **Kvalitet** (se [Behörighet](#behorighet)). Rapporterna **Leveransprecision** och **Kassation** i samma grupp kräver **Rapporter**.
 
 ## Avvikelser
 
@@ -208,18 +210,165 @@ Kassationerna på tillverkningsordern visar orsakens namn och kommentaren, och [
 
 > **Exempel:** Lisa stämplar ut från svetsningen på TO-1042 med 9 OK och 1 kasserad. Terminalen kräver en **Orsak**, och hon väljer Svetsfel och skriver "porer i fogen" som **Kommentar**. I kassationsrapporten hamnar kassationen under Svetsfel.
 
+## Mätinstrument
+
+**Tillverkning → Mätinstrument** är registret över skjutmått, mikrometrar, vinkelhakar, momentnycklar och andra instrument ni mäter med. Där ser du vilka instrument som finns, vem som har dem och när de ska kalibreras nästa gång.
+
+- Sök på nummer, benämning, serienummer eller innehavare. Även typ, tillverkare, modell och platsen där instrumentet förvaras går att söka på.
+- **Status** visar från början **Ej kasserade**. **Att åtgärda** visar de instrument som behöver kalibreras: de som är **Underkänd**, **Ej kalibrerad**, **Förfallen** eller **Kalibreras snart**. **Alla** tar med de kasserade.
+- **Typ** visar bara en sorts instrument, till exempel skjutmåtten.
+- **Exportera** hämtar samma urval som en fil (**CSV** eller **Excel**).
+
+Kolumnerna är **Nummer**, **Benämning**, **Typ**, **Innehavare**, **Förvaras**, **Senast kalibrerad**, **Nästa kalibrering** och **Status**. Klicka på numret eller benämningen för att öppna kortet.
+
+> **Exempel:** Labbet kommer till verkstaden på torsdag. Anna, som är kvalitetsansvarig, väljer **Att åtgärda** i **Status** och ser fem instrument med innehavare. Hon vet direkt vem hon ska hämta dem hos.
+
+### Instrumentets status
+
+gawd räknar ut statusen. Du ställer aldrig in den själv.
+
+| Status | Betyder |
+|---|---|
+| **Kalibrerad** | Den senaste kalibreringen är godkänd och det är gott om tid till nästa. |
+| **Kalibreras snart** (gul) | Nästa kalibrering är inom 30 dagar. Vill ni ha en annan gräns ändras den i **Kalibrering inom (dagar)**, se [Inställningar](/hjalp/system#aviseringar). |
+| **Förfallen** (röd) | Dagen för nästa kalibrering har passerat. |
+| **Ej kalibrerad** (röd) | Instrumentet ska kalibreras, men ingen kalibrering är registrerad. |
+| **Underkänd** (röd) | Den senaste kalibreringen blev underkänd. Mät inte med instrumentet. **Nästa kalibrering** är tom tills en ny kalibrering är godkänd. |
+| **Kalibreras inte** | Instrumentet har inget kalibreringsintervall, till exempel ett måttband. |
+| **Spärrad** | Någon har spärrat instrumentet. Det ska inte användas. |
+| **Kasserad** | Instrumentet är taget ur bruk för gott. |
+
+Ett spärrat instrument står som **Spärrad** även om kalibreringen har förfallit under tiden.
+
+Gränsen för **Kalibreras snart** är densamma för alla instrument. Ett instrument som kalibreras oftare än så, till exempel en våg varje månad, står därför nästan alltid som **Kalibreras snart**. Har ni flera sådana kan en kortare gräns passa bättre.
+
+Aviseringen **Mätinstrument att kalibrera** påminner om de röda och gula instrumenten, se [Aviseringar](/hjalp/aviseringar#kvalitet).
+
+### Nytt mätinstrument
+
+1. Klicka **+ Nytt mätinstrument** i listan.
+2. Skriv en **Benämning**. Det är det enda som måste fyllas i.
+3. Fyll i det andra du vet:
+   - **Nummer** — det som instrumentet är märkt med. Lämnar du fältet tomt får instrumentet nästa nummer i serien, **MI-1**, **MI-2** och så vidare.
+   - **Typ** — till exempel Skjutmått. Typer ni har använt förut kommer upp som förslag.
+   - **Serienummer** och **Förvaras** — var instrumentet ligger när ingen har det.
+   - **Kalibreringsintervall (månader)** — 12 är ifyllt från början. Töm fältet för ett instrument som inte ska kalibreras.
+   - **Senast kalibrerad** — dagen sparas som en godkänd kalibrering, så att nästa kan räknas ut.
+   - **Innehavare** — den som har instrumentet nu.
+   - **Fler uppgifter** — **Tillverkare**, **Modell**, **Mätområde**, **Upplösning** och **Anteckning**.
+4. **Spara** öppnar instrumentets kort.
+
+> **Exempel:** Ni köper ett digitalt skjutmått som levereras kalibrerat den 1 december 2026. Anna märker det SKJ-07, skriver benämningen "Skjutmått 150 mm, digitalt", låter intervallet stå på 12 månader och fyller i 2026-12-01 i **Senast kalibrerad**. Instrumentet blir **Kalibrerad**, och nästa kalibrering är 2027-12-01.
+
+### Kortet
+
+Överst på kortet står statusen i klartext, till exempel *Kalibreras senast 2027-12-01*, och vem som har instrumentet. Därunder finns
+
+- **Uppgifter** — fälten från när instrumentet lades upp. Ändra och klicka **Spara**. Även numret går att ändra.
+- **Innehavare** — alla som har haft instrumentet, med datum.
+- **Kalibreringar** — varje kalibrering med resultat och intyg.
+- **Filer** — bruksanvisning, foto och annat som hör till instrumentet: PDF, JPEG eller PNG, högst 20 MB. Intyg läggs på sin kalibrering.
+- **Historik** — vem som ändrat vad. Visas bara för administratörer.
+
+### Tilldela och återlämna
+
+En anställd kan ha flera instrument, men ett instrument har bara en innehavare i taget. Du kan börja från vilket håll du vill, resultatet är detsamma:
+
+- **På instrumentets kort:** klicka **Tilldela**, välj **Anställd** och klicka **Tilldela**. Har någon redan instrumentet heter knappen **Byt innehavare**. Instrumentet behöver inte återlämnas först.
+- **På den anställdes kort:** öppna fliken **Mätinstrument** och klicka **+ Tilldela mätinstrument**, se [Mätinstrument på personalkortet](/hjalp/lon#matinstrument).
+
+När instrumentet kommer tillbaka klickar du **Återlämna**. Det kan också göras från båda korten. Har någon annan fått instrumentet sedan du öppnade sidan säger gawd till och ändrar ingenting. Ladda om sidan, så ser du vem som har det.
+
+- Dagen är i dag om du inte ändrar den. Den kan inte ligga i framtiden, och inte före dagen då instrumentet senast bytte händer.
+- Är instrumentet spärrat, underkänt eller förfallet frågar gawd innan det tilldelas. Svara **Tilldela ändå** om det är meningen, till exempel när någon ska köra det till labbet.
+- Bara aktiva anställda går att välja. Är innehavaren inte längre aktiv står *(har slutat)* efter namnet, tills instrumentet återlämnas eller någon annan får det.
+
+> **Exempel:** Johan har haft mikrometern MIK-02 sedan i våras och lämnar den direkt till Lisa. Anna öppnar kortet, klickar **Byt innehavare** och väljer Lisa. Under **Innehavare** står nu Lisa med *Har det nu*, och Johan med dagen då han fick instrumentet och dagen då han lämnade det.
+
+### Registrera en kalibrering
+
+Klicka **Registrera kalibrering** på instrumentets kort när det är kalibrerat:
+
+1. **Kalibrerad** — dagen då det gjordes. I dag är ifyllt.
+2. **Resultat** — **Godkänd**, **Godkänd efter justering** eller **Underkänd**.
+3. **Utförd av** och **Intygsnummer** — labbet eller den hos er som kalibrerade, och numret på intyget.
+4. **Nästa kalibrering** — lämna tomt, så räknas dagen ut från intervallet. Den visas under fältet. Fyll bara i en dag om labbet har satt en annan. Den måste vara efter **Kalibrerad**. Med **Underkänd** finns fältet inte.
+5. **Intyg** — välj intyget som PDF, JPEG eller PNG, högst 20 MB. Flera filer går bra.
+6. Klicka **Spara**.
+
+Kalibreringarna står på kortet med den senaste först. Klicka på intygets filnamn för att öppna det. I radens meny **⋯** finns **Ändra**, **Ta bort** och, när det finns ett intyg, **Ta bort intyget …**. Ett intyg som du får i efterhand lägger du till med **Ändra**.
+
+- Det är kalibreringen med det senaste datumet som bestämmer statusen. Du kan alltså lägga in gamla kalibreringar i efterhand utan att något annat ändras.
+- Görs två kalibreringar samma dag gäller den som registrerades sist.
+- Ändrar du **Kalibreringsintervall (månader)** räknas nästa kalibrering om, om inte en egen dag är angiven.
+
+> **Exempel:** Skjutmåttet SKJ-07 kommer tillbaka från labbet den 24 november 2027 med intyget KAL-0418. Anna klickar **Registrera kalibrering**, väljer dagen, skriver labbets namn och intygsnumret och väljer PDF-filen i **Intyg**. Nästa kalibrering blir 2028-11-24.
+
+### När ett instrument blir underkänt
+
+Ett underkänt instrument kan ha visat fel en längre tid. Gör så här:
+
+1. Klicka **Registrera kalibrering**, välj **Underkänd** i **Resultat** och skriv i **Anteckning** vad som var fel.
+2. Hämta instrumentet och klicka **Återlämna**. Innehavaren står kvar tills du gör det.
+3. Se överst på kortet vilka som **Har haft instrumentet** sedan den förra godkända kalibreringen. Fråga dem vad de har mätt, och kontrollmät det som kan vara fel.
+4. Hittar du detaljer med fel mått, skapa en [avvikelse](#ny-avvikelse).
+5. Bestäm vad som ska hända med instrumentet:
+   - **Det går att justera.** Registrera en ny kalibrering när det är gjort. Blir den godkänd går instrumentet att använda igen.
+   - **Det får vänta.** [Spärra](#sparra-kassera-och-ta-bort) det, så slutar aviseringen att påminna.
+   - **Det är slut.** Kassera det.
+
+gawd vet vem som har haft instrumentet och när, men inte vilka order det har använts på.
+
+> **Exempel:** Vinkelhaken MI-4 blir underkänd den 3 december: den visar 0,3 mm fel. Den godkändes senast den 14 januari, och kortet visar att Erik hade den till den 1 augusti och Lisa efter det. Anna frågar båda. Erik har bara använt den till grova stativ, men Lisa har riktat in bockningen på TO-1042 med den. Anna kontrollmäter bänkarna på TO-1042 och skapar en intern avvikelse för de två som är sneda.
+
+### Spärra, kassera och ta bort
+
+Valen finns i menyn **⋯** överst på kortet.
+
+- **Spärra** — när instrumentet inte ska användas just nu, till exempel för att det har tappats i golvet. Skriv ett **Skäl**. Innehavaren står kvar. **Häv spärr** gör att det kan användas igen.
+- **Kassera** — när instrumentet är slut för gott. Skriv ett **Skäl**. Det återlämnas samtidigt och försvinner ur listan, men kalibreringar, intyg och tidigare innehavare finns kvar. Ett kasserat instrument kan inte tilldelas eller kalibreras. **Ta i bruk igen** ångrar kasseringen, men instrumentet får inte tillbaka sin innehavare, och var det spärrat är det fortfarande spärrat.
+- **Ta bort** — när instrumentet lades upp av misstag. Valet finns bara så länge det aldrig har haft någon kalibrering eller innehavare.
+
+Spärrade och kasserade instrument ger ingen avisering.
+
+> **Exempel:** Lisa tappar höjdmätaren MI-5 i golvet. Anna väljer **Spärra** och skriver skälet "Tappad i golvet, ska kontrolleras". Kontrollen visar att pelaren är skev, och en ny kostar mindre än en reparation. Anna väljer **Kassera**.
+
+### Importera mätinstrument
+
+Har ni redan instrumenten i en Excellista kan ni läsa in den. Klicka **Importera** i **Mätinstrument**, eller öppna **System → Importera och exportera**. Det kräver en administratör. Mallens kolumner beskrivs i [Importmallar](/hjalp/importmallar#matinstrument).
+
+**Numret** avgör vilket instrument raden gäller:
+
+- Finns numret redan uppdateras de celler som är ifyllda. En tom cell ändrar ingenting.
+- Finns det inte läggs instrumentet upp. Då krävs också en **Benämning**.
+
+Fyra kolumner fungerar på ett eget sätt:
+
+- **Senast kalibrerad** läggs till som en ny kalibrering, om dagen är senare än den senaste i gawd. Annars ändras inget.
+- **Resultat** hör till den dagen: **Godkänd**, **Godkänd efter justering** eller **Underkänd**. Är cellen tom, eller saknas kolumnen, blir kalibreringen godkänd.
+- **Nästa kalibrering** behövs bara när dagen är en annan än intervallet ger. Den läses bara tillsammans med en ny dag i **Senast kalibrerad**.
+- **Innehavare (anställningsnummer)** är anställningsnumret. Ett namn går också bra, om bara en anställd heter så. Personen måste finnas i gawd och vara aktiv. Har någon annan instrumentet byter det innehavare från i dag.
+
+Innan du sparar visar kontrollen vilka **Kalibreringar** och **Tilldelningar** som läggs till. Underkända är utmärkta.
+
+Exporten under **Mallar och export** har samma kolumner. Spärr, kassering, äldre kalibreringar, intyg och tidigare innehavare följer inte med. Läser du in filen i en ny installation blir därför ett kasserat eller spärrat instrument ett vanligt instrument igen. Kryssa i **Bara aktiva** när du exporterar, så lämnas de kasserade utanför. Ett underkänt instrument är underkänt även där.
+
+> **Exempel:** Ni har 40 instrument i en Excellista med kolumnerna Nr, Benämning, Senast kalibrerad, Intervall och Ansvarig. Släpp filen på sidan. gawd känner igen kolumnerna, och kontrollen visar 40 nya. Två rader har fel: de ansvariga har slutat och är inte aktiva. Töm cellerna, släpp filen igen och klicka **Importera**.
+
 ## Uppföljning
 
 - [**Leveransprecision**](/hjalp/rapporter#leveransprecision) kan grupperas per **Motpart** med avvikelser, andel felfria leveranser, reklamerat antal och avvikelsekostnad per leverantör och kund.
 - [**Kassation**](/hjalp/rapporter#kassationsstatistik) grupperar på orsak.
 - Aviseringen **Avvikelser som passerat Åtgärd senast** på [Aviseringar](/hjalp/aviseringar) listar öppna ärenden där **Åtgärd senast** har passerat. Den ses av den som har menyn **Kvalitet** och länkar till listan med rutan **Försenade** ibockad.
+- Aviseringen **Mätinstrument att kalibrera** listar instrumenten som är underkända, aldrig har kalibrerats, har förfallit eller ska kalibreras snart. Den ses av den som har menyn **Kvalitet** och länkar till listan med **Att åtgärda** valt.
 
 ## Behörighet
 
-**Avvikelser** och **Kvalitetsorsaker** i gruppen **Kvalitet** under **Tillverkning** öppnas med rättigheten **Kvalitet** i behörighetsgruppen (se [Behörighetsgrupper](/hjalp/system#behorighetsgrupper)).
+**Avvikelser**, **Mätinstrument** och **Kvalitetsorsaker** i gruppen **Kvalitet** under **Tillverkning** öppnas med rättigheten **Kvalitet** i behörighetsgruppen (se [Behörighetsgrupper](/hjalp/system#behorighetsgrupper)).
 
 - Vid uppgraderingen fick varje grupp som redan hade **Försäljning**, **Inköp** eller **Tillverkning** även **Kvalitet**. Senare skapade grupper får den på vanligt sätt.
-- Rättigheten behövs för att skapa och ändra avvikelser och orsaker.
+- Rättigheten behövs för att skapa och ändra avvikelser, mätinstrument och orsaker.
+- Den som har **Personal & lön** men inte **Kvalitet** kan tilldela och återlämna mätinstrument på personalkortet, men inte öppna instrumentens kort.
 - Den behövs också, utöver respektive moduls meny, för genvägarna som skapar dokument åt ett ärende.
 - Den som saknar den ser ändå sektionen **Avvikelser** på kort man får öppna, men bara som text.
 - Att ta bort en kvalitetsorsak (**Ta bort**) är för administratörer.

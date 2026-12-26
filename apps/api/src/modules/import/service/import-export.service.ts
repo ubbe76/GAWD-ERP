@@ -38,6 +38,7 @@ import {
 
 import { renderImportExportBundle } from "./import-export-bundle.js";
 import { materialExportBlocks } from "./materials.js";
+import { measuringInstrumentExportBlocks } from "./measuring-instruments.js";
 import { registerExportBlocks } from "./registers.js";
 
 export interface ArticleSelectionReader {
@@ -133,6 +134,8 @@ export function createImportExportService(
         return priceListPriceExportBlocks(await repo.priceListPrices(articleIds));
       case "materials":
         return materialExportBlocks(await repo.materialRecords(), activeOnly);
+      case "measuringInstruments":
+        return measuringInstrumentExportBlocks(await repo.measuringInstrumentRecords(), activeOnly);
       case "units":
       case "articleCodes":
       case "packageTypes":

@@ -182,7 +182,7 @@ const imports = createImportService(createImportRepository(db), createImportRunn
 const TRUNCATE = sql`TRUNCATE import_log, audit_log, stock_count_sessions, stock_transactions, stock_locations, warehouses,
   customer_article_numbers, customer_prices, customer_contacts, customer_delivery_addresses, customers,
   article_supplier_price_breaks, article_suppliers, bom_components, routing_operations, work_centers, production_groups,
-  article_units, articles, article_groups, materials, employees, projects, supplier_contacts, supplier_delivery_addresses, suppliers, users CASCADE`;
+  article_units, articles, article_groups, materials, measuring_instruments, employees, projects, supplier_contacts, supplier_delivery_addresses, suppliers, users CASCADE`;
 
 async function clean() {
   await db.execute(TRUNCATE);
@@ -489,6 +489,20 @@ describe("gammalt → nytt per importtyp (granskning = commit)", () => {
     expect((result.changes ?? []).filter((c) => c.kind === "created").map((c) => c.key[0])).toEqual([created[0]]);
   });
 
+  it("measuringInstruments: the calibration and the holder show as the columns they are", async () => {
+    await run("employees", file(["employeeNumber", "name"], [["ZY1", "Kim Exempel"], ["ZY2", "Alex Prov"]]));
+    const fields = ["number", "name", "calibrationIntervalMonths", "lastCalibratedOn", "employeeNumber"];
+    await run("measuringInstruments", file(fields, [["ZY1", "ZY Skjutmått", "12", "2025-03-01", "ZY1"], ["ZY2", "ZY Tolk", "", "", ""]]));
+    const result = await run(
+      "measuringInstruments",
+      file(fields, [["ZY1", "", "", "2026-03-01", "ZY2"], ["ZY2", "ZY Tolk", "", "", ""], ["ZY3", "ZY Ny", "", "", ""]])
+    );
+    expect(result.changeSummary).toEqual({ created: 1, changed: 1, removed: 0, unchanged: 1 });
+    expect(changedOnly(result.changes)).toEqual([
+      "changed ZY1: Senast kalibrerad 2025-03-01 → 2026-03-01, Nästa kalibrering 2026-03-01 → 2027-03-01, Innehavare (anställningsnummer) ZY1 → ZY2",
+    ]);
+  });
+
   it("a material that gets another materialnummer is changed, not removed and new", async () => {
     await run("materials", file(["name", "materialNumber"], [["ZY1", ""], ["ZY2", "1.1"]]));
     const result = await run("materials", file(["name", "materialNumber"], [["ZY1", "3.1"], ["ZY2", "3.2"]]));
@@ -516,7 +530,7 @@ describe("gammalt → nytt per importtyp (granskning = commit)", () => {
       "articles", "articleUnits", "routing", "bom", "supplierPrices", "customerPrices", "stockBalances",
       "customers", "customerContacts", "customerDeliveryAddresses", "suppliers", "supplierContacts",
       "supplierDeliveryAddresses", "workCenters", "legoWorkCenters", "productionGroups",
-      "stockLocations", "articleLocations", "priceListPrices", "supplierPayments",
+      "stockLocations", "articleLocations", "priceListPrices", "supplierPayments", "measuringInstruments",
       ...GRUNDDATA.map(([entity]) => entity),
     ];
     expect([...covered].sort()).toEqual([...ENTITIES].sort());

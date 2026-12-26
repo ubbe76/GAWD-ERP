@@ -55,6 +55,17 @@ describe("händelseloggens etiketter", () => {
     ["action", "copied_from_supplier"],
     ["action", "copied_from_customer"],
     ["action", "payment_details_updated"],
+    // Mätinstrument.
+    ["entity", "measuring_instrument"],
+    ["action", "assigned"],
+    ["action", "returned"],
+    ["action", "calibration_added"],
+    ["action", "calibration_updated"],
+    ["action", "calibration_deleted"],
+    ["action", "blocked"],
+    ["action", "unblocked"],
+    ["action", "retired"],
+    ["action", "taken_into_use"],
     // Pegging (#9).
     ["action", "component_orders_created"],
     // Prognos (#10).

@@ -537,6 +537,11 @@ export const TILLVERKNING_SECTIONS: ModuleNavSection[] = [
           "Kundreklamationer, leverantörsavvikelser och interna avvikelser — orsak, utredning, åtgärd, kostnad och kopplade dokument.",
       },
       {
+        href: "/kvalitet/matinstrument",
+        title: "Mätinstrument",
+        description: "Mätinstrumenten med kalibreringar och intyg, vem som har dem och när de ska kalibreras nästa gång.",
+      },
+      {
         href: "/rapporter/leveransprecision",
         title: "Leveransprecision",
         description: "Leveransprecision per månad eller per kund och leverantör, med avvikelser och andel felfria leveranser.",

@@ -110,6 +110,7 @@ Varje fil har `paths:` i sin frontmatter och läses bara in när du läser en fi
 | `register.md` | grunddata-registren, villkor på dokumenten, radering med kopplingsflytt |
 | `reports.md` | orderförteckning, offertuppföljning, leveransprecision per motpart |
 | `quality.md` | reklamationer och avvikelser, Avvikelseorsaker, genvägarnas `deviationId`, reklamationsrapporten |
+| `measuring-instruments.md` | mätinstrument med kalibrering: härledd status = avisering, innehavaren och historiken, låsordningen, MI-serien, underkänt, filerna |
 | `system.md` | exempeldata, Kom igång, favoriter, installationsskripten för Linux, Mac, Proxmox VE och Synology och färdigbyggda images (kommandot `gawd`, Macens bash 3.2), extern backup, talfältens gränser och `blankSafe` |
 | `web-theme.md` | färgteman och tokens |
 | `mobile.md` | mobildelen `/mobil` för telefon och surfplatta: enheten (proxy, DeviceGuard), Hela Nav per användare och enhet, ingen närvaro på telefon men Stämpla för arbeten (`requireAttendance`), terminalen på surfplattan, större format och listan bredvid ordern (`MobileSplit`), delade mobilkomponenter |

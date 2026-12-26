@@ -138,6 +138,17 @@ export const ALERT_KIND_CATALOG: readonly AlertKindDef[] = [
     listHref: "/ekonomi/leasingavtal?status=attention",
     area: "ekonomi",
   },
+  // Mätinstrument att kalibrera: rejected, never calibrated or overdue (red),
+  // or due within N days (yellow) — the register filtered on the same
+  // instruments (instrument-status-sql.ts).
+  {
+    kind: "instrument_calibration_due",
+    label: "Mätinstrument att kalibrera",
+    severity: "red",
+    rule: ["kvalitet"],
+    listHref: "/kvalitet/matinstrument?status=attention",
+    area: "kvalitet",
+  },
   {
     kind: "sales_order_late",
     label: "Försenade kundordrar",

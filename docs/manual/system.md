@@ -689,6 +689,7 @@ Gör om det för den första utlandsbetalningen, eftersom SEPA- och internatione
 | Inventering | INV- |
 | Anläggning | AN- |
 | Betalfil | BO- |
+| Mätinstrument | MI- |
 | Kundnummer | (inget prefix) |
 | Leverantörsnummer | (inget prefix) |
 | Artikelnummer | (inget prefix, från 1001) |
@@ -702,7 +703,7 @@ Per serie kan du ändra prefix, **nästa nummer** och antal siffror (nollutfylln
 
 ### Dokumentserierna
 
-En ändring av en dokumentserie (alla utom kund-, leverantörs- och artikelnummer) sparas inte när nästa nummer inte skulle gå att använda:
+En ändring av en dokumentserie (alla utom kund-, leverantörs- och artikelnummer och mätinstrumentens nummer) sparas inte när nästa nummer inte skulle gå att använda:
 
 - när prefix och nummer tillsammans blir **längre än 20 tecken**
 - när nästa nummer **redan finns** på ett dokument, till exempel om du flyttar tillbaka nästa nummer.
@@ -748,6 +749,12 @@ Manuellt satta nummer stäms inte av mot respektive serie. Sätter du t.ex. 1050
 
 > **Exempel:** Någon har satt kundnumret 1050 för hand på Storkök Norr. När serien når 1050 får nästa nya kund 1051 i stället. Är 1050–1055 satta för hand, sex nummer i rad, måste du flytta fram **nästa nummer** själv.
 
+### Mätinstrumentens nummer
+
+Serien **Mätinstrument** (MI-) används när ett [mätinstrument](/hjalp/kvalitet#nytt-matinstrument) läggs upp utan eget nummer. Finns numret redan, för att någon har skrivit in det för hand, tar serien nästa lediga.
+
+> **Exempel:** Ni har märkt ett instrument MI-3 själva innan serien kommit dit. De nya instrumenten blir MI-1, MI-2 och sedan MI-4.
+
 ## Exempeldata
 
 Exempeldata är ett påhittat företag att prova systemet med: en tillverkare av rostfri storköksinredning. Den skapas på servern, inte i webbläsaren, med kommandot
@@ -765,6 +772,7 @@ docker compose exec api node apps/api/dist/exempeldata.js
 Kommandot lägger in
 
 - fem resurser (Laserskärning, Kantpressning, Svetsning, Slipning, Montering) i produktionsgrupperna Plåtverkstad och Montering,
+- tre anställda, och åtta mätinstrument i olika lägen: kalibrerade, förfallna, underkända och spärrade,
 - tre leverantörer med leverantörskatalog och ett staffelpris, och fyra kunder — en med leveransadress och en med kontaktperson,
 - råvaror och köpkomponenter med lagersaldo i lagerplatserna Råvarulager och Komponentlager,
 - halvfabrikaten Bänkskiva, Underrede och Hyllplan och fantomartikeln Benpaket med struktur och operationer, och tre arbetsbord med försäljningspris.
@@ -779,7 +787,7 @@ Inga ordrar skapas. För att prova flödena kan du:
 
 Exempeldata kan bara skapas på en tom installation:
 
-- Så fort det finns artiklar, kunder, leverantörer eller resurser vägrar kommandot och säger vilket register som inte är tomt. Ingenting ändras då.
+- Så fort det finns artiklar, kunder, leverantörer, resurser, anställda eller mätinstrument vägrar kommandot och säger vilket register som inte är tomt. Ingenting ändras då.
 - Betalningsvillkor, varugrupper och enheter som redan finns med samma kod eller samma namn återanvänds, liksom produktionsgrupper med samma kod och lagerplatser med samma namn.
 
 **Börja på riktigt.** Exempeldatan kan inte tas bort post för post. När du har provat färdigt:
@@ -1140,13 +1148,14 @@ Tabellen visar den sammanlagda kötiden efter varje operation.
 
 ### Aviseringar
 
-Kortet **Aviseringar** längre ned på sidan har fem fält (se [Aviseringar](/hjalp/aviseringar)):
+Kortet **Aviseringar** längre ned på sidan har sex fält (se [Aviseringar](/hjalp/aviseringar)):
 
 - **gawds adress**, till exempel https://erp.foretag.se: behövs för länkarna i den dagliga sammanställningen. Tomt fält = mejlet skickas utan länkar.
 - **Skicka sammanställningen klockan**: förval 07:00, svensk tid.
 - **Leverantörsfakturor att betala inom (dagar)**: 0–60, förval 7. **0** = förfallna fakturor och de som förfaller i dag.
 - **Offerter att följa upp inom (dagar)**: 0–60, förval 7. **0** = offerter som har gått ut och de som går ut i dag.
 - **Leasingavtal att säga upp inom (dagar)**: 0–365, förval 30. **0** = avtal vars uppsägningsdag eller slutdatum är i dag, och utgångna avtal.
+- **Kalibrering inom (dagar)**: 0–365, förval 30. **0** = mätinstrument som ska kalibreras senast i dag. Gränsen avgör också när ett mätinstrument får statusen **Kalibreras snart**. Den är densamma för alla instrument, så ett med kortare kalibreringsintervall än gränsen är nästan alltid med.
 
 > **Exempel:** Med klockan 06:30 och fakturor inom 3 dagar får ekonomiansvarig varje morgon ett mejl med de leverantörsfakturor som förfaller inom tre dagar, och varje rad länkar till fakturan i gawd.
 
@@ -1493,7 +1502,7 @@ Saknas nyckeln, eller är det en annan nyckel, läses de sparade nycklarna och l
 
 ### Lagringsutrymme
 
-Överst på sidan visar tabellen **Lagringsutrymme** hur mycket de uppladdade filerna tar, per slag: **Artikelfiler och ritningar**, **Filer på operationer**, **Bilder och filer på avvikelser**, **Underlag på leverantörsfakturor**, **Fakturainkorgen**, **Underlag på verifikat**, **Arkiverade kundfakturor**, **Skickade e-fakturor**, **Mottagna e-fakturor**, **Mottagna e-fakturor (UBL-version)**, **Fraktsedlar och etiketter**, **Bankfiler** och **Företagslogotyp**.
+Överst på sidan visar tabellen **Lagringsutrymme** hur mycket de uppladdade filerna tar, per slag: **Artikelfiler och ritningar**, **Filer på operationer**, **Bilder och filer på avvikelser**, **Mätinstrument**, **Underlag på leverantörsfakturor**, **Fakturainkorgen**, **Underlag på verifikat**, **Arkiverade kundfakturor**, **Skickade e-fakturor**, **Mottagna e-fakturor**, **Mottagna e-fakturor (UBL-version)**, **Fraktsedlar och etiketter**, **Bankfiler** och **Företagslogotyp**.
 
 - Varje slag har **Antal** och **Storlek**, och raden **Summa filer** står sist.
 - Slag utan filer visas inte.
@@ -1516,7 +1525,7 @@ Databasen klarar tiotals gigabyte filer utan problem. Det som växer är säkerh
 **Exportera filer.** En enskild fil hämtas ut där den laddades upp, t.ex. på artikelkortets flik **Filer**. Vill du ha ut alla filer som vanliga filer laddar knappen **Exportera filer** under tabellen ner dem som en zip-fil, med en mapp per slag och därunder en mapp per post:
 
 - **Artikelfiler**/*artikelnummer* och **Operationer**/*artikelnummer*/**Op** *nummer*
-- **Avvikelser**/*AV-nummer*, **Leverantörsfakturor**/*LF-nummer*, **Fakturainkorgen**/*inkorgsnummer*
+- **Avvikelser**/*AV-nummer*, **Mätinstrument**/*instrumentets nummer*, **Leverantörsfakturor**/*LF-nummer*, **Fakturainkorgen**/*inkorgsnummer*
 - **Verifikat**/*serie-år-nummer* (t.ex. `A-2026-17`), **Kundfakturor**/*fakturanummer*, **E-fakturor**/*fakturanummer*, **Mottagna e-fakturor**/*avsändare*/*fakturanummer*`.xml`
 - **Fraktsedlar**/*sändningsnummer*, **Bankfiler**/**Utgående** eller **Inkommande**, **Logotyp**
 

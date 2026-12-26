@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import {
   absences,
   atfTransactions,
@@ -6,6 +6,8 @@ import {
   auditLog,
   employeeTerminalPins,
   employees,
+  instrumentAssignments,
+  measuringInstruments,
   messages,
   payrollPeriods,
   timeReports,
@@ -66,6 +68,9 @@ export interface ErasureFacts {
   openSession: boolean;
   // Months with history whose payroll period is not locked, ascending.
   openMonths: string[];
+  // Mätinstrument the employee has now (numbers). Earlier ones are no
+  // history in this sense: they say nothing about time or pay.
+  heldInstruments: string[];
 }
 
 export async function readErasureFacts(db: Db | Tx, employeeId: string): Promise<ErasureFacts> {
@@ -86,10 +91,17 @@ export async function readErasureFacts(db: Db | Tx, employeeId: string): Promise
       .where(eq(payrollPeriods.status, "locked"));
     for (const row of rows) locked.add(`${row.year}-${String(row.month).padStart(2, "0")}`);
   }
+  const held = await db
+    .select({ number: measuringInstruments.number })
+    .from(instrumentAssignments)
+    .innerJoin(measuringInstruments, eq(measuringInstruments.id, instrumentAssignments.instrumentId))
+    .where(and(eq(instrumentAssignments.employeeId, employeeId), isNull(instrumentAssignments.returnedOn)))
+    .orderBy(measuringInstruments.number);
   return {
     hasHistory: months.length > 0 || flags!.in_summary,
     openSession: flags!.open_session,
     openMonths: months.map((m) => m.month).filter((month) => !locked.has(month)),
+    heldInstruments: held.map((row) => row.number),
   };
 }
 

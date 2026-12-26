@@ -237,12 +237,12 @@ describe("Nummerserier: a series that cannot issue its next number is refused", 
   });
 
   it("knows the column of every document series in number_series, and the columns match the database", async () => {
-    // The article and the serial number series (0215) step over taken numbers themselves.
+    // The article, serial number (0215) and mätinstrument series step over taken numbers themselves.
     const seeded = await db
       .select({ key: numberSeries.key })
       .from(numberSeries)
       .where(and(eq(numberSeries.forArticles, false), eq(numberSeries.forSerials, false)));
-    const registerSeries = ["customer", "supplier"];
+    const registerSeries = ["customer", "supplier", "measuring_instrument"];
     expect(seeded.map((r) => r.key).filter((key) => !registerSeries.includes(key)).sort()).toEqual([...documentSeriesKeys()].sort());
     for (const key of [...registerSeries, "article", "serial"]) expect(documentSeriesTarget(key)).toBeNull();
 

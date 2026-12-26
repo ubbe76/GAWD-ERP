@@ -18,7 +18,7 @@ Lönen i gawd|ERP följer flödet frånvaro → attestering → låsning → exp
 3. Perioden låses.
 4. Löneunderlaget exporteras till lönesystemet (PAXml).
 
-Kapitlet beskriver personalregistret (**Anställda**), grundregistren som löneunderlaget bygger på (**Lönekoder**), frånvaroregistreringen på personalkortet, **Stämplingar**, arbetsledarens månadsvy **Attestering** och rapportsidan **Löneunderlag** med export till PAXml.
+Kapitlet beskriver personalregistret (**Anställda**), grundregistren som löneunderlaget bygger på (**Lönekoder**), frånvaroregistreringen och mätinstrumenten på personalkortet, **Stämplingar**, arbetsledarens månadsvy **Attestering** och rapportsidan **Löneunderlag** med export till PAXml.
 
 > **Exempel:** I början av juli granskar arbetsledaren juni under **Attestering**, rättar en glömd utstämpling och attesterar alla anställda. Administratören låser juni och exporterar PAXml-filen, som lönekonsulten läser in i lönesystemet.
 
@@ -28,7 +28,7 @@ Kapitlet beskriver personalregistret (**Anställda**), grundregistren som löneu
 
 Sidan kräver rollen administratör, eller rollen arbetsledare tillsammans med en behörighetsgrupp som har **Personal & lön**. Menyvalet syns inte för andra (se [Behörighetsgrupper](/hjalp/system#behorighetsgrupper)). Skälet är att personalkortet bland annat visar frånvaro, som räknas som hälsodata.
 
-Personalkortet har fem flikar:
+Personalkortet har sex flikar:
 
 - **Allmänt** — anställningsnummer (används i stämpelterminalen), namn, aktiv, telefon, e-post och adress med postnummer/postort. Här finns också:
   - **Förvalda stationer** — de resurser den anställde brukar arbeta vid. Stämpelterminalen väljer dem när personen identifierar sig, se [Stämpelterminalen](/hjalp/terminal).
@@ -37,6 +37,7 @@ Personalkortet har fem flikar:
 - **Schema** — standardschema och kalenderöverstyrningar, se [Personal & tid](/hjalp/personal-tid#schema-per-anstalld).
 - **Frånvaro** — registrering av frånvaro (sjukfrånvaro, semester m.m.), se [Frånvaro på personalkortet](#franvaro-pa-personalkortet) nedan.
 - **ATF** — arbetstidsförkortning, se [Personal & tid](/hjalp/personal-tid#atf-arbetstidsforkortning).
+- **Mätinstrument** — skjutmått och andra mätinstrument som den anställde har, se [Mätinstrument](#matinstrument) nedan.
 
 **Övertidsersättning** anger hur den anställdas övertid ersätts som standard: **Utbetalning** (förvalt) eller **Komptid**. Valet styr vilka tidkoder övertiden får i löneunderlaget och PAXml-exporten. Det kan frångås för enskilda dagar i Attesteringens dagdetalj, se [Utbetalning eller komptid](#utbetalning-eller-komptid).
 
@@ -71,7 +72,7 @@ gawd väljer åtgärd utifrån vad som finns om den anställde:
 
 - **Radera anställd** — för en anställd som aldrig har stämplat, haft frånvaro, ATF eller fått lön i gawd.
   - Den anställde tas bort helt.
-  - Rapporter på tillverkningsordrar där personen var vald finns kvar utan namn.
+  - Rapporter på tillverkningsordrar där personen var vald finns kvar utan namn. På mätinstrument som personen har haft står det **Raderad anställd**.
 - **Anonymisera anställd** — för en anställd med tid eller lön.
   - Namn, personnummer, kontaktuppgifter, anställningsdatum, lön och alla kommentarer tas bort. Kommentarerna gäller närvaro, tidrapporter, frånvaro och ATF, även i händelseloggen.
   - Namnet blir **Anonymiserad anställd**, också i låsta löneunderlag.
@@ -82,7 +83,8 @@ Knappen är avstängd, med skälet listat, så länge något fortfarande pågår
 
 - den anställde är **aktiv** — stäng av **Aktiv** och spara först
 - den anställde har en **öppen närvaro eller stämpling**
-- **löneperioden är inte låst** för en månad med den anställdes tid, frånvaro, ATF eller övertidsval — attestera och lås den under [Attestering](#lasa-perioden).
+- **löneperioden är inte låst** för en månad med den anställdes tid, frånvaro, ATF eller övertidsval — attestera och lås den under [Attestering](#lasa-perioden)
+- den anställde **har mätinstrument** — numren står i texten. Återlämna dem på fliken [Mätinstrument](#matinstrument) först.
 
 Båda åtgärderna bekräftas och går inte att ångra. De loggas i händelseloggen med anställningsnumret, aldrig namnet.
 
@@ -248,6 +250,19 @@ Behörighet och låsta perioder:
 - Låsta löneperioder blockerar registrering, ändring och borttag av frånvaro i den perioden. En ändring prövas mot både det gamla och det nya datumet.
 
 > **Exempel:** Juni är låst. Annas semesterdag står på den 30 juni men skulle ha stått på den 1 juli. **Ändra** vägras, eftersom den gamla dagen ligger i den låsta juni, fast den nya dagen ligger i en öppen månad.
+
+## Mätinstrument
+
+Personalkortets flik **Mätinstrument** (se [Anställda](#anstallda)) visar de mätinstrument som den anställde har just nu: **Nummer**, **Benämning**, **Typ**, **Status**, **Nästa kalibrering** och **Från och med**. Under **Tidigare** står de som personen har haft och lämnat tillbaka.
+
+- **+ Tilldela mätinstrument** ger den anställde ett instrument. Sök på nummer, benämning eller serienummer. Under varje träff står om instrumentet är **Ledigt** eller vem som har det. Har någon annan det flyttas det över.
+- **Återlämna** på raden används när instrumentet kommer tillbaka.
+
+Ett instrument som är spärrat, underkänt eller förfallet kan tilldelas, men gawd frågar först. Knappen **+ Tilldela mätinstrument** finns bara för en aktiv anställd.
+
+Det är samma uppgift som på instrumentets eget kort. Kalibreringar, statusar och resten av registret beskrivs i [Kvalitet](/hjalp/kvalitet#matinstrument).
+
+> **Exempel:** Sofia börjar i dag och ska ha ett skjutmått och en mikrometer. Arbetsledaren öppnar hennes personalkort, fliken **Mätinstrument**, och klickar **+ Tilldela mätinstrument** en gång för varje. SKJ-07 är ledigt. Mikrometern MIK-02 står på Erik, som slutade i fredags, och flyttas över till Sofia.
 
 ## Stämplingar
 

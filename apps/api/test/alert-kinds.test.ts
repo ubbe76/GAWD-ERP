@@ -35,6 +35,7 @@ describe("the catalog", () => {
       "order_confirmation_mail_failed",
       "recurring_verification_failed",
       "leasing_contract_due",
+      "instrument_calibration_due",
       "sales_order_late",
       "sales_order_delivery_risk",
       "purchase_order_late",
@@ -101,8 +102,8 @@ describe("visibleKinds", () => {
     expect(visibleKinds(user(["tillverkning"]))).toEqual(["manufacturing_order_late", "manufacture_needed"]);
     expect(visibleKinds(user(["lager"]))).toEqual(["stock_negative", "batch_expiry"]);
     expect(visibleKinds(user(["ekonomi"]))).toEqual(["recurring_verification_failed", "leasing_contract_due", "bank_unreconciled", "cost_center_missing"]);
-    // Kvalitet: the open avvikelser past Åtgärd senast.
-    expect(visibleKinds(user(["kvalitet"]))).toEqual(["deviations_overdue"]);
+    // Kvalitet: the mätinstrument to calibrate and the open avvikelser past Åtgärd senast.
+    expect(visibleKinds(user(["kvalitet"]))).toEqual(["instrument_calibration_due", "deviations_overdue"]);
   });
 
   it("Utskick som misslyckades, Tillägg and the invoice mailbox are admin-only: every menu together still does not give them", () => {

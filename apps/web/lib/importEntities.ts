@@ -37,6 +37,7 @@ import {
   EMPLOYEE_IMPORT_FIELDS,
   COST_CENTER_IMPORT_FIELDS,
   PROJECT_IMPORT_FIELDS,
+  MEASURING_INSTRUMENT_IMPORT_FIELDS,
   type ImportFieldConfig,
 } from "./importFields";
 
@@ -44,7 +45,7 @@ export interface ImportEntityConfig {
   entity: string;
   // Manual chapter for the HelpLink — "artiklar" unless the entity is
   // documented in the purchase/sales chapter (the price imports).
-  chapter: "artiklar" | "inkop" | "forsaljning" | "lager" | "tillverkning" | "grunddata" | "lon" | "ekonomi";
+  chapter: "artiklar" | "inkop" | "forsaljning" | "lager" | "tillverkning" | "grunddata" | "lon" | "ekonomi" | "kvalitet";
   anchor: string;
   fields: ImportFieldConfig[];
   defaults?: Record<string, string>;
@@ -90,6 +91,7 @@ export const IMPORT_COMMIT_ORDER = [
   "workCenters",
   "legoWorkCenters",
   "employees",
+  "measuringInstruments",
   "stockLocations",
   "articles",
   "articleUnits",
@@ -431,6 +433,15 @@ export const IMPORT_ENTITIES: Record<string, ImportEntityConfig> = {
       "En rad per anställd. Förvalda stationer och veckoscheman måste finnas. PIN-kod, inloggning och saldon följer inte med filen, och en anonymiserad anställd kan inte ändras. Filen innehåller personuppgifter — ta bort den när du är klar.",
     skipExistingHint: "Anställda som redan finns (samma nummer) lämnas precis som de är. Utan kryss uppdateras de med filens ifyllda värden.",
   },
+  measuringInstruments: {
+    entity: "measuringInstruments",
+    chapter: "kvalitet",
+    anchor: "importera-matinstrument",
+    fields: MEASURING_INSTRUMENT_IMPORT_FIELDS,
+    notice:
+      "En rad per mätinstrument. Ett nyare datum i Senast kalibrerad läggs till som en kalibrering, godkänd om inte Resultat säger något annat, och en ny innehavare får instrumentet från i dag. Innehavaren måste finnas bland de anställda. Spärr, kassering, äldre kalibreringar och intyg följer inte med filen.",
+    skipExistingHint: "Mätinstrument som redan finns (samma nummer) lämnas precis som de är. Utan kryss uppdateras de med filens ifyllda värden.",
+  },
   costCenters: {
     entity: "costCenters",
     chapter: "ekonomi",
@@ -484,6 +495,7 @@ export const IMPORT_TEMPLATE_FILES: Record<string, string> = {
   deviationReasons: "importmall-kvalitetsorsaker.xlsx",
   materials: "importmall-material.xlsx",
   employees: "importmall-anstallda.xlsx",
+  measuringInstruments: "importmall-matinstrument.xlsx",
   costCenters: "importmall-kostnadsstallen.xlsx",
   projects: "importmall-projekt.xlsx",
 };

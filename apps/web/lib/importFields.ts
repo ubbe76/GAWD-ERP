@@ -516,6 +516,24 @@ export const EMPLOYEE_IMPORT_FIELDS: ImportFieldConfig[] = [
   { field: "atfStartDate", label: "ATF: intjäning från" },
 ];
 
+export const MEASURING_INSTRUMENT_IMPORT_FIELDS: ImportFieldConfig[] = [
+  { field: "number", label: "Nummer", required: true },
+  { field: "name", label: "Benämning" },
+  { field: "type", label: "Typ" },
+  { field: "manufacturer", label: "Tillverkare" },
+  { field: "model", label: "Modell" },
+  { field: "serialNumber", label: "Serienummer" },
+  { field: "measuringRange", label: "Mätområde" },
+  { field: "resolution", label: "Upplösning" },
+  { field: "location", label: "Förvaras" },
+  { field: "calibrationIntervalMonths", label: "Kalibreringsintervall (månader)" },
+  { field: "lastCalibratedOn", label: "Senast kalibrerad" },
+  { field: "calibrationResult", label: "Resultat" },
+  { field: "nextDueOn", label: "Nästa kalibrering" },
+  { field: "employeeNumber", label: "Innehavare (anställningsnummer)" },
+  { field: "note", label: "Anteckning" },
+];
+
 export const COST_CENTER_IMPORT_FIELDS: ImportFieldConfig[] = [
   { field: "code", label: "Kostnadsställekod", required: true },
   { field: "name", label: "Namn" },

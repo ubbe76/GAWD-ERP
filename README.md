@@ -246,7 +246,7 @@ inloggad admin via `POST /api/v1/auth/users`.
 Vill du prova systemet utan egna register skapar `sudo gawd exempeldata` (en
 installation gjord med skriptet) eller `docker compose exec api node
 apps/api/dist/exempeldata.js` ett påhittat företag med artiklar, struktur och
-operationer, kunder, leverantörer och lagersaldon. Det går bara på en tom
+operationer, kunder, leverantörer, anställda, mätinstrument och lagersaldon. Det går bara på en tom
 installation; `sudo gawd börja-om` tömmer databasen när du vill börja på riktigt.
 
 Föredrar du curl framför webbgränssnittet fungerar samma engångsanrop
@@ -705,7 +705,7 @@ Stock, grundläggande auth (sessionscookie), Purchase, Sales, Manufacturing,
 TimeReport (inkl. stämpling/närvaro), Payroll (frånvaro, övertid/OB, tidattest
 och löneunderlag/PAXml-export), Costing, Economy (grundbokföring,
 automatkontering, kund-/leverantörsreskontra, moms och ekonomirapporter),
-Import (import och export av 33 filtyper i Excel och CSV på en egen sida, med
+Import (import och export av 34 filtyper i Excel och CSV på en egen sida, med
 Excelmallar, granskning före sparandet och logg), System, Mail (SMTP-utskick +
 PDF-generering) samt ett publikt OAuth2 client-credentials-API för en extern
 konfigurator. Frontend har in-/utloggning
@@ -905,6 +905,14 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   saknas, är sent eller inte skickat; kundorderns tillverkningsordrar skapas
   och ändras **bredvid kundordern** i samma flik; artikelns **Styrning** avgör om den
   köps och tillverkas mot order eller fylls på mot lager
+- **Kvalitet** — **avvikelser** (kundreklamationer, leverantörsavvikelser och
+  interna avvikelser med orsak, åtgärd, kostnad och kopplade dokument) och
+  **mätinstrument med kalibrering**: register över skjutmått, mikrometrar
+  och andra instrument, varje kalibrering med resultat och intyg, nästa
+  kalibrering uträknad ur intervallet och avisering i god tid; instrumenten
+  **tilldelas en anställd** från instrumentets kort eller personalkortet, och
+  blir ett underkänt syns vilka som haft det sedan den förra godkända
+  kalibreringen; en befintlig lista läses in från Excel
 - **Tidrapportering & personal** — **stämpelterminal** (helskärmsvy för en
   delad skärm i verkstaden: närvarostämpling kom/gå med sifferknappsats,
   in-/utstämpling på order/operationer som materialiserar tidrapporter,
@@ -994,9 +1002,9 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   samt **produkter i arbete** per valfritt datum (administratörer, som PDF)
 - **Importera och exportera** (admin) — alla filer på en sida: släpp Excel,
   CSV eller zip på en gång, se vad som är nytt och vad som ändras före
-  och efter, och läs in dem i rätt ordning. 33 filtyper: grunddata,
+  och efter, och läs in dem i rätt ordning. 34 filtyper: grunddata,
   artiklar med struktur och operationer, priser, lagerplatser och saldon,
-  kunder, leverantörer, resurser och anställda. Mallar och export som en
+  kunder, leverantörer, resurser, anställda och mätinstrument. Mallar och export som en
   Excelbok med ett blad per typ, filer med upp till 200 000 rader, felen
   tillbaka i den egna filen och en logg över vad varje fil ändrade
 - **System** (admin) — företagsinformation med logotyp, nummerserier

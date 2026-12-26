@@ -91,6 +91,7 @@ import { SUPPLIER_PAYMENT_IMPORT_FIELDS, planSupplierPaymentImport, suggestSuppl
 import { IMPORT_TEMPLATES } from "../src/modules/import/service/import-template.js";
 import { REGISTER_SPECS, planRegisterImport, suggestRegisterMapping, type RegisterEntity } from "../src/modules/import/service/registers.js";
 import { planMaterialImport, suggestMaterialMapping } from "../src/modules/import/service/materials.js";
+import { planMeasuringInstrumentImport, suggestMeasuringInstrumentMapping } from "../src/modules/import/service/measuring-instruments.js";
 import { readRegisterCell } from "../src/modules/import/service/register-cells.js";
 
 // The field help (field-help.ts) is the single source for the Excel
@@ -135,6 +136,15 @@ const ENTITIES: Record<ImportEntity, EntitySpec> = {
     plan: planMaterialImport as Planner,
     webConstant: "MATERIAL_IMPORT_FIELDS",
   },
+  measuringInstruments: {
+    fields: [
+      "number", "name", "type", "manufacturer", "model", "serialNumber", "measuringRange", "resolution", "location",
+      "calibrationIntervalMonths", "lastCalibratedOn", "calibrationResult", "nextDueOn", "employeeNumber", "note",
+    ],
+    suggest: suggestMeasuringInstrumentMapping,
+    plan: planMeasuringInstrumentImport as Planner,
+    webConstant: "MEASURING_INSTRUMENT_IMPORT_FIELDS",
+  },
   articles: { fields: ARTICLE_IMPORT_FIELDS, suggest: suggestArticleMapping, plan: planArticleImport as Planner, webConstant: "ARTICLE_IMPORT_FIELDS" },
   articleUnits: { fields: ARTICLE_UNIT_IMPORT_FIELDS, suggest: suggestArticleUnitMapping, plan: planArticleUnitImport as Planner, webConstant: "ARTICLE_UNIT_IMPORT_FIELDS" },
   routing: { fields: ROUTING_IMPORT_FIELDS, suggest: suggestRoutingMapping, plan: planRoutingImport as Planner, webConstant: "ROUTING_IMPORT_FIELDS" },
@@ -171,6 +181,7 @@ const EMPTY_DEPS = new Proxy(
       if (name === "priceListsForImport" || name === "priceListRowsFor") return [];
       if (name === "locationsWithStock") return new Set();
       if (name === "registerRecords" || name === "materialRecords") return [];
+      if (name === "measuringInstrumentRecords" || name === "instrumentHolderCandidates") return [];
       if (name === "registerLookups") return {};
       return new Map();
     },
@@ -365,6 +376,24 @@ describe("field help — the registers' examples are read by their own cells", (
     }
     expect(examples.get(spec.keyField)!.length).toBeLessThanOrEqual(spec.codeMax);
     if (spec.codePattern) expect(examples.get(spec.keyField)).toMatch(spec.codePattern.regex);
+  });
+});
+
+describe("field help — the instrument's example is a row the import takes", () => {
+  it("without an error or a warning", async () => {
+    const help = IMPORT_FIELD_HELP.measuringInstruments;
+    const plan = await planMeasuringInstrumentImport(
+      { mapping: Object.fromEntries(help.map((h) => [h.header, h.field])), rows: [help.map((h) => h.example)] },
+      {
+        measuringInstrumentRecords: async () => [],
+        instrumentHolderCandidates: async () => [{ id: "e", employeeNumber: "104", name: "Kim Exempel", available: true }],
+      },
+      "2026-12-26"
+    );
+    expect(plan.rows[0]).toMatchObject({ action: "create", errors: [], warnings: [] });
+    expect(plan.willCreate).toMatchObject({ calibrations: ["SKJ-04 2026-03-02"], assignments: ["SKJ-04 till 104"] });
+    // The example's Nästa kalibrering is what its interval gives.
+    expect(plan.creates[0]!.calibration).toEqual({ result: "approved", calibratedOn: "2026-03-02", nextDueOn: null });
   });
 });
 

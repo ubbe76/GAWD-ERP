@@ -82,7 +82,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   // payroll / timereport
   "unfinished-attendance": "Medarbetaren har en öppen närvarostämpling — åtgärda i detaljvyn först.",
   "employee-erasure-blocked":
-    "Den anställde kan inte raderas eller anonymiseras än — markera som inaktiv, stäng öppna stämplingar och lås löneperioderna först.",
+    "Den anställde kan inte raderas eller anonymiseras än — markera som inaktiv, stäng öppna stämplingar, lås löneperioderna och återlämna mätinstrumenten först.",
   "employee-has-history": "Den anställde har tid eller lön i systemet och kan bara anonymiseras, inte raderas.",
   "employee-anonymized": "Den anställde är anonymiserad och kan inte ändras.",
   // Terminalkod (Kräv kod i stämpelterminalen). The server's texts for a
@@ -563,6 +563,31 @@ const MESSAGES: Record<string, MessageEntry> = {
   "leasing-contract-file-not-found": "Filen finns inte längre — ladda om sidan.",
   "invalid-leasing-contract-file-type": "Filtypen stöds inte — ladda upp PDF, JPEG eller PNG.",
   "leasing-contract-file-too-large": "Filen är för stor — max 20 MB.",
+  // Mätinstrument
+  "measuring-instrument-not-found": "Mätinstrumentet hittades inte — det kan ha tagits bort.",
+  "duplicate-measuring-instrument-number": "Numret används redan av ett annat mätinstrument.",
+  "measuring-instrument-in-use":
+    "Mätinstrumentet har kalibreringar eller har varit tilldelat och kan inte tas bort. Kassera det i stället.",
+  "measuring-instrument-retired": "Mätinstrumentet är kasserat — ta det i bruk igen först.",
+  "measuring-instrument-not-retired": "Mätinstrumentet är inte kasserat.",
+  "measuring-instrument-already-blocked": "Mätinstrumentet är redan spärrat.",
+  "measuring-instrument-not-blocked": "Mätinstrumentet är inte spärrat.",
+  "instrument-already-assigned": "Den anställde har redan mätinstrumentet.",
+  "instrument-holder-changed": "Någon annan har fått mätinstrumentet sedan sidan öppnades — ladda om sidan.",
+  "instrument-not-assigned": "Ingen har mätinstrumentet — det finns inget att återlämna.",
+  "instrument-employee-inactive": "Den anställde är inte aktiv och kan inte få ett mätinstrument.",
+  "invalid-instrument-date": (err) => {
+    const body = err.body as { field?: unknown; reason?: unknown; limit?: unknown } | undefined;
+    if (body?.reason === "future") return "Datumet kan inte ligga i framtiden.";
+    if (body?.field === "nextDueOn") return "Nästa kalibrering måste vara efter kalibreringsdagen.";
+    return typeof body?.limit === "string"
+      ? `Datumet får inte vara före ${body.limit}, då instrumentet senast tilldelades eller återlämnades.`
+      : "Ogiltigt datum.";
+  },
+  "instrument-calibration-not-found": "Kalibreringen finns inte längre — ladda om sidan.",
+  "instrument-file-not-found": "Filen finns inte längre — ladda om sidan.",
+  "invalid-instrument-file-type": "Filtypen stöds inte — ladda upp PDF, JPEG eller PNG.",
+  "instrument-file-too-large": "Filen är för stor — max 20 MB.",
   // Prisjustering i bulk
   "price-adjustment-not-found": "Prisjusteringen hittades inte — den kan ha tagits bort.",
   "price-adjustment-kind-forbidden": "Du har inte behörighet att justera den här pristypen.",

@@ -242,6 +242,13 @@ export const IMPORT_TEMPLATES: ImportTemplateInfo[] = [
     chapterLink: "/hjalp/lon#importera-anstallda",
   },
   {
+    entity: "measuringInstruments",
+    fileName: "importmall-matinstrument.xlsx",
+    title: "Mätinstrument",
+    typeLabel: "Mätinstrument",
+    chapterLink: "/hjalp/kvalitet#importera-matinstrument",
+  },
+  {
     entity: "costCenters",
     fileName: "importmall-kostnadsstallen.xlsx",
     title: "Kostnadsställen",
@@ -515,6 +522,7 @@ export function buildImportTemplateManual(): string {
   lines.push("- kundens engångsadresser");
   lines.push("- rabatter per varugrupp");
   lines.push("- anställdas PIN-kod, inloggning och saldon");
+  lines.push("- mätinstrumentens spärr och kassering, äldre kalibreringar, intyg och tidigare innehavare");
   lines.push("- leverantörernas egna densiteter på ett material.");
   lines.push("");
   lines.push("Ett negativt lagersaldo exporteras som det är, men kan inte läsas in.");
@@ -553,6 +561,7 @@ function chapterTitle(link: string): string {
     grunddata: "Grunddata",
     lon: "Personal & lön",
     ekonomi: "Ekonomi",
+    kvalitet: "Kvalitet",
   };
   return titles[slug] ?? slug;
 }

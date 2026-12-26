@@ -234,6 +234,8 @@ import { messagesRoutes } from "./modules/messages/routes/messages.routes.js";
 import { createQualityRepository } from "./modules/quality/repository/quality.repository.js";
 import { createQualityService } from "./modules/quality/service/quality.service.js";
 import { qualityRoutes } from "./modules/quality/routes/quality.routes.js";
+import { createMeasuringInstrumentService } from "./modules/quality/service/measuring-instrument.service.js";
+import { measuringInstrumentRoutes } from "./modules/quality/routes/measuring-instrument.routes.js";
 import { errorAnswer } from "./error-answer.js";
 
 // External seams a test can replace without touching the network: the
@@ -919,6 +921,7 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
       quoteFollowupDays: async () => (await systemService.getSettings()).alertQuoteFollowupDays,
       batchExpiryDays: async () => (await systemService.getSettings()).alertBatchExpiryDays,
       leasingDays: async () => (await systemService.getSettings()).alertLeasingDays,
+      calibrationDays: async () => (await systemService.getSettings()).alertCalibrationDays,
     },
     log: (msg, extra) => app.log.error(extra ?? {}, msg),
   });
@@ -1111,6 +1114,8 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
   // Books nothing — the fee is booked by the återkommande verifikat a
   // contract may point at.
   const leasingContractService = createLeasingContractService({ db: database, audit: auditRepository });
+  // Mätinstrument med kalibrering (Kvalitet): registers only.
+  const measuringInstrumentService = createMeasuringInstrumentService({ db: database, audit: auditRepository });
   // Prisjustering i bulk: the standard price goes through the article
   // module's ONE writer (history row + article.updated), as Bekräfta ordern's.
   // runDue is started from server.ts, never here.
@@ -1247,6 +1252,14 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
         // Kvalitet → Avvikelser: every office user reads (the order cards
         // list their cases), Kvalitet writes.
         await registerModule(protectedRoutes, qualityRoutes, { service: qualityService }, { read: office, write: ["kvalitet"] });
+        // Kvalitet → Mätinstrument: read by every office user, written by
+        // Kvalitet; the holder also from Personal & lön (INSTRUMENT_HOLDER).
+        await registerModule(
+          protectedRoutes,
+          measuringInstrumentRoutes,
+          { service: measuringInstrumentService },
+          { read: office, write: ["kvalitet"] }
+        );
         await registerModule(
           protectedRoutes,
           reportsRoutes,

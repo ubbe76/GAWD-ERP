@@ -17,6 +17,7 @@ import { dueDateFromTerm } from "../../system/service/due-date.js";
 import type { AlertsRepository } from "../repository/alerts.repository.js";
 import { PURCHASE_ORDER_STATUS_LABELS } from "../../purchase/service/export-columns.js";
 import { leasingAlert } from "../../economy/service/leasing-calc.js";
+import { instrumentAlert } from "../../quality/service/instrument-status.js";
 import { alertKindDef, batchExpirySeverity, quoteFollowupSeverity, sortKinds, supplierInvoiceSeverity, visibleKinds, type AlertUser } from "./alert-kinds.js";
 
 // Aviseringar — computeAlerts runs the readers of the requested kinds in
@@ -129,6 +130,8 @@ export interface AlertSettingsReader {
   batchExpiryDays(): Promise<number>;
   // Leasingavtal: påminn dagar före.
   leasingDays(): Promise<number>;
+  // Kalibrering inom (dagar).
+  calibrationDays(): Promise<number>;
 }
 
 // Utskick som misslyckades looks this far back.
@@ -419,6 +422,36 @@ export function createAlertsService(deps: {
         });
       }
       return items.sort((a, b) => a.date!.localeCompare(b.date!) || a.primary.localeCompare(b.primary, "sv"));
+    },
+
+    // Mätinstrument att kalibrera: the register's status `attention`
+    // (instrument-status-sql.ts). Red first, never calibrated before the
+    // dated ones, then the longest overdue.
+    async instrument_calibration_due(today) {
+      const horizon = addDays(today, await deps.settings.calibrationDays());
+      const rows = await repo.instrumentsToCalibrate(today, horizon);
+      const items: AlertItem[] = [];
+      for (const r of rows) {
+        const alert = instrumentAlert(
+          { retiredOn: null, blockedOn: null, calibrationIntervalMonths: r.calibrationIntervalMonths, latest: r.latest },
+          today,
+          horizon
+        );
+        if (!alert) continue;
+        items.push({
+          key: r.instrumentId,
+          severity: alert.severity,
+          href: `/kvalitet/matinstrument/${r.instrumentId}`,
+          primary: `${r.number} ${r.name}`,
+          secondary: r.holderName === null ? alert.text : `${alert.text} · ${r.holderNumber} ${r.holderName}`,
+          date: alert.date,
+        });
+      }
+      const rank = (item: AlertItem) => (item.severity === "red" ? 0 : 1);
+      return items.sort(
+        (a, b) =>
+          rank(a) - rank(b) || (a.date ?? "").localeCompare(b.date ?? "") || a.primary.localeCompare(b.primary, "sv", { numeric: true })
+      );
     },
 
     async recurring_verification_failed() {

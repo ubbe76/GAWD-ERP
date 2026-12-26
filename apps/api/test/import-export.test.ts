@@ -45,6 +45,9 @@ import {
   employeeWorkCenters,
   projects,
   numberSeries,
+  measuringInstruments,
+  instrumentCalibrations,
+  instrumentAssignments,
 } from "@navet/db";
 import {
   ARTICLE_BOUND_EXPORT_ENTITIES,
@@ -108,7 +111,7 @@ const TRUNCATE = sql`TRUNCATE article_alternative_locations, price_list_rows, ar
   customer_prices, customer_contacts, customer_delivery_addresses, customers, article_supplier_price_breaks, article_suppliers,
   bom_components, routing_operations, work_centers, production_groups, article_units, article_drawing_revisions,
   article_drawings, article_revisions, user_copied_articles, articles, article_groups, supplier_contacts,
-  supplier_delivery_addresses, suppliers, material_supplier_densities, materials, employee_work_centers, employees, projects,
+  supplier_delivery_addresses, suppliers, material_supplier_densities, materials, measuring_instruments, employee_work_centers, employees, projects,
   audit_log, import_log, user_settings, users CASCADE`;
 
 // The shared registers keep their seeded rows — only this file's go.
@@ -181,6 +184,9 @@ const WATCHED = [
   "cost_centers",
   "projects",
   "employees",
+  "measuring_instruments",
+  "instrument_calibrations",
+  "instrument_assignments",
 ];
 
 async function snapshot(): Promise<Record<string, unknown>> {
@@ -200,7 +206,7 @@ async function snapshot(): Promise<Record<string, unknown>> {
   // Spärra/Släpp spärr and the suppliers' betaluppgifter are logged — an
   // unchanged place or supplier must not be.
   const logged = await db.execute(
-    sql`select coalesce(jsonb_agg(to_jsonb(t) order by t.id), '[]'::jsonb) as rows from audit_log t where t.entity_type in ('stock_location', 'supplier', 'material', 'article_group', 'cost_center', 'project')`
+    sql`select coalesce(jsonb_agg(to_jsonb(t) order by t.id), '[]'::jsonb) as rows from audit_log t where t.entity_type in ('stock_location', 'supplier', 'material', 'article_group', 'cost_center', 'project', 'measuring_instrument')`
   );
   out["audit_log"] = (logged as unknown as { rows: unknown }[])[0]!.rows;
   // No id column: the employees' stations, and the article's alternative
@@ -623,7 +629,7 @@ async function seedGrunddata(groupId: string) {
   ]);
   const [schedule] = await db.insert(weekSchedules).values({ code: "ZXDAG", name: "ZX Dag" }).returning();
   const stations = await db.select({ id: workCenters.id }).from(workCenters).orderBy(workCenters.code).limit(2);
-  const [kim] = await db
+  const [kim, alex] = await db
     .insert(employees)
     .values([
       {
@@ -651,12 +657,54 @@ async function seedGrunddata(groupId: string) {
     ])
     .returning();
   await db.insert(employeeWorkCenters).values(stations.map((station) => ({ employeeId: kim!.id, workCenterId: station.id })));
+  await seedInstruments(kim!.id, alex!.id);
 
   // The registers carry rows from the migrations too: counted, not known.
   for (const [entity, table] of Object.entries(REGISTER_TABLES)) {
     const [row] = (await db.execute(sql`select count(*)::int as n from ${sql.identifier(table)}`)) as unknown as { n: number }[];
     SEEDED_ROWS[entity as ImportEntity] = row!.n - (entity === "employees" ? 1 : 0);
   }
+}
+
+// Every state an instrument's row can have: a next date of its own, a holder
+// who has left, a rejected calibration, a retired one, one never calibrated.
+async function seedInstruments(kimId: string, alexId: string) {
+  const [caliper, micrometer, rejected, retired] = await db
+    .insert(measuringInstruments)
+    .values([
+      {
+        number: "0012",
+        name: "ZX Skjutmått",
+        type: "Skjutmått",
+        manufacturer: "Exempelverktyg",
+        model: "0150",
+        serialNumber: "0012345",
+        measuringRange: "0–150 mm",
+        resolution: "0,01",
+        location: "Mätrummet",
+        note: "Rad ett\nRad två",
+        calibrationIntervalMonths: 12,
+        blockedOn: "2026-06-01",
+        blockReason: "Tappat",
+      },
+      { number: "MI-2", name: "ZX Mikrometer", calibrationIntervalMonths: 6 },
+      { number: "MI-10", name: "ZX Vinkelhake" },
+      { number: "MI-3", name: "ZX Gammalt", calibrationIntervalMonths: 24, retiredOn: "2026-02-01", retireReason: "Slitet" },
+      { number: "MI-4", name: "ZX Tolk", calibrationIntervalMonths: 12 },
+    ])
+    .returning();
+  await db.insert(instrumentCalibrations).values([
+    { instrumentId: caliper!.id, calibratedOn: "2025-01-31", result: "approved" },
+    { instrumentId: caliper!.id, calibratedOn: "2026-01-31", result: "adjusted", nextDueOn: "2026-10-15" },
+    { instrumentId: micrometer!.id, calibratedOn: "2025-08-31", result: "approved" },
+    { instrumentId: rejected!.id, calibratedOn: "2026-03-01", result: "rejected" },
+    { instrumentId: retired!.id, calibratedOn: "2024-02-29", result: "approved" },
+  ]);
+  await db.insert(instrumentAssignments).values([
+    { instrumentId: caliper!.id, employeeId: alexId, assignedOn: "2025-01-01", returnedOn: "2025-06-01" },
+    { instrumentId: caliper!.id, employeeId: kimId, assignedOn: "2025-06-01" },
+    { instrumentId: micrometer!.id, employeeId: alexId, assignedOn: "2025-06-01" },
+  ]);
 }
 
 const query = (input: Record<string, string> = {}): ImportExportQuery => importExportQuerySchema.parse(input);
@@ -730,6 +778,7 @@ const SEEDED_ROWS: Record<ImportEntity, number> = {
   stockLocations: 4, // not the reservplats "***"
   articleLocations: 3,
   priceListPrices: 3,
+  measuringInstruments: 5, // the retired one too
 };
 
 describe("import exports — the round trip", () => {
@@ -1184,6 +1233,9 @@ describe("import exports — the article selection", () => {
     expect(await numbers("projects", { activeOnly: "true" })).toEqual(["ZXP1"]);
     expect(await numbers("employees", { activeOnly: "true" })).toEqual(["0104"]);
     expect(await numbers("employees", {})).toEqual(["0104", "105"]);
+    // Not the retired one; a blocked one is still in use.
+    expect(await numbers("measuringInstruments", { activeOnly: "true" })).toEqual(["0012", "MI-2", "MI-4", "MI-10"]);
+    expect(await numbers("measuringInstruments", {})).toEqual(["0012", "MI-2", "MI-3", "MI-4", "MI-10"]);
     // An article selection means nothing to them.
     expect(await numbers("customers", { type: "service" })).toEqual(["5001", "5002", "5003"]);
   });
