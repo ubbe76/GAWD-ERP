@@ -490,6 +490,8 @@ ok "gawd svarar"
 
 step "Start vid inloggning och säkerhetskopia"
 mkdir -p "$LAUNCH_AGENTS" "$HOME/backups/nav-erp"
+# The dumps hold all of the company's data: this account's only.
+chmod 700 "$HOME/backups/nav-erp"
 
 # Loads a job into the logged-in session (bootstrap), or the old way.
 load_job() {
