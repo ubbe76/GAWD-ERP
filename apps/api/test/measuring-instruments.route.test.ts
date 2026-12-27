@@ -1,7 +1,7 @@
 import type { InjectOptions } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
-import { auditLog, db, employees, instrumentFiles, permissionGroups, systemSettings } from "@navet/db";
+import { auditLog, db, employees, instrumentFiles, measuringInstruments, permissionGroups, systemSettings } from "@navet/db";
 import { buildApp } from "../src/app.js";
 import { createAuthRepository } from "../src/modules/auth/repository/auth.repository.js";
 import { createAuthService } from "../src/modules/auth/service/auth.service.js";
@@ -117,6 +117,8 @@ describe("the register's routes", () => {
       location: "Mätrummet",
       note: null,
       calibrationIntervalMonths: 12,
+      permittedDeviation: null,
+      deviationUnit: null,
       blockedOn: null,
       blockReason: null,
       retiredOn: null,
@@ -127,6 +129,7 @@ describe("the register's routes", () => {
       status: "ok",
       lastCalibratedOn: addDays(today, -10),
       lastResult: "approved",
+      lastDeviation: null,
       nextDueOn: addMonthsToDate(addDays(today, -10), 12),
       holder: { employeeId: anna.id, employeeNumber: "101", name: "Anna Andersson", active: true, assignedOn: today },
       calibrations: [
@@ -135,6 +138,7 @@ describe("the register's routes", () => {
           instrumentId: card.id,
           calibratedOn: addDays(today, -10),
           result: "approved",
+          deviation: null,
           performedBy: null,
           certificateNumber: null,
           nextDueOn: null,
@@ -281,23 +285,50 @@ describe("the register's routes", () => {
     expect(removed.json()).toMatchObject({ lastCalibratedOn: addDays(today, -300), calibrations: [{ result: "approved" }] });
   });
 
+  it("keeps the deviation of each calibration and what the instrument may have; the result alone decides the status", async () => {
+    const client = await kvalitet();
+    const { id } = (await client.post(URL, body({ permittedDeviation: "0.03", deviationUnit: " mm " }))).json();
+    const added = await client.post(`${URL}/${id}/calibrations`, { calibratedOn: today, result: "approved", deviation: -0.05 });
+    expect(added.statusCode).toBe(201);
+    const { calibrationId, ...card } = added.json();
+    // More than allowed, but approved: the user's decision stands.
+    expect(card).toMatchObject({ permittedDeviation: 0.03, deviationUnit: "mm", lastDeviation: -0.05, status: "ok", calibrations: [{ deviation: -0.05 }] });
+    expect((await client.get(URL)).json().rows[0]).toMatchObject({ permittedDeviation: 0.03, deviationUnit: "mm", lastDeviation: -0.05 });
+
+    const url = `${URL}/${id}/calibrations/${calibrationId}`;
+    // A PATCH of something else leaves it, null takes it away, and 0 is a deviation.
+    expect((await client.patch(url, { note: "x" })).json().lastDeviation).toBe(-0.05);
+    expect((await client.patch(url, { deviation: 0 })).json().lastDeviation).toBe(0);
+    expect((await client.patch(url, { deviation: null })).json().lastDeviation).toBeNull();
+    expect((await client.patch(`${URL}/${id}`, { permittedDeviation: null, deviationUnit: "" })).json()).toMatchObject({ permittedDeviation: null, deviationUnit: null });
+
+    for (const permittedDeviation of [0, -0.03, "", 1_000_000]) expectError(await client.patch(`${URL}/${id}`, { permittedDeviation }), 400, "validation-failed");
+    for (const deviation of ["", 1_000_000, -1_000_000]) expectError(await client.patch(url, { deviation }), 400, "validation-failed");
+    expectError(await client.patch(`${URL}/${id}`, { deviationUnit: "x".repeat(21) }), 400, "validation-failed");
+    await expect(db.update(measuringInstruments).set({ permittedDeviation: 0 }).where(eq(measuringInstruments.id, id))).rejects.toThrow();
+  });
+
   it("exports the list as CSV and Excel", async () => {
     const client = await kvalitet();
     const left = await employee("0102", "Bo Borg");
     await client.post(URL, body({ type: "Skjutmått", serialNumber: "00417", manufacturer: "Exempelverken", location: "Mätrummet", lastCalibratedOn: addDays(today, -10), employeeId: left.id }));
     await client.post(URL, body({ number: "SK-9", name: "=Tolk", calibrationIntervalMonths: null }));
+    const caliper = (await client.get(`${URL}?search=00417`)).json().rows[0];
+    await client.patch(`${URL}/${caliper.id}`, { permittedDeviation: 0.004, deviationUnit: "mm" });
+    const { calibrations } = (await client.get(`${URL}/${caliper.id}`)).json();
+    await client.patch(`${URL}/${caliper.id}/calibrations/${calibrations[0].id}`, { deviation: -0.0025 });
     await db.update(employees).set({ active: false }).where(eq(employees.id, left.id));
     const rejected = (await client.post(URL, body({ number: "SK-10", type: "Tolk" }))).json();
     await client.post(`${URL}/${rejected.id}/calibrations`, { calibratedOn: addDays(today, -3), result: "rejected" });
     // The day it was rejected, and no next one.
-    expect((await client.get(`${URL}/csv?type=Tolk`)).body.trim().split(/\r?\n/)[1]).toBe(`SK-10;Skjutmått 150 mm;Tolk;;;;;;;;12;${addDays(today, -3)};Underkänd;;Underkänd`);
+    expect((await client.get(`${URL}/csv?type=Tolk`)).body.trim().split(/\r?\n/)[1]).toBe(`SK-10;Skjutmått 150 mm;Tolk;;;;;;;;12;;;${addDays(today, -3)};Underkänd;;;Underkänd`);
     const csv = await client.get(`${URL}/csv?type=${encodeURIComponent("Skjutmått")}`);
     expect(csv.statusCode).toBe(200);
     expect(csv.headers["content-disposition"]).toContain(`matinstrument-${today}.csv`);
     const lines = csv.body.replace(/^\uFEFF/, "").trim().split(/\r?\n/);
     expect(lines).toEqual([
-      "Nummer;Benämning;Typ;Tillverkare;Modell;Serienummer;Mätområde;Upplösning;Innehavare;Förvaras;Kalibreringsintervall (månader);Senast kalibrerad;Resultat;Nästa kalibrering;Status",
-      `MI-1;Skjutmått 150 mm;Skjutmått;Exempelverken;;00417;;;0102 Bo Borg (har slutat);Mätrummet;12;${addDays(today, -10)};Godkänd;${addMonthsToDate(addDays(today, -10), 12)};Kalibrerad`,
+      "Nummer;Benämning;Typ;Tillverkare;Modell;Serienummer;Mätområde;Upplösning;Innehavare;Förvaras;Kalibreringsintervall (månader);Tillåten avvikelse (±);Enhet för avvikelse;Senast kalibrerad;Resultat;Avvikelse;Nästa kalibrering;Status",
+      `MI-1;Skjutmått 150 mm;Skjutmått;Exempelverken;;00417;;;0102 Bo Borg (har slutat);Mätrummet;12;0,004;mm;${addDays(today, -10)};Godkänd;-0,0025;${addMonthsToDate(addDays(today, -10), 12)};Kalibrerad`,
     ]);
     const all = await client.get(`${URL}/csv`);
     const xlsx = await client.get(`${URL}/xlsx`);

@@ -50,13 +50,15 @@ const record = (number: string, more: Partial<MeasuringInstrumentRecord> = {}): 
   location: null,
   note: null,
   calibrationIntervalMonths: 12,
+  permittedDeviation: null,
+  deviationUnit: null,
   blockedOn: null,
   retiredOn: null,
   latest: null,
   holder: null,
   ...more,
 });
-const approved = (calibratedOn: string, nextDueOn: string | null = null) => ({ result: "approved" as const, calibratedOn, nextDueOn });
+const approved = (calibratedOn: string, nextDueOn: string | null = null) => ({ result: "approved" as const, calibratedOn, nextDueOn, deviation: null });
 const KIM: InstrumentHolderCandidate = { id: "kim", employeeNumber: "101", name: "Kim Exempel", available: true };
 const ALEX: InstrumentHolderCandidate = { id: "alex", employeeNumber: "102", name: "Alex Prov", available: true };
 const GONE: InstrumentHolderCandidate = { id: "gone", employeeNumber: "103", name: "Sam Test", available: false };
@@ -127,8 +129,8 @@ describe("Senast kalibrerad and Nästa kalibrering", () => {
       [[], []],
       [["Senast kalibrerad 2026-12-27 är efter dagens datum"], []],
     ]);
-    expect(result.updates.map((update) => update.calibration)).toEqual([null, null, { result: "approved", calibratedOn: "2026-03-11", nextDueOn: null }]);
-    expect(result.creates.map((create) => create.calibration)).toEqual([{ result: "approved", calibratedOn: "2026-12-26", nextDueOn: null }]);
+    expect(result.updates.map((update) => update.calibration)).toEqual([null, null, { result: "approved", calibratedOn: "2026-03-11", nextDueOn: null, deviation: null }]);
+    expect(result.creates.map((create) => create.calibration)).toEqual([{ result: "approved", calibratedOn: "2026-12-26", nextDueOn: null, deviation: null }]);
     // The review's Skapas samtidigt.
     expect(result.willCreate.calibrations).toEqual(["C 2026-03-11", "D 2026-12-26"]);
   });
@@ -147,9 +149,9 @@ describe("Senast kalibrerad and Nästa kalibrering", () => {
       )
     );
     expect(result.creates.map((create) => create.calibration)).toEqual([
-      { result: "approved", calibratedOn: "2026-01-31", nextDueOn: null },
-      { result: "approved", calibratedOn: "2026-01-31", nextDueOn: "2026-07-01" },
-      { result: "approved", calibratedOn: "2026-01-31", nextDueOn: "2028-01-31" },
+      { result: "approved", calibratedOn: "2026-01-31", nextDueOn: null, deviation: null },
+      { result: "approved", calibratedOn: "2026-01-31", nextDueOn: "2026-07-01", deviation: null },
+      { result: "approved", calibratedOn: "2026-01-31", nextDueOn: "2028-01-31", deviation: null },
       null,
     ]);
     expect(messages(result.rows.slice(3))).toEqual([
@@ -168,8 +170,8 @@ describe("Senast kalibrerad and Nästa kalibrering", () => {
       calibrated("C", { calibrationIntervalMonths: null, latest: approved("2026-03-10", "2026-05-01") }),
     ]);
     expect(result.updates.map((update) => update.calibration)).toEqual([
-      { result: "approved", calibratedOn: "2026-12-01", nextDueOn: null },
-      { result: "approved", calibratedOn: "2026-12-01", nextDueOn: null },
+      { result: "approved", calibratedOn: "2026-12-01", nextDueOn: null, deviation: null },
+      { result: "approved", calibratedOn: "2026-12-01", nextDueOn: null, deviation: null },
     ]);
     expect(messages(result.rows)).toEqual([
       [[], ["Nästa kalibrering 2027-03-10 hör till den förra kalibreringen — den nya blir 2027-12-01 efter intervallet"]],
@@ -212,7 +214,7 @@ describe("Senast kalibrerad and Nästa kalibrering", () => {
       [[], ["Nästa kalibrering 2026-01-01 läses inte in — en underkänd kalibrering ger ingen nästa dag"]],
       [[], []],
     ]);
-    expect(result.updates.map((update) => update.calibration)).toEqual(Array(3).fill({ result: "rejected", calibratedOn: "2026-12-01", nextDueOn: null }));
+    expect(result.updates.map((update) => update.calibration)).toEqual(Array(3).fill({ result: "rejected", calibratedOn: "2026-12-01", nextDueOn: null, deviation: null }));
   });
 
   it("says when a Resultat is not read, and is quiet when it is what the register shows", async () => {
@@ -239,6 +241,83 @@ describe("Senast kalibrerad and Nästa kalibrering", () => {
   });
 });
 
+describe("Tillåten avvikelse, Enhet för avvikelse and Avvikelse", () => {
+  const caliper = (number: string, more: Partial<MeasuringInstrumentRecord> = {}) => record(number, { permittedDeviation: 0.03, deviationUnit: "mm", ...more });
+
+  it("reads the number with ± and a unit, as such lists write it", async () => {
+    const cells = ["0,03", "±0,03 mm", "+/- 0,03mm", "+-5 µm", "2 %", "0.5°", "0", "-0,1", "1/100 mm", "ca 0,03", "0,03 mm (vid 20 °C)", "1000000"];
+    const result = await plan(file(["number", "name", "permittedDeviation"], cells.map((cell, i) => [`N${i}`, "x", cell])));
+    expect(result.creates.map(({ values }) => [values.permittedDeviation, values.deviationUnit])).toEqual([
+      [0.03, undefined], [0.03, "mm"], [0.03, "mm"], [5, "µm"], [2, "%"], [0.5, "°"],
+    ]);
+    expect(result.rows[0]!.warnings).toEqual(["Tillåten avvikelse (±) 0,03 saknar enhet — skriv den i Enhet för avvikelse"]);
+    const number = "ange ett tal, till exempel 0,03";
+    expect(result.rows.slice(6).map((row) => row.errors)).toEqual(
+      [
+        ["0", "ange ett tal större än 0"],
+        ["-0,1", "ange ett tal större än 0"],
+        ["1/100 mm", number],
+        ["ca 0,03", number],
+        ["0,03 mm (vid 20 °C)", number],
+        ["1000000", "ange högst 999999,999999"],
+      ].map(([cell, hint]) => [`Ogiltigt värde '${cell}' i 'Tillåten avvikelse (±)' — ${hint}`])
+    );
+  });
+
+  // One unit for the instrument: another one is never read as if it were it.
+  it("refuses a cell in another unit than the instrument's", async () => {
+    const result = await plan(
+      file(["number", "name", "permittedDeviation", "deviationUnit", "lastCalibratedOn", "calibrationDeviation"], [
+        ["A", "x", "30 µm", "mm", "", ""],
+        ["B", "", "30 µm", "", "", ""],
+        ["C", "x", "0,03 mm", "", "2026-12-01", "20 µm"],
+        // The two ways to write µ are the same unit.
+        ["D", "x", "30 \u00b5m", "\u03bcm", "2026-12-01", "-20 µm"],
+      ]),
+      [caliper("B")]
+    );
+    const other = (cell: string, column: string) => [`Ogiltigt värde '${cell}' i '${column}' — ange den i mm, som är mätinstrumentets enhet för avvikelse`];
+    expect(result.rows.map((row) => row.errors)).toEqual([other("30 µm", "Tillåten avvikelse (±)"), other("30 µm", "Tillåten avvikelse (±)"), other("20 µm", "Avvikelse"), []]);
+    expect(result.creates).toMatchObject([{ number: "D", values: { permittedDeviation: 30, deviationUnit: "\u03bcm" }, calibration: { deviation: -20, result: "approved" } }]);
+  });
+
+  it("an empty Resultat is Underkänd when the deviation is more than allowed; a written one stands", async () => {
+    const result = await plan(
+      file(["number", "lastCalibratedOn", "calibrationDeviation", "calibrationResult"], [
+        ["A", "2026-12-01", "0,03", ""],
+        ["B", "2026-12-01", "-0,05", ""],
+        ["C", "2026-12-01", "0,05", "Godkänd"],
+        ["D", "2026-12-01", "0,05", "Underkänd"],
+        ["E", "2026-12-01", "0,05", "Godkänd efter justering"],
+        ["F", "2026-12-01", "0,05", ""],
+      ]),
+      [caliper("A"), caliper("B"), caliper("C"), caliper("D"), caliper("E"), record("F")]
+    );
+    expect(result.updates.map(({ calibration }) => [calibration?.deviation, calibration?.result])).toEqual([
+      [0.03, "approved"], [-0.05, "rejected"], [0.05, "approved"], [0.05, "rejected"], [0.05, "adjusted"], [0.05, "approved"],
+    ]);
+    expect(result.rows.map((row) => row.warnings)).toEqual([
+      [],
+      ["Avvikelse -0,05 mm är mer än tillåtna ±0,03 mm — kalibreringen registreras som underkänd eftersom Resultat är tomt"],
+      ["Avvikelse 0,05 mm är mer än tillåtna ±0,03 mm — kalibreringen registreras ändå som godkänd"],
+      [],
+      [],
+      [],
+    ]);
+  });
+
+  it("says when an Avvikelse is not read, and is quiet when it is what the register shows", async () => {
+    const measured = (number: string) => caliper(number, { latest: { ...approved("2026-03-10"), deviation: 0.01 } });
+    const result = await plan(
+      file(["number", "lastCalibratedOn", "calibrationDeviation"], [["A", "2026-03-10", "0,01"], ["B", "2026-03-10", "0,02"], ["C", "", "0,02 mm"], ["D", "", "0,02"]]),
+      [measured("A"), measured("B"), measured("C"), caliper("D")]
+    );
+    const unread = "Avvikelse 0,02 mm läses inte in utan ett nyare datum i Senast kalibrerad — ändra den på mätinstrumentets kalibrering";
+    expect(result.rows.map((row) => row.warnings)).toEqual([[], [unread], [unread], ["Avvikelse sparas inte utan ett datum i Senast kalibrerad"]]);
+    expect(result.updates.every((update) => update.calibration === null)).toBe(true);
+  });
+});
+
 describe("the export", () => {
   // Exported here and read back in the same register, or in a new one.
   const roundTrip = async (exported: MeasuringInstrumentRecord, target: MeasuringInstrumentRecord[]) => {
@@ -251,7 +330,7 @@ describe("the export", () => {
     for (const calibrationIntervalMonths of [12, null]) {
       const rejected = record("MI-4", {
         calibrationIntervalMonths,
-        latest: { result: "rejected", calibratedOn: "2026-12-21", nextDueOn: "2027-12-21" },
+        latest: { result: "rejected", calibratedOn: "2026-12-21", nextDueOn: "2027-12-21", deviation: null },
         holder: { employeeId: "kim", employeeNumber: "101" },
       });
       const back = await roundTrip(rejected, [rejected]);
@@ -264,8 +343,18 @@ describe("the export", () => {
     }
   });
 
+  it("carries the deviations, a negative one too", async () => {
+    const measured = record("MI-6", { permittedDeviation: 2, deviationUnit: "%", latest: { result: "adjusted", calibratedOn: "2026-12-01", nextDueOn: null, deviation: -3.25 } });
+    const back = await roundTrip(measured, [measured]);
+    expect(back.row).toMatchObject({ permittedDeviation: 2, deviationUnit: "%", calibrationDeviation: -3.25 });
+    expect(messages(back.result.rows)).toEqual([[[], []]]);
+    const fresh = await roundTrip(measured, []);
+    expect(messages(fresh.result.rows)).toEqual([[[], []]]);
+    expect(fresh.result.creates).toMatchObject([{ values: { permittedDeviation: 2, deviationUnit: "%" }, calibration: { result: "adjusted", deviation: -3.25 } }]);
+  });
+
   it("carries an adjusted one", async () => {
-    const adjusted = record("MI-5", { latest: { result: "adjusted", calibratedOn: "2026-12-01", nextDueOn: null } });
+    const adjusted = record("MI-5", { latest: { result: "adjusted", calibratedOn: "2026-12-01", nextDueOn: null, deviation: null } });
     expect((await roundTrip(adjusted, [adjusted])).result.updates).toMatchObject([{ calibration: null }]);
     expect((await roundTrip(adjusted, [])).result.creates).toMatchObject([{ calibration: { result: "adjusted", calibratedOn: "2026-12-01", nextDueOn: null } }]);
   });
@@ -340,6 +429,9 @@ describe("the headings", () => {
     expect(Object.values(suggestMeasuringInstrumentMapping(["Instrument", "Benämning", "Intervall (mån)", "Ansvarig", "Innehavare"]))).toEqual([
       "number", "name", "calibrationIntervalMonths", null, "employeeNumber",
     ]);
+    expect(Object.values(suggestMeasuringInstrumentMapping(["Nr", "Mätdon", "Tolerans", "Enhet", "Tillåten avvikelse (±)", "Avvikelse"]))).toEqual([
+      "number", "name", null, "deviationUnit", "permittedDeviation", "calibrationDeviation",
+    ]);
     expect(Object.values(suggestMeasuringInstrumentMapping(["Märkning", "Namn", "Kal.datum", "Plats", "Anmärkning"]))).toEqual([
       "number", "name", "lastCalibratedOn", "location", "note",
     ]);
@@ -354,7 +446,7 @@ describe("the headings", () => {
       // No number column: the page asks for it.
       ["Instrument", "Fabrikat", "Senast kalibrerad"],
       // The register's own list, saved with Exportera.
-      ["Nummer", "Benämning", "Typ", "Tillverkare", "Modell", "Serienummer", "Mätområde", "Upplösning", "Innehavare", "Förvaras", "Kalibreringsintervall (månader)", "Senast kalibrerad", "Resultat", "Nästa kalibrering", "Status"],
+      ["Nummer", "Benämning", "Typ", "Tillverkare", "Modell", "Serienummer", "Mätområde", "Upplösning", "Innehavare", "Förvaras", "Kalibreringsintervall (månader)", "Tillåten avvikelse (±)", "Enhet för avvikelse", "Senast kalibrerad", "Resultat", "Avvikelse", "Nästa kalibrering", "Status"],
     ]) {
       expect(detectImportEntity(headers), headers.join("; ")).toBe("measuringInstruments");
     }
@@ -461,6 +553,23 @@ describe("the commit", () => {
     const log = Object.fromEntries(await events());
     expect(log["calibration_added"]).toMatchObject({ number: "SKJ-1", result: "rejected" });
     expect(log["created"]).toMatchObject({ number: "TLK-1", lastCalibratedOn: day(-5), result: "rejected" });
+  });
+
+  it("writes what the instrument may have and the calibration's deviation, once", async () => {
+    const fields = ["number", "name", "permittedDeviation", "deviationUnit", "lastCalibratedOn", "calibrationDeviation"];
+    const run = (rows: string[][]) => imports.commit("measuringInstruments", file(fields, rows), { userId });
+    await run([["SKJ-1", "Skjutmått", "±0,03 mm", "", day(-400), "0,01"]]);
+    expect(await instrument("SKJ-1")).toMatchObject({ permittedDeviation: 0.03, deviationUnit: "mm" });
+    await db.delete(auditLog);
+    const second = [["SKJ-1", "", "0,04", "mm", day(-10), "-0,05"]];
+    expect((await run(second)).registersCreated.calibrations).toEqual([`SKJ-1 ${day(-10)} (underkänd)`]);
+    expect((await calibrationsOf("SKJ-1")).map((row) => [row.deviation, row.result])).toEqual([[0.01, "approved"], [-0.05, "rejected"]]);
+    const log = Object.fromEntries(await events());
+    expect(log["updated"]).toEqual({ number: "SKJ-1", changes: { permittedDeviation: { before: 0.03, after: 0.04 } } });
+    expect(log["calibration_added"]).toMatchObject({ deviation: -0.05, result: "rejected" });
+    await db.delete(auditLog);
+    expect((await run(second)).changeSummary).toEqual({ created: 0, changed: 0, removed: 0, unchanged: 1 });
+    expect(await events()).toEqual([]);
   });
 
   it("the same file again writes nothing", async () => {

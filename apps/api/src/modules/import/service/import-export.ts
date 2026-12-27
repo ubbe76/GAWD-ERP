@@ -970,7 +970,7 @@ export const NUMERIC_FIELDS: Record<ImportEntity, ReadonlySet<string>> = {
   articleLocations: new Set(),
   priceListPrices: new Set(["fromQuantity", "price"]),
   materials: MATERIAL_NUMERIC_FIELDS,
-  measuringInstruments: new Set(["calibrationIntervalMonths"]),
+  measuringInstruments: new Set(["calibrationIntervalMonths", "permittedDeviation", "calibrationDeviation"]),
   units: registerNumericFields("units"),
   articleCodes: registerNumericFields("articleCodes"),
   packageTypes: registerNumericFields("packageTypes"),

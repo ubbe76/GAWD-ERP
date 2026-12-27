@@ -23,6 +23,7 @@ export function latestCalibration(db: Db | Tx) {
       result: instrumentCalibrations.result,
       calibratedOn: instrumentCalibrations.calibratedOn,
       nextDueOn: instrumentCalibrations.nextDueOn,
+      deviation: instrumentCalibrations.deviation,
     })
     .from(instrumentCalibrations)
     .where(eq(instrumentCalibrations.instrumentId, measuringInstruments.id))

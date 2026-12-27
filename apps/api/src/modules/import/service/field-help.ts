@@ -1978,6 +1978,24 @@ export const IMPORT_FIELD_HELP: Record<ImportEntity, FieldHelpEntry[]> = {
       example: "12",
     },
     {
+      field: "permittedDeviation",
+      label: "Tillåten avvikelse (±)",
+      required: false,
+      header: "Tillåten avvikelse (±)",
+      description:
+        `Hur mycket instrumentet får visa fel, åt båda hållen. Ett tal större än 0, högst sex decimaler: 0,03 eller ±0,03 mm. ${UNTOUCHED}`,
+      example: "0,03",
+    },
+    {
+      field: "deviationUnit",
+      label: "Enhet för avvikelse",
+      required: false,
+      header: "Enhet för avvikelse",
+      description:
+        `Enheten för Tillåten avvikelse (±) och Avvikelse, till exempel mm, µm, Nm eller %, max 20 tecken. ${UNTOUCHED}`,
+      example: "mm",
+    },
+    {
       field: "lastCalibratedOn",
       label: "Senast kalibrerad",
       required: false,
@@ -1993,8 +2011,17 @@ export const IMPORT_FIELD_HELP: Record<ImportEntity, FieldHelpEntry[]> = {
       required: false,
       header: "Resultat",
       description:
-        "Resultatet av kalibreringen i Senast kalibrerad: Godkänd, Godkänd efter justering eller Underkänd. Tom cell = Godkänd. Läses bara när Senast kalibrerad ger en ny kalibrering.",
+        "Resultatet av kalibreringen i Senast kalibrerad: Godkänd, Godkänd efter justering eller Underkänd. Tom cell = Godkänd, eller Underkänd när Avvikelse är större än Tillåten avvikelse (±). Läses bara när Senast kalibrerad ger en ny kalibrering.",
       example: "Godkänd",
+    },
+    {
+      field: "calibrationDeviation",
+      label: "Avvikelse",
+      required: false,
+      header: "Avvikelse",
+      description:
+        "Hur mycket instrumentet visade fel vid kalibreringen i Senast kalibrerad, före en eventuell justering, till exempel 0,02 eller -0,02. Läses bara när Senast kalibrerad ger en ny kalibrering.",
+      example: "0,02",
     },
     {
       field: "nextDueOn",

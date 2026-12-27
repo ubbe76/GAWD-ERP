@@ -21,8 +21,10 @@ import {
   MEASURING_INSTRUMENT_STATUSES,
   MEASURING_INSTRUMENT_STATUS_LABELS,
   applyInstrumentListStatus,
+  deviationText,
   holderText,
   instrumentHref,
+  permittedDeviationText,
   type MeasuringInstrument,
   type MeasuringInstrumentList,
 } from "../../lib/measuringInstrument";
@@ -66,7 +68,9 @@ export function InstrumentsPageClient({
     { key: "type", label: "Typ", width: shareTrack(92), sortKey: "type" },
     { key: "holder", label: "Innehavare", width: shareTrack(120, 1.5), sortKey: "holderName" },
     { key: "location", label: "Förvaras", width: shareTrack(75), sortKey: "location" },
+    { key: "permittedDeviation", label: "Tillåten avvikelse", width: "88px" },
     { key: "lastCalibratedOn", label: "Senast kalibrerad", width: "92px", sortKey: "lastCalibratedOn" },
+    { key: "deviation", label: "Avvikelse", width: "76px" },
     { key: "nextDueOn", label: "Nästa kalibrering", width: "92px", sortKey: "nextDueOn" },
     { key: "status", label: "Status", width: "135px", sortKey: "status" },
   ]);
@@ -143,8 +147,12 @@ export function InstrumentsPageClient({
               return instrument.holder ? holderText(instrument.holder) : "–";
             case "location":
               return instrument.location ?? "–";
+            case "permittedDeviation":
+              return permittedDeviationText(instrument) ?? "–";
             case "lastCalibratedOn":
               return instrument.lastCalibratedOn ?? "–";
+            case "deviation":
+              return instrument.lastDeviation === null ? "–" : deviationText(instrument.lastDeviation, instrument.deviationUnit);
             case "nextDueOn":
               return instrument.nextDueOn ?? "–";
             case "status":

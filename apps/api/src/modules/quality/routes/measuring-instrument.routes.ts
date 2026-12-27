@@ -60,8 +60,11 @@ const EXPORT_COLUMNS: CsvColumn<MeasuringInstrumentView>[] = [
   { label: "Innehavare", value: (r) => (r.holder ? `${r.holder.employeeNumber} ${r.holder.name}${r.holder.active ? "" : " (har slutat)"}` : null), cell: "text" },
   { label: "Förvaras", value: (r) => r.location },
   { label: "Kalibreringsintervall (månader)", value: (r) => r.calibrationIntervalMonths },
+  { label: "Tillåten avvikelse (±)", value: (r) => r.permittedDeviation, format: "decimal" },
+  { label: "Enhet för avvikelse", value: (r) => r.deviationUnit },
   { label: "Senast kalibrerad", value: (r) => r.lastCalibratedOn, format: "date" },
   { label: "Resultat", value: (r) => (r.lastResult ? INSTRUMENT_CALIBRATION_RESULT_LABELS[r.lastResult] : null) },
+  { label: "Avvikelse", value: (r) => r.lastDeviation, format: "decimal" },
   { label: "Nästa kalibrering", value: (r) => r.nextDueOn, format: "date" },
   { label: "Status", value: (r) => MEASURING_INSTRUMENT_STATUS_LABELS[r.status] },
 ];

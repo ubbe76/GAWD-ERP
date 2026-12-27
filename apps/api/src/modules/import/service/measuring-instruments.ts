@@ -10,13 +10,19 @@
 // Pure.
 import {
   CALIBRATION_INTERVAL_MONTHS_MAX,
+  DEVIATION_MAX,
+  DEVIATION_UNIT_MAX,
+  exceedsPermittedDeviation,
   INSTRUMENT_CALIBRATION_RESULT_LABELS,
   MEASURING_INSTRUMENT_NUMBER_MAX,
   MEASURING_INSTRUMENT_STATUS_LABELS,
+  plainDecimal,
+  roundToDecimals,
   type InstrumentCalibrationResult,
 } from "@navet/shared";
-import { instrumentStatus, nextDueOf, type LatestCalibration } from "../../quality/service/instrument-status.js";
+import { instrumentStatus, nextDueOf, type LatestCalibration, type LatestCalibrationRow } from "../../quality/service/instrument-status.js";
 import { stockholmToday } from "../../system/service/delivery-days.js";
+import { normalizeDecimal } from "./csv.js";
 import { IMPORT_FIELD_HELP } from "./field-help.js";
 import type { ImportExportBlock } from "./import-export.js";
 import {
@@ -55,15 +61,21 @@ const RESULT_CELL = {
   ],
 } as const satisfies RegisterCell;
 
-export type MeasuringInstrumentValues = Record<TextField, string | null> & { calibrationIntervalMonths: number | null };
-export type MeasuringInstrumentPatch = Partial<{ [K in TextField]: string } & { calibrationIntervalMonths: number }>;
+export type MeasuringInstrumentValues = Record<TextField, string | null> & {
+  calibrationIntervalMonths: number | null;
+  permittedDeviation: number | null;
+  deviationUnit: string | null;
+};
+export type MeasuringInstrumentPatch = Partial<
+  { [K in TextField]: string } & { calibrationIntervalMonths: number; permittedDeviation: number; deviationUnit: string }
+>;
 
 export interface MeasuringInstrumentRecord extends MeasuringInstrumentValues {
   id: string;
   number: string;
   blockedOn: string | null;
   retiredOn: string | null;
-  latest: LatestCalibration | null;
+  latest: LatestCalibrationRow | null;
   holder: { employeeId: string; employeeNumber: string } | null;
 }
 
@@ -82,7 +94,7 @@ export interface MeasuringInstrumentImportDeps {
 
 // `null` = the row adds none.
 interface InstrumentHistoryPlan {
-  calibration: LatestCalibration | null;
+  calibration: LatestCalibrationRow | null;
   holder: { employeeId: string; employeeNumber: string } | null;
 }
 export interface MeasuringInstrumentCreatePlan extends InstrumentHistoryPlan {
@@ -171,6 +183,17 @@ export const MEASURING_INSTRUMENT_HEADER_ALIASES: Record<string, string> = {
   intervall: "calibrationIntervalMonths",
   intervallman: "calibrationIntervalMonths",
   intervallmanader: "calibrationIntervalMonths",
+  tillatenavvikelse: "permittedDeviation",
+  tillatenavv: "permittedDeviation",
+  tillatetfel: "permittedDeviation",
+  maxavvikelse: "permittedDeviation",
+  maximalavvikelse: "permittedDeviation",
+  storstatillatnaavvikelse: "permittedDeviation",
+  tolerans: "permittedDeviation",
+  acceptansgrans: "permittedDeviation",
+  enhetforavvikelse: "deviationUnit",
+  enhet: "deviationUnit",
+  matenhet: "deviationUnit",
   senastkalibrerad: "lastCalibratedOn",
   senastkalibrerat: "lastCalibratedOn",
   senastekalibrering: "lastCalibratedOn",
@@ -182,6 +205,11 @@ export const MEASURING_INSTRUMENT_HEADER_ALIASES: Record<string, string> = {
   resultat: "calibrationResult",
   kalibreringsresultat: "calibrationResult",
   utfall: "calibrationResult",
+  avvikelse: "calibrationDeviation",
+  avv: "calibrationDeviation",
+  uppmattavvikelse: "calibrationDeviation",
+  matfel: "calibrationDeviation",
+  matavvikelse: "calibrationDeviation",
   nastakalibrering: "nextDueOn",
   nastakalibreringsdatum: "nextDueOn",
   nastakal: "nextDueOn",
@@ -212,6 +240,9 @@ const PREFERRED: Record<string, string> = {
   instrumentnr: "number",
   innehavare: "employeeNumber",
   anstallningsnummer: "employeeNumber",
+  // …and the register's own headings before a Tolerans or a bare Enhet.
+  tillatenavvikelse: "permittedDeviation",
+  enhetforavvikelse: "deviationUnit",
 };
 const SECONDARY: Record<string, string> = { instrument: "number", matinstrument: "number", beskrivning: "note" };
 
@@ -238,6 +269,20 @@ function parseInterval(raw: string): number | null {
   const months = Number(match[1]) * (match[2]?.toLowerCase() === "år" ? 12 : 1);
   return months >= 1 && months <= CALIBRATION_INTERVAL_MONTHS_MAX ? months : null;
 }
+
+// "0,03", "±0,03 mm" or "-0,02 mm", as such lists write it: the number and
+// the unit after it, if any. null = anything else ("1/100 mm").
+function parseDeviation(raw: string): { value: number; unit: string | null } | null {
+  const match = /^(±|\+\s*\/?\s*[-−–]|[-+−–])?\s*(\d[\d.,\s]*?)\s*([\p{L}%‰°][\p{L}%‰°/²³]*)?$/u.exec(raw);
+  const size = match ? normalizeDecimal(match[2]!) : null;
+  if (size === null) return null;
+  return { value: /^[-−–]$/.test(match![1] ?? "") ? -size : size, unit: match![3] ?? null };
+}
+
+// "µm" is written with two different characters.
+const sameUnit = (a: string, b: string) => a.normalize("NFKC").toLowerCase() === b.normalize("NFKC").toLowerCase();
+
+const amount = (value: number, unit: string | null) => `${plainDecimal(value).replace(".", ",")}${unit ? ` ${unit}` : ""}`;
 
 // Who a cell names: the employee number, the name when only one has it, or
 // both as the register's own list writes them.
@@ -313,6 +358,43 @@ export async function planMeasuringInstrumentImport(
         );
       } else patch.calibrationIntervalMonths = months;
     }
+    // --- Tillåten avvikelse, Enhet för avvikelse and Avvikelse ---
+    // A unit after the number is the instrument's when the file has no other;
+    // one unit for both, so a cell in another one is refused, never converted.
+    if (record["deviationUnit"]) {
+      const reading = readRegisterCell({ kind: "text", max: DEVIATION_UNIT_MAX }, record["deviationUnit"], labelOf("deviationUnit"), {});
+      if ("error" in reading) errors.push(reading.error);
+      else patch.deviationUnit = reading.value as string;
+    }
+    const readDeviation = (field: "permittedDeviation" | "calibrationDeviation"): number | null => {
+      const raw = record[field] ?? "";
+      if (raw === "") return null;
+      const invalid = (hint: string) => {
+        errors.push(`Ogiltigt värde '${raw}' i '${labelOf(field)}' — ${hint}`);
+        return null;
+      };
+      const parsed = parseDeviation(raw);
+      if (parsed === null) return invalid("ange ett tal, till exempel 0,03");
+      const value = roundToDecimals(parsed.value, 6);
+      if (field === "permittedDeviation" && value <= 0) return invalid("ange ett tal större än 0");
+      if (Math.abs(value) > DEVIATION_MAX) return invalid(`ange högst ${amount(DEVIATION_MAX, null)}`);
+      if (parsed.unit !== null) {
+        const unit = patch.deviationUnit ?? found?.deviationUnit ?? null;
+        if (unit === null) {
+          if (parsed.unit.length > DEVIATION_UNIT_MAX) return invalid("ange ett tal, till exempel 0,03");
+          patch.deviationUnit = parsed.unit;
+        } else if (!sameUnit(unit, parsed.unit)) return invalid(`ange den i ${unit}, som är mätinstrumentets enhet för avvikelse`);
+      }
+      return value;
+    };
+    const permitted = readDeviation("permittedDeviation");
+    if (permitted !== null) patch.permittedDeviation = permitted;
+    const deviation = readDeviation("calibrationDeviation");
+    const deviationUnit = patch.deviationUnit ?? found?.deviationUnit ?? null;
+    if (permitted !== null && deviationUnit === null) {
+      warnings.push(`${labelOf("permittedDeviation")} ${amount(permitted, null)} saknar enhet — skriv den i ${labelOf("deviationUnit")}`);
+    }
+
     const day = (field: "lastCalibratedOn" | "nextDueOn"): string | null => {
       const raw = record[field] ?? "";
       if (raw === "") return null;
@@ -330,7 +412,7 @@ export async function planMeasuringInstrumentImport(
       else givenResult = reading.value as InstrumentCalibrationResult;
     }
 
-    // --- Senast kalibrerad, Resultat and Nästa kalibrering ---
+    // --- Senast kalibrerad, Resultat, Avvikelse and Nästa kalibrering ---
     const interval = patch.calibrationIntervalMonths ?? found?.calibrationIntervalMonths ?? null;
     const latest = found?.latest ?? null;
     const currentDue = nextDueOf(latest, found?.calibrationIntervalMonths ?? null);
@@ -338,7 +420,18 @@ export async function planMeasuringInstrumentImport(
     if (calibratedOn !== null && calibratedOn > today) {
       errors.push(`Senast kalibrerad ${calibratedOn} är efter dagens datum`);
     } else if (calibratedOn !== null && (latest === null || calibratedOn > latest.calibratedOn)) {
-      const result = givenResult ?? "approved";
+      // An empty Resultat is Godkänd — but not when the file itself says that
+      // the instrument was off by more than it may be.
+      const allowed = patch.permittedDeviation ?? found?.permittedDeviation ?? null;
+      const exceeded = exceedsPermittedDeviation(deviation, allowed);
+      const result = givenResult ?? (exceeded ? "rejected" : "approved");
+      if (exceeded && result !== "adjusted" && givenResult !== "rejected") {
+        warnings.push(
+          `Avvikelse ${amount(deviation!, deviationUnit)} är mer än tillåtna ±${amount(allowed!, deviationUnit)} — kalibreringen registreras ${
+            result === "rejected" ? "som underkänd eftersom Resultat är tomt" : "ändå som godkänd"
+          }`
+        );
+      }
       const byInterval = nextDueOf({ result, calibratedOn, nextDueOn: null }, interval);
       // An exported row where only Senast kalibrerad was filled in still
       // carries the date the previous calibration gave.
@@ -357,7 +450,7 @@ export async function planMeasuringInstrumentImport(
           `Den senaste kalibreringen, ${latest.calibratedOn}, är underkänd — den nya registreras ${result === "rejected" ? "också som underkänd" : "som godkänd"}`
         );
       }
-      calibration = { result, calibratedOn, nextDueOn: result === "rejected" || left || dueOn === byInterval ? null : dueOn };
+      calibration = { result, calibratedOn, deviation, nextDueOn: result === "rejected" || left || dueOn === byInterval ? null : dueOn };
     } else {
       if (calibratedOn !== null && calibratedOn < latest!.calibratedOn) {
         warnings.push(`Senast kalibrerad ${calibratedOn} är äldre än den senaste kalibreringen, ${latest!.calibratedOn} — ingen kalibrering läggs till`);
@@ -367,6 +460,13 @@ export async function planMeasuringInstrumentImport(
       } else if (dueOn !== null && dueOn !== currentDue && dueOn !== nextDueOf(latest, interval)) {
         warnings.push(
           `Nästa kalibrering ${dueOn} läses inte in utan ett nyare datum i Senast kalibrerad — ändra den på mätinstrumentets kalibrering`
+        );
+      }
+      if (deviation !== null && latest === null) {
+        warnings.push("Avvikelse sparas inte utan ett datum i Senast kalibrerad");
+      } else if (deviation !== null && (calibratedOn === null || calibratedOn === latest!.calibratedOn) && deviation !== latest!.deviation) {
+        warnings.push(
+          `Avvikelse ${amount(deviation, deviationUnit)} läses inte in utan ett nyare datum i Senast kalibrerad — ändra den på mätinstrumentets kalibrering`
         );
       }
       if (givenResult !== null && latest === null) {
@@ -430,7 +530,8 @@ export async function planMeasuringInstrumentImport(
 
 // Nästa kalibrering is the derived one, as the register shows it; read back
 // beside the same Senast kalibrerad it changes nothing. Resultat goes with the
-// day: without it a rejected instrument would come back as approved.
+// day: without it a rejected instrument would come back as approved. So does
+// Avvikelse, in the instrument's own unit beside it.
 export function measuringInstrumentExportBlocks(records: readonly MeasuringInstrumentRecord[], activeOnly: boolean): ImportExportBlock[] {
   return records
     .filter((record) => !activeOnly || record.retiredOn === null)
@@ -439,8 +540,11 @@ export function measuringInstrumentExportBlocks(records: readonly MeasuringInstr
         number: record.number,
         ...Object.fromEntries(TEXT_FIELDS.map((field) => [field, record[field]])),
         calibrationIntervalMonths: record.calibrationIntervalMonths,
+        permittedDeviation: record.permittedDeviation,
+        deviationUnit: record.deviationUnit,
         lastCalibratedOn: record.latest?.calibratedOn ?? null,
         calibrationResult: record.latest ? INSTRUMENT_CALIBRATION_RESULT_LABELS[record.latest.result] : null,
+        calibrationDeviation: record.latest?.deviation ?? null,
         nextDueOn: nextDueOf(record.latest, record.calibrationIntervalMonths),
         employeeNumber: record.holder?.employeeNumber ?? null,
       },

@@ -219,7 +219,7 @@ Kassationerna på tillverkningsordern visar orsakens namn och kommentaren, och [
 - **Typ** visar bara en sorts instrument, till exempel skjutmåtten.
 - **Exportera** hämtar samma urval som en fil (**CSV** eller **Excel**).
 
-Kolumnerna är **Nummer**, **Benämning**, **Typ**, **Innehavare**, **Förvaras**, **Senast kalibrerad**, **Nästa kalibrering** och **Status**. Klicka på numret eller benämningen för att öppna kortet.
+Kolumnerna är **Nummer**, **Benämning**, **Typ**, **Innehavare**, **Förvaras**, **Tillåten avvikelse**, **Senast kalibrerad**, **Avvikelse** (vid den senaste kalibreringen), **Nästa kalibrering** och **Status**. Klicka på numret eller benämningen för att öppna kortet.
 
 > **Exempel:** Labbet kommer till verkstaden på torsdag. Anna, som är kvalitetsansvarig, väljer **Att åtgärda** i **Status** och ser fem instrument med innehavare. Hon vet direkt vem hon ska hämta dem hos.
 
@@ -253,20 +253,22 @@ Aviseringen **Mätinstrument att kalibrera** påminner om de röda och gula inst
    - **Typ** — till exempel Skjutmått. Typer ni har använt förut kommer upp som förslag.
    - **Serienummer** och **Förvaras** — var instrumentet ligger när ingen har det.
    - **Kalibreringsintervall (månader)** — 12 är ifyllt från början. Töm fältet för ett instrument som inte ska kalibreras.
+   - **Tillåten avvikelse (±)** — hur mycket instrumentet får visa fel, åt båda hållen. Skriv till exempel 0,03. Se [Avvikelse och tillåten avvikelse](#avvikelse-och-tillaten-avvikelse).
+   - **Enhet för avvikelse** — till exempel mm, µm, Nm eller %. Den måste fyllas i när det finns en tillåten avvikelse.
    - **Senast kalibrerad** — dagen sparas som en godkänd kalibrering, så att nästa kan räknas ut.
    - **Innehavare** — den som har instrumentet nu.
    - **Fler uppgifter** — **Tillverkare**, **Modell**, **Mätområde**, **Upplösning** och **Anteckning**.
 4. **Spara** öppnar instrumentets kort.
 
-> **Exempel:** Ni köper ett digitalt skjutmått som levereras kalibrerat den 1 december 2026. Anna märker det SKJ-07, skriver benämningen "Skjutmått 150 mm, digitalt", låter intervallet stå på 12 månader och fyller i 2026-12-01 i **Senast kalibrerad**. Instrumentet blir **Kalibrerad**, och nästa kalibrering är 2027-12-01.
+> **Exempel:** Ni köper ett digitalt skjutmått som levereras kalibrerat den 1 december 2026. Anna märker det SKJ-07, skriver benämningen "Skjutmått 150 mm, digitalt", låter intervallet stå på 12 månader, skriver 0,03 och mm som tillåten avvikelse och fyller i 2026-12-01 i **Senast kalibrerad**. Instrumentet blir **Kalibrerad**, och nästa kalibrering är 2027-12-01.
 
 ### Kortet
 
-Överst på kortet står statusen i klartext, till exempel *Kalibreras senast 2027-12-01*, och vem som har instrumentet. Därunder finns
+Överst på kortet står statusen i klartext, till exempel *Kalibreras senast 2027-12-01*, hur mycket instrumentet avvek vid den senaste kalibreringen och vem som har det. Därunder finns
 
 - **Uppgifter** — fälten från när instrumentet lades upp. Ändra och klicka **Spara**. Även numret går att ändra.
 - **Innehavare** — alla som har haft instrumentet, med datum.
-- **Kalibreringar** — varje kalibrering med resultat och intyg.
+- **Kalibreringar** — varje kalibrering med resultat, avvikelse och intyg.
 - **Filer** — bruksanvisning, foto och annat som hör till instrumentet: PDF, JPEG eller PNG, högst 20 MB. Intyg läggs på sin kalibrering.
 - **Historik** — vem som ändrat vad. Visas bara för administratörer.
 
@@ -290,11 +292,12 @@ När instrumentet kommer tillbaka klickar du **Återlämna**. Det kan också gö
 Klicka **Registrera kalibrering** på instrumentets kort när det är kalibrerat:
 
 1. **Kalibrerad** — dagen då det gjordes. I dag är ifyllt.
-2. **Resultat** — **Godkänd**, **Godkänd efter justering** eller **Underkänd**.
-3. **Utförd av** och **Intygsnummer** — labbet eller den hos er som kalibrerade, och numret på intyget.
-4. **Nästa kalibrering** — lämna tomt, så räknas dagen ut från intervallet. Den visas under fältet. Fyll bara i en dag om labbet har satt en annan. Den måste vara efter **Kalibrerad**. Med **Underkänd** finns fältet inte.
-5. **Intyg** — välj intyget som PDF, JPEG eller PNG, högst 20 MB. Flera filer går bra.
-6. Klicka **Spara**.
+2. **Avvikelse** — hur mycket instrumentet visade fel. Den tillåtna avvikelsen står under fältet. Lämna tomt om du inte vet.
+3. **Resultat** — **Godkänd**, **Godkänd efter justering** eller **Underkänd**. Är avvikelsen större än den tillåtna föreslår gawd **Underkänd**.
+4. **Utförd av** och **Intygsnummer** — labbet eller den hos er som kalibrerade, och numret på intyget.
+5. **Nästa kalibrering** — lämna tomt, så räknas dagen ut från intervallet. Den visas under fältet. Fyll bara i en dag om labbet har satt en annan. Den måste vara efter **Kalibrerad**. Med **Underkänd** finns fältet inte.
+6. **Intyg** — välj intyget som PDF, JPEG eller PNG, högst 20 MB. Flera filer går bra.
+7. Klicka **Spara**.
 
 Kalibreringarna står på kortet med den senaste först. Klicka på intygets filnamn för att öppna det. I radens meny **⋯** finns **Ändra**, **Ta bort** och, när det finns ett intyg, **Ta bort intyget …**. Ett intyg som du får i efterhand lägger du till med **Ändra**.
 
@@ -302,13 +305,29 @@ Kalibreringarna står på kortet med den senaste först. Klicka på intygets fil
 - Görs två kalibreringar samma dag gäller den som registrerades sist.
 - Ändrar du **Kalibreringsintervall (månader)** räknas nästa kalibrering om, om inte en egen dag är angiven.
 
-> **Exempel:** Skjutmåttet SKJ-07 kommer tillbaka från labbet den 24 november 2027 med intyget KAL-0418. Anna klickar **Registrera kalibrering**, väljer dagen, skriver labbets namn och intygsnumret och väljer PDF-filen i **Intyg**. Nästa kalibrering blir 2028-11-24.
+> **Exempel:** Skjutmåttet SKJ-07 kommer tillbaka från labbet den 24 november 2027 med intyget KAL-0418. Anna klickar **Registrera kalibrering**, väljer dagen, skriver 0,02 i **Avvikelse (mm)**, labbets namn och intygsnumret och väljer PDF-filen i **Intyg**. Nästa kalibrering blir 2028-11-24.
+
+### Avvikelse och tillåten avvikelse
+
+På instrumentet står hur mycket det får visa fel: **Tillåten avvikelse (±)**. På varje kalibrering står hur mycket det visade fel: **Avvikelse**. Båda har samma enhet, den i **Enhet för avvikelse**.
+
+- Visade instrumentet för lite skriver du ett minustecken, till exempel -0,02. gawd jämför utan att bry sig om tecknet: med ±0,03 är både 0,03 och -0,03 tillåtet, men inte 0,04.
+- Har labbet mätt på flera ställen skriver du den största avvikelsen.
+- Justerades instrumentet skriver du avvikelsen **före** justeringen. Det är den som säger om tidigare mätningar kan vara fel.
+- Är avvikelsen större än den tillåtna sätts **Resultat** till **Underkänd**. Du kan välja något annat. Väljer du **Godkänd** frågar gawd innan kalibreringen sparas.
+- Det är alltid **Resultat** som bestämmer instrumentets status, aldrig talen.
+
+I listan **Kalibreringar** står *Mer än tillåtna ±0,03 mm* under en avvikelse som är för stor. gawd jämför med den tillåtna avvikelse som står på instrumentet nu. Ändrar du den kan texten komma eller försvinna på gamla kalibreringar, men resultatet ändras inte.
+
+Byter du enhet gäller den nya även avvikelserna på de kalibreringar som redan finns. Talen räknas inte om.
+
+> **Exempel:** Skjutmåttet SKJ-07 får avvika ±0,03 mm. Labbet skriver att det visar 0,05 mm för mycket. Anna skriver 0,05 i **Avvikelse (mm)**, och **Resultat** blir **Underkänd**. Sedan ser hon på intyget att labbet justerade skjutmåttet. Då väljer hon **Godkänd efter justering** och låter 0,05 stå kvar.
 
 ### När ett instrument blir underkänt
 
 Ett underkänt instrument kan ha visat fel en längre tid. Gör så här:
 
-1. Klicka **Registrera kalibrering**, välj **Underkänd** i **Resultat** och skriv i **Anteckning** vad som var fel.
+1. Klicka **Registrera kalibrering**, skriv felet i **Avvikelse**, välj **Underkänd** i **Resultat** om det inte redan är valt och skriv i **Anteckning** vad som var fel.
 2. Hämta instrumentet och klicka **Återlämna**. Innehavaren står kvar tills du gör det.
 3. Se överst på kortet vilka som **Har haft instrumentet** sedan den förra godkända kalibreringen. Fråga dem vad de har mätt, och kontrollmät det som kan vara fel.
 4. Hittar du detaljer med fel mått, skapa en [avvikelse](#ny-avvikelse).
@@ -342,10 +361,12 @@ Har ni redan instrumenten i en Excellista kan ni läsa in den. Klicka **Importer
 - Finns numret redan uppdateras de celler som är ifyllda. En tom cell ändrar ingenting.
 - Finns det inte läggs instrumentet upp. Då krävs också en **Benämning**.
 
-Fyra kolumner fungerar på ett eget sätt:
+Några kolumner fungerar på ett eget sätt:
 
 - **Senast kalibrerad** läggs till som en ny kalibrering, om dagen är senare än den senaste i gawd. Annars ändras inget.
-- **Resultat** hör till den dagen: **Godkänd**, **Godkänd efter justering** eller **Underkänd**. Är cellen tom, eller saknas kolumnen, blir kalibreringen godkänd.
+- **Resultat** hör till den dagen: **Godkänd**, **Godkänd efter justering** eller **Underkänd**. Är cellen tom, eller saknas kolumnen, blir kalibreringen godkänd. Är avvikelsen större än den tillåtna blir den i stället underkänd.
+- **Avvikelse** hör också till den dagen och läses bara när den ger en ny kalibrering.
+- **Tillåten avvikelse (±)** och **Avvikelse** kan skrivas med eller utan enhet, till exempel 0,03 eller ±0,03 mm. Är enheten en annan än instrumentets säger kontrollen till. gawd räknar inte om mellan enheter.
 - **Nästa kalibrering** behövs bara när dagen är en annan än intervallet ger. Den läses bara tillsammans med en ny dag i **Senast kalibrerad**.
 - **Innehavare (anställningsnummer)** är anställningsnumret. Ett namn går också bra, om bara en anställd heter så. Personen måste finnas i gawd och vara aktiv. Har någon annan instrumentet byter det innehavare från i dag.
 
