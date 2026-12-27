@@ -531,7 +531,10 @@ ok "gawd svarar"
 # --- 7. Backup and the gawd command -----------------------------------------
 
 step "Säkerhetskopia och kommandot gawd"
+# The dumps hold all of the company's data: the account's only, also on a system
+# where home directories are open to other accounts.
 as_user mkdir -p "$NAV_HOME/backups/nav-erp"
+as_user chmod 700 "$NAV_HOME/backups/nav-erp"
 CRON_LINE="30 2 * * * $NAV_DIR/scripts/backup-db.sh >> $NAV_HOME/backups/nav-erp/backup.log 2>&1"
 existing_cron=$(crontab -u "$NAV_USER" -l 2> /dev/null || true)
 if ! grep -qF "scripts/backup-db.sh" <<< "$existing_cron"; then

@@ -268,6 +268,45 @@ describe("servicekontot", () => {
   });
 });
 
+// The dumps are not encrypted and hold everything in gawd. The user 2026-12-27:
+// a new installation should have them locked from the start.
+describe("mappen med säkerhetskopiorna", () => {
+  const dir = mkdtempSync(join(tmpdir(), "nav-backups-"));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  // Each installer's own lines, from the one that makes the directory.
+  it.each([
+    ["installera.sh", installer, 'as_user mkdir -p "$NAV_HOME/backups/nav-erp"', "\nCRON_LINE=", "backups/nav-erp"],
+    ["installera-mac.sh", macInstaller, 'mkdir -p "$LAUNCH_AGENTS"', "\n# Loads a job", "backups/nav-erp"],
+    ["installera-synology.sh", synologyInstaller, 'mkdir -p "$BACKUP_DIR"', "\nrun ", "synology-backups"],
+  ])("%s locks it to the account that runs gawd", (name, script, from, to, made) => {
+    const home = join(dir, name);
+    mkdirSync(home);
+    const start = script.indexOf(from);
+    expect(start).toBeGreaterThan(0);
+    const lines = script.slice(start, script.indexOf(to, start));
+    const result = spawnSync("bash", ["-c", `set -euo pipefail\numask 022\nas_user() { "$@"; }\n${lines}`], {
+      encoding: "utf8",
+      env: { ...process.env, HOME: home, NAV_HOME: home, LAUNCH_AGENTS: join(home, "agents"), BACKUP_DIR: join(home, "synology-backups") },
+    });
+    expect(result.status, result.stderr).toBe(0);
+    expect((statSync(join(home, made)).mode & 0o777).toString(8)).toBe("700");
+  });
+
+  it("is made and locked by hand too, before the line in crontab that writes its log there", () => {
+    const line = "mkdir -p ~/backups/nav-erp && chmod 700 ~/backups/nav-erp";
+    for (const path of ["README.md", "docs/manual/drift-utveckling.md"]) {
+      const text = read(path);
+      expect(text.indexOf(line), path).toBeGreaterThan(0);
+      expect(text.indexOf(line), path).toBeLessThan(text.indexOf("30 2 * * * /home/gawd/Nav-ERP/scripts/backup-db.sh"));
+    }
+  });
+
+  it("is left as it is where gawd is installed already", () => {
+    for (const script of [nav, backup, restoreLib]) expect(script).not.toMatch(/chmod/);
+  });
+});
+
 describe("exempeldata och börja om (gawd)", () => {
   // The user 2026-12-10: exempeldata out of the web app, into a command.
   const build = read("apps/api/build.mjs");

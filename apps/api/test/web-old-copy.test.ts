@@ -103,6 +103,27 @@ describe("what the person sees", () => {
     expect(css).toContain("pointer-events: none;");
   });
 
+  // The user 2026-12-27 tried their own account: nothing on the page said that
+  // the copy has one of its own.
+  it.each([
+    ["2026-10-01 02.30", "kopia@gawd.se"],
+    [undefined, undefined],
+  ])("says on the login page which account the copy has (GAWD_KOPIA %s)", async (value, login) => {
+    // The form, a client component, is only looked at from outside.
+    vi.doMock("../../web/app/login/LoginForm.js", () => ({ LoginForm: () => null }));
+    const { default: LoginPage } = await load<{ default: () => { props: { copyLogin?: string } } }>(value, "../../web/app/login/page.js");
+    vi.doUnmock("../../web/app/login/LoginForm.js");
+    expect(LoginPage().props.copyLogin).toBe(login);
+  });
+
+  it("fills in the account that the api makes and the script shows", async () => {
+    const { OLD_COPY_LOGIN } = await oldCopy("1");
+    const root = join(web, "../..");
+    expect(readFileSync(join(root, "apps/api/src/modules/system/service/database-copy.ts"), "utf8")).toContain(`const VIEWER = { email: "${OLD_COPY_LOGIN}"`);
+    expect(readFileSync(join(root, "scripts/lib/titta.sh"), "utf8")).toContain(`E-post    ${OLD_COPY_LOGIN}\\n`);
+    expect(read("app/login/LoginForm.tsx")).toContain("Dina vanliga uppgifter gäller inte här.");
+  });
+
   // The one knows only what was true then, the other the api refuses.
   it("shows neither of the backup cards", () => {
     const page = read("app/system/sakerhetskopiering/page.tsx");

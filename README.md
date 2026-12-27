@@ -367,6 +367,11 @@ som förut från källkoden.
 Stegen nedan är samma installation för hand — för andra system, eller om du
 vill se vad som händer.
 
+Databasen och säkerhetskopiorna på servern är inte krypterade. Ska disken vara
+krypterad väljer du det när servern får sitt operativsystem, alltså före stegen
+nedan. Se manualens
+[Ska disken krypteras?](docs/manual/drift-utveckling.md#ska-disken-krypteras).
+
 ### 0. Installera Docker och skapa ett servicekonto
 
 På en färsk Ubuntu/Debian-VPS, installera Docker:
@@ -674,9 +679,17 @@ som tomma och måste skrivas in igen under System.
 `restart: unless-stopped` i `docker-compose.yml` startar om containrar som
 kraschar. Volymen `erp_postgres_data` säkerhetskopieras inte i sig — använd
 [`scripts/backup-db.sh`](scripts/backup-db.sh) via cron för nattliga
-`pg_dump`-dumpar (30 dagars historik som standard). Lägg raden i
-servicekontots crontab (`crontab -e` som `gawd`), så hamnar dumparna i
-`/home/gawd/backups/nav-erp/`:
+`pg_dump`-dumpar (30 dagars historik som standard). Skapa först mappen, som
+`gawd`, och lås den så att inga andra konton på servern kan läsa dumparna.
+Installationsskriptet gör det själv, men för hand behövs raden: utan mappen tas
+ingen kopia alls.
+
+```bash
+mkdir -p ~/backups/nav-erp && chmod 700 ~/backups/nav-erp
+```
+
+Lägg sedan raden i servicekontots crontab (`crontab -e` som `gawd`), så hamnar
+dumparna i `/home/gawd/backups/nav-erp/`:
 
 ```
 30 2 * * * /home/gawd/Nav-ERP/scripts/backup-db.sh >> /home/gawd/backups/nav-erp/backup.log 2>&1

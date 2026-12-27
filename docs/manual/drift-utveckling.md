@@ -26,6 +26,45 @@ Manualen ligger som markdown i `docs/manual/` (svenska, ett kapitel per fil) och
 - Hjälpknapparna (**?**) på rutinsidorna länkar till respektive avsnitt.
 - När en rutin eller inställning ändras uppdateras motsvarande kapitel i samma commit som funktionen.
 
+## Ska disken krypteras?
+
+Bestäm det innan du installerar. En servers disk krypteras när Ubuntu eller Debian installeras, alltså före gawd, och det är svårt att göra i efterhand.
+
+| Det här | Krypterat? |
+|---|---|
+| Databasen på servern | Nej |
+| Säkerhetskopiorna på servern | Nej, men bara kontot som kör gawd och serverns administratör kommer åt mappen |
+| En kopia som laddas ner i webbläsaren | Nej. Förvara den där bara rätt personer kommer åt den |
+| Säkerhetskopian [utanför servern](#krypterad-extern-backup-bokforingslagen) | Ja, med er lösenfras |
+| API-nycklar och e-postlösenord som sparas i gawd | Ja, också i säkerhetskopiorna (se [Krypteringsnyckeln](#krypteringsnyckeln)) |
+| Användarnas lösenord | Går inte att läsa ut |
+
+Den som **stjäl servern eller disken** kan alltså läsa både databasen och säkerhetskopiorna, om inte hela disken är krypterad.
+
+**Kryptera disken** om servern står där obehöriga kan ta den, eller om ni inte vill att en stulen disk ska gå att läsa. Det kostar det här:
+
+- **Servern startar inte själv.** Efter varje omstart, också efter ett strömavbrott, väntar den normalt på ett lösenord vid servern. Tills någon har skrivit det är gawd nere.
+- **Lösenordet får inte försvinna.** Utan det går disken inte att läsa. Spara det på samma sätt som krypteringsnyckeln, och ha en kopia [utanför servern](#krypterad-extern-backup-bokforingslagen).
+
+Krypteringen skyddar inte mot den som tar sig in på servern över nätverket. När servern är igång är disken upplåst.
+
+Så gör du:
+
+- **Ubuntu och Debian:** välj kryptering i installationsprogrammet, där du väljer disk.
+- **Mac:** slå på **FileVault**. Det går att göra också efter installationen, men då fungerar inte automatisk inloggning. Någon måste logga in efter varje omstart innan gawd startar.
+- **Proxmox VE:** det är Proxmox-serverns disk som ska krypteras, inte LXC:n. Bestäm det innan Proxmox installeras.
+- **Synology:** på en del modeller går en volym att kryptera i DSM 7.2, men bara när den skapas. NAS:en låser upp volymen själv när den startar. Det skyddar därför om någon tar diskarna, men inte om hela NAS:en stjäls och nyckeln är sparad i den.
+
+> **Exempel:** Servern ska stå i ett rum som inte går att låsa. Anna väljer kryptering när hon installerar Ubuntu och sparar lösenordet i företagets lösenordshanterare. Efter ett strömavbrott på natten väntar servern på lösenordet, så gawd är nere tills Anna kommer på morgonen och skriver det. Hade servern stått i ett låst rum hade hon kunnat låta bli, och gawd hade startat av sig självt.
+
+**Installationer från före version 0.8.58** på en server, i Proxmox LXC eller på en Mac har inte mappen med säkerhetskopiorna låst. Oftast är den skyddad ändå, eftersom kontots hemkatalog är stängd för andra. Vill du låsa den också kör du raden en gång på servern (i Proxmox LXC utan `sudo`):
+
+```bash
+sudo chmod 700 /home/gawd/backups/nav-erp
+```
+
+Heter kontot `naverp` på din server skriver du det i stället för `gawd` (se [Kommandot gawd](#kommandot-gawd)). På en Mac är raden `chmod 700 ~/backups/nav-erp`.
+
 ## Installera på en server
 
 På en server med **Ubuntu** eller **Debian** (x86 eller 64-bitars ARM) installeras gawd med ett enda kommando:
@@ -36,6 +75,8 @@ curl -fsSL https://raw.githubusercontent.com/ubbe76/GAWD-ERP/main/scripts/instal
 
 Vill du läsa skriptet först laddar du ner det, läser det och kör det sedan med `sudo bash installera.sh`.
 
+Har du inte installerat Ubuntu eller Debian än? Läs [Ska disken krypteras?](#ska-disken-krypteras) först, för det väljs där.
+
 Skriptet frågar bara efter adressen som användarna ska öppna gawd på. Förvalet är serverns adress i nätverket. Sedan gör skriptet resten:
 
 1. Kontrollerar servern: operativsystem, minne (minst 1 GB fritt, gärna 2 GB), disk och att porten är ledig (3000, annars föreslås en annan).
@@ -44,7 +85,7 @@ Skriptet frågar bara efter adressen som användarna ska öppna gawd på. Förva
 4. Hämtar den senaste versionen av gawd till `/home/gawd/Nav-ERP`.
 5. Skriver inställningsfilen `.env` med nya slumpade lösenord och nycklar — inget behöver redigeras.
 6. Hämtar det färdigbyggda programmet (omkring 1 GB) och startar gawd. Den första starten skapar databasen och tar några minuter.
-7. Lägger upp en säkerhetskopia av databasen varje natt kl. 02.30 och installerar kommandot `gawd`.
+7. Lägger upp en säkerhetskopia av databasen varje natt kl. 02.30, i en mapp som bara kontot `gawd` kan läsa, och installerar kommandot `gawd`.
 
 När skriptet är klart visar det:
 
@@ -84,7 +125,7 @@ gawd körs i **Docker Desktop**. Saknas det erbjuder skriptet att hämta och ins
 Skriptet gör sedan samma sak som på en server: kontrollerar Macen och portarna, hämtar den senaste versionen till `~/Nav-ERP` (en annan mapp med `--katalog`), skriver `.env`, hämtar det färdigbyggda programmet och startar gawd. Därefter:
 
 - **Start vid inloggning:** Docker Desktop, och med det gawd, startar när du loggar in på Macen.
-- **Säkerhetskopia:** databasen säkerhetskopieras varje natt kl. 02.30 till `~/backups/nav-erp`. Sov Macen då görs kopian när den vaknar.
+- **Säkerhetskopia:** databasen säkerhetskopieras varje natt kl. 02.30 till `~/backups/nav-erp`, som bara ditt konto kan läsa. Sov Macen då görs kopian när den vaknar.
 - **Vaken på ström:** skriptet frågar om Macen ska hållas vaken när den är ansluten till ström (skärmen släcks ändå) och starta igen efter ett strömavbrott. En Mac som sover svarar inte.
 - **Kommandot `gawd`** körs utan `sudo` på en Mac: `gawd status`, `gawd uppdatera` och de andra i tabellen nedan.
 
@@ -94,7 +135,7 @@ Till sist visar skriptet adressen, engångskoden och krypteringsnyckeln, som på
 
 Bra att veta om en Mac som server:
 
-- gawd körs så länge någon är inloggad på Macen och Docker Desktop är igång. Ska Macen starta gawd själv efter en omstart behövs **automatisk inloggning** (Systeminställningar → Användare och grupper), som inte går att kombinera med FileVault.
+- gawd körs så länge någon är inloggad på Macen och Docker Desktop är igång. Ska Macen starta gawd själv efter en omstart behövs **automatisk inloggning** (Systeminställningar → Användare och grupper), som inte går att kombinera med FileVault. Se [Ska disken krypteras?](#ska-disken-krypteras).
 - Frågar Macen om Docker får ta emot inkommande anslutningar, svara **Tillåt** — annars når de andra datorerna inte gawd.
 - **Kopia på en annan plats:** på en Mac sköter gawd inte kopian utanför datorn. Använd Time Machine på mappen `~/backups/nav-erp`, till en disk som förvaras någon annanstans. Ange det sedan i gawd under **System → Säkerhetskopiering** med **Den sköts på annat sätt…**, annars varnar gawd. Se [Utanför servern](/hjalp/system#utanfor-servern).
 - Allt som händer under installationen skrivs i `~/Library/Logs/nav-installera.log`.
@@ -400,7 +441,13 @@ Databasen dumpas varje natt av `scripts/backup-db.sh`, som körs via cron.
 
 Installationsskriptet för en server lägger in det själv, kl. 02.30. På en Mac sköter installationsskriptet det också (med macOS egen schemaläggare), och på en Synology lägger du in uppgiften i DSM (se [Installera på Synology NAS](#installera-pa-synology-nas)).
 
-Har du installerat för hand lägger du raden i crontab för servicekontot som kör gawd|ERP (i README:ns installation heter det `gawd`; `crontab -e` som det kontot):
+Har du installerat för hand skapar du först mappen, som servicekontot som kör gawd|ERP (i README:ns installation heter det `gawd`). Raden låser den också, så att inga andra konton på servern kan läsa kopiorna. Utan mappen tas ingen kopia alls:
+
+```bash
+mkdir -p ~/backups/nav-erp && chmod 700 ~/backups/nav-erp
+```
+
+Lägg sedan raden i crontab för samma konto (`crontab -e`):
 
 ```
 30 2 * * * /home/gawd/Nav-ERP/scripts/backup-db.sh >> "$HOME/backups/nav-erp/backup.log" 2>&1
@@ -519,7 +566,7 @@ Svarar databasen inte alls stannar kommandot åt båda hållen, utan att ha änd
 
 1. Kör `sudo gawd titta` på servern. Då visas säkerhetskopiorna som finns, och raden som öppnar den senaste. Är kopian du vill ha äldre än 30 dagar hämtar du den först [från lagringen utanför servern](#kommandona-for-kopian-utanfor-servern).
 2. Kör `sudo gawd titta <fil>`. Det tar ungefär en halv minut, längre för en stor eller gammal kopia.
-3. Öppna adressen som visas, och logga in med e-posten och lösenordet som står under den. De gäller bara den här gången. Dina vanliga uppgifter fungerar inte i kopian. Börjar gawds adress med `https`, se [nedan](#titta-nar-gawd-har-https).
+3. Öppna adressen som visas, och logga in med e-posten och lösenordet som står under den. De gäller bara den här gången. Dina vanliga uppgifter fungerar inte i kopian. E-posten är redan ifylld på inloggningssidan, så du behöver bara skriva lösenordet. Börjar gawds adress med `https`, se [nedan](#titta-nar-gawd-har-https).
 4. Tryck **Enter** i terminalen när du är klar. Då tas kopian bort. Filen ligger kvar.
 
 Kopian har en ram runt hela fönstret, och längst ned på varje sida står till exempel *Gammal kopia · 2026-10-01 kl. 02.30 · bara att titta i*. Fliken i webbläsaren börjar med *KOPIA*. Du kan ha gawd och kopian öppna samtidigt i samma webbläsare.
