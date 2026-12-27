@@ -1095,9 +1095,9 @@ Det gäller i ett fönster som är minst 1 280 punkter brett, med **Flikar** på
 
 **Skapa och öppna:**
 
-- **Skapa TO** på en rad öppnar formuläret till höger. När du har klickat **Skapa tillverkningsorder** visas den nya ordern på samma plats, färdig att ändra.
+- **Skapa TO** på en rad öppnar formuläret till höger. När du har klickat **Skapa tillverkningsorder** visas den nya ordern på samma plats, färdig att ändra. Under **Underartiklar** i formuläret väljer du vad som ska skapas för delarna, se [Underartiklar](/hjalp/tillverkning#underartiklar).
 - Ett klick på ett TO-nummer på kundordern visar den ordern till höger. **Ctrl+klick** (**⌘+klick** på Mac) öppnar den i en egen flik i stället.
-- Efter **Skapa det som saknas…** visas den första nya tillverkningsordern till höger.
+- Efter **Order på det som saknas…** visas den första nya tillverkningsordern till höger.
 
 **Överst till höger** finns en knapp per tillverkningsorder, till exempel *TO-1042 · 3004*.
 
@@ -1194,9 +1194,9 @@ E-post och PDF:er finns på fliken **Dokument** på offert- och orderkortet. Uts
 - **Offert (PDF)**, **Orderbekräftelse (PDF)** och **Plocklista (PDF)** (se [Plocklista](#plocklista)) laddar ner dokumenten utan att skicka något, och **Skriv ut** bredvid öppnar utskriftsdialogen. Offerten och orderbekräftelsen får med filerna som är ikryssade för **Försäljning** sist i PDF:en. *1 fil följer med utskriften · Ändra* väljer andra filer för just den utskriften. Orderbekräftelsen och plocklistan finns bara på orderkortet. Offertens och orderbekräftelsens radtabell har en egen kolumn **Rabatt**; cellen är tom för rader utan rabatt.
 - Kortets utskickshistorik visas under knapparna. Hela loggen finns i [System → E-postlogg](/hjalp/system).
 
-## Skapa det som saknas
+## Order på det som saknas
 
-**Skapa det som saknas…** på kundorderkortet (en order i **Bekräftad** eller **Under tillverkning**) tillverkar och köper det ordern fortfarande saknar, i ett svep:
+**Order på det som saknas…** på kundorderkortet (en order i **Bekräftad** eller **Under tillverkning**) tillverkar och köper det ordern fortfarande saknar, i ett svep:
 
 - tillverkningsordrarna för hela strukturen
 - inköpen per leverantör
@@ -1206,7 +1206,7 @@ Saknas något står det också på kortet, under Leveransläge: *Saknar order: 2
 
 ### Det dialogen visar
 
-Dialogen **Skapa det som saknas** visar först vad som kommer att hända. Inget skapas förrän du klickar på knappen längst ned.
+Dialogen **Order på det som saknas** visar först vad som kommer att hända. Inget skapas förrän du klickar på knappen längst ned.
 
 - Överst står svaret från [Leveranstidskontroll](#leveranstidskontroll): har ordern ett leveransdatum om det håller (*Håller 18 dec · tidigast 12 dec, 4 arbetsdagars marginal*, se [Håller datumet?](#haller-datumet)), annars **Beräknad leverans** med det tidigaste datumet.
 - **Orderns rader** visar för varje rad om den **Tillverkas**, **Köps**, **Täcks redan** av lager eller öppna ordrar eller är **Lagerstyrd**.
@@ -1255,7 +1255,7 @@ Påfyllnaden skapas efter det andra, och dess ordrar står i samma lista:
 - Behöver en ikryssad artikel ingen påfyllnad längre när ordrarna är skapade — någon annan hann beställa, de nya ordrarna ändrade behovet, eller bara senare behov återstår — säger dialogen det, till exempel *100134-1 behöver inte fyllas på längre.* Det är inget fel, och ingenting skapas för artikeln.
 - Gick en påfyllnad inte att skapa står orsaken i rött: *Påfyllnaden kunde inte skapas för … (…). Skapa den i Inköpsförslag eller Tillverkningsförslag.* Det andra är då redan skapat.
 
-Bara orderns eget behov skapas. Lager och öppna ordrar som andra order redan räknar med tas inte, och efteråt har Inköpsförslag och Tillverkningsförslag inget förslag för det ordern behöver. Material till tillverkningsordrar som redan finns köps från tillverkningsorderns kort, med [Skapa det som saknas](/hjalp/tillverkning#skapa-det-som-saknas) där.
+Bara orderns eget behov skapas. Lager och öppna ordrar som andra order redan räknar med tas inte, och efteråt har Inköpsförslag och Tillverkningsförslag inget förslag för det ordern behöver. Material till tillverkningsordrar som redan finns köps från tillverkningsorderns kort, med [Order på det som saknas](/hjalp/tillverkning#order-pa-det-som-saknas) där.
 
 **Behörighet:** tillverkningsordrar kräver Försäljning eller Tillverkning, och inköp Inköp eller Tillverkning. Dialogen säger till när du saknar något av det.
 
@@ -1267,15 +1267,15 @@ Under listan står samma träd som på sidan [Struktur](/hjalp/tillverkning#stru
 
 Rutan **Att göra** listar, värst först:
 
-- **Saknar täckning: …** — orderns rader som ingenting täcker, med **Skapa det som saknas…** (se [Skapa det som saknas](#skapa-det-som-saknas)).
-- **TO-… saknar material: …** — en tillverkningsorders material som ingenting täcker, med **Skapa det som saknas…** för tillverkningsordern (behörighet Tillverkning).
+- **Saknar täckning: …** — orderns rader som ingenting täcker, med **Order på det som saknas…** (se [Order på det som saknas](#order-pa-det-som-saknas)).
+- **TO-… saknar material: …** — en tillverkningsorders material som ingenting täcker, med **Order på det som saknas…** för tillverkningsordern (behörighet Tillverkning).
 - **TO-… blir klar N dagar för sent för behovet** eller **planerad klar … efter färdigdatumet** — med **Planera om strukturen…** (behörighet Tillverkning).
 - **IO-… kommer … — N dagar för sent för behovet** och **IO-… saknar leveransdatum** — med en länk till inköpsordern, där du ser vad raden täcker och vad leverantören bekräftat.
 - **IO-… är inte skickad** — en inköpsorder i **Utkast**, med **Maila** (behörighet Inköp) och länken.
 
 Är allt täckt, beställt och i tid står *Inget att göra — allt är täckt, beställt och i tid.* Listan använder samma märken som Leveransläget och Strukturvyn; den har inga egna regler.
 
-> **Exempel:** På KO-5012 visar **Att göra** två rader: TO-1042 saknar plåt 1,5 mm, med **Skapa det som saknas…** för tillverkningsordern, och IO-1024 med diskhoarna är inte skickad, med **Maila**. När båda är åtgärdade står *Inget att göra — allt är täckt, beställt och i tid.*
+> **Exempel:** På KO-5012 visar **Att göra** två rader: TO-1042 saknar plåt 1,5 mm, med **Order på det som saknas…** för tillverkningsordern, och IO-1024 med diskhoarna är inte skickad, med **Maila**. När båda är åtgärdade står *Inget att göra — allt är täckt, beställt och i tid.*
 
 ## När kundordern ändras
 
@@ -1306,7 +1306,7 @@ Att makulera kräver Tillverkning, och att ta bort inköpsrader Inköp eller Til
 
 ### Avbryt en order med inköp
 
-**Avbryt order** på en **Bekräftad** order med inköp gjorda för den — till exempel en handelsvara som köpts med [Skapa det som saknas](#skapa-det-som-saknas) — öppnar dialogen **Avbryt order** med samma val som när en rad tas bort. En order **Under tillverkning** kan inte avbrytas.
+**Avbryt order** på en **Bekräftad** order med inköp gjorda för den — till exempel en handelsvara som köpts med [Order på det som saknas](#order-pa-det-som-saknas) — öppnar dialogen **Avbryt order** med samma val som när en rad tas bort. En order **Under tillverkning** kan inte avbrytas.
 
 ### Minska antalet på en rad
 
@@ -1318,7 +1318,7 @@ Sänker du **Antal** på en rad och gör radens tillverkningsordrar mer än rade
 - Halvfabrikat och inköp under ordern ändras inte. Det som blir över går till lager och syns som **Till lager** på inköpsordern.
 - Är en legooperation redan beställd för fler än det nya antalet säger gawd det. Ändra antalet hos leverantören.
 
-Ökar du antalet visar raden *Saknar order* resten under Leveransläge, med [Skapa det som saknas](#skapa-det-som-saknas).
+Ökar du antalet visar raden *Saknar order* resten under Leveransläge, med [Order på det som saknas](#order-pa-det-som-saknas).
 
 > **Exempel:** Storkök Norr minskar från 10 till 6 diskbänkar, och TO-1042 är på 10 st. Dialogen föreslår att TO-1042 minskas till 6 st, och materialraderna minskar i samma proportion. Har svetsningen redan rapporterat 7 st godkända kan ordern inte gå under 7 st.
 
@@ -1459,7 +1459,7 @@ Vad som jämförs:
 
 - **På kundorderkortet och offertkortet** jämförs med orderns sparade datum, radernas egna först.
 - **I Ny offert och Ny kundorder** jämförs bara med ett datum du själv har skrivit in (eller tagit med **Använd datumet**), eller som följer det önskade datumet. Förslaget som fylls i från kundens leveransdagar är inget löfte och jämförs inte.
-- **Önskat leveransdatum:** skiljer det sig från leveransdatumet står kundens datum på en egen rad under svaret: *Kundens önskade datum 18 dec håller · 2 arbetsdagars marginal*, *… håller precis* eller *… håller inte · 3 arbetsdagar sent* (med egna datum per rad: *Kundens önskade datum håller inte på 1 rad*). Samma rad står överst i **Skapa det som saknas**.
+- **Önskat leveransdatum:** skiljer det sig från leveransdatumet står kundens datum på en egen rad under svaret: *Kundens önskade datum 18 dec håller · 2 arbetsdagars marginal*, *… håller precis* eller *… håller inte · 3 arbetsdagar sent* (med egna datum per rad: *Kundens önskade datum håller inte på 1 rad*). Samma rad står överst i **Order på det som saknas**.
 - **Utan kund** finns inget leveransdatum att jämföra med: rutan visar *Tidigast avsändning …* och *Välj kund för att jämföra med leveransdatumet*.
 
 ### Skapa tillverkningsordrar för det som saknas
@@ -1488,7 +1488,7 @@ Utan leveransdatum på ordern sätts det tidigaste datumet och dagarna låses, s
 **Vad som inte skapas:**
 
 - **Lagerstyrda artiklar tillverkas inte per order.** En artikel med **Styrning** **Lagerstyrd** (se [Artiklar](/hjalp/artiklar#lager)) räknas med i datumet som om den tillverkades nu, men varken den eller något under den får en tillverkningsorder. Resultatet säger *… är lagerstyrd — fylls på i Tillverkningsförslag, ingen tillverkningsorder för ordern*, och påfyllningen föreslås i Tillverkningsförslag. Det gäller även kundorderradens egen artikel. En konfigurerad rad (beställningsvara) tillverkas alltid för ordern.
-- **Inköp skapas inte här.** Använd [Skapa det som saknas](#skapa-det-som-saknas) på kundordern — den skapar samma tillverkningsordrar och köper dessutom materialet och legooperationerna i samma svep.
+- **Inköp skapas inte här.** Använd [Order på det som saknas](#order-pa-det-som-saknas) på kundordern — den skapar samma tillverkningsordrar och köper dessutom materialet och legooperationerna i samma svep.
 
 **När du klickar:**
 
@@ -1507,11 +1507,11 @@ Utan leveransdatum på ordern sätts det tidigaste datumet och dagarna låses, s
 
 **Använd datumet utan tillverkningsordrar** (kryssrutan avkryssad, på en offert eller i **Ny kundorder**) sparar bara datumet, och ingen resurs skrivs. Bygger det valda datumet på alternativ resurs varnar dialogen: *Datumet bygger på alternativ resurs. Tillverkningsordrar som skapas senare planeras på ordinarie resurs — skapa dem här för att hålla datumet.* Tillverkningsordrar som skapas senare får i stället ett förslag i [Beläggning](/hjalp/tillverkning#belaggning).
 
-> **Exempel:** KO-5012 är bekräftad utan leveransdatum, och kontrollen ger 12 dec. Under resultatet står **Skapa tillverkningsordrar för det som saknas (2 st)**: en för diskbänken och en för stativet under den. **Använd datumet** sätter leveransdatumet till 12 dec och skapar båda ordrarna, låsta på de dagar kontrollen räknade med. Diskhoarna som ska köpas beställer du sedan med **Skapa det som saknas** på ordern.
+> **Exempel:** KO-5012 är bekräftad utan leveransdatum, och kontrollen ger 12 dec. Under resultatet står **Skapa tillverkningsordrar för det som saknas (2 st)**: en för diskbänken och en för stativet under den. **Använd datumet** sätter leveransdatumet till 12 dec och skapar båda ordrarna, låsta på de dagar kontrollen räknade med. Diskhoarna som ska köpas beställer du sedan med **Order på det som saknas** på ordern.
 
 ### Tillverkningsordrar mot kundens datum
 
-Vill kunden ha varorna senare än det tidigaste datumet, och ordern behåller kundens datum, ska tillverkningsordrarna inte se mer brådskande ut än de är. Då gäller (både här och i [Skapa det som saknas](#skapa-det-som-saknas)):
+Vill kunden ha varorna senare än det tidigaste datumet, och ordern behåller kundens datum, ska tillverkningsordrarna inte se mer brådskande ut än de är. Då gäller (både här och i [Order på det som saknas](#order-pa-det-som-saknas)):
 
 - **Dagarna är kontrollens.** Ordrarna planeras på de dagar kontrollen räknade med, och inköpen dateras efter dem.
 - **Färdigdatumet räknas bakåt från kundens datum.** Kundorderradens tillverkningsorder ska vara klar på radens avsändningsdag för datumet (med kundens transportdagar). Ett halvfabrikat ska vara klart arbetsdagen innan tillverkningsordern ovanför startar, räknat med dess ledtid — samma regel som **Flytta halvfabrikaten** på tillverkningsorderns kort, som därför inte föreslår någon flytt efteråt. Ett färdigdatum blir aldrig tidigare än dagen kontrollen räknade att ordern blir klar.

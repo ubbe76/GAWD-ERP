@@ -273,6 +273,7 @@ export interface BomComponent {
   unitCode: string;
   componentArticleNumber: string;
   componentName: string;
+  componentType: ArticleType;
   componentIsPhantom: boolean;
   // Optional link to one of the parent's routing operations — the component
   // is drawn from stock when that operation is reported complete.
@@ -3028,6 +3029,9 @@ export interface ManufacturingOrder {
   createdAt: string;
   updatedAt: string;
   salesOrder: { id: string; orderNumber: string; customerName: string } | null;
+  // Hör till: the TO this one was made for (Strukturorder, Order på det som
+  // saknas); null for an order of its own. On list rows and the single GET.
+  parentOrder?: { id: string; orderNumber: string; status: ManufacturingOrderStatus } | null;
   // E2 Beläggning: planned completion date, "YYYY-MM-DD" — drives the
   // capacity matrix's week bucketing (overdue orders roll into the current
   // week) and is editable via PATCH while the order is open.
@@ -6228,8 +6232,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   issued: "Utfärdad",
   released: "Frisläppt",
   component_orders_created: "Halvfabrikat skapade",
-  // Skapa det som saknas (KO → TO → inköp, etapp 1) on the kundorder.
-  supply_created: "Det som saknas skapat",
+  // Order på det som saknas (KO → TO → inköp, etapp 1) on the kundorder.
+  supply_created: "Order på det som saknas",
+  structure_orders_created: "Strukturorder skapad",
   // Kundorderns ändringar följer med (KO → TO → inköp etapp 5) on the TO.
   quantity_reduced: "Antal minskat",
   quantity_increased: "Antal ökat",

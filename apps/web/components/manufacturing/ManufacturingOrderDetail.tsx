@@ -12,6 +12,9 @@ import { minutesPerUnitToSecondsPerUnit, minutesPerUnitToUnitsPerHour, toUnitQua
 import { apiFetch } from "../../lib/api";
 import { apiErrorMessage } from "../../lib/errorMessages";
 import { takeReleaseWarnings } from "../../lib/releaseWarnings";
+import { notify } from "../../lib/notice";
+import { takeSubOrders, type SubOrderChoice } from "../../lib/subOrders";
+import { supplyHasContent, type ManufacturingSupplyPreview } from "../../lib/supply";
 import { confirmDelete } from "../../lib/confirm";
 import { OrderPlanFields } from "./OrderPlanFields";
 import { MoMaterialModal } from "./MoMaterialModal";
@@ -72,6 +75,7 @@ import { plannedDateLabel } from "../../lib/planning";
 import { CoveredByCell, GoesToSection, StructureLink, coverageOfRow } from "./CoverageSections";
 import { MoveComponentsDialog } from "./MoveComponentsDialog";
 import { ManufacturingSupplyDialog, ManufacturingSupplyHint } from "./ManufacturingSupplyDialog";
+import { StructureOrdersDialog } from "./StructureOrdersDialog";
 import { ReplanStructureDialog } from "../planning/ReplanStructureDialog";
 import { PrintButton } from "../documents/PrintButton";
 import { DocumentActionBar } from "../documents/DocumentActionBar";
@@ -134,7 +138,13 @@ export function ManufacturingOrderDetail({
   useEffect(() => {
     const handedOver = takeReleaseWarnings(order.id);
     if (handedOver) setReleaseWarnings(handedOver);
+    // Never null over a choice already taken: the effect can run twice.
+    const asked = takeSubOrders(order.id);
+    if (asked) setSubOrders(asked);
   }, [order.id]);
+  // Underartiklar: what the form that created the TO was asked to bring with
+  // it — its list opens by itself, once.
+  const [subOrders, setSubOrders] = useState<SubOrderChoice | null>(null);
   // Produktionsplanering: Sen (planned finish after the due date), from the
   // order's plan summary.
   const late = order.late === true;
@@ -145,6 +155,9 @@ export function ManufacturingOrderDetail({
   const [coverage, setCoverage] = useState<ManufacturingOrderCoverage | null>(null);
   const [moveOpen, setMoveOpen] = useState(false);
   const [missingOpen, setMissingOpen] = useState(false);
+  // Set when the dialog opened by itself on a TO just created.
+  const [missingInitial, setMissingInitial] = useState<ManufacturingSupplyPreview | null>(null);
+  const [structureOpen, setStructureOpen] = useState<"created" | "card" | null>(null);
   const [replanOpen, setReplanOpen] = useState(false);
   // A request sequence: the effect and the dialogs' onMoved/onCreated can
   // overlap, and only the LAST request may write — an older answer landing
@@ -210,7 +223,7 @@ export function ManufacturingOrderDetail({
   const canPegging = !readOnly && (order.status === "planned" || order.status === "released" || order.status === "in_progress");
   const canEditLines = !readOnly && (order.status === "released" || order.status === "in_progress");
   const [materialDialog, setMaterialDialog] = useState<{ editing: MOMaterialConsumption | null } | null>(null);
-  // An unsaved Planerat färdigdatum: Flytta halvfabrikaten, Skapa det som
+  // An unsaved Planerat färdigdatum: Flytta halvfabrikaten, Order på det som
   // saknas and the lego Skapa inköpsorder all count from the SAVED date on
   // the server, so they wait until it is saved.
   const [planDirty, setPlanDirty] = useState(false);
@@ -226,7 +239,7 @@ export function ManufacturingOrderDetail({
   // behovsberäkning's Skapa ordrar for this one operation — Tillverkning, like
   // the planning routes) and Skapa förfrågan (an Inköp write).
   const canInkop = can(["inkop"]);
-  // Skapa det som saknas (KO → TO → inköp, etapp 2): an open TO, the planner
+  // Order på det som saknas (KO → TO → inköp, etapp 2): an open TO, the planner
   // or the purchaser (the dialog says what each may create).
   const canSupply = !readOnly && (order.status === "released" || order.status === "in_progress") && can(["tillverkning", "inkop"]);
   const [legoPurchaseOp, setLegoPurchaseOp] = useState<MOOperation | null>(null);
@@ -238,6 +251,23 @@ export function ManufacturingOrderDetail({
   // Warnings (shortage, planning) and the outcome of the last change.
   const [changeNotice, setChangeNotice] = useState<{ warnings: string[]; message?: string } | null>(null);
   const [lineError, setLineError] = useState<string | null>(null);
+  useEffect(() => {
+    if (subOrders === null) return;
+    setSubOrders(null);
+    if (subOrders === "structure" && canEditLines) setStructureOpen("created");
+    if (subOrders !== "supply" || !canSupply) return;
+    apiFetch<ManufacturingSupplyPreview>(`/api/v1/manufacturing-orders/${order.id}/supply?withRefills=true`)
+      .then((preview) => {
+        if (supplyHasContent(preview)) {
+          setMissingInitial(preview);
+          setMissingOpen(true);
+        } else {
+          notify({ message: "Inget saknas — allt som behövs finns i lager eller på order." });
+        }
+      })
+      // The dialog reads for itself and says what went wrong.
+      .catch(() => setMissingOpen(true));
+  }, [subOrders, canEditLines, canSupply, order.id]);
   // Historik fetches on mount — remounted after a change so the new event shows.
   const [historyKey, setHistoryKey] = useState(0);
   function afterLineChange() {
@@ -356,7 +386,18 @@ export function ManufacturingOrderDetail({
             title={planDirty ? "Spara antalet och färdigdatumet först" : undefined}
             onClick={() => setMissingOpen(true)}
           >
-            Skapa det som saknas…
+            Order på det som saknas…
+          </Button>
+        )}
+        {canEditLines && (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={planDirty}
+            title={planDirty ? "Spara antalet och färdigdatumet först" : "En tillverkningsorder på varje tillverkad artikel i strukturen"}
+            onClick={() => setStructureOpen("card")}
+          >
+            Strukturorder…
           </Button>
         )}
         {/* Planera om strukturen: this TO and the halvfabrikat-TOs under it,
@@ -444,6 +485,15 @@ export function ManufacturingOrderDetail({
                 {order.salesOrder.orderNumber} ({order.salesOrder.customerName})
               </>
             )}
+          </span>
+        )}
+        {/* Hör till: the TO this one was made for. */}
+        {order.parentOrder && (
+          <span>
+            Hör till:{" "}
+            <Link href={`/tillverkning/ordrar/${order.parentOrder.id}`}>{order.parentOrder.orderNumber}</Link>
+            {(order.parentOrder.status === "closed" || order.parentOrder.status === "cancelled") &&
+              ` (${MANUFACTURING_ORDER_STATUS_PILL[order.parentOrder.status].label})`}
           </span>
         )}
         {/* E2 Beläggning: editable only while the order is still open — once
@@ -638,9 +688,28 @@ export function ManufacturingOrderDetail({
       )}
       <ManufacturingSupplyDialog
         open={missingOpen}
-        onClose={() => setMissingOpen(false)}
+        onClose={() => {
+          setMissingOpen(false);
+          setMissingInitial(null);
+        }}
         orderId={order.id}
+        initial={missingInitial}
         onCreated={() => {
+          // What the release warned about now has orders of its own.
+          setReleaseWarnings(null);
+          setHistoryKey((k) => k + 1);
+          router.refresh();
+          loadCoverage().catch(() => undefined);
+        }}
+      />
+      <StructureOrdersDialog
+        open={structureOpen !== null}
+        onClose={() => setStructureOpen(null)}
+        orderId={order.id}
+        justCreated={structureOpen === "created"}
+        onCreated={() => {
+          // What the release warned about now has orders of its own.
+          setReleaseWarnings(null);
           setHistoryKey((k) => k + 1);
           router.refresh();
           loadCoverage().catch(() => undefined);

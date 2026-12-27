@@ -7,6 +7,8 @@ import type {
   ComponentMovesInput,
   CoRunInput,
   MissingComponentsInput as MissingComponentsRequest,
+  StructureOrdersInput,
+  StructureOrdersPreviewInput,
   ConfiguratorSelection,
   CreatePlanningOrdersInput,
   DayPlanOrdersQuery,
@@ -80,6 +82,16 @@ import {
   type MissingArticle,
   type MissingComponentsPreview,
 } from "./missing-components.js";
+import {
+  needWithoutOrder,
+  planStructureOrders,
+  sameStructureOrders,
+  structureRowIncluded,
+  type StructureArticle,
+  type StructureChoice,
+  type StructureOrder,
+  type StructureOrdersPlan,
+} from "./structure-orders.js";
 import {
   DEMAND_SALES_STATUSES,
   buildBomIndex,
@@ -205,6 +217,7 @@ import type { RunPlanPdfInput } from "../../mail/service/document-pdf.js";
 import type { AuditEntry, AuditWriter } from "../../system/repository/audit.repository.js";
 import {
   deliveryTimeAnswer,
+  parentBatchKeys,
   runDeliveryTimeChecks,
   type DeliveryTimeAnswer,
   type DeliveryTimeRuns,
@@ -371,9 +384,21 @@ export class ComponentMoveChangedError extends Error {
 // the one the client confirmed (expected) — a TO created meanwhile, a
 // changed need. 409; the body carries the fresh preview, nothing written.
 // Skapa saknade halvfabrikat's answer (GET/POST …/missing-components): the
-// TOs and the notes, as before the buy mode (Skapa det som saknas).
+// TOs and the notes, as before the buy mode (Order på det som saknas).
 export type MissingComponentsAnswer = Pick<MissingComponentsPreview, "orders" | "notes">;
 const missingAnswer = (preview: MissingComponentsPreview): MissingComponentsAnswer => ({ orders: preview.orders, notes: preview.notes });
+
+const structureAnswer = (head: { id: string; orderNumber: string }, plan: StructureOrdersPlan): StructureOrdersAnswer => ({
+  manufacturingOrderId: head.id,
+  orderNumber: head.orderNumber,
+  count: plan.rows.filter(structureRowIncluded).length,
+  ...plan,
+});
+
+// Which TO each new one belongs to: the row above it, or the TO the action
+// was started from.
+const parentLinks = (rows: readonly { key: string; parentKey: string | null }[], rootId: string, idOf: (key: string) => string) =>
+  rows.map((r) => ({ id: idOf(r.key), parentOrderId: r.parentKey === null ? rootId : idOf(r.parentKey) }));
 
 export class MissingComponentsChangedError extends Error {
   constructor(public result: MissingComponentsAnswer) {
@@ -391,7 +416,27 @@ export class NothingToCreateError extends Error {
   }
 }
 
-// Skapa det som saknas: the outcome changed since the dialog's preview (a
+// Strukturorder: what the dialog shows and what the 409 carries.
+export interface StructureOrdersAnswer extends StructureOrdersPlan {
+  manufacturingOrderId: string;
+  orderNumber: string;
+  // How many TOs would be made with the choices as they are.
+  count: number;
+}
+
+export interface CreateStructureOrdersResult {
+  manufacturingOrders: { id: string; orderNumber: string; articleNumber: string; quantity: number; level: number }[];
+  warnings: string[];
+}
+
+export class StructureOrdersChangedError extends Error {
+  constructor(public result: StructureOrdersAnswer) {
+    super("Läget har ändrats sedan listan räknades fram — se den nya och försök igen");
+    this.name = "StructureOrdersChangedError";
+  }
+}
+
+// Order på det som saknas: the outcome changed since the dialog's preview (a
 // date, a TO, a bought line, the draft the rows go on). 409 with the fresh
 // preview in `result`; nothing written.
 export class SupplyChangedError extends Error {
@@ -401,7 +446,7 @@ export class SupplyChangedError extends Error {
   }
 }
 
-// Skapa det som saknas: nothing to make or buy for the order (covered, or
+// Order på det som saknas: nothing to make or buy for the order (covered, or
 // what is short is lagerstyrt — the behovsberäkning's). 409.
 export class NothingToSupplyError extends Error {
   constructor() {
@@ -919,7 +964,10 @@ export interface ManufacturingOrderCreator {
     input: { articleId?: string; salesOrderRowId?: string; quantity: number; note?: string; dueDate?: string | null },
     createdBy: string | null,
     opts?: { plannedDays?: GivenOperationPlan[] } & GivenPlanOptions
-  ): Promise<{ id: string; orderNumber: string; quantity: string | number; releaseWarnings: string[]; createdAudit: AuditEntry }>;
+  ): Promise<{ id: string; orderNumber: string; quantity: string | number; releaseWarnings: string[]; planWarnings?: string[]; createdAudit: AuditEntry }>;
+  // Hör till (0264): the TOs made for another TO, written last in the
+  // transaction — the children are made before the parents they point at.
+  linkParentOrdersInTx(tx: Tx, links: { id: string; parentOrderId: string }[]): Promise<void>;
   // Flytta halvfabrikaten (pegging #9): the TOs' due dates set inside the
   // planning transaction — the manufacturing module owns manufacturing_orders
   // (the lock, the status guard and the expected-date check live there).
@@ -931,7 +979,7 @@ export interface ManufacturingOrderCreator {
 // KO's Förväntat leveransdatum, set by the sales service inside the
 // planning transaction with the header PATCH's status guard (declared
 // consumer-side like the creators above; app.ts passes salesService).
-// What the check's load leaves for Skapa det som saknas (supply.ts) — the
+// What the check's load leaves for Order på det som saknas (supply.ts) — the
 // same rows the check counted with, never a second load.
 export interface DeliveryCheckContext {
   today: string;
@@ -948,7 +996,7 @@ export interface DeliveryCheckContext {
   ownDateRowKeys: Set<string>;
 }
 
-// Skapa det som saknas: the purchase module's parts of the ONE transaction
+// Order på det som saknas: the purchase module's parts of the ONE transaction
 // (purchaseService; optional so the fixtures that never supply need not
 // wire them).
 export interface SupplyPurchaseWriter {
@@ -1077,7 +1125,7 @@ export interface ApplyDeliveryTimeResult {
   warnings: string[];
 }
 
-// Skapa det som saknas: what the refill of the ticked lagerstyrda articles
+// Order på det som saknas: what the refill of the ticked lagerstyrda articles
 // gave — Skapa ordrar's own partial-success result for the proposals the
 // fresh behovsberäkning had, plus the articles it had none for any more
 // (`notNeeded`: covered meanwhile — said neutrally, never an error).
@@ -1162,7 +1210,7 @@ function latestHorizonEnd(latest: NonNullable<ListRequirementsQuery["latest"]>, 
 // Skapa ordrar: a proposal the fresh recomputation no longer has.
 export const STALE_PROPOSAL_MESSAGE = "Förslaget finns inte längre — uppdatera förslagen";
 
-// Skapa det som saknas: the refill could not be worked out after the supply
+// Order på det som saknas: the refill could not be worked out after the supply
 // was committed (createRefills). The reason in the dialog's error line —
 // "Påfyllnaden kunde inte skapas för X (kunde inte räknas fram). Skapa den i
 // Inköpsförslag eller Tillverkningsförslag."
@@ -1259,7 +1307,7 @@ export function createPlanningService(
     // Reservationen's KO date write (app.ts passes salesService). Optional
     // so the fixtures that never reserve need not wire it.
     salesOrderDates?: SalesOrderDateWriter;
-    // Skapa det som saknas: the purchase module's parts of the transaction
+    // Order på det som saknas: the purchase module's parts of the transaction
     // (app.ts passes purchaseService). Optional like salesOrderDates.
     supplyPurchase?: SupplyPurchaseWriter;
     // Kundorderns ändringar följer med (etapp 5). Optional like the two
@@ -1277,7 +1325,7 @@ export function createPlanningService(
   // `result` also carries where each derived demand came from (the
   // artikelöversikt's planned rows); `rows` is its rows, the readers' view.
   // The dated input keeps which order a need row is (the calc ignores it):
-  // Skapa det som saknas' refill bounds what it makes by the needs of its
+  // Order på det som saknas' refill bounds what it makes by the needs of its
   // own orders (createRefills). Optional — the unit tests' fakes carry none.
   type DatedRequirementsInput = Omit<RequirementsInput, "salesRows" | "moMaterialRows"> & {
     salesRows: (RequirementsInput["salesRows"][number] & { salesOrderId?: string })[];
@@ -1510,7 +1558,7 @@ export function createPlanningService(
   // operation's finish date (computeLegoOperationDates — the same backward
   // dating as the behovsberäkning's lego rows) floored at the earliest
   // return when ordered today (legoReturnDate). One dating load and one
-  // delivery context for the whole batch. `dbc`: Skapa det som saknas reads
+  // delivery context for the whole batch. `dbc`: Order på det som saknas reads
   // them in its transaction (the TO card's own lego operations).
   async function legoReturnDates(
     ops: (Pick<LegoOperationRow, "moOperationId" | "manufacturingOrderId" | "articleId" | "orderQuantity"> & {
@@ -3642,6 +3690,172 @@ export function createPlanningService(
     constructor(public manufacturingOrderId: string) {}
   }
 
+  // What a tree of new TOs is computed from (missing-components.ts and
+  // structure-orders.ts): the demand BOM and the phantoms (one load each),
+  // every article the tree can reach from the seeds — phantoms dissolved,
+  // cycle guard, the planners' depth bound — with its overview (ONE batch for
+  // those not in `known`), configurator mode, lead-time rules and routing
+  // (one load each), and the holidays the due dates can fall on. `shown` =
+  // articles that get a line or a note without a tree of their own.
+  async function loadMakeWorld(
+    input: {
+      known: ReadonlyMap<string, ArticleOverview>;
+      shown: string[];
+      seeds: { id: string; path: Set<string> }[];
+      needDates: string[];
+      today: string;
+    },
+    dbc?: Tx
+  ) {
+    const [bomEdges, phantomIdList] = await loadAll(!!dbc, [() => repo.loadBomEdges(dbc), () => repo.phantomArticleIds(dbc)]);
+    const bomIndex = buildBomIndex(bomEdges);
+    const phantomIds = new Set(phantomIdList);
+    const reachable = new Set<string>([...input.shown, ...input.seeds.map((s) => s.id)]);
+    let frontier = input.seeds;
+    for (let level = 2; frontier.length > 0 && level <= MISSING_MAX_DEPTH; level++) {
+      const next: typeof frontier = [];
+      for (const f of frontier) {
+        for (const childId of explodeFromIndex(bomIndex, phantomIds, f.id, 1).keys()) {
+          if (f.path.has(childId)) continue;
+          reachable.add(childId);
+          next.push({ id: childId, path: new Set([...f.path, childId]) });
+        }
+      }
+      frontier = next;
+    }
+    const missingOverviews = [...reachable].filter((id) => !input.known.has(id));
+    const extra = missingOverviews.length > 0 ? await loadOverviewInputs(missingOverviews, dbc) : new Map<string, ArticleOverviewInput>();
+    const overviews = new Map<string, ArticleOverview>(input.known);
+    for (const [id, loaded] of extra) overviews.set(id, buildArticleOverview(loaded));
+    const ids = [...reachable].filter((id) => overviews.has(id));
+    const [modes, dating] = await loadAll(!!dbc, [
+      () => repo.deliveryCheckArticles(ids, dbc),
+      () => leadTimeInputsFor({ orderIds: [], articleIds: ids }, dbc),
+    ]);
+    const modeOf = new Map(modes.map((a) => [a.articleId, a.configuratorMode]));
+    const stockControlledOf = new Map(modes.map((a) => [a.articleId, a.stockControlled]));
+    const routed = new Set(dating.routings.map((r) => r.articleId));
+    const articles = new Map<string, StructureArticle>(
+      ids.map((id) => {
+        const o = overviews.get(id)!;
+        return [
+          id,
+          {
+            articleId: id,
+            articleNumber: o.article.articleNumber,
+            name: o.article.name,
+            type: o.article.type,
+            unitCode: o.article.unitCode,
+            orderQuantity: o.article.orderQuantity,
+            rounding: o.article.rounding,
+            closingBalance: firmClosingBalance(o),
+            active: o.article.active,
+            stockControlled: stockControlledOf.get(id) ?? false,
+            configuratorMode: modeOf.get(id) ?? null,
+            hasRouting: routed.has(id),
+            onHand: o.onHand,
+          },
+        ];
+      })
+    );
+    // The holidays the suggestions and the new starts can reach: the
+    // dueDateOffDays window over the needs, with the longest lead time the
+    // dating window allows (60 working days plus the largest Ledtid field).
+    const { needDates, today } = input;
+    const maxField = Math.max(0, ...[...dating.articleLeadTimes.values()].map((d) => d ?? 0));
+    const from = needDates.length > 0 ? [holidayLookbackStart(needDates.reduce((a, b) => (a < b ? a : b))), today].sort()[0]! : today;
+    const floorEnd = addDays(today, 2 * (60 + maxField) + 14);
+    const maxNeed = needDates.length > 0 ? needDates.reduce((a, b) => (a > b ? a : b)) : today;
+    const offDays = new Set(await repo.fullDayHolidaysBetween(from, maxNeed > floorEnd ? maxNeed : floorEnd, dbc));
+    return { articles, bomIndex, phantomIds, offDays, lead: dating.context };
+  }
+
+  // --- Strukturorder --------------------------------------------------------
+  // The TO and the TOs already made for it (parent_order_id), level by level:
+  // ONE pegging and ONE read of material and children per level, then the
+  // articles below in one load (loadMakeWorld) → planStructureOrders
+  // (structure-orders.ts owns the rules). null = no such TO.
+  async function computeStructureOrders(orderId: string, choices: readonly StructureChoice[], dbc?: Tx) {
+    const nodes = new Map<string, StructureOrder>();
+    const known = new Map<string, ArticleOverview>();
+    let head: CoverageParentsLoad["orders"][number] | null = null;
+    let today = todayFn();
+    let ids = [orderId];
+    for (let level = 1; ids.length > 0 && level <= MISSING_MAX_DEPTH; level++) {
+      const world = await pegParents(ids, {}, dbc);
+      today = world.today;
+      if (level === 1) {
+        head = world.heads.find((o) => o.id === orderId) ?? null;
+        if (!head) return null;
+        nodes.set(head.id, { ...head, needs: [], children: [] });
+      }
+      for (const [id, overview] of world.overviews) known.set(id, overview);
+      const open = world.parents.map((p) => p.id);
+      const { materials, children } = await repo.structureOrderParts(open, dbc);
+      const next: string[] = [];
+      for (const id of open) {
+        const node = nodes.get(id)!;
+        const own = children.filter((c) => c.parentOrderId === id);
+        for (const child of own) {
+          // Seen already = a ring of parents, which nothing in gawd writes.
+          if (nodes.has(child.id)) continue;
+          const isOpen = OPEN_MO_STATUSES.has(child.status);
+          // A finished TO is what it delivered.
+          const quantity = isOpen || child.status === "planned" ? child.quantity : child.received;
+          if (quantity <= 0) continue;
+          const made: StructureOrder = { ...child, quantity, needs: [], children: [] };
+          nodes.set(child.id, made);
+          node.children.push(made);
+          if (isOpen) next.push(child.id);
+        }
+        const demands = parentDemands(world, id);
+        for (const material of materials.filter((m) => m.manufacturingOrderId === id)) {
+          const rows = demands.filter((d) => d.articleId === material.articleId);
+          const dates = rows.flatMap((d) => (d.demand.date ? [d.demand.date] : [])).sort();
+          const belongs = new Set(own.map((c) => c.id));
+          const coveredBy = rows.flatMap(({ pegging, demand }) =>
+            demand.allocations.flatMap((a) => {
+              const row = supplyOf(pegging, a).row;
+              return row?.kind === "manufacturing_order" && row.documentNumber && !belongs.has(row.documentId!) ? [row.documentNumber] : [];
+            })
+          );
+          node.needs.push({
+            articleId: material.articleId,
+            needDate: dates[0] ?? null,
+            quantity: needWithoutOrder(material, node.children.filter((c) => c.articleId === material.articleId)),
+            coveredBy: [...new Set(coveredBy)],
+          });
+        }
+      }
+      ids = next;
+    }
+    const all = [...nodes.values()];
+    const needs = all.flatMap((n) => n.needs.filter((m) => m.quantity > 0).map((m) => ({ order: n, need: m })));
+    const make = await loadMakeWorld(
+      {
+        known,
+        shown: all.map((n) => n.articleId),
+        seeds: needs
+          .filter(({ need }) => known.get(need.articleId)?.article.type === "manufactured")
+          .map(({ order, need }) => ({ id: need.articleId, path: new Set([order.articleId, need.articleId]) })),
+        needDates: needs.flatMap(({ need }) => (need.needDate ? [need.needDate] : [])),
+        today,
+      },
+      dbc
+    );
+    const plan = planStructureOrders({
+      order: nodes.get(orderId)!,
+      today,
+      offDays: make.offDays,
+      articles: make.articles,
+      bomIndex: make.bomIndex,
+      phantomIds: make.phantomIds,
+      leadDaysFor: make.lead.leadDaysFor,
+      choices,
+    });
+    return { head: head!, open: OPEN_MO_STATUSES.has(head!.status), plan };
+  }
+
   // --- Skapa saknade halvfabrikat (pegging #9, etapp 3) -------------------
   // The preview for one parent, computed from a fixed number of loads: the
   // parent pegged (pegParents, one batch) → the articles its uncovered
@@ -3652,7 +3866,7 @@ export function createPlanningService(
   // window → planMissingComponents (missing-components.ts owns the rules).
   // `dbc`: the create recomputes it under the plan lock in its transaction.
   // null = no such TO; a closed/done/cancelled parent gives an empty preview.
-  // `buy` (Skapa det som saknas on the TO card): the purchased shortages are
+  // `buy` (Order på det som saknas on the TO card): the purchased shortages are
   // bought instead of noted, and the walk's articles, lead-time context and
   // today come back for the preview's purchase and lego lines.
   type MissingComputed = {
@@ -3683,68 +3897,17 @@ export function createPlanningService(
     const empty: MissingComputed = { head: parent, open: true, preview: EMPTY_MISSING, today, articles: new Map(), lead: null };
     if (shortIds.length === 0) return empty;
 
-    // The demand BOM and the phantoms (one load each), then every article
-    // the tree can reach from the seeds — phantoms dissolved, cycle guard,
-    // the same depth bound as the planner.
-    const [bomEdges, phantomIdList] = await loadAll(!!dbc, [() => repo.loadBomEdges(dbc), () => repo.phantomArticleIds(dbc)]);
-    const bomIndex = buildBomIndex(bomEdges);
-    const phantomIds = new Set(phantomIdList);
-    const reachable = new Set<string>(shortIds);
-    let frontier = seeds.map((id) => ({ id, path: new Set([parent.articleId, id]) }));
-    for (let level = 2; frontier.length > 0 && level <= MISSING_MAX_DEPTH; level++) {
-      const next: typeof frontier = [];
-      for (const f of frontier) {
-        for (const childId of explodeFromIndex(bomIndex, phantomIds, f.id, 1).keys()) {
-          if (f.path.has(childId)) continue;
-          reachable.add(childId);
-          next.push({ id: childId, path: new Set([...f.path, childId]) });
-        }
-      }
-      frontier = next;
-    }
-    const missingOverviews = [...reachable].filter((id) => !world.overviews.has(id));
-    const extra = missingOverviews.length > 0 ? await loadOverviewInputs(missingOverviews, dbc) : new Map<string, ArticleOverviewInput>();
-    const overviews = new Map<string, ArticleOverview>(world.overviews);
-    for (const [id, input] of extra) overviews.set(id, buildArticleOverview(input));
-    const ids = [...reachable].filter((id) => overviews.has(id));
-    const [modes, dating] = await loadAll(!!dbc, [
-      () => repo.deliveryCheckArticles(ids, dbc),
-      () => leadTimeInputsFor({ orderIds: [], articleIds: ids }, dbc),
-    ]);
-    const modeOf = new Map(modes.map((a) => [a.articleId, a.configuratorMode]));
-    const stockControlledOf = new Map(modes.map((a) => [a.articleId, a.stockControlled]));
-    const routed = new Set(dating.routings.map((r) => r.articleId));
-    const articles = new Map<string, MissingArticle>(
-      ids.map((id) => {
-        const o = overviews.get(id)!;
-        return [
-          id,
-          {
-            articleId: id,
-            articleNumber: o.article.articleNumber,
-            name: o.article.name,
-            type: o.article.type,
-            unitCode: o.article.unitCode,
-            orderQuantity: o.article.orderQuantity,
-            rounding: o.article.rounding,
-            closingBalance: firmClosingBalance(o),
-            active: o.article.active,
-            stockControlled: stockControlledOf.get(id) ?? false,
-            configuratorMode: modeOf.get(id) ?? null,
-            hasRouting: routed.has(id),
-          },
-        ];
-      })
+    const make = await loadMakeWorld(
+      {
+        known: world.overviews,
+        shown: shortIds,
+        seeds: seeds.map((id) => ({ id, path: new Set([parent.articleId, id]) })),
+        needDates: needs.flatMap((n) => (n.needDate ? [n.needDate] : [])),
+        today,
+      },
+      dbc
     );
-    // The holidays the suggestions and the new starts can reach: the
-    // dueDateOffDays window over the needs, with the longest lead time the
-    // dating window allows (60 working days plus the largest Ledtid field).
-    const needDates = needs.flatMap((n) => (n.needDate ? [n.needDate] : []));
-    const maxField = Math.max(0, ...[...dating.articleLeadTimes.values()].map((d) => d ?? 0));
-    const from = needDates.length > 0 ? [holidayLookbackStart(needDates.reduce((a, b) => (a < b ? a : b))), today].sort()[0]! : today;
-    const floorEnd = addDays(today, 2 * (60 + maxField) + 14);
-    const maxNeed = needDates.length > 0 ? needDates.reduce((a, b) => (a > b ? a : b)) : today;
-    const offDays = new Set(await repo.fullDayHolidaysBetween(from, maxNeed > floorEnd ? maxNeed : floorEnd, dbc));
+    const { articles, bomIndex, phantomIds, offDays, lead } = make;
     const preview = planMissingComponents({
       parent: { articleId: parent.articleId, articleNumber: parent.articleNumber },
       today,
@@ -3753,10 +3916,10 @@ export function createPlanningService(
       articles,
       bomIndex,
       phantomIds,
-      leadDaysFor: dating.context.leadDaysFor,
+      leadDaysFor: lead.leadDaysFor,
       buy: opts.buy,
     });
-    return { head: parent, open: true, preview, today, articles, lead: dating.context };
+    return { head: parent, open: true, preview, today, articles, lead };
   }
 
   // Förslag på resurs for one TO (the TO card): the whole open load is read
@@ -3799,7 +3962,7 @@ export function createPlanningService(
     const today = todayFn();
     let customerId = request.customerId ?? null;
     let checkedOrder: { id: string; orderNumber: string } | null = null;
-    // Skapa det som saknas reads the checked order's status and promised date.
+    // Order på det som saknas reads the checked order's status and promised date.
     let checkedOrderInfo: { status: string; expectedDeliveryDate: string | null } | null = null;
     const ownDateRowKeys = new Set<string>();
     // coverage: an order row's linked TOs (a configured row's own TOs are
@@ -4092,7 +4255,7 @@ export function createPlanningService(
     return {
       runs,
       order: checkedOrder,
-      // What Skapa det som saknas builds its preview from — the same load,
+      // What Order på det som saknas builds its preview from — the same load,
       // never a second one (supply.ts).
       context: {
         today,
@@ -4150,7 +4313,7 @@ export function createPlanningService(
     });
   }
 
-  // The reservation's TOs — and Skapa det som saknas' (the same batches, the
+  // The reservation's TOs — and Order på det som saknas' (the same batches, the
   // same write): one per batch, children before parents (the check's order),
   // level 1 linked to its KO row (the KO flips to in production, as Skapa
   // TO), the days the check booked written as the plan and, with
@@ -4215,6 +4378,15 @@ export function createPlanningService(
       });
       warnings.push(...created.releaseWarnings.map((w) => `${created.orderNumber}: ${w}`));
     }
+    const madeOf = new Map(manufacturingOrders.map((mo) => [mo.batchKey, mo.id]));
+    const parentOf = parentBatchKeys(batches);
+    await deps.manufacturing.linkParentOrdersInTx(
+      tx,
+      manufacturingOrders.flatMap((mo) => {
+        const parentKey = parentOf.get(mo.batchKey);
+        return parentKey ? [{ id: mo.id, parentOrderId: madeOf.get(parentKey)! }] : [];
+      })
+    );
     return { manufacturingOrders, createdAudits, warnings };
   }
 
@@ -4237,7 +4409,7 @@ export function createPlanningService(
     }
   }
 
-  // Skapa det som saknas: the behovsberäkning's own proposals for the
+  // Order på det som saknas: the behovsberäkning's own proposals for the
   // lagerstyrda articles the order is short of — its cache (a lagerstyrd
   // article's proposal is a whole-company number, read as the list shows it).
   async function refillsFor(articleIds: string[]): Promise<Map<string, SupplyRefill[]>> {
@@ -4264,7 +4436,7 @@ export function createPlanningService(
     return refills;
   }
 
-  // Skapa det som saknas, after the commit: the refill of the ticked
+  // Order på det som saknas, after the commit: the refill of the ticked
   // lagerstyrda ARTICLES. The proposals are picked from the run Skapa ordrar
   // makes inside its own queue (freshRefillProposals) — computed after the
   // new orders exist, so their dates follow the new TO's real start, and
@@ -4306,7 +4478,7 @@ export function createPlanningService(
       try {
         return new Map((await repo.articleInfoForIds(ids)).map((a) => [a.articleId, a.articleNumber]));
       } catch (err) {
-        console.error("Skapa det som saknas: the refill's article numbers could not be read", err);
+        console.error("Order på det som saknas: the refill's article numbers could not be read", err);
         return new Map<string, string>();
       }
     };
@@ -4330,7 +4502,7 @@ export function createPlanningService(
         progress
       );
     } catch (err) {
-      console.error("Skapa det som saknas: the refill failed after the supply was committed", err);
+      console.error("Order på det som saknas: the refill failed after the supply was committed", err);
       // (Skapa ordrar has dropped the cache itself — its finally.)
       const partial: CreatedOrdersResult = progress.result ?? { purchaseOrders: [], manufacturingOrders: [], errors: [], warnings: [] };
       const answered = new Set([...progress.createdArticleIds, ...partial.errors.map((e) => e.articleId), ...notNeeded]);
@@ -4353,7 +4525,7 @@ export function createPlanningService(
     };
   }
 
-  // Skapa det som saknas: the IO rows the preview's groups become — a bought
+  // Order på det som saknas: the IO rows the preview's groups become — a bought
   // line at the catalog price for its quantity (0 in another currency than
   // the order's, as Skapa ordrar and the IO card), a lego line on the
   // operation `legoOf` names with the snapshot's kronor prices in the
@@ -4407,7 +4579,7 @@ export function createPlanningService(
     });
   }
 
-  // Skapa det som saknas: the rates for the groups going on a new draft (a
+  // Order på det som saknas: the rates for the groups going on a new draft (a
   // draft keeps its own) and the bought rows' guard (resolveRowInput) —
   // BEFORE the transaction (no HTTP in it).
   async function prepareSupplyWrite(writer: SupplyPurchaseWriter, groups: readonly SupplyGroup[]) {
@@ -4424,7 +4596,7 @@ export function createPlanningService(
     return rates;
   }
 
-  // Skapa det som saknas on the TO card (etapp 2): the walk in buy mode
+  // Order på det som saknas on the TO card (etapp 2): the walk in buy mode
   // (computeMissingComponents — the semi-finished TOs, the bought lines, the
   // lagerstyrda shortages), then one load each: the bought articles' primary
   // suppliers, the new TOs' routings, the TO's own pending lego operations
@@ -4495,7 +4667,7 @@ export function createPlanningService(
     return { preview, head, open: computed.open, plan, parentOps: open, suppliers };
   }
 
-  // Skapa det som saknas: the check (reserve mode) and its context, the
+  // Order på det som saknas: the check (reserve mode) and its context, the
   // suppliers' drafts, the lego suppliers' names and — for the dialog — the
   // behovsberäkning's refill proposals (its cache: a lagerstyrd article's
   // proposal is a whole-company number, read as the list shows it).
@@ -4895,7 +5067,7 @@ export function createPlanningService(
       return applied.result;
     },
 
-    // Skapa det som saknas (KO → TO → inköp, etapp 1) — GET
+    // Order på det som saknas (KO → TO → inköp, etapp 1) — GET
     // /sales-orders/:id/supply: what the order is still missing, grouped as
     // the action would make and buy it (supply.ts). Writes nothing.
     async getSalesOrderSupply(salesOrderId: string, query: { withRefills?: boolean; useAlternatives?: boolean } = {}): Promise<SupplyPreview> {
@@ -4915,7 +5087,7 @@ export function createPlanningService(
     async createSupply(salesOrderId: string, input: CreateSupplyInput, userId: string): Promise<CreateSupplyResult> {
       const dates = deps.salesOrderDates;
       const writer = deps.supplyPurchase;
-      if (!dates || !writer) throw new Error("Skapa det som saknas is not wired");
+      if (!dates || !writer) throw new Error("Order på det som saknas is not wired");
       // The preview's own dating of the lagerstyrda shortages (the refill's
       // horizon), read from the unlocked preview of this request.
       let previewNeeds: readonly { articleId: string; needDate?: string | null }[] = [];
@@ -4947,7 +5119,7 @@ export function createPlanningService(
             const made = await createBatchOrdersInTx(tx, answer.batches, {
               usesAlternatives: answer.usesAlternatives,
               lockPlans: input.lockPlans,
-              note: `Skapad för ${orderNumber} (Skapa det som saknas)`,
+              note: `Skapad för ${orderNumber} (Order på det som saknas)`,
               userId,
               dueDates: await promiseDueDatesFor(answer, locked.context, {
                 // Only a date that is written replaces the promise.
@@ -5068,7 +5240,7 @@ export function createPlanningService(
     // linked TOs let go of the row (Behåll till lager) → the row removed or
     // the order cancelled (its header last). The IO rows come before the
     // TOs like a lego receipt (IO → TO operation → TO), the kundorder's
-    // header after everything like Skapa det som saknas. Anything refused
+    // header after everything like Order på det som saknas. Anything refused
     // rolls back all; the händelselogg is written after the commit.
     async applySalesFollowUp(salesOrderId: string, input: ApplySalesFollowUpInput, userId: string | null): Promise<ApplySalesFollowUpResult> {
       const writers = deps.followUp;
@@ -5962,7 +6134,7 @@ export function createPlanningService(
       return { moved: updated.map((u) => ({ id: u.id, orderNumber: u.orderNumber, dueDate: u.after })), notice: COMPONENT_MOVE_NOTICE };
     },
 
-    // Skapa det som saknas on the TO card (KO → TO → inköp, etapp 2) — GET
+    // Order på det som saknas on the TO card (KO → TO → inköp, etapp 2) — GET
     // /manufacturing-orders/:id/supply: the semi-finished TOs, the bought
     // material and the lego operations (the TO's own and the new TOs')
     // grouped per supplier as the action would write them (supply.ts).
@@ -5987,7 +6159,7 @@ export function createPlanningService(
       userId: string
     ): Promise<CreateManufacturingSupplyResult> {
       const writer = deps.supplyPurchase;
-      if (!writer) throw new Error("Skapa det som saknas is not wired");
+      if (!writer) throw new Error("Order på det som saknas is not wired");
       let previewNeeds: readonly { articleId: string; needDate?: string | null }[] = [];
       const done = await serializedOrderCreation(async () => {
         const before = await loadManufacturingSupply(manufacturingOrderId, {});
@@ -6040,6 +6212,10 @@ export function createPlanningService(
           );
           const io = groups.length > 0 ? await writer.writeSupplyOrdersInTx(tx, groups, userId) : { ok: true as const, orders: [] };
           if (!io.ok) throw new SupplyChangedError(preview);
+          await deps.manufacturing.linkParentOrdersInTx(
+            tx,
+            parentLinks(preview.manufacture, manufacturingOrderId, (key) => moByKey.get(key)!.id)
+          );
           return { preview, manufacturingOrders, createdAudits, warnings, io: io.orders };
         });
         return { orderNumber: before.head.orderNumber, written };
@@ -6137,6 +6313,7 @@ export function createPlanningService(
         // Each new TO's `created` entry, logged after the commit (never part of the answer).
         const createdAudits = new Map<string, AuditEntry>();
         const warnings: string[] = preview.orders.filter((o) => o.late).map(lateWarning);
+        const idByKey = new Map<string, string>();
         for (const row of creationOrder(preview.orders)) {
           const made = await deps.manufacturing.createManufacturingOrderInTx(
             tx,
@@ -6148,6 +6325,7 @@ export function createPlanningService(
             },
             userId
           );
+          idByKey.set(row.key, made.id);
           manufacturingOrders.push({
             id: made.id,
             orderNumber: made.orderNumber,
@@ -6160,6 +6338,7 @@ export function createPlanningService(
           createdAudits.set(made.orderNumber, made.createdAudit);
           warnings.push(...made.releaseWarnings.map((w) => `${made.orderNumber}: ${w}`));
         }
+        await deps.manufacturing.linkParentOrdersInTx(tx, parentLinks(preview.orders, manufacturingOrderId, (key) => idByKey.get(key)!));
         return { orderNumber: computed.head.orderNumber, manufacturingOrders, warnings, createdAudits };
       });
       // The new TOs cover proposals — dropped after the commit, as in Skapa
@@ -6183,12 +6362,82 @@ export function createPlanningService(
       return { manufacturingOrders: created.manufacturingOrders, warnings: created.warnings };
     },
 
+    // Strukturorder: the list with the user's choices worked in (POST, but
+    // writes nothing). 404 for an unknown TO, 409 for one that is not open.
+    async previewStructureOrders(manufacturingOrderId: string, input: StructureOrdersPreviewInput): Promise<StructureOrdersAnswer> {
+      const computed = await computeStructureOrders(manufacturingOrderId, input.choices);
+      if (!computed) throw new ManufacturingOrderNotFoundError(manufacturingOrderId);
+      if (!computed.open) throw new InvalidStatusTransitionError(computed.head.orderNumber, computed.head.status);
+      return structureAnswer(computed.head, computed.plan);
+    },
+
+    // Strukturorder: the TOs, all or nothing, in ONE transaction and one call
+    // at a time with the other creates — the production_plan lock first, the
+    // list computed again under it (another outcome than the client confirmed
+    // ⇒ 409 structure-orders-changed with the new list), the TOs deepest level
+    // first and last which TO each belongs to. Logged after the commit.
+    async createStructureOrders(
+      manufacturingOrderId: string,
+      input: StructureOrdersInput,
+      userId: string | null
+    ): Promise<CreateStructureOrdersResult> {
+      const created = await serializedOrderCreation(() =>
+        repo.transaction(async (tx) => {
+          await lockProductionPlan(tx);
+          const computed = await computeStructureOrders(manufacturingOrderId, input.choices, tx);
+          if (!computed) throw new ManufacturingOrderNotFoundError(manufacturingOrderId);
+          const { head, plan } = computed;
+          if (!computed.open) throw new InvalidStatusTransitionError(head.orderNumber, head.status);
+          const rows = plan.rows.filter(structureRowIncluded);
+          if (!sameStructureOrders(plan.rows, input.expected)) throw new StructureOrdersChangedError(structureAnswer(head, plan));
+          const manufacturingOrders: CreateStructureOrdersResult["manufacturingOrders"] = [];
+          const createdAudits: AuditEntry[] = [];
+          const warnings = rows.flatMap((r) => (r.late ? [lateWarning(r)] : []));
+          const idByKey = new Map(plan.rows.flatMap((r) => (r.existing ? [[r.key, r.existing.id] as const] : [])));
+          for (const row of creationOrder(rows)) {
+            const made = await deps.manufacturing.createManufacturingOrderInTx(
+              tx,
+              { articleId: row.articleId, quantity: row.quantity, dueDate: row.dueDate, note: `Skapad för ${head.orderNumber} (strukturorder)` },
+              userId
+            );
+            idByKey.set(row.key, made.id);
+            manufacturingOrders.push({
+              id: made.id,
+              orderNumber: made.orderNumber,
+              articleNumber: row.articleNumber,
+              quantity: Number(made.quantity),
+              level: row.level,
+            });
+            createdAudits.push(made.createdAudit);
+            // Not the shortage lines every new TO gives: its parts are being
+            // made in this very call, and Material saknas is on its card.
+            warnings.push(...(made.planWarnings ?? []).map((w) => `${made.orderNumber}: ${w}`));
+          }
+          await deps.manufacturing.linkParentOrdersInTx(tx, parentLinks(rows, manufacturingOrderId, (key) => idByKey.get(key)!));
+          return { orderNumber: head.orderNumber, manufacturingOrders, warnings, createdAudits };
+        })
+      );
+      cache = null;
+      for (const entry of created.createdAudits) {
+        await audit.log(entry);
+        await audit.log({ entityType: "manufacturing_order", entityId: entry.entityId, action: "released", userId });
+      }
+      await audit.log({
+        entityType: "manufacturing_order",
+        entityId: created.orderNumber,
+        action: "structure_orders_created",
+        detail: { orderNumbers: created.manufacturingOrders.map((mo) => mo.orderNumber).join(", ") },
+        userId,
+      });
+      return { manufacturingOrders: created.manufacturingOrders, warnings: created.warnings };
+    },
+
     // One draft IO per primary supplier (Monitor-style grouping) plus one
     // planned TO per manufactured article. No batch transaction on purpose:
     // each order is created through its own service's transaction, partial
     // success keeps the created orders and reports the failures per article.
     //
-    // `fromFresh` (Skapa det som saknas' refill, createRefills — not a
+    // `fromFresh` (Order på det som saknas' refill, createRefills — not a
     // route's argument): the proposals are picked from the fresh run itself,
     // inside the queue, instead of being sent in. They are that run's own, so
     // there is no key to check.

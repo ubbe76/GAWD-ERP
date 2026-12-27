@@ -1,4 +1,4 @@
-// Skapa det som saknas (KO → TO → inköp, etapp 1, the user's choice
+// Order på det som saknas (KO → TO → inköp, etapp 1, the user's choice
 // 2026-12-01): the order's new rows go on the supplier's OLDEST open draft
 // instead of a new purchase order each time — fewer small orders. Purchase
 // and lego stay apart, as in Skapa ordrar: a purchase draft has no lego row

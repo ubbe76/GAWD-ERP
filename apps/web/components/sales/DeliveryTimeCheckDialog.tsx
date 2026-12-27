@@ -219,7 +219,7 @@ export function DeliveryTimeCheckDialog({
       {reserving && !lockPlans && !setDate && <FormHint attached>{UNLOCKED_HINT}</FormHint>}
       {/* KO → TO → inköp: the card's own action also buys (one transaction). */}
       {canReserve && !applied && (
-        <FormHint attached>Inköp och lego för ordern skapas med Skapa det som saknas… på kundordern.</FormHint>
+        <FormHint attached>Inköp och lego för ordern skapas med Order på det som saknas… på kundordern.</FormHint>
       )}
 
       {withCustomer && !applied && noOrdersWarning && <FormNotice>{noOrdersWarning}</FormNotice>}

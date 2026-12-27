@@ -1880,7 +1880,7 @@ export function createPurchaseService(
       return repo.listPurchaseOrders(query, today);
     },
 
-    // --- Skapa det som saknas (KO → TO → inköp, etapp 1) -------------------
+    // --- Order på det som saknas (KO → TO → inköp, etapp 1) -------------------
     // The planning service writes the order's TOs, IOs and KO date in ONE
     // transaction; these are the purchase module's parts of it. Everything
     // that may call out (the rate) or reads the article (rounding, unit, the

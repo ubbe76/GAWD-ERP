@@ -1102,10 +1102,10 @@ Sektionen **Planering** på fliken (under **Lagerplatser**, som ligger överst) 
 
 - **Orderstyrd** — artikeln köps eller tillverkas mot **skarpa behov**: kundorderrader och material på tillverkningsordrar.
   - Inköps- och tillverkningsförslagen föreslår det som lager och inkommande inte täcker.
-  - Reservationen ([Skapa tillverkningsordrar för det som saknas](/hjalp/forsaljning#skapa-tillverkningsordrar-for-det-som-saknas)) och **Skapa det som saknas** på [kundordern](/hjalp/forsaljning#skapa-det-som-saknas) och [tillverkningsordern](/hjalp/tillverkning#skapa-det-som-saknas) skapar tillverknings- och inköpsordrar för ordern.
+  - Reservationen ([Skapa tillverkningsordrar för det som saknas](/hjalp/forsaljning#skapa-tillverkningsordrar-for-det-som-saknas)) och **Order på det som saknas** på [kundordern](/hjalp/forsaljning#order-pa-det-som-saknas) och [tillverkningsordern](/hjalp/tillverkning#order-pa-det-som-saknas) skapar tillverknings- och inköpsordrar för ordern.
   - **Säkerhetslager** och **Beställningspunkt** används inte. Har du fyllt i något av dem säger fliken det under fälten, och filtret **Orderstyrd med säkerhetslager/beställningspunkt** i artikelregistret hittar sådana artiklar.
 - **Lagerstyrd** — artikeln fylls på mot lagret: inköps- och tillverkningsförslagen föreslår påfyllning när projicerat saldo faller under säkerhetslagret eller beställningspunkten.
-  - Den tillverkas eller köps aldrig per kundorder. Reservationen och Skapa det som saknas skapar ingen order för den (de skriver en notering eller visar påfyllnadsförslaget i stället), och behoven drar ur lagret.
+  - Den tillverkas eller köps aldrig per kundorder. Reservationen och Order på det som saknas skapar ingen order för den (de skriver en notering eller visar påfyllnadsförslaget i stället), och behoven drar ur lagret. Vill du ändå tillverka den till en viss order gör du en [Strukturorder](/hjalp/tillverkning#strukturorder).
 
 > **Exempel:** Specialbänken 3006 byggs bara när en kund beställer, så den är **Orderstyrd**: en kundorder på 2 bänkar ger ett förslag på 2 när inga finns i lager eller på väg. Hyllplanet 3008 säljs hela tiden i små antal och är **Lagerstyrd**: en kundorder tar planen ur lagret, och förslaget kommer först när lagret blir för litet.
 

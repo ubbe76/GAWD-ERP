@@ -149,7 +149,7 @@ export interface MoDatingInputs {
 // extra fields.
 export interface RequirementsLoad extends RequirementsInput {
   articles: (RequirementsInput["articles"][number] & { manufacturingLeadTimeDays: number | null })[];
-  // salesOrderId: Skapa det som saknas' refill reads which order a need is
+  // salesOrderId: Order på det som saknas' refill reads which order a need is
   // (optional — the unit tests' fakes do not carry it).
   salesRows: (RequirementsInput["salesRows"][number] & {
     salesOrderId?: string;
@@ -506,7 +506,7 @@ export function createPlanningRepository(db: Db) {
           db
             .select({
               articleId: salesOrderRows.articleId,
-              // Skapa det som saknas' refill: which order the need is.
+              // Order på det som saknas' refill: which order the need is.
               salesOrderId: salesOrderRows.salesOrderId,
               orderStatus: salesOrders.status,
               quantityOrdered: salesOrderRows.quantityOrdered,
@@ -554,6 +554,7 @@ export function createPlanningRepository(db: Db) {
               dueDate: manufacturingOrders.dueDate,
               // Konfigurator 4c: a configured TO has its own material rows.
               configured: sql<boolean>`${manufacturingOrders.configuration} is not null`,
+              parentOrderId: manufacturingOrders.parentOrderId,
             })
             .from(manufacturingOrders)
             .where(inArray(manufacturingOrders.status, OPEN_MO)),
@@ -630,6 +631,7 @@ export function createPlanningRepository(db: Db) {
           quantity: Number(r.quantity),
           dueDate: r.dueDate,
           configured: r.configured,
+          parentOrderId: r.parentOrderId,
         })),
         moMaterialRows: materialRows.map((r) => ({
           componentArticleId: r.componentArticleId,
@@ -824,6 +826,7 @@ export function createPlanningRepository(db: Db) {
               dueDate: manufacturingOrders.dueDate,
               // Remaining only — the received part is already on hand.
               quantity: moRemainingQuantity,
+              parentOrderId: manufacturingOrders.parentOrderId,
             })
             .from(manufacturingOrders)
             .where(and(inArray(manufacturingOrders.articleId, ids), inArray(manufacturingOrders.status, OPEN_MO))),
@@ -1161,7 +1164,7 @@ export function createPlanningRepository(db: Db) {
     // Server-side reload of the lego operations behind subcontract proposals
     // (never trust client-carried supplier/prices) — same idea as
     // primarySuppliersForArticles for purchase proposals.
-    // Skapa det som saknas: the lego operations of the TOs just created in
+    // Order på det som saknas: the lego operations of the TOs just created in
     // the transaction — the snapshot's supplier and kronor prices (the
     // one-off = Ställpris + Transportkostnad, legoOneOffSql).
     async legoOperationsOfOrdersInTx(tx: Tx, manufacturingOrderIds: string[]) {
@@ -1185,7 +1188,7 @@ export function createPlanningRepository(db: Db) {
       }));
     },
 
-    // Skapa det som saknas on the TO card (etapp 2): the TO's own pending
+    // Order på det som saknas on the TO card (etapp 2): the TO's own pending
     // lego operations with what is already bought (legoOrderedQuantitySql —
     // the behovsberäkning's lego rule) and the snapshot's supplier, read in
     // the caller's transaction. Only an open TO (released/in_progress) has
@@ -2111,6 +2114,40 @@ export function createPlanningRepository(db: Db) {
       return { orders: orders.map((o) => ({ ...o, quantity: Number(o.quantity), received: Number(o.received) })), materialComponents };
     },
 
+    // Strukturorder: the TOs' whole material per article (used or not) and
+    // the TOs that belong to them. A cancelled one is none.
+    async structureOrderParts(orderIds: string[], dbc: Db | Tx = db) {
+      if (orderIds.length === 0) return { materials: [], children: [] };
+      const materials = await dbc
+        .select({
+          manufacturingOrderId: moMaterialConsumptions.manufacturingOrderId,
+          articleId: moMaterialConsumptions.componentArticleId,
+          planned: sql<string>`sum(${moMaterialConsumptions.quantityPlanned})`,
+          consumed: sql<string>`sum(${moMaterialConsumptions.quantityConsumed})`,
+        })
+        .from(moMaterialConsumptions)
+        .where(inArray(moMaterialConsumptions.manufacturingOrderId, orderIds))
+        .groupBy(moMaterialConsumptions.manufacturingOrderId, moMaterialConsumptions.componentArticleId);
+      const children = await dbc
+        .select({
+          id: manufacturingOrders.id,
+          parentOrderId: manufacturingOrders.parentOrderId,
+          orderNumber: manufacturingOrders.orderNumber,
+          status: manufacturingOrders.status,
+          articleId: manufacturingOrders.articleId,
+          quantity: manufacturingOrders.quantity,
+          received: manufacturingOrders.quantityReceived,
+          dueDate: manufacturingOrders.dueDate,
+        })
+        .from(manufacturingOrders)
+        .where(and(inArray(manufacturingOrders.parentOrderId, orderIds), ne(manufacturingOrders.status, "cancelled")))
+        .orderBy(manufacturingOrders.orderNumber);
+      return {
+        materials: materials.map((m) => ({ ...m, planned: Number(m.planned), consumed: Number(m.consumed) })),
+        children: children.map((c) => ({ ...c, quantity: Number(c.quantity), received: Number(c.received) })),
+      };
+    },
+
     // The phantom articles — with loadBomEdges the whole demand structure an
     // in-memory explosion needs (Skapa saknade halvfabrikat).
     async phantomArticleIds(dbc: Db | Tx = db): Promise<string[]> {
@@ -2390,7 +2427,7 @@ export function createPlanningRepository(db: Db) {
           orderNumber: salesOrders.orderNumber,
           customerId: salesOrders.customerId,
           status: salesOrders.status,
-          // Skapa det som saknas: the date the order promises now.
+          // Order på det som saknas: the date the order promises now.
           expectedDeliveryDate: salesOrders.expectedDeliveryDate,
           // Önskat leveransdatum (etapp 3): the check's Kundens önskade datum.
           requestedDeliveryDate: salesOrders.requestedDeliveryDate,
@@ -2476,7 +2513,7 @@ export function createPlanningRepository(db: Db) {
           type: articles.type,
           isPhantom: articles.isPhantom,
           rounding: articles.rounding,
-          // Skapa det som saknas buys with the order-quantity multiple.
+          // Order på det som saknas buys with the order-quantity multiple.
           orderQuantity: articles.orderQuantity,
           // Styrning (stock-control.ts): the reservation and Skapa saknade
           // halvfabrikat make no TO of a lagerstyrd article.
@@ -2506,7 +2543,7 @@ export function createPlanningRepository(db: Db) {
           description: routingOperations.description,
           setupTime: routingOperations.setupTime,
           runTimePerUnit: routingOperations.runTimePerUnit,
-          // Lego: what a new TO snapshots (Skapa det som saknas groups the
+          // Lego: what a new TO snapshots (Order på det som saknas groups the
           // lego IO rows per supplier from it in the preview).
           subcontractSupplierId: routingOperations.subcontractSupplierId,
         })

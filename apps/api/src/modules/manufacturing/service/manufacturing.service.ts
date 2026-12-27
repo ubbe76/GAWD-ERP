@@ -1929,8 +1929,16 @@ export function createManufacturingService(
       if (!result.ok) throw createOutcomeError(result);
       // The caller logs after its commit: `createdAudit`, then its own
       // `released` — the same pair createManufacturingOrder writes.
-      return { ...result.order, releaseWarnings: result.warnings, createdAudit: createdAuditEntry(result.order, prepared.auditFacts, createdBy) };
+      return {
+        ...result.order,
+        releaseWarnings: result.warnings,
+        planWarnings: result.planWarnings,
+        createdAudit: createdAuditEntry(result.order, prepared.auditFacts, createdBy),
+      };
     },
+
+    // Hör till (0264), for the planning service's creates.
+    linkParentOrdersInTx: (tx: Tx, links: { id: string; parentOrderId: string }[]) => repo.linkParentOrdersInTx(tx, links),
 
     // E3 (KO→TO-koppling): thin passthrough used only by the route to
     // validate that a rowId belongs to the salesOrderId in the URL (404

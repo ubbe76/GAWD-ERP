@@ -548,7 +548,7 @@ Klicka **+ Ny inköpsorder** i listan eller på leverantörskortet och fyll i:
 
 Ordern får automatiskt leverantörens **Leveransvillkor**, **Betalningsvillkor** och **Speditör**. Skapas ordern från en förfrågan tas villkoren från förfrågan i stället. De skrivs ut på PDF:en när de är satta.
 
-Inköpsorder skapas också från kundordern och tillverkningsordern med **Skapa det som saknas** ([kundordern](/hjalp/forsaljning#skapa-det-som-saknas), [tillverkningsordern](/hjalp/tillverkning#skapa-det-som-saknas)):
+Inköpsorder skapas också från kundordern och tillverkningsordern med **Order på det som saknas** ([kundordern](/hjalp/forsaljning#order-pa-det-som-saknas), [tillverkningsordern](/hjalp/tillverkning#order-pa-det-som-saknas)):
 
 - Raderna för orderns material och legooperationer läggs på leverantörens äldsta inköpsorder i **Utkast** (inköp och lego var för sig) eller på en ny.
 - Raden får sitt eget **Önskat leveransdatum** när det skiljer sig från orderns.

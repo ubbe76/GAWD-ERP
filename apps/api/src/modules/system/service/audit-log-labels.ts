@@ -137,8 +137,10 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   released: "Frisläppt",
   // Skapa saknade halvfabrikat (pegging #9) on the parent TO.
   component_orders_created: "Halvfabrikat skapade",
-  // Skapa det som saknas (KO → TO → inköp, etapp 1) on the kundorder.
-  supply_created: "Det som saknas skapat",
+  // Order på det som saknas (KO → TO → inköp, etapp 1) on the kundorder.
+  supply_created: "Order på det som saknas",
+  // Strukturorder, on the TO it was made for.
+  structure_orders_created: "Strukturorder skapad",
   // Kundorderns ändringar följer med (KO → TO → inköp etapp 5) on the TO.
   quantity_reduced: "Antal minskat",
   quantity_increased: "Antal ökat",

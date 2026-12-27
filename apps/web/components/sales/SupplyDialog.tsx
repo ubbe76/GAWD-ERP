@@ -34,7 +34,7 @@ interface Props {
   onCreated: (result: CreateSupplyResult) => void;
 }
 
-// Skapa det som saknas (KO → TO → inköp, etapp 1): what the kundorder still
+// Order på det som saknas (KO → TO → inköp, etapp 1): what the kundorder still
 // lacks, made and bought in ONE action — the TO tree (the reservation's),
 // the bought rows per supplier (on the supplier's oldest open draft or a new
 // one) and the lego operations of the new TOs. Lagerstyrda articles are the
@@ -43,7 +43,7 @@ interface Props {
 // it showed.
 export function SupplyDialog(props: Props) {
   return (
-    <Modal open={props.open} onClose={props.onClose} title="Skapa det som saknas" wide>
+    <Modal open={props.open} onClose={props.onClose} title="Order på det som saknas" wide>
       {props.open && <SupplyForm {...props} />}
     </Modal>
   );
@@ -133,7 +133,7 @@ function SupplyForm({ onClose, salesOrderId, onCreated }: Props) {
         <span>
           Tillverkningsordrar och inköp för det ordern saknar, i ett svep. Inköpen blir utkast — granska och skicka dem som vanligt.
         </span>
-        <HelpLink chapter="forsaljning" anchor="skapa-det-som-saknas" label="Hjälp om Skapa det som saknas" />
+        <HelpLink chapter="forsaljning" anchor="order-pa-det-som-saknas" label="Hjälp om Order på det som saknas" />
       </div>
       <FormError margin="below">{error}</FormError>
       {changedNotice && <FormNotice role="status">Läget har ändrats sedan förhandsvisningen — den har räknats om. Kontrollera och försök igen.</FormNotice>}

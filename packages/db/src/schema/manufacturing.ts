@@ -17,6 +17,7 @@ import {
   unique,
   uuid,
   varchar,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 // Same pattern as article_files/system.ts — no built-in bytea helper.
@@ -348,6 +349,13 @@ export const manufacturingOrders = pgTable(
     salesOrderRowId: uuid("sales_order_row_id").references(() => salesOrderRows.id, {
       onDelete: "restrict",
     }),
+    // Hör till (0264): the TO this one was made for — set when a TO's
+    // underordrar are created with it (Strukturorder, Order på det som
+    // saknas, the kundorder's trees). Pegging gives this TO's output to that
+    // order before anyone else (order-pins.ts). Null = made on its own.
+    parentOrderId: uuid("parent_order_id").references((): AnyPgColumn => manufacturingOrders.id, {
+      onDelete: "set null",
+    }),
     // Konfigurator 4c: a beställningsvara's TO — the row's (or the free TO's)
     // choices, key and the förkalkyl TVK/st at the TO quantity
     // (ManufacturingOrderConfiguration in @navet/shared). Its derived
@@ -365,7 +373,10 @@ export const manufacturingOrders = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("idx_manufacturing_orders_sales_order_row").on(table.salesOrderRowId)]
+  (table) => [
+    index("idx_manufacturing_orders_sales_order_row").on(table.salesOrderRowId),
+    index("idx_manufacturing_orders_parent_order").on(table.parentOrderId),
+  ]
 );
 
 // Ritningarna TO:n byggs efter (0200): the drawings' active revisions when

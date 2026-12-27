@@ -21,6 +21,8 @@
 import { round4, roundUpToMultiple, roundToDecimals } from "@navet/shared";
 import { explodeOneLevel, orderQuantityFor, type BomEdge } from "./requirements-calc.js";
 import { isFirmOverviewRow, type ArticleOverviewRow } from "./article-overview.js";
+import { orderPins } from "./order-pins.js";
+import { isOrderMaterial } from "./pegging.js";
 import { suppliedPerOrder } from "./stock-control.js";
 import {
   orderPlanStatus,
@@ -56,7 +58,7 @@ export interface DtcArticle {
   rounding: number | null;
   // Orderkvantitet: a BOUGHT shortage is the order-quantity multiple, then
   // Avrundning (orderQuantityFor — the behovsberäkning's rule, so what
-  // Skapa det som saknas buys is what Skapa ordrar would). A made batch
+  // Order på det som saknas buys is what Skapa ordrar would). A made batch
   // keeps Avrundning only (the reservation's TOs, as before). Left out =
   // none (the fixtures).
   orderQuantity?: number | null;
@@ -102,7 +104,7 @@ export interface DtcAlternativeOf {
 export type DtcWorkCenter = PlanWorkCenter;
 
 export interface DtcSupplier {
-  // Skapa det som saknas groups the bought lines per supplier. Left out in
+  // Order på det som saknas groups the bought lines per supplier. Left out in
   // the fixtures (the line then has no supplier).
   supplierId?: string;
   supplierName: string;
@@ -291,12 +293,24 @@ export interface DtcBatch {
   operations: DtcBatchOperation[];
 }
 
+// The batch each batch is material for (null = level 1), by key. Children
+// come before their parents and a parent's whole subtree directly before it,
+// so it is the next batch of the row one level up.
+export function parentBatchKeys(batches: readonly Pick<DtcBatch, "key" | "rowKey" | "level">[]): Map<string, string | null> {
+  return new Map(
+    batches.map((b, i) => [
+      b.key,
+      b.level === 1 ? null : (batches.slice(i + 1).find((p) => p.rowKey === b.rowKey && p.level === b.level - 1)?.key ?? null),
+    ])
+  );
+}
+
 export interface DtcBatchOperation {
   sequenceNo: number;
   workCenterId: string;
   days: PlannedDay[];
   // A lego operation: the day it is back from the supplier in this chain
-  // (Skapa det som saknas dates the lego IO row with it). Left out on the
+  // (Order på det som saknas dates the lego IO row with it). Left out on the
   // own operations.
   returnDate?: string;
   // The run with alternatives: the ordinarie this operation's resource stands
@@ -304,7 +318,7 @@ export interface DtcBatchOperation {
   alternativeOf?: DtcAlternativeOf | null;
 }
 
-// A bought shortage the order is supplied with (Skapa det som saknas): an
+// A bought shortage the order is supplied with (Order på det som saknas): an
 // orderstyrd purchased article short for a row (level 1, a handelsvara) or
 // for a batch the check makes. Only what is supplied per order — not under a
 // lagerstyrd part, and never a lagerstyrd article itself (stockShortages).
@@ -334,7 +348,7 @@ export interface DtcStockShortage {
   quantity: number;
   // When the order needs it: the first booked day of the batch it is
   // material for, a row's own article the ship date — settled like the
-  // bought lines' needDate (settlePurchases). null = no date. Skapa det som
+  // bought lines' needDate (settlePurchases). null = no date. Order på det som
   // saknas' refill reads it as the horizon ("fram till orderns behov").
   needDate?: string | null;
 }
@@ -660,16 +674,30 @@ function runCheck(input: DeliveryTimeCheckInput, options: CheckOptions): CheckRu
     if (overview && Math.abs(overview.onHand) > EPS) {
       pool.add({ date: t0, delta: overview.onHand, source: overview.onHand > 0 ? { kind: "stock" } : null });
     }
-    for (const row of overview?.rows ?? []) {
-      // Prognos (#10): a forecast row never draws from the pool — a promised
-      // delivery date rests on firm demand only.
-      if (!isFirmOverviewRow(row)) continue;
+    // Prognos (#10): a forecast row never draws from the pool — a promised
+    // delivery date rests on firm demand only.
+    const firm = (overview?.rows ?? []).filter(isFirmOverviewRow);
+    const supplies = firm.filter((row) => row.direction === "supply");
+    const demands = firm.filter((row) => row.direction === "demand");
+    // Hör till (order-pins.ts): what was made for a TO and that TO's need of
+    // it take each other out — neither is there for this order.
+    const pinned = new Map<ArticleOverviewRow, number>();
+    for (const pin of orderPins(
+      supplies,
+      demands.map((row) => ({ orderId: isOrderMaterial(row) ? row.documentId : null, quantity: -row.quantity }))
+    )) {
+      for (const row of [supplies[pin.supply]!, demands[pin.demand]!]) pinned.set(row, round4((pinned.get(row) ?? 0) + pin.quantity));
+    }
+    for (const row of firm) {
+      const taken = pinned.get(row) ?? 0;
       if (row.direction === "supply") {
+        const delta = round4(row.quantity - taken);
+        if (delta <= EPS) continue;
         // Undated supply counts now (the overview counts it too), late
         // supply counts now as well — both flagged so the row can say so.
         pool.add({
           date: row.date === null ? t0 : maxDate(row.date, t0),
-          delta: row.quantity,
+          delta,
           source: {
             kind: "supply",
             documentType: row.documentType,
@@ -682,7 +710,9 @@ function runCheck(input: DeliveryTimeCheckInput, options: CheckOptions): CheckRu
         });
       } else {
         if (row.kind === "sales_order" && row.documentId === input.excludeSalesOrderId) continue;
-        pool.add({ date: row.date === null ? FAR : maxDate(row.date, t0), delta: row.quantity, source: null });
+        const delta = round4(row.quantity + taken);
+        if (delta >= -EPS) continue;
+        pool.add({ date: row.date === null ? FAR : maxDate(row.date, t0), delta, source: null });
       }
     }
     pools.set(articleId, pool);
@@ -826,7 +856,7 @@ function runCheck(input: DeliveryTimeCheckInput, options: CheckOptions): CheckRu
           settings: supplier?.settings ?? { weekdays: [], mode: "arrival", transitDays: 0 },
           offDays,
         }).date ?? t0;
-      // Skapa det som saknas: an orderstyrd article is bought for the order,
+      // Order på det som saknas: an orderstyrd article is bought for the order,
       // a lagerstyrd one is the behovsberäkning's refill (Styrning).
       if (perOrder) {
         if (suppliedPerOrder({ stockControlled: article.stockControlled === true })) {

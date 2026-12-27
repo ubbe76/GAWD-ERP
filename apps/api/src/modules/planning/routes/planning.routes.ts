@@ -20,6 +20,8 @@ import {
   listAbcQuerySchema,
   listRequirementsQuerySchema,
   missingComponentsSchema,
+  structureOrdersPreviewSchema,
+  structureOrdersSchema,
   moveOperationSchema,
   replanStructurePreviewSchema,
   replanStructureSchema,
@@ -42,6 +44,7 @@ import {
   ManufacturingOrderNotFoundError,
   PurchaseOrderNotFoundError,
   MissingComponentsChangedError,
+  StructureOrdersChangedError,
   NothingToCreateError,
   ConfigurationNotAllowedError,
   ConfigurationRequiredError,
@@ -120,13 +123,13 @@ import { ExchangeRateUnavailableError } from "../../system/service/exchange-rate
 import { SupplierNotFoundError as PurchaseSupplierNotFoundError } from "../../purchase/service/purchase.service.js";
 import { ArticleNotFoundError as PurchaseArticleNotFoundError } from "../../article/service/article.service.js";
 
-// Skapa saknade halvfabrikat and Skapa det som saknas on the TO card: the
+// Skapa saknade halvfabrikat and Order på det som saknas on the TO card: the
 // TO-creating write's error mapping (404 TO, 409 changed/status/nothing and
 // the manufacturing service's own refusals as POST
 // /delivery-time-check/apply maps them).
 function componentOrderError(err: unknown): { status: number; body: object } | null {
   if (err instanceof ManufacturingOrderNotFoundError || err instanceof LinkedRowNotFoundError) return { status: 404, body: errorBody(err) };
-  if (err instanceof MissingComponentsChangedError) return { status: 409, body: { ...errorBody(err), result: err.result } };
+  if (err instanceof MissingComponentsChangedError || err instanceof StructureOrdersChangedError) return { status: 409, body: { ...errorBody(err), result: err.result } };
   if (err instanceof InvalidStatusTransitionError) return { status: 409, body: { ...errorBody(err), orderNumber: err.orderNumber } };
   if (
     err instanceof NothingToCreateError ||
@@ -152,7 +155,7 @@ function componentOrderError(err: unknown): { status: number; body: object } | n
 }
 
 // The reservation's error mapping — shared by POST /delivery-time-check/apply
-// and Skapa det som saknas (the same TO creation, the same guards).
+// and Order på det som saknas (the same TO creation, the same guards).
 function reservationError(err: unknown): { status: number; body: ReturnType<typeof errorBody> | (ReturnType<typeof errorBody> & { details: unknown }) } | null {
   if (
     err instanceof ArticleNotFoundError ||
@@ -361,7 +364,34 @@ export async function planningRoutes(app: FastifyInstance, opts: { service: Plan
     }
   });
 
-  // Skapa det som saknas on the TO card (KO → TO → inköp, etapp 2): GET the
+  // Strukturorder: a TO for every manufactured article in the structure. The
+  // preview is a POST because the list is computed from the user's choices in
+  // it (left out, another quantity) — it writes nothing. The create: all or
+  // nothing under the production_plan lock, 409 structure-orders-changed with
+  // the new list in `result`. Module default write = tillverkning for both.
+  app.post<{ Params: { id: string } }>("/manufacturing-orders/:id/structure-orders/preview", { config: { readOnlySafe: true } }, async (req, reply) => {
+    const input = structureOrdersPreviewSchema.parse(req.body ?? {});
+    try {
+      return await service.previewStructureOrders(req.params.id, input);
+    } catch (err) {
+      const mapped = componentOrderError(err);
+      if (mapped) return reply.code(mapped.status).send(mapped.body);
+      throw err;
+    }
+  });
+
+  app.post<{ Params: { id: string } }>("/manufacturing-orders/:id/structure-orders", async (req, reply) => {
+    const input = structureOrdersSchema.parse(req.body);
+    try {
+      return reply.code(201).send(await service.createStructureOrders(req.params.id, input, req.user!.id));
+    } catch (err) {
+      const mapped = componentOrderError(err);
+      if (mapped) return reply.code(mapped.status).send(mapped.body);
+      throw err;
+    }
+  });
+
+  // Order på det som saknas on the TO card (KO → TO → inköp, etapp 2): GET the
   // preview — the semi-finished TOs, the bought material and the lego
   // operations per supplier (Inköp or Tillverkning: the planner and the
   // purchaser; no prices in it). POST: ONE transaction
@@ -466,7 +496,7 @@ export async function planningRoutes(app: FastifyInstance, opts: { service: Plan
     }
   });
 
-  // Skapa det som saknas (KO → TO → inköp, etapp 1). GET: the preview
+  // Order på det som saknas (KO → TO → inköp, etapp 1). GET: the preview
   // (DELIVERY_CHECK or Inköp — the seller, the planner and the purchaser
   // read the same order; no prices in the answer). POST: ONE transaction
   // (planningService.createSupply). Access: a TO needs Försäljning or

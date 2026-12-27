@@ -27,10 +27,13 @@ interface Props {
   open: boolean;
   onClose: () => void;
   orderId: string;
+  // The preview the card already read when the form that created the TO asked
+  // for it — shown as it is, with the line that the TO is created.
+  initial?: ManufacturingSupplyPreview | null;
   onCreated: () => void;
 }
 
-// Skapa det som saknas on the TO card (KO → TO → inköp, etapp 2): what the
+// Order på det som saknas on the TO card (KO → TO → inköp, etapp 2): what the
 // TO still lacks, made and bought in ONE action — the semi-finished TOs (the
 // whole structure down, children before parents), the bought material per
 // supplier (on the supplier's oldest open draft or a new one) and the lego
@@ -40,17 +43,17 @@ interface Props {
 // Everything is the server's; the dialog shows and sends back what it showed.
 export function ManufacturingSupplyDialog(props: Props) {
   return (
-    <Modal open={props.open} onClose={props.onClose} title="Skapa det som saknas" wide>
+    <Modal open={props.open} onClose={props.onClose} title="Order på det som saknas" wide>
       {props.open && <ManufacturingSupplyForm {...props} />}
     </Modal>
   );
 }
 
-function ManufacturingSupplyForm({ onClose, orderId, onCreated }: Props) {
+function ManufacturingSupplyForm({ onClose, orderId, initial = null, onCreated }: Props) {
   const can = useCan();
   const canMakeOrders = can(["tillverkning"]);
   const canBuy = can(["inkop", "tillverkning"]);
-  const [preview, setPreview] = useState<ManufacturingSupplyPreview | null>(null);
+  const [preview, setPreview] = useState<ManufacturingSupplyPreview | null>(initial);
   const [error, setError] = useState<string | null>(null);
   const [changedNotice, setChangedNotice] = useState(false);
   const [pending, setPending] = useState(false);
@@ -66,6 +69,7 @@ function ManufacturingSupplyForm({ onClose, orderId, onCreated }: Props) {
   }
 
   useEffect(() => {
+    if (initial) return;
     let cancelled = false;
     apiFetch<ManufacturingSupplyPreview>(`/api/v1/manufacturing-orders/${orderId}/supply?withRefills=true`)
       .then((p) => {
@@ -77,7 +81,7 @@ function ManufacturingSupplyForm({ onClose, orderId, onCreated }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [orderId]);
+  }, [orderId, initial]);
 
   async function submit() {
     if (!preview || inFlight.current) return;
@@ -118,9 +122,14 @@ function ManufacturingSupplyForm({ onClose, orderId, onCreated }: Props) {
     <>
       <div className={styles.intro}>
         <span>
+          {initial && (
+            <>
+              <strong>{initial.orderNumber} är skapad.</strong> Avbryt lämnar den som den är.{" "}
+            </>
+          )}
           Halvfabrikat, material och lego som tillverkningsordern saknar, i ett svep. Inköpen blir utkast — granska och skicka dem som vanligt.
         </span>
-        <HelpLink chapter="tillverkning" anchor="skapa-det-som-saknas" label="Hjälp om Skapa det som saknas" />
+        <HelpLink chapter="tillverkning" anchor="order-pa-det-som-saknas" label="Hjälp om Order på det som saknas" />
       </div>
       <FormError margin="below">{error}</FormError>
       {changedNotice && <FormNotice role="status">Läget har ändrats sedan förhandsvisningen — den har räknats om. Kontrollera och försök igen.</FormNotice>}

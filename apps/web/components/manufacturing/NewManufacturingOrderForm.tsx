@@ -11,8 +11,10 @@ import type { ResolveVariantResult, RowConfigurationDraft } from "../../lib/conf
 import { apiFetch } from "../../lib/api";
 import { apiErrorMessage } from "../../lib/errorMessages";
 import { stashReleaseWarnings } from "../../lib/releaseWarnings";
+import { stashSubOrders } from "../../lib/subOrders";
 import type { Article, ManufacturingOrder } from "../../lib/types";
 import { Form, FormActions, FormError, FormHint } from "../ui/Form";
+import { SubOrdersField, useSubOrders } from "./SubOrdersField";
 import { SuggestedDueDateField } from "./SuggestedDueDateField";
 
 // Skapa tillverkningsorder (Kvalitet): the avvikelse the order is made for —
@@ -39,6 +41,9 @@ export function NewManufacturingOrderForm({ deviation }: { deviation?: NewMoDevi
   // Beställningsvara (to_order): the template stays the TO's article and the choices travel with the order.
   const [rowConfiguration, setRowConfiguration] = useState<RowConfigurationDraft | null>(null);
   const [configureMode, setConfigureMode] = useState<"variants" | "to_order">("variants");
+  // Underartiklar: the TO's card opens the list of what the choice makes.
+  const toOrder = article?.configuratorMode === "to_order";
+  const subOrders = useSubOrders(toOrder && !rowConfiguration ? null : (article?.id ?? null), toOrder);
 
   function handleArticleChange(next: Article | null) {
     setVariantInfo(null);
@@ -91,6 +96,7 @@ export function NewManufacturingOrderForm({ deviation }: { deviation?: NewMoDevi
         }),
       });
       stashReleaseWarnings(order.id, order.releaseWarnings);
+      stashSubOrders(order.id, subOrders.choice);
       router.push(`/tillverkning/ordrar/${order.id}`);
     } catch (err) {
       setError(apiErrorMessage(err, "Kunde inte skapa tillverkningsordern"));
@@ -152,6 +158,8 @@ export function NewManufacturingOrderForm({ deviation }: { deviation?: NewMoDevi
       </Field>
 
       <SuggestedDueDateField id="dueDate" articleId={article?.id ?? null} quantity={Number(quantity)} value={dueDate} onChange={setDueDate} />
+
+      <SubOrdersField state={subOrders} id="subOrders" />
 
       <Field label="Anteckning (valfritt)" htmlFor="note">
         <Input id="note" value={note} onChange={(e) => setNote(e.target.value)} />

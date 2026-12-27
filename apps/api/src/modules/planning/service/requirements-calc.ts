@@ -30,6 +30,7 @@ import {
 } from "../../system/service/delivery-days.js";
 import { mondayOf } from "./capacity-calc.js";
 import { forecastWeeklyDemands, type ArticleForecastInput, type ForecastCalendar } from "./forecast.js";
+import { orderPins, type PinSupply } from "./order-pins.js";
 import { replenishmentLevels } from "./stock-control.js";
 
 // "lost" (Förlorad) is closed like cancelled — never demand.
@@ -116,6 +117,9 @@ export interface ManufacturingOrderRow {
   // The TO's start date (moStartDate in manufacturing-lead-time.ts) — the
   // need date of a planned TO's exploded components. Absent/null = undated.
   startDate?: string | null;
+  // Hör till (order-pins.ts): the TO's own id and the TO it was made for.
+  manufacturingOrderId?: string;
+  parentOrderId?: string | null;
 }
 
 export interface MoMaterialRow {
@@ -125,6 +129,8 @@ export interface MoMaterialRow {
   quantityConsumed: number;
   // The TO's start date (moStartDate) — when the material is needed.
   needDate?: string | null;
+  // The TO the material is for (order-pins.ts).
+  manufacturingOrderId?: string;
 }
 
 export interface BomEdge {
@@ -524,6 +530,8 @@ function addTo(map: Map<string, number>, articleId: string, quantity: number) {
 interface Demand {
   date: string | null;
   quantity: number;
+  // The existing TO it is material for (order-pins.ts).
+  orderId?: string;
   // Material for a reorder-point proposal (or for material of one): needed
   // "now" but for no deadline — it must never make a proposal Passerat, the
   // same promise the reorder-point proposal itself keeps.
@@ -622,9 +630,16 @@ export function computeRequirementsDetailed(input: RequirementsInput): Requireme
 
   const supplyMo = new Map<string, number>();
   const plannedMo: ManufacturingOrderRow[] = [];
+  // Hör till: the supply that was made for a certain TO.
+  const madeFor = new Map<string, PinSupply[]>();
   for (const order of input.manufacturingOrders) {
     if (!SUPPLY_MO_STATUSES.has(order.status)) continue;
     addTo(supplyMo, order.articleId, order.quantity);
+    if (order.parentOrderId && order.quantity > 0) {
+      const list = madeFor.get(order.articleId) ?? [];
+      list.push({ parentOrderId: order.parentOrderId, quantity: order.quantity });
+      madeFor.set(order.articleId, list);
+    }
     // A configured planned TO already has its material rows (counted below
     // via MATERIAL_MO_STATUSES) — exploding it too would double the demand.
     if (order.status === "planned" && !order.configured) plannedMo.push(order);
@@ -635,7 +650,7 @@ export function computeRequirementsDetailed(input: RequirementsInput): Requireme
     if (!MATERIAL_MO_STATUSES.has(row.orderStatus)) continue;
     const rest = Math.max(row.quantityPlanned - row.quantityConsumed, 0);
     addTo(demandMo, row.componentArticleId, rest);
-    pushDemand(demands, row.componentArticleId, { date: row.needDate ?? null, quantity: rest });
+    pushDemand(demands, row.componentArticleId, { date: row.needDate ?? null, quantity: rest, orderId: row.manufacturingOrderId });
   }
   // Planned MOs have no snapshot yet — explode each one level, dated with
   // the TO's start date (explosion is linear, so per order equals the sum).
@@ -647,7 +662,7 @@ export function computeRequirementsDetailed(input: RequirementsInput): Requireme
       order.quantity
     )) {
       addTo(demandMo, componentId, componentQuantity);
-      pushDemand(demands, componentId, { date: order.startDate ?? null, quantity: componentQuantity });
+      pushDemand(demands, componentId, { date: order.startDate ?? null, quantity: componentQuantity, orderId: order.manufacturingOrderId });
     }
   }
 
@@ -762,6 +777,13 @@ export function computeRequirementsDetailed(input: RequirementsInput): Requireme
       const safety = levels.safetyStock ?? 0;
       let pool = round4(Math.max(stockQty, 0) + sPo + sPoDraft + sMo - safety);
       const own: Demand[] = [...(demands.get(id) ?? [])];
+      // Hör till: what was made for a TO covers that TO's need, and is not
+      // in the pool for anyone else.
+      for (const pin of orderPins(madeFor.get(id) ?? [], own)) {
+        const demand = own[pin.demand]!;
+        own[pin.demand] = { ...demand, quantity: round4(demand.quantity - pin.quantity) };
+        pool = round4(pool - pin.quantity);
+      }
       if (stockQty < 0) own.push({ date: today, quantity: -stockQty });
       if (pool < 0) {
         own.push({ date: today, quantity: -pool, safety: true });

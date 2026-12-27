@@ -83,7 +83,7 @@ export const capacityQuerySchema = z.object({
 export type CapacityQuery = z.infer<typeof capacityQuerySchema>;
 
 // One proposal as Skapa ordrar takes it (the behovsberäkning's row, the
-// Behöver beställas alert, the TO card's lego buy, Skapa det som saknas'
+// Behöver beställas alert, the TO card's lego buy, Order på det som saknas'
 // refill of a lagerstyrd article).
 export const planningOrderProposalSchema = z
   .object({
@@ -324,7 +324,36 @@ export const missingComponentsSchema = z.object({
 });
 export type MissingComponentsInput = z.infer<typeof missingComponentsSchema>;
 
-// Skapa det som saknas (KO → TO → inköp, etapp 1) — GET
+// Strukturorder — POST /manufacturing-orders/:id/structure-orders/preview: the
+// user's choices in the list, by the row's key (the way down in the
+// structure). `skip` leaves the row and everything under it out, `quantity`
+// replaces the computed one.
+const structureRowKey = z.string().min(1).max(500);
+const structureChoices = z
+  .array(
+    z.object({
+      key: structureRowKey,
+      skip: z.boolean().optional(),
+      quantity: blankSafe(z.coerce.number().min(numericStep(4)).max(numericMax(14, 4))).optional(),
+    })
+  )
+  .max(600)
+  .refine((choices) => new Set(choices.map((c) => c.key)).size === choices.length, { message: "A row may only be listed once" });
+export const structureOrdersPreviewSchema = z.object({ choices: structureChoices.default([]) });
+export type StructureOrdersPreviewInput = z.infer<typeof structureOrdersPreviewSchema>;
+
+// POST /manufacturing-orders/:id/structure-orders: the same choices and the
+// rows the list showed with a TO to make. The server computes the list again
+// under the plan lock and refuses another outcome (structure-orders-changed).
+export const structureOrdersSchema = structureOrdersPreviewSchema.extend({
+  expected: z
+    .array(z.object({ key: structureRowKey, quantity: blankSafe(z.coerce.number().min(numericStep(4)).max(numericMax(14, 4))) }))
+    .min(1)
+    .max(600),
+});
+export type StructureOrdersInput = z.infer<typeof structureOrdersSchema>;
+
+// Order på det som saknas (KO → TO → inköp, etapp 1) — GET
 // /sales-orders/:id/supply: the order's preview. `withRefills` adds the
 // behovsberäkning's refill proposals for the lagerstyrda articles the order
 // is short of (the dialog; the card's hint leaves it out — it reads the

@@ -18,6 +18,9 @@ const unusedManufacturing: ManufacturingOrderCreator = {
   async setDueDatesInTx() {
     throw new Error("not used in this test");
   },
+  async linkParentOrdersInTx() {
+    throw new Error("not used in this test");
+  },
 };
 
 // Pure unit tests with faked deps — no database. Covers the order-creation

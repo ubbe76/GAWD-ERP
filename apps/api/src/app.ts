@@ -901,7 +901,7 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
     // Reservationen: the KO's Förväntat leveransdatum is set by the sales
     // service inside the planning transaction (SalesOrderDateWriter).
     salesOrderDates: salesService,
-    // Skapa det som saknas: the IO side of the transaction.
+    // Order på det som saknas: the IO side of the transaction.
     supplyPurchase: purchaseService,
     // Kundorderns ändringar följer med (KO → TO → inköp etapp 5): the row
     // removed or the order cancelled with its TOs and IO rows, one transaction.

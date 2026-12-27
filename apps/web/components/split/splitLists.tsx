@@ -46,7 +46,8 @@ export interface SplitRow {
   secondary: string;
   status?: { label: string; tone: SplitTone } | null;
   // A third line under the two, for what the status does not say — an
-  // inköpsorder's supplier confirmation (Bekräftad av leverantör).
+  // inköpsorder's supplier confirmation (Bekräftad av leverantör), the TO a
+  // tillverkningsorder was made for (Hör till).
   note?: { label: string; tone?: SplitTone } | null;
 }
 
@@ -195,6 +196,7 @@ export const SPLIT_LISTS: Record<string, SplitListConfig> = {
         amount: `${formatQuantity(m.quantity)} ${m.articleUnitCode ?? ""}`.trim(),
         secondary: join(m.orderNumber, m.articleNumber, `klar ${shortDate(m.plannedEndDate ?? m.dueDate)}`),
         status: pill ? { label: pill.label, tone: m.late ? "delayed" : pill.status } : null,
+        note: m.parentOrder ? { label: `Hör till ${m.parentOrder.orderNumber}` } : null,
       };
     },
   },

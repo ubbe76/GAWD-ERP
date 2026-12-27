@@ -25,6 +25,7 @@ export interface ManufacturingOrderExportRow {
   quantity: string | number;
   dueDate: string | null;
   status: ManufacturingOrderStatus;
+  parentOrder: { orderNumber: string } | null;
 }
 
 export const manufacturingOrderExportColumns: CsvColumn<ManufacturingOrderExportRow>[] = [
@@ -33,6 +34,8 @@ export const manufacturingOrderExportColumns: CsvColumn<ManufacturingOrderExport
   { label: "Antal", value: (r) => r.quantity, format: "number" },
   { label: "Färdigt", value: (r) => r.dueDate, format: "date" },
   { label: "Status", value: (r) => MANUFACTURING_ORDER_STATUS_LABELS[r.status] },
+  // In the list it stands under the article.
+  { label: "Hör till", value: (r) => r.parentOrder?.orderNumber ?? null },
 ];
 
 // Rapporteringslogg: the report's label, as the TO card and the list say it

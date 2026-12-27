@@ -1849,6 +1849,13 @@
       "when": 1798373139897,
       "tag": "0263_matinstrument_avvikelse",
       "breakpoints": true
+    },
+    {
+      "idx": 264,
+      "version": "7",
+      "when": 1798395708605,
+      "tag": "0264_tillverkningsorder_hor_till",
+      "breakpoints": true
     }
   ]
 }

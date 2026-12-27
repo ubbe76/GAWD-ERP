@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { articleSuppliers, db, manufacturingOrders, purchaseOrderRows, suppliers } from "@navet/db";
 import { createArticleSchema, createWorkCenterSchema } from "@navet/shared";
 
-// Skapa det som saknas: the refill is made AFTER the supply is committed. A
+// Order på det som saknas: the refill is made AFTER the supply is committed. A
 // failure there (the fresh behovsberäkning, a lookup) must not turn the
 // answer into a 500 — the TO exists, the card would not refresh and the next
 // try would be a 409. The answer is 201 with an error row per ticked article.
@@ -105,7 +105,7 @@ async function world() {
   return { cookie, ls, r, koId: order.json().order.id as string, machineId: machine.id, customerId: customer.json().id as string };
 }
 
-describe("Skapa det som saknas — the refill fails after the commit", () => {
+describe("Order på det som saknas — the refill fails after the commit", () => {
   it("201 with what was made and an error row per ticked article — never a 500; the refill alone goes through afterwards", async () => {
     const w = await world();
     await inject(w.cookie, "GET", "/api/v1/planning/requirements?refresh=true&limit=1");

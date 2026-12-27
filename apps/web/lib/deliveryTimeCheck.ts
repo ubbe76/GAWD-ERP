@@ -186,7 +186,7 @@ export function promiseHeadline(promise: DtcPromise, alternatives = false): stri
 // keeps and holds with more than LOCK_MARGIN_DAYS working days to spare —
 // then Planera may move them within the margin. Setting the order's date
 // (the earliest), a date that does not hold or no date at all: locked. Both
-// dialogs (the reservation's and Skapa det som saknas) use it.
+// dialogs (the reservation's and Order på det som saknas) use it.
 export const LOCK_MARGIN_DAYS = 2;
 
 export function defaultLockPlans(promise: DtcPromise | null | undefined, setDeliveryDate: boolean): boolean {

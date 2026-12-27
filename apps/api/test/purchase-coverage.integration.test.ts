@@ -16,7 +16,7 @@ import { parsed } from "./helpers/parsed.js";
 import { unwiredSalesOrderLinks } from "./helpers/unwired.js";
 
 // Till på inköpsordern (KO → TO → inköp, etapp 3) against the real app: a
-// kundorder supplied with Skapa det som saknas (etapp 1) — then what each
+// kundorder supplied with Order på det som saknas (etapp 1) — then what each
 // row of the IOs it made covers (GET /purchase-orders/:id/coverage): the
 // plate for each TO walked up to the kundorder, the handelsvara for the
 // kundorder directly, the lego row its own operation; late once the
@@ -80,7 +80,7 @@ async function makeArticle(articleNumber: string, type: "purchased" | "manufactu
 
 // A product P (Op 10 on a machine, Op 20 lego at Lackeriet) made of a
 // semi-finished part H (made of plate) and plate PL; a handelsvara K. A
-// kundorder for 5 × P and 3 × K, supplied with Skapa det som saknas: TOs
+// kundorder for 5 × P and 3 × K, supplied with Order på det som saknas: TOs
 // for P and H, one draft at Plåtgrossisten (H's plate 5, P's plate 10, K 3)
 // and one at Lackeriet (P's Op 20).
 async function world() {

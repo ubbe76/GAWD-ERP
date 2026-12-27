@@ -354,7 +354,7 @@ describe("Kundens önskade datum — the wish line", () => {
   it("the key changes with the wish", () => {
     expect(estimateKey(request({ requestedDate: "2026-12-09" }))).not.toBe(estimateKey(request()));
   });
-  it("the form sends the wish and Skapa det som saknas shows it", () => {
+  it("the form sends the wish and Order på det som saknas shows it", () => {
     expect(form).toContain("...(requestedDeliveryDate ? { requestedDate: requestedDeliveryDate } : {}),");
     expect(form).toContain("requestedDeliveryDate: requestedDeliveryDate || undefined,");
     const supply = read("../../web/components/sales/SupplyDialog.tsx");

@@ -320,7 +320,7 @@ async function bumpRevision(tx: Tx, orderId: string) {
 }
 
 // A new purchase order inside the caller's transaction — every way of
-// creating one from scratch ends here (createPurchaseOrder, Skapa det som
+// creating one from scratch ends here (createPurchaseOrder, Order på det som
 // saknas): the terms snapshotted from the supplier, Leverantörens förval,
 // the IO number and the plugin event.
 async function insertPurchaseOrderInTx(tx: Tx, input: CreatePurchaseOrderInput, createdBy: string, currency: string) {
@@ -357,7 +357,7 @@ async function insertPurchaseOrderInTx(tx: Tx, input: CreatePurchaseOrderInput, 
 }
 
 // One IO row inside the caller's transaction (addRow under its order lock,
-// Skapa det som saknas) — the status check and the revision are the
+// Order på det som saknas) — the status check and the revision are the
 // caller's.
 async function insertPurchaseOrderRowInTx(tx: Tx, purchaseOrderId: string, input: CreatePurchaseOrderRowInput & UnitSnapshot) {
   const [row] = await tx
@@ -382,7 +382,7 @@ async function insertPurchaseOrderRowInTx(tx: Tx, purchaseOrderId: string, input
   return row!;
 }
 
-// Skapa det som saknas — a group of rows for one supplier and kind, priced
+// Order på det som saknas — a group of rows for one supplier and kind, priced
 // in `currency` at `exchangeRate`: the target draft's (preview) or, for a
 // new draft, the supplier's currency and today's rate (looked up BEFORE the
 // transaction, purchase service supplyRate).
@@ -1199,14 +1199,14 @@ export function createPurchaseRepository(db: Db, periods: PostingPeriodReader = 
       });
     },
 
-    // Skapa det som saknas (KO → TO → inköp, etapp 1): the supplier's open
+    // Order på det som saknas (KO → TO → inköp, etapp 1): the supplier's open
     // drafts the order's rows may go on — read by the preview and again
     // under the lock by writeSupplyOrdersInTx.
     async draftTargets(supplierIds: string[], dbc: Db | Tx = db) {
       return draftTargetsForSuppliers(dbc, supplierIds);
     },
 
-    // Skapa det som saknas: the purchase side of the caller's ONE
+    // Order på det som saknas: the purchase side of the caller's ONE
     // transaction (after the TOs, before the KO header — the planning
     // service's lock order). A group with a target adds its rows to that
     // draft: the order is locked FOR UPDATE and must still be a draft of the

@@ -17,6 +17,10 @@
 // every other — the shortage the first supply fills, as findFirmDemand sees
 // it — then the overview's demand rows in overview order.
 //
+// Hör till (order-pins.ts) comes before the FIFO: a TO made for another TO
+// covers that TO's rows first, whatever is in stock. The total left
+// uncovered is the same with and without it.
+//
 // Late: an allocation is late when the supply's ready date (floored at
 // today — a passed date is not done, it is today at the earliest) lies
 // AFTER the demand's date; the same day is on time (the overview puts
@@ -27,6 +31,7 @@
 // the holiday set is the caller's.
 import { workingDaysBetween } from "../../system/service/delivery-days.js";
 import { isFirmOverviewRow, type ArticleOverview, type ArticleOverviewRow, type OverviewRowKind } from "./article-overview.js";
+import { orderPins } from "./order-pins.js";
 import { round4 } from "@navet/shared";
 
 // The stock pseudo-row's id on both sides: the supply "stock" (onHand > 0)
@@ -106,6 +111,11 @@ export function pegLateness(
   };
 }
 
+// A demand row that is a TO's own material (documentId = that TO).
+export function isOrderMaterial(row: Pick<ArticleOverviewRow, "kind">): boolean {
+  return row.kind === "mo_material" || row.kind === "mo_planned_material";
+}
+
 export function pegOverview(overview: ArticleOverview, opts: PegOptions): Pegging {
   const offDays = opts.offDays ?? new Set<string>();
   const floor = (date: string | null) => pegReadyDate(date, opts.today);
@@ -138,35 +148,50 @@ export function pegOverview(overview: ArticleOverview, opts: PegOptions): Peggin
     }
   }
 
+  const left = supplies.map((supply) => supply.quantity);
+  const need = demands.map((demand) => demand.quantity);
+  const allocate = (s: number, d: number, quantity: number) => {
+    const supply = supplies[s]!;
+    const demand = demands[d]!;
+    const allocation: PegAllocation = {
+      supplyId: supply.id,
+      demandId: demand.id,
+      quantity,
+      readyDate: supply.readyDate,
+      ...pegLateness(supply, demand.date, offDays),
+    };
+    demand.allocations.push(allocation);
+    supply.allocations.push(allocation);
+    left[s] = round4(left[s]! - quantity);
+    need[d] = round4(need[d]! - quantity);
+  };
+
+  const pins = orderPins(
+    supplies.map((s) => ({ parentOrderId: s.row?.parentOrderId, quantity: s.quantity })),
+    demands.map((d) => ({ orderId: d.row && isOrderMaterial(d.row) ? d.row.documentId : null, quantity: d.quantity }))
+  );
+  for (const pin of pins) allocate(pin.supply, pin.demand, pin.quantity);
+
   // FIFO with two pointers.
   let s = 0;
-  let left = supplies[0]?.quantity ?? 0;
-  for (const demand of demands) {
-    let need = demand.quantity;
-    while (need > 0 && s < supplies.length) {
-      if (left <= 0) {
+  demands.forEach((demand, d) => {
+    while (need[d]! > 0 && s < supplies.length) {
+      if (left[s]! <= 0) {
         s++;
-        left = supplies[s]?.quantity ?? 0;
         continue;
       }
-      const supply = supplies[s]!;
-      const quantity = round4(Math.min(need, left));
-      const allocation: PegAllocation = {
-        supplyId: supply.id,
-        demandId: demand.id,
-        quantity,
-        readyDate: supply.readyDate,
-        ...pegLateness(supply, demand.date, offDays),
-      };
-      demand.allocations.push(allocation);
-      supply.allocations.push(allocation);
-      need = round4(need - quantity);
-      left = round4(left - quantity);
+      allocate(s, d, round4(Math.min(need[d]!, left[s]!)));
     }
-    demand.uncovered = need;
-  }
-  for (let i = s; i < supplies.length; i++) {
-    supplies[i]!.surplus = i === s ? round4(Math.max(left, 0)) : supplies[i]!.quantity;
+    demand.uncovered = need[d]!;
+  });
+  supplies.forEach((supply, i) => (supply.surplus = round4(Math.max(left[i]!, 0))));
+
+  // A pin is made before the FIFO: back in the lists' own order.
+  if (pins.length > 0) {
+    const supplyAt = new Map(supplies.map((supply, i) => [supply.id, i]));
+    const demandAt = new Map(demands.map((demand, i) => [demand.id, i]));
+    for (const demand of demands) demand.allocations.sort((a, b) => supplyAt.get(a.supplyId)! - supplyAt.get(b.supplyId)!);
+    for (const supply of supplies) supply.allocations.sort((a, b) => demandAt.get(a.demandId)! - demandAt.get(b.demandId)!);
   }
   return { demands, supplies };
 }

@@ -9,9 +9,9 @@ import { formatQuantity } from "./format";
 import type { StructureNode, StructureResult } from "./types";
 
 export type SupplyTodoAction =
-  // Skapa det som saknas on the kundorder (its dialog).
+  // Order på det som saknas on the kundorder (its dialog).
   | { kind: "supply" }
-  // Skapa det som saknas on a TO (the TO card's dialog).
+  // Order på det som saknas on a TO (the TO card's dialog).
   | { kind: "mo_supply"; manufacturingOrderId: string; orderNumber: string }
   // Planera om strukturen on a TO.
   | { kind: "replan"; manufacturingOrderId: string; orderNumber: string }
@@ -56,7 +56,7 @@ export function supplyTodo(result: StructureResult): SupplyTodoItem[] {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const items: SupplyTodoItem[] = [];
 
-  // Nothing covers part of a kundorder row: Skapa det som saknas.
+  // Nothing covers part of a kundorder row: Order på det som saknas.
   const rowMissing = nodes.filter((n) => n.kind === "missing" && ownerOf(byId, n)?.kind === "sales_row");
   if (rowMissing.length > 0) {
     items.push({

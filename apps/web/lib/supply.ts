@@ -1,4 +1,4 @@
-// Skapa det som saknas (KO → TO → inköp, etapp 1): the kundorder's preview
+// Order på det som saknas (KO → TO → inköp, etapp 1): the kundorder's preview
 // (GET /sales-orders/:id/supply) and what the dialog sends back. The server
 // decides everything — what is made, bought, where the rows go, the dates —
 // and this file only words it and builds the payload from what was SHOWN
@@ -137,6 +137,15 @@ export function supplyButtonLabel(preview: Pick<SupplyPreview, "counts">): strin
 
 export function supplyHasWork(preview: { manufacture: readonly unknown[]; groups: readonly SupplyGroup[] }): boolean {
   return preview.manufacture.length > 0 || preview.groups.length > 0;
+}
+
+// Something to look at: work, a lagerstyrd article to fill up, a line without
+// a supplier or a note. A TO that lacks nothing never opens the dialog by
+// itself (Underartiklar on the form).
+export function supplyHasContent(
+  preview: Pick<ManufacturingSupplyPreview, "manufacture" | "groups" | "stock" | "withoutSupplier" | "notes">
+): boolean {
+  return supplyHasWork(preview) || preview.stock.length > 0 || preview.withoutSupplier.length > 0 || preview.notes.length > 0;
 }
 
 // Sätt orderns leveransdatum: on when the order has no date or the computed
