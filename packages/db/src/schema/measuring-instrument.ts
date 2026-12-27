@@ -6,6 +6,7 @@ import {
   foreignKey,
   index,
   integer,
+  numeric,
   pgEnum,
   pgTable,
   text,
@@ -50,6 +51,10 @@ export const measuringInstruments = pgTable(
     note: text("note"),
     // null = Kalibreras inte.
     calibrationIntervalMonths: integer("calibration_interval_months"),
+    // Tillåten avvikelse: ± this much, in deviation_unit. null = not given.
+    permittedDeviation: numeric("permitted_deviation", { precision: 12, scale: 6, mode: "number" }),
+    // Enhet för avvikelse ("mm", "%") — of the calibrations' deviations too.
+    deviationUnit: varchar("deviation_unit", { length: 20 }),
     blockedOn: date("blocked_on"),
     blockReason: varchar("block_reason", { length: 500 }),
     retiredOn: date("retired_on"),
@@ -63,6 +68,7 @@ export const measuringInstruments = pgTable(
       "measuring_instruments_interval",
       sql`${table.calibrationIntervalMonths} IS NULL OR ${table.calibrationIntervalMonths} BETWEEN 1 AND 120`
     ),
+    check("measuring_instruments_permitted_deviation", sql`${table.permittedDeviation} > 0`),
     check("measuring_instruments_blocked_pair", sql`(${table.blockedOn} IS NULL) = (${table.blockReason} IS NULL)`),
     check("measuring_instruments_retired_pair", sql`(${table.retiredOn} IS NULL) = (${table.retireReason} IS NULL)`),
   ]
@@ -75,6 +81,9 @@ export const instrumentCalibrations = pgTable(
     instrumentId: uuid("instrument_id").notNull(),
     calibratedOn: date("calibrated_on").notNull(),
     result: instrumentCalibrationResultEnum("result").notNull(),
+    // Avvikelse: how much the instrument was off, with its sign, before any
+    // adjustment, in the instrument's deviation_unit. null = not measured.
+    deviation: numeric("deviation", { precision: 12, scale: 6, mode: "number" }),
     // Utförd av — a lab or a person, free text.
     performedBy: varchar("performed_by", { length: 200 }),
     certificateNumber: varchar("certificate_number", { length: 100 }),

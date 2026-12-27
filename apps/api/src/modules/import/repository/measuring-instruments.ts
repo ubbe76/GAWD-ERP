@@ -113,6 +113,7 @@ export function createMeasuringInstrumentImportRepository(db: Db | Tx) {
                 calibrationId: row.id,
                 calibratedOn: row.calibratedOn,
                 result: row.result,
+                deviation: row.deviation,
                 certificateNumber: row.certificateNumber,
               });
             }
@@ -131,7 +132,7 @@ export function createMeasuringInstrumentImportRepository(db: Db | Tx) {
             const change = holder ? await assign(instrument, holder.employeeId) : null;
             logged(instrument, "created", {
               name: instrument.name,
-              ...(calibration ? { lastCalibratedOn: calibration.calibratedOn, result: calibration.result } : {}),
+              ...(calibration ? { lastCalibratedOn: calibration.calibratedOn, result: calibration.result, deviation: calibration.deviation } : {}),
               ...(change ? { employeeId: change.employeeId, employeeNumber: change.employeeNumber } : {}),
             });
           }

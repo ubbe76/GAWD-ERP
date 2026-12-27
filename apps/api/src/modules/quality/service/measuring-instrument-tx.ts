@@ -52,6 +52,8 @@ export async function insertInstrumentInTx(
     location: input.location ?? null,
     note: input.note ?? null,
     calibrationIntervalMonths: input.calibrationIntervalMonths ?? null,
+    permittedDeviation: input.permittedDeviation ?? null,
+    deviationUnit: input.deviationUnit ?? null,
     createdBy: ctx.userId,
   });
 }
@@ -70,6 +72,7 @@ export async function addCalibrationInTx(
     instrumentId: instrument.id,
     calibratedOn: input.calibratedOn,
     result: input.result,
+    deviation: input.deviation ?? null,
     performedBy: input.performedBy ?? null,
     certificateNumber: input.certificateNumber ?? null,
     nextDueOn: input.nextDueOn ?? null,

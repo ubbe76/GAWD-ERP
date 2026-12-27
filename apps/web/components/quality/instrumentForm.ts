@@ -9,6 +9,8 @@ export interface InstrumentForm {
   serialNumber: string;
   location: string;
   calibrationIntervalMonths: string;
+  permittedDeviation: string;
+  deviationUnit: string;
   manufacturer: string;
   model: string;
   measuringRange: string;
@@ -26,6 +28,8 @@ export function emptyInstrumentForm(): InstrumentForm {
     serialNumber: "",
     location: "",
     calibrationIntervalMonths: "12",
+    permittedDeviation: "",
+    deviationUnit: "",
     manufacturer: "",
     model: "",
     measuringRange: "",
@@ -42,6 +46,8 @@ export function instrumentFormOf(i: MeasuringInstrument): InstrumentForm {
     serialNumber: i.serialNumber ?? "",
     location: i.location ?? "",
     calibrationIntervalMonths: i.calibrationIntervalMonths === null ? "" : String(i.calibrationIntervalMonths),
+    permittedDeviation: i.permittedDeviation === null ? "" : String(i.permittedDeviation),
+    deviationUnit: i.deviationUnit ?? "",
     manufacturer: i.manufacturer ?? "",
     model: i.model ?? "",
     measuringRange: i.measuringRange ?? "",

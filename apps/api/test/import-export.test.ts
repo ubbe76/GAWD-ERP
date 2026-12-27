@@ -684,6 +684,8 @@ async function seedInstruments(kimId: string, alexId: string) {
         location: "Mätrummet",
         note: "Rad ett\nRad två",
         calibrationIntervalMonths: 12,
+        permittedDeviation: 0.03,
+        deviationUnit: "mm",
         blockedOn: "2026-06-01",
         blockReason: "Tappat",
       },
@@ -695,7 +697,7 @@ async function seedInstruments(kimId: string, alexId: string) {
     .returning();
   await db.insert(instrumentCalibrations).values([
     { instrumentId: caliper!.id, calibratedOn: "2025-01-31", result: "approved" },
-    { instrumentId: caliper!.id, calibratedOn: "2026-01-31", result: "adjusted", nextDueOn: "2026-10-15" },
+    { instrumentId: caliper!.id, calibratedOn: "2026-01-31", result: "adjusted", deviation: -0.0425, nextDueOn: "2026-10-15" },
     { instrumentId: micrometer!.id, calibratedOn: "2025-08-31", result: "approved" },
     { instrumentId: rejected!.id, calibratedOn: "2026-03-01", result: "rejected" },
     { instrumentId: retired!.id, calibratedOn: "2024-02-29", result: "approved" },

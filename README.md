@@ -929,7 +929,8 @@ Alla register och strukturer är fullt redigerbara i efterhand:
 - **Kvalitet** — **avvikelser** (kundreklamationer, leverantörsavvikelser och
   interna avvikelser med orsak, åtgärd, kostnad och kopplade dokument) och
   **mätinstrument med kalibrering**: register över skjutmått, mikrometrar
-  och andra instrument, varje kalibrering med resultat och intyg, nästa
+  och andra instrument, varje kalibrering med resultat, avvikelse mot den
+  tillåtna och intyg, nästa
   kalibrering uträknad ur intervallet och avisering i god tid; instrumenten
   **tilldelas en anställd** från instrumentets kort eller personalkortet, och
   blir ett underkänt syns vilka som haft det sedan den förra godkända

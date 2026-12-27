@@ -1,7 +1,8 @@
 import { and, asc, count, desc, eq, getTableColumns, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { employees, instrumentAssignments, instrumentCalibrations, instrumentFiles, measuringInstruments, type Db, type Tx } from "@navet/db";
-import { ilikePattern, type InstrumentCalibrationResult, type ListMeasuringInstrumentsQuery } from "@navet/shared";
+import { ilikePattern, type ListMeasuringInstrumentsQuery } from "@navet/shared";
 import { listSortOrder } from "../../system/repository/list-sort.js";
+import type { LatestCalibration, LatestCalibrationRow } from "../service/instrument-status.js";
 import { instrumentStatusCondition, instrumentStatusSql, latestCalibration, LATEST_CALIBRATION_FIRST, nextDueSql, openAssignment } from "./instrument-status-sql.js";
 
 // Mätinstrument — reads and writes. Plain functions taking `Db | Tx`; the
@@ -20,7 +21,7 @@ export type InstrumentFileRow = Omit<typeof instrumentFiles.$inferSelect, "data"
 
 export interface InstrumentRecord {
   instrument: InstrumentRow;
-  latest: { result: InstrumentCalibrationResult; calibratedOn: string; nextDueOn: string | null } | null;
+  latest: LatestCalibrationRow | null;
   holder: { employeeId: string; employeeNumber: string; name: string; active: boolean; assignedOn: string } | null;
 }
 
@@ -40,6 +41,7 @@ function instrumentsWithState(executor: Db | Tx) {
       latestResult: latest.result,
       latestCalibratedOn: latest.calibratedOn,
       latestNextDueOn: latest.nextDueOn,
+      latestDeviation: latest.deviation,
       holderId: employees.id,
       holderNumber: employees.employeeNumber,
       holderName: employees.name,
@@ -62,7 +64,7 @@ function toRecord(row: StateRow): InstrumentRecord {
     latest:
       row.latestResult === null || row.latestCalibratedOn === null
         ? null
-        : { result: row.latestResult, calibratedOn: row.latestCalibratedOn, nextDueOn: row.latestNextDueOn },
+        : { result: row.latestResult, calibratedOn: row.latestCalibratedOn, nextDueOn: row.latestNextDueOn, deviation: row.latestDeviation },
     holder:
       row.holderId === null
         ? null
@@ -333,7 +335,7 @@ export interface EmployeeInstrumentRecord {
   assignedOn: string;
   returnedOn: string | null;
   instrument: InstrumentRow;
-  latest: InstrumentRecord["latest"];
+  latest: LatestCalibration | null;
 }
 
 // Personalkortet: what the employee has (by number) and has had (latest first).

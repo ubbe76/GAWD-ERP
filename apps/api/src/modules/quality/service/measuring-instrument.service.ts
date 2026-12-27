@@ -100,10 +100,13 @@ const INSTRUMENT_FIELDS = [
   "location",
   "note",
   "calibrationIntervalMonths",
+  "permittedDeviation",
+  "deviationUnit",
 ] as const satisfies readonly (keyof UpdateMeasuringInstrumentInput)[];
 const CALIBRATION_FIELDS = [
   "calibratedOn",
   "result",
+  "deviation",
   "performedBy",
   "certificateNumber",
   "nextDueOn",
@@ -149,6 +152,7 @@ export function createMeasuringInstrumentService(deps: MeasuringInstrumentServic
       status: instrumentStatus(stateOf(instrument, latest), w.today, w.horizon),
       lastCalibratedOn: latest?.calibratedOn ?? null,
       lastResult: latest?.result ?? null,
+      lastDeviation: latest?.deviation ?? null,
       nextDueOn: nextDueOf(latest, instrument.calibrationIntervalMonths),
       holder,
     };
@@ -409,7 +413,13 @@ export function createMeasuringInstrumentService(deps: MeasuringInstrumentServic
       await log(
         instrument,
         "calibration_added",
-        { calibrationId: calibration.id, calibratedOn: calibration.calibratedOn, result: calibration.result, certificateNumber: calibration.certificateNumber },
+        {
+          calibrationId: calibration.id,
+          calibratedOn: calibration.calibratedOn,
+          result: calibration.result,
+          deviation: calibration.deviation,
+          certificateNumber: calibration.certificateNumber,
+        },
         userId
       );
       return { ...(await detail(id)), calibrationId: calibration.id };
@@ -445,6 +455,7 @@ export function createMeasuringInstrumentService(deps: MeasuringInstrumentServic
         {
           calibratedOn: calibration.calibratedOn,
           result: calibration.result,
+          deviation: calibration.deviation,
           performedBy: calibration.performedBy,
           certificateNumber: calibration.certificateNumber,
           files: files.map((f) => f.filename),

@@ -13,6 +13,11 @@ export interface LatestCalibration {
   nextDueOn: string | null;
 }
 
+// …as the register reads it: with what no rule here asks for.
+export interface LatestCalibrationRow extends LatestCalibration {
+  deviation: number | null;
+}
+
 export interface InstrumentState {
   retiredOn: string | null;
   blockedOn: string | null;

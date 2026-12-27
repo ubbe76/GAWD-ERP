@@ -107,8 +107,11 @@ export interface DemoInstrument {
   location: string;
   // null = Kalibreras inte.
   calibrationIntervalMonths: number | null;
+  // Tillåten avvikelse (±) and its unit, which the calibrations' is in too.
+  permittedDeviation?: number;
+  deviationUnit?: string;
   // Oldest first, as the holders.
-  calibrations: { daysAgo: number; result: InstrumentCalibrationResult; certificateNumber: string; note?: string }[];
+  calibrations: { daysAgo: number; result: InstrumentCalibrationResult; deviation: number; certificateNumber: string; note?: string }[];
   // The last one has the instrument now.
   holders: { employeeNumber: string; daysAgo: number }[];
   blocked?: { daysAgo: number; reason: string };
@@ -148,30 +151,37 @@ export const DEMO_DATA: DemoData = {
     {
       name: "Skjutmått 150 mm, digitalt", type: "Skjutmått", model: "D-150", serialNumber: "EX-24-0117", measuringRange: "0–150 mm", resolution: "0,01 mm", location: "Mätrummet",
       calibrationIntervalMonths: 12,
-      calibrations: [{ daysAgo: 485, result: "approved", certificateNumber: "KAL-0231" }, { daysAgo: 120, result: "approved", certificateNumber: "KAL-0312" }],
+      permittedDeviation: 0.03, deviationUnit: "mm",
+      calibrations: [
+        { daysAgo: 485, result: "approved", deviation: 0.01, certificateNumber: "KAL-0231" },
+        { daysAgo: 120, result: "approved", deviation: 0.02, certificateNumber: "KAL-0312" },
+      ],
       holders: [{ employeeNumber: "101", daysAgo: 480 }],
     },
     // Kalibreras snart.
     {
       name: "Skjutmått 300 mm", type: "Skjutmått", model: "S-300", serialNumber: "EX-22-0045", measuringRange: "0–300 mm", resolution: "0,05 mm", location: "Mätrummet",
       calibrationIntervalMonths: 12,
-      calibrations: [{ daysAgo: 350, result: "approved", certificateNumber: "KAL-0254" }],
+      permittedDeviation: 0.05, deviationUnit: "mm",
+      calibrations: [{ daysAgo: 350, result: "approved", deviation: -0.03, certificateNumber: "KAL-0254" }],
       holders: [{ employeeNumber: "102", daysAgo: 340 }],
     },
     // Förfallen.
     {
       name: "Mikrometer 0–25 mm", type: "Mikrometer", model: "M-25", serialNumber: "EX-21-0388", measuringRange: "0–25 mm", resolution: "0,001 mm", location: "Mätrummet",
       calibrationIntervalMonths: 12,
-      calibrations: [{ daysAgo: 410, result: "approved", certificateNumber: "KAL-0242" }],
+      permittedDeviation: 0.004, deviationUnit: "mm",
+      calibrations: [{ daysAgo: 410, result: "approved", deviation: 0.002, certificateNumber: "KAL-0242" }],
       holders: [{ employeeNumber: "101", daysAgo: 400 }],
     },
     // Underkänd, and two have measured with it since it was last approved.
     {
       name: "Vinkelhake 300 × 200", type: "Vinkelhake", model: "V-300", serialNumber: "EX-19-0072", measuringRange: "300 × 200 mm", resolution: null, location: "Kantpressen",
       calibrationIntervalMonths: 24,
+      permittedDeviation: 0.1, deviationUnit: "mm",
       calibrations: [
-        { daysAgo: 700, result: "approved", certificateNumber: "KAL-0198" },
-        { daysAgo: 5, result: "rejected", certificateNumber: "KAL-0329", note: "Vinkelfel 0,3 mm på 200 mm. Får inte användas." },
+        { daysAgo: 700, result: "approved", deviation: 0.05, certificateNumber: "KAL-0198" },
+        { daysAgo: 5, result: "rejected", deviation: 0.3, certificateNumber: "KAL-0329", note: "Vinkelfel 0,3 mm på 200 mm. Får inte användas." },
       ],
       holders: [{ employeeNumber: "102", daysAgo: 690 }, { employeeNumber: "103", daysAgo: 150 }],
     },
@@ -179,7 +189,8 @@ export const DEMO_DATA: DemoData = {
     {
       name: "Höjdmätare 600 mm", type: "Höjdmätare", model: "H-600", serialNumber: "EX-20-0019", measuringRange: "0–600 mm", resolution: "0,01 mm", location: "Mätrummet",
       calibrationIntervalMonths: 12,
-      calibrations: [{ daysAgo: 200, result: "approved", certificateNumber: "KAL-0290" }],
+      permittedDeviation: 0.03, deviationUnit: "mm",
+      calibrations: [{ daysAgo: 200, result: "approved", deviation: 0.01, certificateNumber: "KAL-0290" }],
       holders: [],
       blocked: { daysAgo: 12, reason: "Tappad i golvet, ska kontrolleras" },
     },
@@ -187,6 +198,7 @@ export const DEMO_DATA: DemoData = {
     {
       name: "Digital vinkelmätare", type: "Vinkelmätare", model: "VM-360", serialNumber: "EX-26-0006", measuringRange: "0–360°", resolution: "0,1°", location: "Kantpressen",
       calibrationIntervalMonths: 12,
+      permittedDeviation: 0.2, deviationUnit: "°",
       calibrations: [],
       holders: [],
     },
@@ -201,9 +213,10 @@ export const DEMO_DATA: DemoData = {
     {
       name: "Momentnyckel 20–100 Nm", type: "Momentnyckel", model: "N-100", serialNumber: "EX-23-0154", measuringRange: "20–100 Nm", resolution: "1 Nm", location: "Montering",
       calibrationIntervalMonths: 12,
+      permittedDeviation: 2, deviationUnit: "%",
       calibrations: [
-        { daysAgo: 420, result: "approved", certificateNumber: "KAL-0239" },
-        { daysAgo: 60, result: "adjusted", certificateNumber: "KAL-0321", note: "Visade 3 % för lågt vid 100 Nm, justerad." },
+        { daysAgo: 420, result: "approved", deviation: -1, certificateNumber: "KAL-0239" },
+        { daysAgo: 60, result: "adjusted", deviation: -3, certificateNumber: "KAL-0321", note: "Visade 3 % för lågt vid 100 Nm, justerad." },
       ],
       holders: [{ employeeNumber: "102", daysAgo: 300 }, { employeeNumber: "103", daysAgo: 40 }],
     },

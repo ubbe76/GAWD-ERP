@@ -2,8 +2,11 @@
 
 import { Field, Input, Textarea } from "../ui/Field";
 import { FormHint, FormRow } from "../ui/Form";
-import { CALIBRATION_INTERVAL_MONTHS_MAX, MEASURING_INSTRUMENT_NUMBER_MAX } from "../../lib/measuringInstrument";
+import { CALIBRATION_INTERVAL_MONTHS_MAX, DEVIATION_MAX, DEVIATION_UNIT_MAX, MEASURING_INSTRUMENT_NUMBER_MAX } from "../../lib/measuringInstrument";
 import type { InstrumentForm } from "./instrumentForm";
+
+// Suggestions; any unit can be written.
+const DEVIATION_UNITS = ["mm", "µm", "°", "Nm", "g", "kg", "bar", "°C", "%"];
 
 export function InstrumentFields({
   form,
@@ -12,6 +15,7 @@ export function InstrumentFields({
   part,
   idPrefix,
   isNew = false,
+  unitHint,
 }: {
   form: InstrumentForm;
   set: (patch: Partial<InstrumentForm>) => void;
@@ -22,6 +26,8 @@ export function InstrumentFields({
   idPrefix: string;
   // A blank number is the next in the series — only when it is registered.
   isNew?: boolean;
+  // Under Enhet för avvikelse.
+  unitHint?: string;
 }) {
   const text = (key: keyof InstrumentForm, label: string, maxLength = 100, extra: { required?: boolean; list?: string } = {}) => (
     <Field label={label} htmlFor={`${idPrefix}-${key}`}>
@@ -86,6 +92,37 @@ export function InstrumentFields({
           <FormHint attached>Tomt = kalibreras inte.</FormHint>
         </Field>
       </FormRow>
+      <FormRow>
+        <Field label="Tillåten avvikelse (±)" htmlFor={`${idPrefix}-permitted`}>
+          <Input
+            id={`${idPrefix}-permitted`}
+            type="number"
+            min="0"
+            max={DEVIATION_MAX}
+            step="any"
+            value={form.permittedDeviation}
+            onChange={(e) => set({ permittedDeviation: e.target.value })}
+          />
+          <FormHint attached>Så mycket får instrumentet visa fel.</FormHint>
+        </Field>
+        <Field label="Enhet för avvikelse" htmlFor={`${idPrefix}-deviationUnit`}>
+          <Input
+            id={`${idPrefix}-deviationUnit`}
+            value={form.deviationUnit}
+            onChange={(e) => set({ deviationUnit: e.target.value })}
+            maxLength={DEVIATION_UNIT_MAX}
+            list={`${idPrefix}-units`}
+            placeholder="Till exempel mm"
+            required={form.permittedDeviation !== ""}
+          />
+          {unitHint && <FormHint attached>{unitHint}</FormHint>}
+        </Field>
+      </FormRow>
+      <datalist id={`${idPrefix}-units`}>
+        {DEVIATION_UNITS.map((unit) => (
+          <option key={unit} value={unit} />
+        ))}
+      </datalist>
     </>
   );
 }

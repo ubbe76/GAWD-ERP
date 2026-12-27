@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { businessDateSchema } from "./business-date.js";
-import { blankSafe, optionalText } from "./coerce.js";
+import { blankSafe, numericMax, numericStep, optionalText } from "./coerce.js";
 import { listQuerySchema, sortParam } from "./list.js";
 
 // Mätinstrument med kalibrering (Kvalitet, migration 0262). The status, the
@@ -58,6 +58,20 @@ export type MeasuringInstrumentStatusFilter = z.infer<typeof measuringInstrument
 export const MEASURING_INSTRUMENT_NUMBER_MAX = 30;
 export const CALIBRATION_INTERVAL_MONTHS_MAX = 120;
 
+// Avvikelse and Tillåten avvikelse: numeric(12, 6), in the instrument's own
+// unit (Enhet för avvikelse).
+export const DEVIATION_MAX = numericMax(12, 6);
+export const DEVIATION_STEP = numericStep(6);
+export const DEVIATION_UNIT_MAX = 20;
+
+// Whether a calibration's deviation is more than the instrument may have —
+// the ONE comparison (the web mirrors it). Always against what the instrument
+// says now. It proposes a result and is said beside it, but it never decides
+// one: the status follows the result alone.
+export function exceedsPermittedDeviation(deviation: number | null, permitted: number | null): boolean {
+  return deviation !== null && permitted !== null && Math.abs(deviation) > permitted;
+}
+
 const instrumentFields = {
   number: z.string().trim().min(1).max(MEASURING_INSTRUMENT_NUMBER_MAX),
   // Benämning.
@@ -74,6 +88,9 @@ const instrumentFields = {
   note: optionalText(5000),
   // null = Kalibreras inte.
   calibrationIntervalMonths: blankSafe(z.coerce.number().int().min(1).max(CALIBRATION_INTERVAL_MONTHS_MAX)).nullable(),
+  // Tillåten avvikelse (±); null = not given.
+  permittedDeviation: blankSafe(z.coerce.number().min(DEVIATION_STEP).max(DEVIATION_MAX)).nullable(),
+  deviationUnit: optionalText(DEVIATION_UNIT_MAX),
 };
 
 export const createMeasuringInstrumentSchema = z.object({
@@ -89,6 +106,8 @@ export const createMeasuringInstrumentSchema = z.object({
   location: instrumentFields.location.optional(),
   note: instrumentFields.note.optional(),
   calibrationIntervalMonths: instrumentFields.calibrationIntervalMonths.optional(),
+  permittedDeviation: instrumentFields.permittedDeviation.optional(),
+  deviationUnit: instrumentFields.deviationUnit.optional(),
   // Senast kalibrerad: becomes an approved calibration in the same transaction.
   lastCalibratedOn: businessDateSchema.nullable().optional(),
   // Innehavare: becomes an assignment from today in the same transaction.
@@ -105,6 +124,8 @@ export type UpdateMeasuringInstrumentInput = z.infer<typeof updateMeasuringInstr
 const calibrationFields = {
   calibratedOn: businessDateSchema,
   result: instrumentCalibrationResultSchema,
+  // Avvikelse, with its sign; null = not measured.
+  deviation: blankSafe(z.coerce.number().min(-DEVIATION_MAX).max(DEVIATION_MAX)).nullable(),
   // Utförd av.
   performedBy: optionalText(200),
   // Intygsnummer.
@@ -125,6 +146,7 @@ export function calibrationDatesProblem(values: { calibratedOn: string; nextDueO
 // rule too (today is a Stockholm day, which a schema does not know).
 export const createInstrumentCalibrationSchema = z.object({
   ...calibrationFields,
+  deviation: calibrationFields.deviation.optional(),
   performedBy: calibrationFields.performedBy.optional(),
   certificateNumber: calibrationFields.certificateNumber.optional(),
   nextDueOn: calibrationFields.nextDueOn.optional(),
@@ -203,6 +225,8 @@ export interface MeasuringInstrumentFields {
   location: string | null;
   note: string | null;
   calibrationIntervalMonths: number | null;
+  permittedDeviation: number | null;
+  deviationUnit: string | null;
   blockedOn: string | null;
   blockReason: string | null;
   retiredOn: string | null;
@@ -215,6 +239,7 @@ export interface MeasuringInstrumentFields {
   // The latest calibration, whatever its result.
   lastCalibratedOn: string | null;
   lastResult: InstrumentCalibrationResult | null;
+  lastDeviation: number | null;
   // The latest calibration's own date, otherwise its day + the interval; null
   // when it is rejected.
   nextDueOn: string | null;
@@ -246,6 +271,7 @@ export interface InstrumentCalibration {
   instrumentId: string;
   calibratedOn: string;
   result: InstrumentCalibrationResult;
+  deviation: number | null;
   performedBy: string | null;
   certificateNumber: string | null;
   // As given; null = according to the interval.

@@ -2,13 +2,17 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   CALIBRATION_INTERVAL_MONTHS_MAX,
+  DEVIATION_MAX,
+  DEVIATION_UNIT_MAX,
   INSTRUMENT_CALIBRATION_RESULTS,
   INSTRUMENT_CALIBRATION_RESULT_LABELS,
   MEASURING_INSTRUMENT_ATTENTION_STATUSES,
   MEASURING_INSTRUMENT_NUMBER_MAX,
   MEASURING_INSTRUMENT_STATUSES,
   MEASURING_INSTRUMENT_STATUS_LABELS,
+  createInstrumentCalibrationSchema,
   createMeasuringInstrumentSchema,
+  exceedsPermittedDeviation,
   listMeasuringInstrumentsQuerySchema,
   measuringInstrumentStatusFilterSchema,
   updateMeasuringInstrumentSchema,
@@ -26,6 +30,9 @@ const facts = (patch: Partial<Parameters<typeof web.instrumentStatusText>[0]>): 
   nextDueOn: "2027-03-01",
   lastCalibratedOn: "2026-03-01",
   lastResult: "approved",
+  lastDeviation: null,
+  permittedDeviation: null,
+  deviationUnit: null,
   blockedOn: null,
   blockReason: null,
   retiredOn: null,
@@ -44,11 +51,47 @@ describe("mätinstrument: the web's mirror", () => {
     expect(web.INSTRUMENT_CALIBRATION_RESULT_LABELS).toEqual(INSTRUMENT_CALIBRATION_RESULT_LABELS);
     expect(web.MEASURING_INSTRUMENT_NUMBER_MAX).toBe(MEASURING_INSTRUMENT_NUMBER_MAX);
     expect(web.CALIBRATION_INTERVAL_MONTHS_MAX).toBe(CALIBRATION_INTERVAL_MONTHS_MAX);
+    expect(web.DEVIATION_MAX).toBe(DEVIATION_MAX);
+    expect(web.DEVIATION_UNIT_MAX).toBe(DEVIATION_UNIT_MAX);
   });
 
   it("previews the next calibration with the API's month rule", () => {
     for (const [date, months] of [["2026-01-31", 1], ["2028-02-29", 12], ["2026-08-31", 6], ["2026-12-15", 120]] as const)
       expect(addMonths(date, months)).toBe(addMonthsToDate(date, months));
+  });
+});
+
+describe("mätinstrument: Avvikelse and Tillåten avvikelse", () => {
+  const caliper = { permittedDeviation: 0.03, deviationUnit: "mm" };
+
+  it("compares as shared does: both ways, the limit itself is allowed, and nothing without both numbers", () => {
+    for (const [deviation, permitted, exceeds] of [
+      [0.03, 0.03, false], [-0.03, 0.03, false], [0.031, 0.03, true], [-0.04, 0.03, true], [0, 0.03, false], [null, 0.03, false], [5, null, false], [null, null, false],
+    ] as const) {
+      expect([deviation, permitted, web.exceedsPermittedDeviation(deviation, permitted)]).toEqual([deviation, permitted, exceeds]);
+      expect(exceedsPermittedDeviation(deviation, permitted)).toBe(exceeds);
+    }
+  });
+
+  it("writes them with every decimal and the instrument's unit", () => {
+    expect(web.deviationText(0.02, "mm")).toBe("0,02 mm");
+    expect(web.deviationText(-3, "%")).toBe("\u22123 %");
+    expect(web.deviationText(0.000005, "mm")).toBe("0,000005 mm");
+    expect(web.deviationText(0.2, "°")).toBe("0,2°");
+    expect(web.deviationText(0.2, null)).toBe("0,2");
+    expect(web.permittedDeviationText(caliper)).toBe("±0,03 mm");
+    expect(web.permittedDeviationText({ permittedDeviation: null, deviationUnit: "mm" })).toBeNull();
+    expect(web.exceededText(0.05, caliper)).toBe("Mer än tillåtna ±0,03 mm");
+    expect(web.exceededText(0.02, caliper)).toBeNull();
+  });
+
+  it("asks before a deviation that is too large is approved, not before it is rejected or was adjusted", () => {
+    expect(web.approveQuestion("approved", -0.05, caliper)).toBe(
+      "Avvikelsen \u22120,05 mm är mer än tillåtna ±0,03 mm. Vill du ändå spara kalibreringen som godkänd?"
+    );
+    expect(web.approveQuestion("approved", 0.03, caliper)).toBeNull();
+    expect(web.approveQuestion("rejected", 0.05, caliper)).toBeNull();
+    expect(web.approveQuestion("adjusted", 0.05, caliper)).toBeNull();
   });
 });
 
@@ -118,6 +161,12 @@ describe("mätinstrument: the status in words", () => {
       "Skev · Senast kalibrerad 2026-03-01 (underkänd)"
     );
     expect(detail({ status: "retired", retiredOn: "2026-12-06", retireReason: "Utsliten" })).toBe("Utsliten · Senast kalibrerad 2026-03-01 (godkänd)");
+    // Avvikelse last, against what is allowed when that is given.
+    expect(detail({ lastDeviation: 0.02, permittedDeviation: 0.03, deviationUnit: "mm" })).toBe(
+      "Senast kalibrerad 2026-03-01 (godkänd) · Avvikelse 0,02 mm (tillåtet ±0,03 mm)"
+    );
+    expect(detail({ status: "rejected", lastResult: "rejected", lastDeviation: 0.3, deviationUnit: "mm" })).toBe("Avvikelse 0,3 mm");
+    expect(detail({ permittedDeviation: 0.03, deviationUnit: "mm" })).toBe("Senast kalibrerad 2026-03-01 (godkänd)");
   });
 
   const calibration = (id: string, patch: Partial<web.InstrumentCalibration> = {}): web.InstrumentCalibration => ({
@@ -125,6 +174,7 @@ describe("mätinstrument: the status in words", () => {
     instrumentId: "i1",
     calibratedOn: "2026-12-01",
     result: "approved",
+    deviation: null,
     performedBy: null,
     certificateNumber: null,
     nextDueOn: null,
@@ -213,6 +263,11 @@ describe("mätinstrument: the form", () => {
     const created = createMeasuringInstrumentSchema.parse({ ...instrumentBodyOf(form), lastCalibratedOn: null, employeeId: null });
     expect(created).toMatchObject({ number: null, name: "Skjutmått 150", calibrationIntervalMonths: null });
     expect(createMeasuringInstrumentSchema.parse(instrumentBodyOf({ ...form, calibrationIntervalMonths: "12" })).calibrationIntervalMonths).toBe(12);
+    expect(created).toMatchObject({ permittedDeviation: null, deviationUnit: null });
+    expect(createMeasuringInstrumentSchema.parse(instrumentBodyOf({ ...form, permittedDeviation: "0.03", deviationUnit: " mm " }))).toMatchObject({
+      permittedDeviation: 0.03,
+      deviationUnit: "mm",
+    });
 
     const start = { ...form, number: "MI-0007" };
     expect(changedInstrumentFields(start, start)).toEqual({});
@@ -231,6 +286,15 @@ describe("mätinstrument: the dialogs", () => {
     expect(dialogs).toContain("JSON.stringify({ returnedOn, assignmentId: holding.id })");
     expect(read("components/quality/InstrumentCard.tsx")).toContain("holding={{ id: holding.id,");
     expect(read("components/timereport/EmployeeInstrumentsTab.tsx")).toContain("holding={{ id: returning.assignmentId,");
+  });
+
+  // The deviation proposes, the user decides: a result chosen by hand, or
+  // saved before, is never changed by typing a deviation.
+  it("proposes the result from the deviation until one is chosen", () => {
+    expect(dialogs).toContain("useState<InstrumentCalibrationResult | null>(calibration?.result ?? null)");
+    expect(dialogs).toContain('chosenResult ?? (exceedsPermittedDeviation(measured, instrument.permittedDeviation) ? "rejected" : "approved")');
+    expect(dialogs).toContain('const measured = deviation === "" ? null : Number(deviation);');
+    expect(createInstrumentCalibrationSchema.parse({ calibratedOn: "2026-12-01", result: "approved", deviation: null }).deviation).toBeNull();
   });
 
   it("asks for no next calibration of a rejected one", () => {

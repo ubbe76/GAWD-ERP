@@ -139,7 +139,7 @@ const ENTITIES: Record<ImportEntity, EntitySpec> = {
   measuringInstruments: {
     fields: [
       "number", "name", "type", "manufacturer", "model", "serialNumber", "measuringRange", "resolution", "location",
-      "calibrationIntervalMonths", "lastCalibratedOn", "calibrationResult", "nextDueOn", "employeeNumber", "note",
+      "calibrationIntervalMonths", "permittedDeviation", "deviationUnit", "lastCalibratedOn", "calibrationResult", "calibrationDeviation", "nextDueOn", "employeeNumber", "note",
     ],
     suggest: suggestMeasuringInstrumentMapping,
     plan: planMeasuringInstrumentImport as Planner,
@@ -393,7 +393,8 @@ describe("field help — the instrument's example is a row the import takes", ()
     expect(plan.rows[0]).toMatchObject({ action: "create", errors: [], warnings: [] });
     expect(plan.willCreate).toMatchObject({ calibrations: ["SKJ-04 2026-03-02"], assignments: ["SKJ-04 till 104"] });
     // The example's Nästa kalibrering is what its interval gives.
-    expect(plan.creates[0]!.calibration).toEqual({ result: "approved", calibratedOn: "2026-03-02", nextDueOn: null });
+    expect(plan.creates[0]!.calibration).toEqual({ result: "approved", calibratedOn: "2026-03-02", nextDueOn: null, deviation: 0.02 });
+    expect(plan.creates[0]!.values).toMatchObject({ permittedDeviation: 0.03, deviationUnit: "mm" });
   });
 });
 

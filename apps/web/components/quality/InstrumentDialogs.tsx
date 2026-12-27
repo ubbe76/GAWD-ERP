@@ -15,8 +15,13 @@ import { apiErrorMessage } from "../../lib/errorMessages";
 import {
   INSTRUMENT_CALIBRATION_RESULTS,
   INSTRUMENT_CALIBRATION_RESULT_LABELS,
+  DEVIATION_MAX,
+  approveQuestion,
   assignQuestion,
+  exceededText,
+  exceedsPermittedDeviation,
   holderText,
+  permittedDeviationText,
   type InstrumentCalibration,
   type InstrumentCalibrationResult,
   type MeasuringInstrument,
@@ -228,7 +233,10 @@ export function CalibrationDialog({
 }) {
   const today = stockholmToday();
   const [calibratedOn, setCalibratedOn] = useState(calibration?.calibratedOn ?? today);
-  const [result, setResult] = useState<InstrumentCalibrationResult>(calibration?.result ?? "approved");
+  // The deviation proposes the result until the user has chosen one; a saved
+  // calibration's was chosen.
+  const [chosenResult, setChosenResult] = useState<InstrumentCalibrationResult | null>(calibration?.result ?? null);
+  const [deviation, setDeviation] = useState(calibration?.deviation == null ? "" : String(calibration.deviation));
   const [performedBy, setPerformedBy] = useState(calibration?.performedBy ?? "");
   const [certificateNumber, setCertificateNumber] = useState(calibration?.certificateNumber ?? "");
   const [nextDueOn, setNextDueOn] = useState(calibration?.nextDueOn ?? "");
@@ -236,15 +244,22 @@ export function CalibrationDialog({
   const [files, setFiles] = useState<File[]>([]);
   const { error, saving, run } = useDialogRequest("Kunde inte spara kalibreringen");
   const interval = instrument.calibrationIntervalMonths;
+  const measured = deviation === "" ? null : Number(deviation);
+  const result = chosenResult ?? (exceedsPermittedDeviation(measured, instrument.permittedDeviation) ? "rejected" : "approved");
   const rejected = result === "rejected";
+  const permitted = permittedDeviationText(instrument);
+  const exceeded = exceededText(measured, instrument);
 
   function submit(event: FormEvent) {
     event.preventDefault();
     void run(async () => {
+      const question = approveQuestion(result, measured, instrument);
+      if (question && !(await confirmDialog(question, { confirmLabel: "Spara som godkänd" }))) return;
       const calibrations = `${instrumentUrl(instrument.id)}/calibrations`;
       const body = JSON.stringify({
         calibratedOn,
         result,
+        deviation: measured,
         performedBy: performedBy || null,
         certificateNumber: certificateNumber || null,
         nextDueOn: rejected ? null : nextDueOn || null,
@@ -272,16 +287,29 @@ export function CalibrationDialog({
           <Field label="Kalibrerad" htmlFor="calibration-on">
             <DateInput id="calibration-on" value={calibratedOn} onValueChange={setCalibratedOn} max={today} required />
           </Field>
-          <Field label="Resultat" htmlFor="calibration-result">
-            <Select id="calibration-result" value={result} onChange={(e) => setResult(e.target.value as InstrumentCalibrationResult)}>
-              {INSTRUMENT_CALIBRATION_RESULTS.map((value) => (
-                <option key={value} value={value}>
-                  {INSTRUMENT_CALIBRATION_RESULT_LABELS[value]}
-                </option>
-              ))}
-            </Select>
+          <Field label={`Avvikelse${instrument.deviationUnit ? ` (${instrument.deviationUnit})` : ""}`} htmlFor="calibration-deviation">
+            <Input
+              id="calibration-deviation"
+              type="number"
+              min={-DEVIATION_MAX}
+              max={DEVIATION_MAX}
+              step="any"
+              value={deviation}
+              onChange={(e) => setDeviation(e.target.value)}
+            />
+            <FormHint attached>{exceeded ? `${exceeded}.` : permitted ? `Tillåtet: ${permitted}.` : "Så mycket visade instrumentet fel."}</FormHint>
           </Field>
         </FormRow>
+        <Field label="Resultat" htmlFor="calibration-result">
+          <Select id="calibration-result" value={result} onChange={(e) => setChosenResult(e.target.value as InstrumentCalibrationResult)}>
+            {INSTRUMENT_CALIBRATION_RESULTS.map((value) => (
+              <option key={value} value={value}>
+                {INSTRUMENT_CALIBRATION_RESULT_LABELS[value]}
+              </option>
+            ))}
+          </Select>
+          {result === "adjusted" && <FormHint attached>Skriv avvikelsen före justeringen.</FormHint>}
+        </Field>
         {rejected && (
           <FormHint attached>
             En underkänd kalibrering ger ingen nästa kalibrering.

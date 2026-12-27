@@ -25,6 +25,8 @@ import {
   MEASURING_INSTRUMENT_STATUS_LABELS,
   assignmentText,
   calibrationNextDueText,
+  deviationText,
+  exceededText,
   holderText,
   instrumentStatusDetail,
   instrumentStatusText,
@@ -236,6 +238,7 @@ export function InstrumentCard({
             columns={[
               { key: "calibratedOn", label: "Kalibrerad", width: "100px" },
               { key: "result", label: "Resultat", width: shareTrack(170, 2) },
+              { key: "deviation", label: "Avvikelse", width: shareTrack(90) },
               { key: "performedBy", label: "Utförd av", width: shareTrack(110) },
               { key: "certificateNumber", label: "Intygsnummer", width: shareTrack(100) },
               { key: "nextDueOn", label: "Nästa kalibrering", width: "120px" },
@@ -257,6 +260,17 @@ export function InstrumentCard({
                         quiet={!isOpenRejection(instrument, calibration)}
                       />
                       {calibration.note && <div className={styles.note}>{calibration.note}</div>}
+                    </div>
+                  );
+                case "deviation":
+                  return calibration.deviation === null ? (
+                    "–"
+                  ) : (
+                    <div className={styles.result}>
+                      {deviationText(calibration.deviation, instrument.deviationUnit)}
+                      {exceededText(calibration.deviation, instrument) && (
+                        <div className={styles.note}>{exceededText(calibration.deviation, instrument)}</div>
+                      )}
                     </div>
                   );
                 case "performedBy":
@@ -381,6 +395,13 @@ function DetailsSection({ instrument, types, canWrite }: { instrument: Measuring
     setForm(next);
   }, [loaded]);
 
+  // One unit for the instrument and its calibrations: said when it is changed
+  // under deviations already written.
+  const unitHint =
+    form.deviationUnit !== base.deviationUnit && instrument.calibrations.some((c) => c.deviation !== null)
+      ? "Gäller även avvikelserna på kalibreringarna. Talen räknas inte om."
+      : undefined;
+
   const set = (patch: Partial<InstrumentForm>) => {
     setSaved(false);
     setForm((current) => ({ ...current, ...patch }));
@@ -413,7 +434,7 @@ function DetailsSection({ instrument, types, canWrite }: { instrument: Measuring
       <Form onSubmit={save} className={styles.form}>
         <fieldset disabled={!canWrite} className={styles.fieldset}>
           <FormStack>
-            <InstrumentFields form={form} set={set} types={types} part="main" idPrefix="instrument" />
+            <InstrumentFields form={form} set={set} types={types} part="main" idPrefix="instrument" unitHint={unitHint} />
             <InstrumentFields form={form} set={set} types={types} part="more" idPrefix="instrument" />
           </FormStack>
         </fieldset>
