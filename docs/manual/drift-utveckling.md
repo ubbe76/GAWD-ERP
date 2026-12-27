@@ -566,7 +566,7 @@ Svarar databasen inte alls stannar kommandot åt båda hållen, utan att ha änd
 
 1. Kör `sudo gawd titta` på servern. Då visas säkerhetskopiorna som finns, och raden som öppnar den senaste. Är kopian du vill ha äldre än 30 dagar hämtar du den först [från lagringen utanför servern](#kommandona-for-kopian-utanfor-servern).
 2. Kör `sudo gawd titta <fil>`. Det tar ungefär en halv minut, längre för en stor eller gammal kopia.
-3. Öppna adressen som visas, och logga in med e-posten och lösenordet som står under den. De gäller bara den här gången. Dina vanliga uppgifter fungerar inte i kopian. Börjar gawds adress med `https`, se [nedan](#titta-nar-gawd-har-https).
+3. Öppna adressen som visas, och logga in med e-posten och lösenordet som står under den. De gäller bara den här gången. Dina vanliga uppgifter fungerar inte i kopian. E-posten är redan ifylld på inloggningssidan, så du behöver bara skriva lösenordet. Börjar gawds adress med `https`, se [nedan](#titta-nar-gawd-har-https).
 4. Tryck **Enter** i terminalen när du är klar. Då tas kopian bort. Filen ligger kvar.
 
 Kopian har en ram runt hela fönstret, och längst ned på varje sida står till exempel *Gammal kopia · 2026-10-01 kl. 02.30 · bara att titta i*. Fliken i webbläsaren börjar med *KOPIA*. Du kan ha gawd och kopian öppna samtidigt i samma webbläsare.

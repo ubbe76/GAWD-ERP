@@ -8,6 +8,10 @@ const value = process.env.GAWD_KOPIA ?? "";
 
 export const OLD_COPY = value !== "";
 
+// The copy's only account: VIEWER in
+// apps/api/src/modules/system/service/database-copy.ts.
+export const OLD_COPY_LOGIN = "kopia@gawd.se";
+
 // Must match SESSION_COOKIE in apps/api/src/modules/auth/middleware/auth.middleware.ts
 export const SESSION_COOKIE = OLD_COPY ? "gawd_kopia" : "session";
 
