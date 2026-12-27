@@ -433,6 +433,9 @@ describe("Endast läsning — the allowlist", () => {
     expect(marked).toEqual(
       [
         "POST /api/v1/delivery-time-check",
+        // Strukturorder: the list computed from the choices in it — the
+        // create is its own route and is refused.
+        "POST /api/v1/manufacturing-orders/:id/structure-orders/preview",
         // Importen: the file with its row errors — built from the request, nothing written.
         "POST /api/v1/imports/error-file",
         // … and the file's headings read as another type's columns.

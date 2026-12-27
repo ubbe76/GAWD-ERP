@@ -302,7 +302,7 @@ describe("planMissingComponents — Styrning", () => {
   });
 });
 
-// Buy mode (Skapa det som saknas on the TO card, KO → TO → inköp etapp 2):
+// Buy mode (Order på det som saknas on the TO card, KO → TO → inköp etapp 2):
 // an orderstyrd purchased shortage is bought (orderQuantityFor, needed on
 // the parent's or the new TO's start, the balance moving +q), a lagerstyrd
 // article — bought or made — is a stock shortage, an inactive purchased

@@ -99,6 +99,8 @@ export interface OverviewManufacturingOrder {
   status: ManufacturingOrderStatus;
   dueDate: string | null;
   quantity: number;
+  // Hör till: the TO this one was made for (order-pins.ts).
+  parentOrderId?: string | null;
 }
 
 // Material snapshot rows where the article is the component. The row is
@@ -213,6 +215,9 @@ export interface ArticleOverviewRow {
   // derived_demand) — the web re-targets the overview to it, so the demand
   // can be followed up to the customer order.
   parentArticleId?: string;
+  // A TO's supply row: the TO it was made for (order-pins.ts). Left out when
+  // it was made on its own.
+  parentOrderId?: string;
   // `proposal` rows: the proposal (its key is the behovsberäkning's).
   proposal?: { key: string; reason: ProposalReason; latestDate: string | null; late: boolean };
   // `derived_demand` rows: the proposal it is material for and that
@@ -375,6 +380,7 @@ export function buildArticleOverview(input: ArticleOverviewInput): ArticleOvervi
       quantity: order.quantity,
       balance: 0,
       isDraft: false,
+      ...(order.parentOrderId ? { parentOrderId: order.parentOrderId } : {}),
     });
   }
 

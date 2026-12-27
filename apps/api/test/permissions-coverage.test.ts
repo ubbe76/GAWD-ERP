@@ -510,6 +510,13 @@ describe("profiles against the real app", () => {
     expect(await status(inkop, "POST", `/manufacturing-orders/${NO_ID}/component-moves`, body)).toBe(403);
     expect(await status(workshop, "POST", `/manufacturing-orders/${NO_ID}/missing-components`, missing)).toBe(403);
     expect(await status(inkop, "POST", `/manufacturing-orders/${NO_ID}/missing-components`, missing)).toBe(403);
+    // Strukturorder makes TOs: Tillverkning, its list too.
+    const structure = { expected: [{ key: NO_ID, quantity: 1 }] };
+    for (const [url, payload] of [["structure-orders/preview", {}], ["structure-orders", structure]] as const) {
+      expect(await status(production, "POST", `/manufacturing-orders/${NO_ID}/${url}`, payload)).toBe(404);
+      expect(await status(workshop, "POST", `/manufacturing-orders/${NO_ID}/${url}`, payload)).toBe(403);
+      expect(await status(inkop, "POST", `/manufacturing-orders/${NO_ID}/${url}`, payload)).toBe(403);
+    }
   });
 
   it("the employee directory carries names, numbers and Förvalda stationer only, sorted on the employee number", async () => {

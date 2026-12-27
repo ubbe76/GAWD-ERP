@@ -175,7 +175,7 @@ const domId = (nodeId: string) => `structure-${nodeId}`;
 export function StructureView({ query, embedded = false, refreshKey }: { query: string; embedded?: boolean; refreshKey?: string }) {
   const canWrite = useCan()(["tillverkning"]);
   const can = useCan();
-  // Att göra: Skapa det som saknas on the kundorder (its dialog decides per
+  // Att göra: Order på det som saknas on the kundorder (its dialog decides per
   // part), Maila on an Utkast inköpsorder (Inköp's).
   const canSupply = can(["forsaljning", "tillverkning", "inkop"]);
   const canMail = can(["inkop"]);
@@ -391,7 +391,7 @@ export function StructureView({ query, embedded = false, refreshKey }: { query: 
     if (a.kind === "supply") {
       return canSupply ? (
         <Button type="button" variant="secondary" size="small" disabled={busy} onClick={() => setSupplyOpen(true)}>
-          Skapa det som saknas…
+          Order på det som saknas…
         </Button>
       ) : null;
     }
@@ -399,7 +399,7 @@ export function StructureView({ query, embedded = false, refreshKey }: { query: 
       const node = orderNodeOf(a.manufacturingOrderId);
       return canWrite && node ? (
         <Button type="button" variant="secondary" size="small" disabled={busy} onClick={() => openMissing(node)}>
-          Skapa det som saknas…
+          Order på det som saknas…
         </Button>
       ) : null;
     }
@@ -713,7 +713,7 @@ function OrderMenu({
       label={`Åtgärder för ${node.orderNumber}`}
       items={[
         facts.componentOrders && { label: "Flytta halvfabrikaten…", onSelect: onComponents, disabled: busy },
-        facts.missing && replannable(node) && { label: "Skapa det som saknas…", onSelect: onMissing, disabled: busy },
+        facts.missing && replannable(node) && { label: "Order på det som saknas…", onSelect: onMissing, disabled: busy },
         replannable(node) && { label: "Planera om strukturen…", onSelect: onReplan, disabled: busy },
         node.lockedOperations > 0 && { label: "Lås upp hela ordern", onSelect: onUnlock, disabled: busy },
       ]}

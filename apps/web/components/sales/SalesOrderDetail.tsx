@@ -87,6 +87,8 @@ import { compressSerialNumbers } from "../../lib/serials";
 import { serialCountOf } from "../../lib/serialInput";
 import { DeliverySerialsField, SerialCellPicker, isDeliverySerial, isStockSerial, useSerialModes } from "../stock/SerialNumbers";
 import { stashReleaseWarnings } from "../../lib/releaseWarnings";
+import { stashSubOrders } from "../../lib/subOrders";
+import { SubOrdersField, useSubOrders } from "../manufacturing/SubOrdersField";
 import { apiErrorMessage } from "../../lib/errorMessages";
 import { askBumpRevision } from "../../lib/revision";
 import { changedMarkups, parseMarkupField, repricingMessage } from "../../lib/markupRepricing";
@@ -221,7 +223,7 @@ export function SalesOrderDetail({
   const showOutlook = canCheckDelivery && OUTLOOK_ORDER_STATUSES.includes(order.status);
   const deliveryOutlook = useDeliveryOutlook(order.id, showOutlook, rows);
   const [dtcOpen, setDtcOpen] = useState(false);
-  // Skapa det som saknas (KO → TO → inköp): the seller, the planner and the
+  // Order på det som saknas (KO → TO → inköp): the seller, the planner and the
   // purchaser read it; the dialog says what the user may not create.
   const canSupply = useCan()(["forsaljning", "tillverkning", "inkop"]) && (SUPPLY_ORDER_STATUSES as readonly string[]).includes(order.status);
   const [supplyOpen, setSupplyOpen] = useState(false);
@@ -1199,7 +1201,7 @@ export function SalesOrderDetail({
             straight from Bekräftad. */}
         {canSupply && (
           <Button type="button" variant="secondary" disabled={rowEditOpen} title={rowEditTitle} onClick={() => setSupplyOpen(true)}>
-            Skapa det som saknas…
+            Order på det som saknas…
           </Button>
         )}
 
@@ -2854,6 +2856,8 @@ function CreateMoForm({
   const [dueDate, setDueDate] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // Underartiklar: the TO's card opens the list of what the choice makes.
+  const subOrders = useSubOrders(row.articleId, row.configuration !== null);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -2869,6 +2873,7 @@ function CreateMoForm({
         body: JSON.stringify({ quantity: Number(quantity), dueDate: dueDate || undefined }),
       });
       stashReleaseWarnings(mo.id, mo.releaseWarnings);
+      stashSubOrders(mo.id, subOrders.choice);
       if (openDocument(`/tillverkning/ordrar/${mo.id}`, (href) => router.push(href), mo.orderNumber)) {
         setPending(false);
         onOpenedInTab();
@@ -2917,6 +2922,8 @@ function CreateMoForm({
         value={dueDate}
         onChange={setDueDate}
       />
+
+      <SubOrdersField state={subOrders} id="moSubOrders" />
 
       <FormActions>
         <Button type="submit" variant="primary" disabled={pending}>

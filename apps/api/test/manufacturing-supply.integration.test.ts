@@ -14,7 +14,7 @@ import { testArticleService, testDocumentPdfService } from "./helpers/services.j
 import { parsed } from "./helpers/parsed.js";
 import { unwiredSalesOrderLinks } from "./helpers/unwired.js";
 
-// Skapa det som saknas on the TO card (KO → TO → inköp, etapp 2) against the
+// Order på det som saknas on the TO card (KO → TO → inköp, etapp 2) against the
 // real app: the preview (GET /manufacturing-orders/:id/supply) and the ONE
 // transaction (POST) — the semi-finished TO, the bought material of the TO
 // and of the new TO per supplier, the lego operations of both (the TO's own
@@ -130,7 +130,7 @@ function create(cookie: string, toId: string, shown: ManufacturingSupplyPreview,
   return inject(cookie, "POST", `/api/v1/manufacturing-orders/${toId}/supply`, { expected: shown.expected, ...extra });
 }
 
-describe("Skapa det som saknas på TO-kortet — the preview", () => {
+describe("Order på det som saknas på TO-kortet — the preview", () => {
   it("the semi-finished TO, the plate for both TOs, the lego operations of both and the lagerstyrd screw", async () => {
     const w = await world();
     const shown = await preview(w.admin.cookie, w.to.id);
@@ -175,7 +175,7 @@ describe("Skapa det som saknas på TO-kortet — the preview", () => {
   });
 });
 
-describe("Skapa det som saknas på TO-kortet — the one transaction", () => {
+describe("Order på det som saknas på TO-kortet — the one transaction", () => {
   it("makes the semi-finished TO, buys the plate and both lego operations on new drafts and logs it on the TO", async () => {
     const w = await world();
     const shown = await preview(w.admin.cookie, w.to.id);
@@ -332,7 +332,7 @@ describe("Skapa det som saknas på TO-kortet — the one transaction", () => {
   });
 });
 
-describe("Skapa det som saknas på TO-kortet — who may", () => {
+describe("Order på det som saknas på TO-kortet — who may", () => {
   it("a purchaser may read but not make a TO, a seller may not read, a read-only account writes nothing, Tillverkning may do it all", async () => {
     const w = await world();
     const buyer = await session(["inkop"]);

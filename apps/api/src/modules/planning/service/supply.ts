@@ -1,4 +1,4 @@
-// Skapa det som saknas (KO → TO → inköp, etapp 1; spec
+// Order på det som saknas (KO → TO → inköp, etapp 1; spec
 // docs/superpowers/specs/2026-12-01-ko-to-inkop-flode-forslag.md, avsnitt A):
 // what a kundorder is still missing, made and bought in ONE action. Pure,
 // like delivery-time-check.ts: the planning service loads the check's answer

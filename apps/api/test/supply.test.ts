@@ -4,7 +4,7 @@ import { buildManufacturingSupplyPreview, buildSupplyPreview, freshRefillProposa
 import type { LeadTimeResource } from "../src/modules/planning/service/manufacturing-lead-time.js";
 import type { DeliveryTimeAnswer } from "../src/modules/planning/service/delivery-time-check.js";
 
-// Skapa det som saknas — the pure preview rules (supply.ts): the compare of
+// Order på det som saknas — the pure preview rules (supply.ts): the compare of
 // the dialog's `expected`, and when a bought line is late. The whole flow is
 // supply.integration.test.ts.
 

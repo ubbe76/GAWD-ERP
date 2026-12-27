@@ -29,7 +29,7 @@ import { unwiredSalesOrderLinks } from "./helpers/unwired.js";
 import { waitForLockWaiter } from "./helpers/year-end.js";
 
 // Kundorderns ändringar följer med (KO → TO → inköp etapp 5) against the
-// real app, on what Skapa det som saknas made for a kundorder: the
+// real app, on what Order på det som saknas made for a kundorder: the
 // follow-up of a row (the linked TO, the halvfabrikat under it, the IO rows
 // bought for them), Ta bort raden with them in ONE transaction, Behåll till
 // lager, a cancelled TO that no longer blocks the row, Antal ner (Minska
@@ -88,7 +88,7 @@ async function makeArticle(articleNumber: string, type: "purchased" | "manufactu
 
 // A product P (Op 10 on a machine, Op 20 lego at Lackeriet) made of a
 // halvfabrikat H (made of plate PL) and 2 × PL; a handelsvara K. A
-// kundorder of 5 × P and 3 × K, and Skapa det som saknas run on it: TO-P
+// kundorder of 5 × P and 3 × K, and Order på det som saknas run on it: TO-P
 // (linked to the row) and TO-H, a draft at Plåtgrossisten (the plates and
 // K), a lego draft at Lackeriet (P's Op 20).
 async function world(rows: { p?: number; k?: number } = { p: 5, k: 3 }) {

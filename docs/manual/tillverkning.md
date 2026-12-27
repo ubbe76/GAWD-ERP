@@ -299,7 +299,8 @@ Tabellen **Material** har kolumnerna **Artikel**, **Operation**, **Planerat** oc
 1. Klicka **+ Ny tillverkningsorder**.
 2. Välj artikel i artikelväljaren och ange antal.
 3. Fyll eventuellt i **Planerat färdigdatum**. När du väljer artikel föreslås datumet automatiskt, se [Föreslaget färdigdatum](#foreslaget-fardigdatum).
-4. Klicka **Skapa tillverkningsorder**.
+4. Har artikeln en struktur väljer du under **Underartiklar** vad som ska skapas för delarna, se [Underartiklar](#underartiklar).
+5. Klicka **Skapa tillverkningsorder**.
 
 Ordern får ett TO-nummer och **frisläpps direkt** (status **Frisläppt**), så den syns i [stämpelterminalen](/hjalp/terminal) och går att stämpla in på med en gång. Den **planeras också direkt**: operationerna läggs i tur och ordning på resursernas lediga tid från i dag, se [Planerade dagar](#planerade-dagar).
 
@@ -310,9 +311,27 @@ Ordern får ett TO-nummer och **frisläpps direkt** (status **Frisläppt**), så
 - Datumet styr vilken vecka orderns operationstid räknas i i [beläggningen](#belaggning) så länge ordern inte är planerad. En planerad order räknas på sina [planerade dagar](#planerade-dagar).
 - Planeringen ändrar aldrig färdigdatumet.
 - Datumet kan sättas eller ändras på TO-kortet i efterhand, med **Spara**, så länge ordern är Planerad/Frisläppt/Pågår. Det gäller också antalet, se [Ändra antal och färdigdatum](#andra-antal-och-fardigdatum).
-- Medan ett ändrat datum eller antal inte är sparat är **Flytta halvfabrikaten…**, **Skapa det som saknas…** och legooperationens **Skapa inköpsorder** avstängda. De räknar från det sparade.
+- Medan ett ändrat datum eller antal inte är sparat är **Flytta halvfabrikaten…**, **Order på det som saknas…**, **Strukturorder…** och legooperationens **Skapa inköpsorder** avstängda. De räknar från det sparade.
 
 > **Exempel:** Du skapar en tillverkningsorder på 12 hyllplan 3008, som har **Avrundning** 10. Ordern blir TO-1042 på 20 st, får status **Frisläppt** och planeras från i dag. Johan kan stämpla in på laserskärningen med en gång.
+
+#### Underartiklar
+
+Har artikeln en struktur visar formuläret tre val. Samma val finns i **Skapa TO** på kundorderraden.
+
+| Val | Vad som skapas |
+|---|---|
+| **Bara den här ordern** | Inget för underartiklarna. Det går att göra senare på tillverkningsordern. |
+| **Order på det som saknas** (förvalt) | Tillverkningsordrar, inköp och lego för det som inte finns i lager eller på order. Se [Order på det som saknas](#order-pa-det-som-saknas). |
+| **Strukturorder** | En tillverkningsorder på varje tillverkad artikel i strukturen, även lagerstyrda och även om det finns i lager. Se [Strukturorder](#strukturorder). |
+
+När du klickar **Skapa tillverkningsorder** skapas först ordern själv. Sedan öppnas en lista på orderns kort, och inget mer skapas förrän du har tittat på den och klickat på knappen längst ned. **Avbryt** lämnar bara den order du skapade.
+
+- Saknas inget öppnas ingen lista. Kortet säger i stället *Inget saknas — allt som behövs finns i lager eller på order.*
+- **Strukturorder** går inte att välja när strukturen bara har köpta artiklar.
+- Valet visas för den som har behörigheten Tillverkning.
+
+> **Exempel:** Du skapar en tillverkningsorder på 10 diskbänkar 3004. Diskbänken består av ett underrede, som ni tillverkar, och diskhoar, som ni köper. Underredet är lagerstyrt och det finns 25 i lager. Med **Order på det som saknas** föreslås bara inköp av diskhoarna. Med **Strukturorder** föreslås en tillverkningsorder på 10 underreden, trots att de finns i lager.
 
 **Konfigurerbar mall.** En konfigurerbar mall i läget Variantartiklar (se [Artiklar](/hjalp/artiklar#varianter)) visas i artikelväljaren med märkningen **Konfigurerbar**. Väljer du den öppnas dialogen **Konfigurera**: gör valen och klicka **Lägg in**. Ordern blir då en tillverkningsorder på varianten, som hämtas om den finns och skapas annars. Dialogen visar inget pris här. Mallen själv kan inte tillverkas. En mall i läget Beställningsvara tillverkas däremot med valen på ordern, se [Tillverkningsorder för beställningsvara](#tillverkningsorder-for-bestallningsvara).
 
@@ -453,7 +472,8 @@ En tillverkningsorder kan också skapas direkt från en kundorderrad i stället 
 1. Öppna kundorderkortet (se [Försäljning](/hjalp/forsaljning#kundorder)). En rad med en tillverkningsartikel visar knappen **Skapa TO** i kolumnen **I tillverkning** så snart ordern är **Bekräftad** eller **Under tillverkning** och raden inte redan är täckt av tillverkningsordrar eller helt levererad. På en konfigurerad beställningsvarurad finns knappen också — se [Tillverkningsorder för beställningsvara](#tillverkningsorder-for-bestallningsvara).
 2. Klicka **Skapa TO**. Formuläret öppnas till höger om kundordern, eller i en dialog i ett smalt fönster. Fältet **Antal** förifylls med det som återstår av radens beställda antal. Redan skapade, ej makulerade tillverkningsordrar mot samma rad räknas av. Antalet går att ändra.
 3. Kontrollera **Planerat färdigdatum (valfritt)**.
-4. Klicka **Skapa tillverkningsorder**.
+4. Välj under **Underartiklar** vad som ska skapas för delarna, se [Underartiklar](#underartiklar).
+5. Klicka **Skapa tillverkningsorder**.
 
 **Planerat färdigdatum (valfritt)** förifylls så här:
 
@@ -1031,6 +1051,12 @@ Sektionen **Går till** visar åt andra hållet vilka behov ordern själv täcke
 
 Kopplingen är härledd — den räknas fram varje gång kortet visas och ingenting är reserverat. Den kan därför ändras när ett tidigare behov kommer in: lager och ordrar fördelas på behoven i datumordning, det tidigaste behovet först.
 
+**Hör till.** En tillverkningsorder som skapats för en annan med [Strukturorder](#strukturorder) eller [Order på det som saknas](#order-pa-det-som-saknas) hör till den. Den täcker alltid den orderns material först, även om en annan order behöver artikeln tidigare. Bara det som blir över fördelas i datumordning. Kortet har raden **Hör till:** med en länk, och i listan **Tillverkning → Ordrar** står *Hör till TO-…* under artikeln.
+
+- När ordern är färdigrapporterad ligger antalet i lagret som vanligt, och lagret fördelas i datumordning.
+- Stängs eller makuleras ordern som den hör till fördelas den som alla andra. Raden **Hör till:** står kvar med statusen inom parentes.
+- Makulerar du en order makuleras inte de som hör till den. Det gör du på var och en.
+
 > **Exempel:** TO-1042 tillverkar 10 diskbänkar. **Går till** visar KO-5012 med 6 st och *Till lager 4 st*. Finns inget i lager och kommer en ny kundorder på 3 st med ett tidigare behovsdatum än KO-5012, tar den sina 3 st av TO-1042 först. Nästa gång kortet visas står den nya ordern med 3 st, KO-5012 med 6 st och *Till lager 1 st*.
 
 Länken **Visa strukturen** vid rubriken **Material** öppnar [Struktur](#struktur): hela trädet under ordern — halvfabrikatens tillverkningsordrar med sitt eget material, nivå för nivå — med de planerade dagarna på en dagaxel.
@@ -1051,7 +1077,7 @@ Det gäller frisläppta och pågående ordrar — samma ordrar som kan bli **Sen
 
 Bredvid **Halvfabrikat sent** visar TO-kortet, listan **Tillverkning → Ordrar** och Beläggningen ytterligare två märken för orderns eget material:
 
-- **Material saknas** — en materialrad har ett antal som varken lagret eller någon inköps- eller tillverkningsorder täcker. Det gäller också ett halvfabrikat som saknar tillverkningsorder. **Skapa det som saknas…** på kortet skapar det som fattas, se [Skapa det som saknas](#skapa-det-som-saknas).
+- **Material saknas** — en materialrad har ett antal som varken lagret eller någon inköps- eller tillverkningsorder täcker. Det gäller också ett halvfabrikat som saknar tillverkningsorder. **Order på det som saknas…** på kortet skapar det som fattas, se [Order på det som saknas](#order-pa-det-som-saknas).
 - **Material sent** — materialet är beställt, men inköpsordern kommer efter att ordern ska starta (bekräftat leveransdatum, annars önskat).
 
 Märkena räknas fram ur samma koppling som **Täcks av** och ändrar ingenting: **Planera** väntar inte på materialet.
@@ -1089,9 +1115,9 @@ Har något datum ändrats under tiden visas ett felmeddelande och raderna läses
 
 Ska även **dagarna** läggas om — halvfabrikaten först och ordern när dess material är klart — använder du **Planera om strukturen…** på TO-kortet (frisläppt eller pågående order, behörighet Tillverkning; är ett ändrat **Planerat färdigdatum** inte sparat är knappen avstängd). På en bred skärm kan knappen ligga i kortets meny **⋯**. Se [Planera om strukturen](#planera-om-strukturen).
 
-### Skapa det som saknas
+### Order på det som saknas
 
-**Skapa det som saknas…** på TO-kortet tillverkar och köper det tillverkningsordern fortfarande saknar, i ett svep:
+**Order på det som saknas…** på TO-kortet tillverkar och köper det tillverkningsordern fortfarande saknar, i ett svep:
 
 - tillverkningsordrar för halvfabrikaten hela strukturen ned
 - inköpen av materialet per leverantör
@@ -1101,7 +1127,7 @@ Knappen finns på en order i **Frisläppt** eller **Pågår**, med behörighet T
 
 #### Förhandsvisningen
 
-Dialogen **Skapa det som saknas** visar först vad som kommer att hända, och inget skapas förrän du klickar på knappen längst ned.
+Dialogen **Order på det som saknas** visar först vad som kommer att hända, och inget skapas förrän du klickar på knappen längst ned.
 
 - **Tillverkas** visar halvfabrikatens tillverkningsordrar med indrag per nivå: artikelnummer och benämning, **Antal** och **Färdigdatum** (*hinner inte* när datumet inte räcker, *saknar datum* när behovet saknar datum). Färdigdatumet är arbetsdagen före dagen ordern ovanför startar.
 - **Köps** visar materialet grupperat per leverantör (artikelns huvudleverantör) med **Antal**, **Behövs** (dagen tillverkningsordern som materialet går till startar) och **Önskat leveransdatum** på inköpsraden — arbetsdagen före, eller det tidigaste leverantören hinner (*hinner inte före behovet*). Både tillverkningsorderns eget material och de nya halvfabrikatens köps. Har leverantören en inköpsorder i **Utkast** läggs raderna på den äldsta (*läggs till på utkastet IO-…*), annars blir det en ny inköpsorder.
@@ -1124,7 +1150,7 @@ Antalen nettas som i Tillverkningsförslag: lager och öppna ordrar som tidigare
 
 Allt skapas i ett svep och allt eller inget. Har läget ändrats sedan dialogen öppnades — någon annan skapade en order, ett utkast tillkom — skapas ingenting, och dialogen visar den nya förhandsvisningen med texten *Läget har ändrats sedan förhandsvisningen*.
 
-Efteråt visar dialogen inköpsordrarna med **Ladda ner PDF**, **Skriv ut** och **Maila**, och tillverkningsordrarna med länkar. Inköpsordrarna är **Utkast** — granska och skicka dem som vanligt (se [Inköp](/hjalp/inkop#inkopsorder)). Tillverkningsorderns historik får raden **Det som saknas skapat**.
+Efteråt visar dialogen inköpsordrarna med **Ladda ner PDF**, **Skriv ut** och **Maila**, och tillverkningsordrarna med länkar. Inköpsordrarna är **Utkast** — granska och skicka dem som vanligt (se [Inköp](/hjalp/inkop#inkopsorder)). Tillverkningsorderns historik får raden **Order på det som saknas**.
 
 Påfyllnaden skapas efter det andra, och dess ordrar står i samma lista.
 
@@ -1133,6 +1159,35 @@ Påfyllnaden skapas efter det andra, och dess ordrar står i samma lista.
 - Gick en påfyllnad inte att skapa står orsaken i rött: *Påfyllnaden kunde inte skapas för … (…). Skapa den i Inköpsförslag eller Tillverkningsförslag.* Det andra är då redan skapat.
 
 **Behörighet:** tillverkningsordrar kräver Tillverkning och inköp Inköp eller Tillverkning — dialogen säger till när du saknar något av det.
+
+### Strukturorder
+
+**Strukturorder…** på TO-kortet skapar en tillverkningsorder på varje tillverkad artikel i orderns struktur, alla nivåer ned. Den tar med det som [Order på det som saknas](#order-pa-det-som-saknas) hoppar över: lagerstyrda artiklar och det som redan finns i lager eller på en annan order.
+
+Knappen finns på en order i **Frisläppt** eller **Pågår**, med behörigheten Tillverkning. Samma lista öppnas av sig själv när du väljer **Strukturorder** när ordern skapas, se [Underartiklar](#underartiklar).
+
+**I listan** står en rad per tillverkningsorder, med indrag per nivå:
+
+- **Antal** är hela behovet. Lagersaldot dras inte av, men artikelns **Avrundning** gäller. **Orderkvantitet** används inte.
+- **Färdigdatum** är arbetsdagen före dagen ordern ovanför startar. Det står *hinner inte* när datumet inte räcker.
+- *25 ST i lager* visar saldot, så att du kan välja bort en rad som inte behöver tillverkas. *Täcks redan av TO-…* betyder att en annan tillverkningsorder är på väg och räcker till behovet.
+- *Finns redan: TO-…* är en order som redan hör till den här. Den skapas inte en gång till, så du kan öppna listan igen när något har tillkommit i strukturen.
+
+**Så gör du:**
+
+1. Bocka ur de rader som inte ska tillverkas. Raderna under en urbockad rad följer med.
+2. Ändra **Antal** om det behövs. Raderna under räknas om efter det nya antalet.
+3. Klicka på knappen längst ned, till exempel **Skapa 4 tillverkningsordrar**.
+
+Alla ordrar skapas eller ingen. Har något ändrats sedan listan räknades fram skapas inget, och du får se den nya listan. De nya ordrarna frisläpps och planeras direkt och **hör till** ordern ovanför sig i strukturen, se [Täcks av och Går till](#tacks-av-och-gar-till).
+
+**Materialet köps inte här.** Det som saknas finns i [Inköpsförslag](/hjalp/inkop#inkopsforslag), eller under **Order på det som saknas…** på varje tillverkningsorder.
+
+- En artikel som sitter på två ställen i strukturen får en tillverkningsorder för varje ställe.
+- En fantomartikel får ingen egen order. Det som ingår i den räknas till ordern ovanför.
+- En inaktiv artikel, en konfigurerbar mall och en artikel utan struktur och rutt hoppas över och står som en notering under listan.
+
+> **Exempel:** TO-1042 gäller 10 diskbänkar. Diskbänken har ett underrede, och underredet har fyra ben. Listan visar underredet med 10 st och benen, ett steg in, med 40 st. Det finns redan 100 ben i lager, så du bockar ur dem och klickar **Skapa 1 tillverkningsorder**. TO-1043 på 10 underreden skapas och hör till TO-1042.
 
 ### Ritningar och revisioner
 
@@ -1235,7 +1290,7 @@ Sektionen **Historik** längst ner på orderkortet visar orderns egna händelser
 
 - Första raden är **Skapad**, med artikelnummer, antal, planerat färdigdatum och kundordern ordern skapades för.
 - Den följs direkt av **Frisläppt**, eftersom en ny tillverkningsorder frisläpps när den skapas.
-- Det gäller alla sätt att skapa en order: **Ny tillverkningsorder**, **Skapa TO** på kundorderraden, **Skapa ordrar** i Inköpsförslag och Tillverkningsförslag, Leveranstidskontrollens reservation och **Skapa det som saknas** (på kundorder och tillverkningsorder).
+- Det gäller alla sätt att skapa en order: **Ny tillverkningsorder**, **Skapa TO** på kundorderraden, **Skapa ordrar** i Inköpsförslag och Tillverkningsförslag, Leveranstidskontrollens reservation och **Order på det som saknas** (på kundorder och tillverkningsorder).
 - Ordrar som skapades före 2026-11-08 har bara raden **Frisläppt**.
 
 ## Tillverkningsförslag
@@ -1253,7 +1308,7 @@ Sektionen **Historik** längst ner på orderkortet visar orderns egna händelser
 - Har något ändrats — t.ex. en kundorder eller inleverans som just registrerats — klickar du **Uppdatera** för att räkna om direkt.
 - **Uppdatera** börjar också om rutinen, som om du öppnat den på nytt: korten **Skapade ordrar** och **Skapade förfrågningar** försvinner, medan dina val och antal står kvar enligt nedan.
 - Efter **Skapa ordrar** och **Skapa förfrågan** räknas listan alltid om automatiskt, och korten står då kvar.
-- Efter **Skapa det som saknas**, **Flytta halvfabrikaten** och Leveranstidskontrollens **Använd datumet** räknas den om nästa gång den öppnas.
+- Efter **Order på det som saknas**, **Flytta halvfabrikaten** och Leveranstidskontrollens **Använd datumet** räknas den om nästa gång den öppnas.
 
 ### Vad som räknas
 
@@ -1722,7 +1777,7 @@ Med behörigheten Tillverkning kan du rätta till planen direkt i trädet. Sidan
 | **Lås upp hela ordern** | orderns meny **⋯** | släpper alla låsta operationer på tillverkningsordern, efter en fråga |
 | **Lås upp strukturen** | ovanför trädet | släpper alla låsta operationer på alla tillverkningsordrar i trädet, efter frågan *Lås upp N operationer på M tillverkningsordrar?* |
 | **Flytta halvfabrikaten…** | orderns meny, när ordern har halvfabrikat under sig | samma dialog som på TO-kortet, se [Flytta halvfabrikaten](#flytta-halvfabrikaten) |
-| **Skapa det som saknas…** | orderns meny, när ett material saknar täckning | samma dialog som på TO-kortet, se [Skapa det som saknas](#skapa-det-som-saknas) |
+| **Order på det som saknas…** | orderns meny, när ett material saknar täckning | samma dialog som på TO-kortet, se [Order på det som saknas](#order-pa-det-som-saknas) |
 | **Planera om strukturen…** | ovanför trädet när en tillverkningsorder ligger överst, och i varje öppen tillverkningsorders meny **⋯** | planerar om ordern och halvfabrikaten under den i ett svep, se [Planera om strukturen](#planera-om-strukturen) |
 
 När ett lås släpps står dagarna kvar tills nästa **Planera** i Beläggning, som då planerar om operationerna.
@@ -1761,7 +1816,7 @@ Om valen i **Tillverkningsordrar**:
 
 Därunder står **Överbelagda dagar** (resurs och dag där lasten efter omplaneringen överstiger kapaciteten) och **Observera** med varningar och noteringar, till exempel:
 
-- *material saknar täckning (…) — räknas inte i när materialet är klart* — saknat material stoppar inte omplaneringen, men ordern får inte vänta på det. Lös bristen med [Skapa det som saknas](#skapa-det-som-saknas) eller i Inköpsförslag och Tillverkningsförslag.
+- *material saknar täckning (…) — räknas inte i när materialet är klart* — saknat material stoppar inte omplaneringen, men ordern får inte vänta på det. Lös bristen med [Order på det som saknas](#order-pa-det-som-saknas) eller i Inköpsförslag och Tillverkningsförslag.
 - *… saknar datum — räknas inte i när materialet är klart* — en inköpsorder eller tillverkningsorder utan datum.
 - *op 10 är påbörjad och ligger före att TO-1050 är klar* — en påbörjad operation ligger alltid kvar i dag, även om halvfabrikatet inte är klart.
 - **Lego först i rutten:** börjar en vald order med en legooperation räknas legot här från dagen materialet är klart. Listorna och strukturen räknar ett lego från i dag, så de kan visa en tidigare klar-dag för just den ordern efteråt; noteringen säger vilken. Ordern ovanför ligger ändå rätt, eftersom dess dagar är låsta.

@@ -4,6 +4,7 @@ import {
   ForecastMonthOutsideHorizonError,
   MissingComponentsChangedError,
   NothingToCreateError,
+  StructureOrdersChangedError,
   NothingToReserveError,
   OperationNotFoundError,
   OperationNotPlannableError,
@@ -898,6 +899,10 @@ const cases: Array<[Error, string]> = [
   [new ComponentMoveChangedError("TO-1002", "2030-03-27", "2030-03-21"), ERROR_CODES.COMPONENT_MOVE_CHANGED],
   [new MissingComponentsChangedError({ orders: [], notes: [] }), ERROR_CODES.MISSING_COMPONENTS_CHANGED],
   [new NothingToCreateError(), ERROR_CODES.NOTHING_TO_CREATE],
+  [
+    new StructureOrdersChangedError({ manufacturingOrderId: "mo-1", orderNumber: "TO-1002", count: 0, rows: [], notes: [] }),
+    ERROR_CODES.STRUCTURE_ORDERS_CHANGED,
+  ],
   // Snabbare manuell bokföring (etapp 3)
   [new VerificationTemplateNotFoundError("t-1"), ERROR_CODES.VERIFICATION_TEMPLATE_NOT_FOUND],
   [new VerificationTemplateNameTakenError("Hyra"), ERROR_CODES.VERIFICATION_TEMPLATE_NAME_TAKEN],

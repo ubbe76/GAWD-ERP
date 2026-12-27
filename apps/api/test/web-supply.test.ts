@@ -6,7 +6,7 @@ import { withinRefillHorizon } from "../src/modules/planning/service/supply.js";
 // The web's own file (the web cannot import @navet/shared).
 import * as web from "../../web/lib/supply.js";
 
-// Skapa det som saknas on the kundorder card (KO → TO → inköp, etapp 1): the
+// Order på det som saknas on the kundorder card (KO → TO → inköp, etapp 1): the
 // web words the server's preview and sends back what it SHOWED. The rules are
 // the API's (supply.integration.test.ts).
 
@@ -269,7 +269,7 @@ describe("the TO card (etapp 2)", () => {
     expect(card).toMatch(/<ManufacturingSupplyHint orderId=\{order\.id\}/);
     expect(card).toMatch(/<ManufacturingSupplyDialog/);
     expect(card).not.toMatch(/MissingComponentsDialog/);
-    expect(structure).toMatch(/label: "Skapa det som saknas…"/);
+    expect(structure).toMatch(/label: "Order på det som saknas…"/);
     expect([...web.MANUFACTURING_SUPPLY_STATUSES]).toEqual(["released", "in_progress"]);
   });
 });

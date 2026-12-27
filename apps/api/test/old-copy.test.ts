@@ -74,6 +74,7 @@ describe("what an old copy lets through", () => {
     "POST /api/v1/imports/error-file",
     // Without `save`; pre-calculate needs a quantity and is tried below.
     "POST /api/v1/manufacturing-orders/:id/cost-calculations/post-calculate",
+    "POST /api/v1/manufacturing-orders/:id/structure-orders/preview",
     "POST /api/v1/me/mail-text",
     "POST /api/v1/plugins/preview",
     "POST /api/v1/price-adjustments/preview",

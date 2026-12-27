@@ -520,7 +520,8 @@ export interface ConfiguredCreateInput {
 export type NewOrderPlanner = (tx: Tx, manufacturingOrderId: string) => Promise<string[]>;
 
 export type CreateManufacturingOrderOutcome =
-  | { ok: true; order: typeof manufacturingOrders.$inferSelect; warnings: string[] }
+  // `planWarnings`: the part of `warnings` that comes from the planning.
+  | { ok: true; order: typeof manufacturingOrders.$inferSelect; warnings: string[]; planWarnings: string[] }
   | { ok: false; reason: "configuration_changed" }
   | { ok: false; reason: "template_mode_changed" }
   | { ok: false; reason: "already_covered"; uncovered: number };
@@ -1418,6 +1419,8 @@ async function listRoutingAlternatives(dbc: Db | Tx, operationIds: string[]): Pr
   return map;
 }
 
+const parentOrders = alias(manufacturingOrders, "parent_order");
+
 export function createManufacturingRepository(db: Db) {
   return {
     async createWorkCenter(input: CreateWorkCenterInput) {
@@ -2133,7 +2136,18 @@ export function createManufacturingRepository(db: Db) {
       if (linkedSalesOrder) await linkedSalesOrder.markInProduction(tx, linkedSalesOrder.salesOrderId);
       // Tillägg: every way a TO is created ends here, in its transaction.
       await pluginEvents.emit(tx, { type: "manufacturing_order.created", entityId: row!.id, entityNumber: row!.orderNumber });
-      return { ok: true, order: released.order, warnings: [...released.warnings, ...planWarnings] };
+      return { ok: true, order: released.order, warnings: [...released.warnings, ...planWarnings], planWarnings };
+    },
+
+    // Hör till: the TO each of these was made for. The parent's row is only
+    // key-share locked (the foreign key), so this comes last in the caller's
+    // transaction.
+    async linkParentOrdersInTx(tx: Tx, links: { id: string; parentOrderId: string }[]): Promise<void> {
+      const children = new Map<string, string[]>();
+      for (const { id, parentOrderId } of links) children.set(parentOrderId, [...(children.get(parentOrderId) ?? []), id]);
+      for (const [parentOrderId, ids] of children) {
+        await tx.update(manufacturingOrders).set({ parentOrderId }).where(inArray(manufacturingOrders.id, ids));
+      }
     },
 
     // E3 (KO→TO-koppling): coverage ("varav i tillverkning") for a batch of
@@ -2251,8 +2265,11 @@ export function createManufacturingRepository(db: Db) {
             select sb.expires_on::text from stock_batches sb
             where sb.article_id = ${manufacturingOrders.articleId} and lower(sb.batch_number) = lower(${manufacturingOrders.orderNumber})
           )`,
+          // Hör till: the TO it was made for.
+          parentOrder: { id: parentOrders.id, orderNumber: parentOrders.orderNumber, status: parentOrders.status },
         })
         .from(manufacturingOrders)
+        .leftJoin(parentOrders, eq(parentOrders.id, manufacturingOrders.parentOrderId))
         .innerJoin(articles, eq(articles.id, manufacturingOrders.articleId))
         .innerJoin(units, eq(units.id, articles.unitId))
         .where(eq(manufacturingOrders.id, id));
@@ -2348,8 +2365,10 @@ export function createManufacturingRepository(db: Db) {
             articleName: articles.name,
             // Base unit, so a list card (Översikten) never prints "st" for metres.
             articleUnitCode: units.code,
+            parentOrder: { id: parentOrders.id, orderNumber: parentOrders.orderNumber, status: parentOrders.status },
           })
           .from(manufacturingOrders)
+          .leftJoin(parentOrders, eq(parentOrders.id, manufacturingOrders.parentOrderId))
           .innerJoin(articles, eq(articles.id, manufacturingOrders.articleId))
           .innerJoin(units, eq(units.id, articles.unitId))
           .where(where)

@@ -11,7 +11,7 @@ export function SupplyHintBar({ text, onOpen }: { text: string; onOpen: () => vo
     <div className={styles.bar}>
       <span>{text}</span>
       <Button type="button" variant="secondary" size="small" onClick={onOpen}>
-        Skapa det som saknas…
+        Order på det som saknas…
       </Button>
     </div>
   );

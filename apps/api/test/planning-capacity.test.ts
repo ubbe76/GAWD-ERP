@@ -57,6 +57,9 @@ const planningService = createPlanningService(createPlanningRepository(db), {
     setDueDatesInTx: async () => {
       throw new Error("not used in this test");
     },
+    linkParentOrdersInTx: async () => {
+      throw new Error("not used in this test");
+    },
   },
 });
 

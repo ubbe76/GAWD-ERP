@@ -1077,7 +1077,7 @@ describe("Leveranstidskontroll — planned load, days and batches", () => {
     expect(result.batches.map((b) => [b.rowKey, b.articleNumber, b.readyDate])).toEqual([["a", "NR-m", "2026-10-22"]]);
     expect(result.batches[0]!.operations).toEqual([
       { sequenceNo: 10, workCenterId: "wc-1", days: [{ date: "2026-10-19", minutes: 120 }] },
-      // The lego operation carries the day it is back (Skapa det som saknas
+      // The lego operation carries the day it is back (Order på det som saknas
       // dates the lego IO row with it).
       { sequenceNo: 20, workCenterId: "wc-l", days: [], returnDate: "2026-10-22" },
       { sequenceNo: 30, workCenterId: "wc-1", days: [] },
@@ -1528,10 +1528,10 @@ describe("Leveranstidskontroll — Styrning", () => {
   });
 });
 
-// Skapa det som saknas (KO → TO → inköp, etapp 1): the bought lines the order
+// Order på det som saknas (KO → TO → inköp, etapp 1): the bought lines the order
 // is supplied with — orderstyrda purchased shortages, needed on the start of
 // the batch they are material for; lagerstyrda only as stockShortages.
-describe("Leveranstidskontroll — bought lines for Skapa det som saknas", () => {
+describe("Leveranstidskontroll — bought lines for Order på det som saknas", () => {
   const stål = { ...supplier(3), supplierId: "sup-1" };
   const tree = () =>
     input({

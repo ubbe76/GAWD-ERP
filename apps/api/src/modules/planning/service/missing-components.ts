@@ -29,7 +29,7 @@
 // stock-control.ts) is taken from stock and refilled by the behovsberäkning:
 // a note, never a TO — and nothing below it is made for the parent either.
 //
-// Buy mode (Skapa det som saknas on the TO card, KO → TO → inköp etapp 2):
+// Buy mode (Order på det som saknas on the TO card, KO → TO → inköp etapp 2):
 // the same walk, but a purchased shortage is BOUGHT instead of noted — a
 // purchase row with orderQuantityFor (the behovsberäkning's rounding, as a
 // TO) needed on the parent's start (level 1) or the new TO's start, the
@@ -117,7 +117,7 @@ export interface MissingStockRow {
   quantity: number;
   // When it is needed: the parent's start for level 1, else the new TO's
   // start — the latest of the summed shortages' dates (null = none dated).
-  // Skapa det som saknas' refill reads it as the horizon.
+  // Order på det som saknas' refill reads it as the horizon.
   needDate: string | null;
 }
 
@@ -142,30 +142,36 @@ export interface MissingComponentsInput {
   // The lead time a new TO of `quantity` is dated with.
   leadDaysFor: (articleId: string, quantity: number) => number;
   maxDepth?: number;
-  // Buy the orderstyrda purchased shortages (Skapa det som saknas).
+  // Buy the orderstyrda purchased shortages (Order på det som saknas).
   buy?: boolean;
 }
 
 const formatQuantity = (n: number) => String(round4(n));
 
 // The warning text for a late row — the same as Skapa ordrar's for a TO.
-export function lateWarning(row: MissingOrderRow): string {
+export function lateWarning(row: Pick<MissingOrderRow, "articleNumber" | "dueDate" | "needDate">): string {
   return `${row.articleNumber}: Färdigdatumet (${row.dueDate}) hinner inte före behovet (${row.needDate})`;
 }
 
-// Why an article gets a note instead of a TO (null = it can be made).
-// `shortage` = what the parent lacks of it, for the lagerstyrd note.
-function refusal(article: MissingArticle, bomIndex: Map<string, BomEdge[]>, shortage: number): string | null {
+// Why no TO can be made of an article at all (null = one can) — shared with
+// Strukturorder, where a lagerstyrd article gets its TO like any other.
+export function cannotMake(article: MissingArticle, bomIndex: Map<string, BomEdge[]>): string | null {
   if (!article.active) return `${article.articleNumber} är inaktiv — ingen tillverkningsorder`;
-  if (!suppliedPerOrder(article)) {
-    return `${article.articleNumber} är lagerstyrd (${formatQuantity(shortage)} ${article.unitCode ?? "st"} saknas) — fylls på i ${article.type === "purchased" ? "Inköpsförslag" : "Tillverkningsförslag"}`;
-  }
   if (article.configuratorMode === "variants") return `${article.articleNumber} är en variantmall — välj en variant`;
   if (article.configuratorMode === "to_order") return `${article.articleNumber} är en beställningsvara — skapas från kundorderraden`;
   if ((bomIndex.get(article.articleId)?.length ?? 0) === 0 && !article.hasRouting) {
     return `${article.articleNumber} saknar beredning — ingen tillverkningsorder utan struktur och rutt`;
   }
   return null;
+}
+
+// Why an article gets a note instead of a TO (null = it can be made).
+// `shortage` = what the parent lacks of it, for the lagerstyrd note.
+function refusal(article: MissingArticle, bomIndex: Map<string, BomEdge[]>, shortage: number): string | null {
+  if (article.active && !suppliedPerOrder(article)) {
+    return `${article.articleNumber} är lagerstyrd (${formatQuantity(shortage)} ${article.unitCode ?? "st"} saknas) — fylls på i ${article.type === "purchased" ? "Inköpsförslag" : "Tillverkningsförslag"}`;
+  }
+  return cannotMake(article, bomIndex);
 }
 
 export function planMissingComponents(input: MissingComponentsInput): MissingComponentsPreview {
@@ -363,6 +369,6 @@ export function sameMissingOrders(
 }
 
 // Children before parents: deepest level first, stable within a level.
-export function creationOrder(orders: readonly MissingOrderRow[]): MissingOrderRow[] {
+export function creationOrder<T extends { level: number }>(orders: readonly T[]): T[] {
   return [...orders].sort((a, b) => b.level - a.level);
 }

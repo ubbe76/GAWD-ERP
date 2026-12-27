@@ -26,7 +26,7 @@ import { testArticleService, testDocumentPdfService } from "./helpers/services.j
 import { parsed } from "./helpers/parsed.js";
 import { unwiredSalesOrderLinks } from "./helpers/unwired.js";
 
-// Skapa det som saknas (KO → TO → inköp, etapp 1) against the real app: the
+// Order på det som saknas (KO → TO → inköp, etapp 1) against the real app: the
 // preview (GET /sales-orders/:id/supply) and the ONE transaction (POST) — the
 // TOs of the reservation, the bought rows per supplier on a new draft or the
 // supplier's oldest open draft, the lego row on the new TO's operation, the
@@ -160,7 +160,7 @@ function create(cookie: string, koId: string, shown: SupplyPreview, extra: Parti
   return inject(cookie, "POST", `/api/v1/sales-orders/${koId}/supply`, { expected: shown.expected, ...extra });
 }
 
-describe("Skapa det som saknas — the preview", () => {
+describe("Order på det som saknas — the preview", () => {
   it("groups what the order lacks: the TO tree, the bought lines per supplier, the lego operation, the lagerstyrd screw", async () => {
     const w = await world();
     const shown = await preview(w.admin.cookie, w.ko.id);
@@ -207,7 +207,7 @@ describe("Skapa det som saknas — the preview", () => {
   });
 });
 
-describe("Skapa det som saknas — the one transaction", () => {
+describe("Order på det som saknas — the one transaction", () => {
   it("makes the TOs on the check's days, buys on new drafts (prices, lego row on the new operation), sets the date and logs it", async () => {
     const w = await world();
     const shown = await preview(w.admin.cookie, w.ko.id);
@@ -367,7 +367,7 @@ async function refillWorld() {
   return { ...w, c, r, koId, earliest, promised };
 }
 
-describe("Skapa det som saknas — the refill follows the new TO", () => {
+describe("Order på det som saknas — the refill follows the new TO", () => {
   it("the ticked article's refill is created from the fresh proposals: dated by the TO's start, not by the proposal the dialog showed", async () => {
     const w = await refillWorld();
     const shown = await preview(w.admin.cookie, w.koId, "?withRefills=true");
@@ -609,7 +609,7 @@ describe("Skapa det som saknas — the refill follows the new TO", () => {
   });
 });
 
-describe("Skapa det som saknas — only the refill", () => {
+describe("Order på det som saknas — only the refill", () => {
   it("an order short only of a lagerstyrd article: nothing to make or buy here, the refill alone goes through Skapa ordrar", async () => {
     const w = await world();
     const order = await inject(w.admin.cookie, "POST", "/api/v1/quotes", {
@@ -631,7 +631,7 @@ describe("Skapa det som saknas — only the refill", () => {
   });
 });
 
-describe("Skapa det som saknas — who may", () => {
+describe("Order på det som saknas — who may", () => {
   it("a seller may read but not buy, a purchaser may read but not make a TO, a read-only account writes nothing", async () => {
     const w = await world();
     const seller = await session(["forsaljning"]);

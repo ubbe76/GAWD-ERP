@@ -1,6 +1,6 @@
 // Ordrarna mot kundens datum (leveranstid mot datum, etapp 2, 2026-12-12 —
 // the user's decision B1 b): the färdigdatum of the TOs the reservation and
-// Skapa det som saknas make (createBatchOrdersInTx) when a row is planned
+// Order på det som saknas make (createBatchOrdersInTx) when a row is planned
 // against the date it keeps. The planned days stay the check's — the plan
 // and the purchases dated from it agree — only the färdigdatum moves, so
 // Planera prioritises the orders that really are urgent, Sen measures

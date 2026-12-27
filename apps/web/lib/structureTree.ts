@@ -103,7 +103,7 @@ export function unlockOrderQuestion(node: Pick<StructureOrderNode, "orderNumber"
 export const replannable = (node: Pick<StructureOrderNode, "orderStatus">): boolean =>
   node.orderStatus === "released" || node.orderStatus === "in_progress";
 
-// The TO has a material nothing covers — made or bought (Skapa det som
+// The TO has a material nothing covers — made or bought (Order på det som
 // saknas…) / a halvfabrikat TO below it (Flytta halvfabrikaten…).
 export function orderChildFacts(nodes: readonly StructureNode[], orderNodeId: string): { missing: boolean; componentOrders: boolean } {
   const materialIds = new Set(nodes.filter((n) => n.kind === "material" && n.parentId === orderNodeId).map((n) => n.id));

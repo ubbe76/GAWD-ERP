@@ -309,6 +309,8 @@ export function ManufacturingOrdersPageClient({
                 <>
                   {order.articleNumber} — {order.articleName}
                   <ArticleOverviewButton articleId={order.articleId} articleNumber={order.articleNumber} />
+                  {/* Hör till: a line of its own in the cell — the table has no width for a column. */}
+                  {order.parentOrder && <span className={styles.belongsTo}>Hör till {order.parentOrder.orderNumber}</span>}
                 </>
               );
             case "quantity":

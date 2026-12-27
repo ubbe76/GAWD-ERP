@@ -13,7 +13,7 @@ import { formatQuantity } from "../../lib/format";
 import { REFILL_REASON_LABELS, refillErrorText, refillKindOf, refillNotNeededText, refillStaysInList, supplyResultWarnings, type CreateSupplyResult, type SupplyGroup, type SupplyPreview } from "../../lib/supply";
 import styles from "../manufacturing/Pegging.module.css";
 
-// Skapa det som saknas — the parts the kundorder's and the TO card's dialogs
+// Order på det som saknas — the parts the kundorder's and the TO card's dialogs
 // share (KO → TO → inköp, etapp 1 and 2): the bought and lego lines per
 // supplier, the lagerstyrda articles with their refills, the lines without a
 // supplier, the notes and the result card with Maila. Everything shown is

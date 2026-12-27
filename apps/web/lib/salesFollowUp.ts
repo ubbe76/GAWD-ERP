@@ -102,7 +102,7 @@ export interface ApplySalesFollowUpResult {
 
 export type FollowUpAction = { action: "remove_row"; rowId: string } | { action: "cancel_order" };
 
-// The kundorder statuses something can have been made for (Skapa det som
+// The kundorder statuses something can have been made for (Order på det som
 // saknas and the TOs live there); a quote never has.
 export const FOLLOW_UP_ORDER_STATUSES: ReadonlySet<string> = new Set(["confirmed", "in_production"]);
 const OPEN_ORDER_STATUSES: ReadonlySet<string> = new Set(["planned", "released", "in_progress"]);

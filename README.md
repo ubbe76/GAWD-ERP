@@ -920,12 +920,14 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   leveransdatum ur lager, inköp och kapacitet, svarar om orderns
   leveransdatum och kundens **önskade leveransdatum** håller (med marginal
   eller arbetsdagar sent och vad som begränsar) och kan skapa
-  tillverkningsordrarna för det som saknas, med färdigdatum mot kundens datum; **Skapa det som saknas** på
-  kundordern och tillverkningsordern skapar tillverkningsordrar, inköp och
-  lego i ett svep, och fliken **Försörjning** på kundordern samlar det som
-  saknas, är sent eller inte skickat; kundorderns tillverkningsordrar skapas
-  och ändras **bredvid kundordern** i samma flik; artikelns **Styrning** avgör om den
-  köps och tillverkas mot order eller fylls på mot lager
+  tillverkningsordrarna för det som saknas, med färdigdatum mot kundens
+  datum; **Order på det som saknas** på kundordern och tillverkningsordern
+  skapar tillverkningsordrar, inköp och lego i ett svep, och
+  **Strukturorder** skapar en tillverkningsorder på varje tillverkad artikel
+  i strukturen; fliken **Försörjning** på kundordern samlar det som saknas,
+  är sent eller inte skickat; kundorderns tillverkningsordrar skapas och
+  ändras **bredvid kundordern** i samma flik; artikelns **Styrning** avgör
+  om den köps och tillverkas mot order eller fylls på mot lager
 - **Kvalitet** — **avvikelser** (kundreklamationer, leverantörsavvikelser och
   interna avvikelser med orsak, åtgärd, kostnad och kopplade dokument) och
   **mätinstrument med kalibrering**: register över skjutmått, mikrometrar

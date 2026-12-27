@@ -6,7 +6,7 @@ import { documentLanguageOf } from "../../lib/documentLanguage";
 import type { PurchaseOrder } from "../../lib/types";
 import { SendEmailModal } from "../mail/MailSection";
 
-// Maila on a purchase order outside its card — Skapa det som saknas'
+// Maila on a purchase order outside its card — Order på det som saknas'
 // result and Försörjning's Att göra (KO → TO → inköp etapp 1 and 6). The
 // order is read first: its supplier (Kopia), the recipient (purchaseOrderRecipient)
 // and the supplier's language, as the IO card's own mail.
