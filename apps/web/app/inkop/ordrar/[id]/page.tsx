@@ -6,6 +6,7 @@ import { PurchaseOrderDetail } from "../../../../components/purchase/PurchaseOrd
 import { DispatchesSection } from "../../../../components/purchase/DispatchesSection";
 import { ReceiptsSection } from "../../../../components/purchase/ReceiptsSection";
 import { OrderConfirmationsSection } from "../../../../components/purchase/OrderConfirmationsSection";
+import { DocumentPreview } from "../../../../components/documents/DocumentPreview";
 import { MailSection } from "../../../../components/mail/MailSection";
 import { DeviationsSection } from "../../../../components/quality/DeviationsSection";
 import { AuditTrailSection } from "../../../../components/system/AuditTrailSection";
@@ -86,6 +87,17 @@ export default async function PurchaseOrderDetailPage(props: { params: Promise<{
                   },
                 ]
               : []),
+            {
+              key: "forhandsvisning",
+              label: "Förhandsvisning",
+              node: (
+                <DocumentPreview
+                  href={`/api/v1/purchase-orders/${order.id}/pdf`}
+                  title={`inköpsorder ${order.orderNumber}`}
+                  version={String(Date.now())}
+                />
+              ),
+            },
             {
               key: "dokument",
               label: "Dokument",
