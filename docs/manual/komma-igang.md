@@ -718,7 +718,7 @@ Kundorder, offert, inköpsorder och förfrågan har samma uppbyggnad:
 - **Överst** står var du är (till exempel **Försäljning › Kundorder › KO-5008**, med länkar tillbaka) och knapparna för det som går att göra i dokumentets status, med huvudåtgärden sist.
 - **Under den** står numret med status, kundens eller leverantörens namn som rubrik och dokumentets steg, där steget dokumentet står i är markerat.
 - **Huvudet** ändras direkt på kortet. När du har ändrat något visas *Osparade ändringar i huvudet* med **Ångra ändringar** och **Spara** (eller **Ctrl+S**). Sällan använda fält ligger under **Fler uppgifter**.
-- **Flikarna** delar upp resten av kortet: **Rader** först, sedan till exempel **Leverans**, **Dokument** och **Historik**. Fliken du väljer står i adressen.
+- **Flikarna** delar upp resten av kortet: **Rader** först, sedan till exempel **Leverans**, **Förhandsvisning**, **Dokument** och **Historik**. Fliken du väljer står i adressen.
 - **+ Ny rad** sist i radlistan lägger till rader utan dialog: sök artikel, skriv antal (och pris), **Enter** lägger till och raden står tom för nästa. Ikonen **Fler fält…** öppnar dialogen **Lägg till rad** för det som inte ryms på raden.
 
 > **Exempel:** Storkök Norr vill ha två diskbänkar 3004 till på KO-5008. Klicka i **+ Ny rad**, sök *3004*, skriv 2 som antal och tryck **Enter**. Raden läggs till, och den tomma raden står klar för nästa artikel.

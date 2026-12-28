@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { printStrategy } from "../../web/lib/printPdf.js";
+import { previewHref } from "../../web/lib/documentPreview.js";
+import { printStrategy, showsPdfInline } from "../../web/lib/printPdf.js";
 
 const EDGE = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0";
 const CHROME = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
@@ -34,5 +35,30 @@ describe("printStrategy", () => {
   });
   it("opens a tab on an iPad that reports a Mac user agent", () => {
     expect(printStrategy(IPAD_DESKTOP_UA, 5)).toBe("tab");
+  });
+});
+
+// Fliken Förhandsvisning.
+describe("showsPdfInline", () => {
+  it("shows the PDF on the page on a desktop, Safari included", () => {
+    for (const agent of [EDGE, CHROME, FIREFOX, SAFARI_MAC]) expect(showsPdfInline(agent, 0, true)).toBe(true);
+    expect(showsPdfInline(SAFARI_MAC, 0)).toBe(true);
+  });
+  it("does not on a phone or tablet, or when the browser has no PDF viewer", () => {
+    for (const agent of [SAFARI_IPHONE, CHROME_IPHONE, IPAD_DESKTOP_UA, CHROME_ANDROID]) {
+      expect(showsPdfInline(agent, 5, true)).toBe(false);
+    }
+    expect(showsPdfInline(CHROME, 0, false)).toBe(false);
+  });
+});
+
+describe("previewHref", () => {
+  it("leaves out the articles' files, which the mail attaches one by one", () => {
+    expect(previewHref("/api/v1/purchase-orders/1/pdf", null)).toBe("/api/v1/purchase-orders/1/pdf?files=none");
+  });
+  it("carries Visa tilläggspriser on an order with configured rows", () => {
+    expect(previewHref("/api/v1/sales-orders/1/pdf?variant=quote", false)).toBe(
+      "/api/v1/sales-orders/1/pdf?variant=quote&showConfigurationPrices=false&files=none"
+    );
   });
 });

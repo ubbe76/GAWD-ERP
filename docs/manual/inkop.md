@@ -450,7 +450,7 @@ Resultatet visas i kortet **Skapade förfrågningar**, med en rad per skapad fö
 4. **Beställ:** klicka **Gör till inköpsorder**. En ny inköpsorder skapas med raderna kopierade (rader utan pris får 0), och förfrågan får status **Beställd** och länkas till ordern. Du hamnar direkt på inköpsordern.
 5. **Avbryt förfrågan** kan göras när som helst före beställning (status **Avbruten**) och frågar först.
 
-Kortet visar förfrågans steg **Utkast**, **Skickad**, **Besvarad** och **Beställd**, och e-posten och PDF:en ligger på fliken **Dokument**.
+Kortet visar förfrågans steg **Utkast**, **Skickad**, **Besvarad** och **Beställd**, och e-posten och PDF:en ligger på fliken **Dokument**. Fliken **Förhandsvisning** visar PDF:en innan du skickar den, se [Skicka dokument via e-post](#skicka-dokument-via-e-post).
 
 **Huvudet:**
 
@@ -587,7 +587,7 @@ Därunder ligger **orderhuvudet**. Du ändrar det direkt på kortet så länge o
 
 När du har ändrat något visas raden *Osparade ändringar i huvudet* med **Ångra ändringar** och **Spara** (eller **Ctrl+S**). Allt sparas i ett svep, och lämnar du sidan innan du sparat frågar gawd först. Valutan är låst till leverantörens valuta vid skapandet.
 
-Under huvudet har kortet flikarna **Rader**, **Mottagning** (inleveranserna), **Avsändning** (bara när ordern har legorader eller avsändningar), **Dokument** (e-post och PDF), **Avvikelser** och **Historik**. Fliken du väljer står i adressen, så en omladdning eller en länk visar samma flik.
+Under huvudet har kortet flikarna **Rader**, **Mottagning** (inleveranserna), **Avsändning** (bara när ordern har legorader eller avsändningar), **Förhandsvisning** (PDF:en som den ser ut när du skickar den), **Dokument** (e-post och PDF), **Avvikelser** och **Historik**. Fliken du väljer står i adressen, så en omladdning eller en länk visar samma flik.
 
 Under **Fler uppgifter** i orderhuvudet kan ordern få ett **Projekt** (visas i huvudet när det är satt). Det följer med till leverantörsfakturan när fakturaunderlaget hämtas från ordern, se [Kostnadsställe och projekt på fakturan](#kostnadsstalle-och-projekt-pa-fakturan).
 
@@ -1930,7 +1930,15 @@ Både en bokförd utbetalning och betalfilens post får varsin rad i [Händelsel
 
 ## Skicka dokument via e-post
 
-Förfrågnings- och inköpsorderkorten har en sektion **E-post** längst ner. gawd skickar mejlen när [E-post (SMTP)](/hjalp/system#e-post-smtp) är inställt, och du kan alltid skicka dem med ditt eget e-postprogram:
+**Se PDF:en innan du skickar.** Fliken **Förhandsvisning** på förfrågnings- och inköpsorderkortet visar PDF:en precis som leverantören får den, med **Ladda ner PDF** och **Skriv ut**.
+
+- PDF:en skapas av det sparade dokumentet. Har du osparade ändringar säger fliken det, och PDF:en uppdateras när du sparar.
+- Artiklarnas filer visas inte, eftersom de bifogas var för sig i mejlet. Bara ritningarna till legorader ligger sist också här.
+- På telefon och surfplatta öppnar du PDF:en med **Ladda ner PDF** eller **Skriv ut** i stället.
+
+> **Exempel:** Du har gett en rad på IO-1024 ett eget önskat leveransdatum. Under **Förhandsvisning** ser du att datumet står under raden, och skickar sedan ordern från fliken **Dokument**.
+
+Förfrågnings- och inköpsorderkorten har en sektion **E-post** på fliken **Dokument**. gawd skickar mejlen när [E-post (SMTP)](/hjalp/system#e-post-smtp) är inställt, och du kan alltid skicka dem med ditt eget e-postprogram:
 
 - **Skicka via e-post** öppnar en dialog med **Mottagare**, **Kopia**, **Ämne** och **Meddelande** — alla redigerbara. Ämne och meddelande kommer från din e-postmall, se [E-postmallar](/hjalp/komma-igang#e-postmallar).
 - **Skicka** i dialogen skickar mejlet med gawd. **Öppna i e-postprogram** gör det klart så att du kan skicka det från Outlook eller Apple Mail, se [Skicka med ditt eget e-postprogram](/hjalp/komma-igang#skicka-med-ditt-eget-e-postprogram).

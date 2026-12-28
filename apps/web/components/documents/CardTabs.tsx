@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import styles from "./CardTabs.module.css";
 
@@ -11,6 +11,11 @@ export interface CardTab {
   count?: number | null;
   node: ReactNode;
 }
+
+// Whether the panel around a component is the one shown — for a tab that does
+// its work only then (Förhandsvisning). True outside CardTabs.
+const CardTabActive = createContext(true);
+export const useCardTabActive = (): boolean => useContext(CardTabActive);
 
 // The card's own tabs (Programramen steg 3, the user's sketch): Rader,
 // Leverans, Dokument, Historik … under the head. The first is the default;
@@ -58,7 +63,7 @@ export function CardTabs({ tabs, label }: { tabs: CardTab[]; label: string }) {
           hidden={tab.key !== active}
           className={styles.panel}
         >
-          {tab.node}
+          <CardTabActive.Provider value={tab.key === active}>{tab.node}</CardTabActive.Provider>
         </div>
       ))}
     </div>

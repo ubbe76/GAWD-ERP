@@ -27,6 +27,15 @@ export function printStrategy(userAgent: string, maxTouchPoints: number, pdfView
   return "iframe";
 }
 
+// Whether a PDF can be SHOWN in a frame on the page (fliken Förhandsvisning).
+// Not printStrategy: desktop Safari shows one but cannot print it, while iOS
+// only draws its first page and Android none.
+export function showsPdfInline(userAgent: string, maxTouchPoints: number, pdfViewerEnabled?: boolean): boolean {
+  if (pdfViewerEnabled === false) return false;
+  if (/Android|iPhone|iPad|iPod/.test(userAgent)) return false;
+  return !(/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+}
+
 // A PDF viewer that has not loaded the blob by then is not coming — the tab
 // fallback takes over (the button says Skriver ut… meanwhile).
 const LOAD_TIMEOUT_MS = 10_000;
@@ -139,16 +148,20 @@ export function canPrintUnattended(): boolean {
   return currentStrategy() === "iframe";
 }
 
+// The PDF behind a GET url, with the session cookie. As a blob, since the API's
+// `Content-Disposition: attachment` would make a frame download it.
+export async function fetchPdf(href: string, fallback: string, signal?: AbortSignal): Promise<Blob> {
+  const res = await fetch(href.startsWith("/") ? `${API_URL}${href}` : href, { credentials: "include", signal });
+  await failIfNotOk(res, fallback);
+  return res.blob();
+}
+
 // Call straight from the click handler, before any other await: the new tab of
 // the fallback is opened synchronously so popup blockers let it through.
 export async function printPdf(href: string, fallback = "Kunde inte skapa PDF:en"): Promise<void> {
   const strategy = currentStrategy();
   const tab = strategy === "tab" ? window.open("", "_blank") : null;
-  await present(strategy, tab, async () => {
-    const res = await fetch(href.startsWith("/") ? `${API_URL}${href}` : href, { credentials: "include" });
-    await failIfNotOk(res, fallback);
-    return res.blob();
-  });
+  await present(strategy, tab, () => fetchPdf(href, fallback));
 }
 
 // The same for a PDF the API renders from a POST body (label dialogs,

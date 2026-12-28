@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { AppShell } from "../AppShell";
 import { SplitView } from "../split/SplitView";
 import { SalesOrderDetail } from "./SalesOrderDetail";
+import { DocumentPreview } from "../documents/DocumentPreview";
 import { MailSection, type SendButtonConfig } from "../mail/MailSection";
 import { AuditTrailSection } from "../system/AuditTrailSection";
 import { Table } from "../ui/Table";
@@ -269,6 +270,26 @@ export async function SalesOrderCardPage({ id, route }: { id: string; route: Sal
             // Strukturvy for an order something can be made or bought for.
             ...(kind === "order" && (order.status === "confirmed" || order.status === "in_production")
               ? [{ key: "forsorjning", label: "Försörjning", node: <SupplyTab salesOrderId={order.id} refreshKey={cardReadAt} /> }]
+              : []),
+            // What the customer gets: the offert on its card, the
+            // orderbekräftelse on the kundorder's. A lost quote has no PDF.
+            ...(order.status !== "lost"
+              ? [
+                  {
+                    key: "forhandsvisning",
+                    label: "Förhandsvisning",
+                    node: (
+                      <DocumentPreview
+                        href={`/api/v1/sales-orders/${order.id}/pdf?variant=${kind === "quote" ? "quote" : "confirmation"}`}
+                        title={`${kind === "quote" ? "offert" : "orderbekräftelse"} ${number}`}
+                        version={cardReadAt}
+                        configurationPrices={
+                          hasConfiguredRows ? { defaultChecked: customer?.showConfigurationPrices ?? false } : undefined
+                        }
+                      />
+                    ),
+                  },
+                ]
               : []),
             {
               key: "dokument",

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AppShell } from "../../../../components/AppShell";
 import { SplitView } from "../../../../components/split/SplitView";
 import { InquiryDetail } from "../../../../components/purchase/InquiryDetail";
+import { DocumentPreview } from "../../../../components/documents/DocumentPreview";
 import { MailSection } from "../../../../components/mail/MailSection";
 import { documentLanguageOf } from "../../../../lib/documentLanguage";
 import { apiGet } from "../../../../lib/api";
@@ -41,6 +42,17 @@ export default async function InquiryDetailPage(props: { params: Promise<{ id: s
           drafts={drafts}
           help={<HelpLink chapter="inkop" anchor="forfragningar-prisforfragan" label="Hjälp om förfrågningar" />}
           tabs={[
+            {
+              key: "forhandsvisning",
+              label: "Förhandsvisning",
+              node: (
+                <DocumentPreview
+                  href={`/api/v1/inquiries/${inquiry.id}/pdf`}
+                  title={`förfrågan ${inquiry.inquiryNumber}`}
+                  version={String(Date.now())}
+                />
+              ),
+            },
             {
               key: "dokument",
               label: "Dokument",

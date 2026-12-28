@@ -1006,7 +1006,7 @@ Vill du veta vilket leveransdatum du faktiskt kan lova, använd knappen **Levera
 - till vänster var du är — **Försäljning › Kundorder › KO-…** med länkar tillbaka
 - till höger de åtgärder som är möjliga i orderns aktuella status, med huvudåtgärden sist. Sekundära åtgärder ligger under **⋯**.
 
-Under orderhuvudet har kortet flikarna **Rader**, **Leverans** (följesedlarna, bara på en kundorder), **Dokument** (e-post och PDF:er), **Avvikelser** (bara på en kundorder) och **Historik**. Fliken du väljer står i adressen, så en omladdning eller en länk visar samma flik. **Historik** visar orderns egna händelser (statusövergångar och radändringar) — se [Händelselogg](/hjalp/system#handelselogg).
+Under orderhuvudet har kortet flikarna **Rader**, **Leverans** (följesedlarna, bara på en kundorder), **Förhandsvisning** (PDF:en som den ser ut när du skickar den), **Dokument** (e-post och PDF:er), **Avvikelser** (bara på en kundorder) och **Historik**. Fliken du väljer står i adressen, så en omladdning eller en länk visar samma flik. **Historik** visar orderns egna händelser (statusövergångar och radändringar) — se [Händelselogg](/hjalp/system#handelselogg).
 
 #### Radlistan
 
@@ -1185,6 +1185,14 @@ Under kundens namn visar kortet en rad **Orderbekräftelse:**
 > **Exempel:** Du mejlar orderbekräftelsen för KO-5012 den 13 dec. Dagen efter ändrar du ett antal och svarar **OK** på frågan om ny revision. Raden under kundens namn blir då en varning, *Skickad 2026-12-13 10:42 till anna@kund.se (Rev 1 — ordern ändrad sedan dess)*, tills du skickar den nya versionen.
 
 E-post och PDF:er finns på fliken **Dokument** på offert- och orderkortet. gawd skickar mejlen när [E-post (SMTP)](/hjalp/system#e-post-smtp) är inställt. Med **Öppna i e-postprogram** i dialogen skickar du dem i stället från Outlook eller Apple Mail, se [Skicka med ditt eget e-postprogram](/hjalp/komma-igang#skicka-med-ditt-eget-e-postprogram).
+
+**Se PDF:en innan du skickar.** Fliken **Förhandsvisning** visar offerten på offertkortet och orderbekräftelsen på orderkortet, precis som kunden får dem. Där finns också **Ladda ner PDF** och **Skriv ut**, och **Visa tilläggspriser** när ordern har konfigurerade rader.
+
+- PDF:en skapas av det sparade dokumentet. Har du osparade ändringar säger fliken det, och PDF:en uppdateras när du sparar.
+- Artiklarnas filer visas inte, eftersom de bifogas var för sig i mejlet.
+- En förlorad offert har ingen förhandsvisning. På telefon och surfplatta öppnar du PDF:en med **Ladda ner PDF** eller **Skriv ut** i stället.
+
+> **Exempel:** Du har lagt en text överst på offert OF-1031 och vill se hur den blir. Du öppnar **Förhandsvisning**, ser att texten hamnar på två rader, ändrar den under **Rader** och går tillbaka. Den nya texten står i PDF:en, och du skickar offerten.
 
 - **Skicka offert** (endast i status Offert) mejlar offerten (med offertnumret) som PDF-bilaga utan att ändra status.
 - **Skicka orderbekräftelse** (bara på orderkortet) mejlar orderbekräftelsen som PDF-bilaga utan att ändra status. En offert har ingen orderbekräftelse — skapa först en kundorder med **Skapa kundorder**. Avbrutna ordrar kan inte mejlas.
