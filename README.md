@@ -717,7 +717,7 @@ för kommandona, återställning och val av lagring.
 
 ## Status
 
-**Version 0.8.58 — en tidig version (0.x)**, se rutan överst. Funktionerna nedan är byggda och testade,
+**Version 0.8.59 — en tidig version (0.x)**, se rutan överst. Funktionerna nedan är byggda och testade,
 och de flesta flöden är provade från början till slut på en utvecklingsserver. Systemet har ännu inte
 använts i ett företags dagliga drift, så återkoppling från den som provar är värdefull.
 
@@ -1012,9 +1012,10 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   (konfigureras under Systeminställningar med testmejl-knapp):
   förfrågningar, inköpsordrar, offerter och orderbekräftelser mejlas som
   PDF-bilagor (pdfkit, med företagsuppgifter och logotyp) direkt från
-  korten, med statuskoppling (förfrågan → skickad, inköpsorder →
-  bekräftad, orderbekräftelse bekräftar offerten — endast när utskicket
-  lyckas), valbara ritningsbilagor (artikelfiler), nedladdningsbara
+  korten, med statuskoppling (förfrågan och inköpsorder → skickad, endast
+  när utskicket lyckas), eller öppnas som ett färdigt mejl i användarens
+  **eget e-postprogram** (Outlook, Apple Mail); fliken **Förhandsvisning**
+  visar PDF:en före utskicket; valbara ritningsbilagor (artikelfiler), nedladdningsbara
   PDF:er, utskickshistorik per kort och en central e-postlogg med
   omskick av misslyckade utskick; **e-postmallar** och en **e-postsignatur**
   med företagets logotyp per användare under Mina inställningar
