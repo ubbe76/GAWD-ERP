@@ -156,7 +156,8 @@ export function standInInstallation(databases: Record<string, Facts> = { erp: FI
     forgetCalls: () => writeFileSync(join(fake, "calls"), ""),
     log: () => (existsSync(join(backups, "aterstallning.log")) ? readFileSync(join(backups, "aterstallning.log"), "utf8") : ""),
     locked: () => existsSync(join(backups, ".gawd-las")),
-    remove: () => rmSync(home, { recursive: true, force: true }),
+    // Tries again for a while: a script's last child may still write in it.
+    remove: () => rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }),
   };
 }
 

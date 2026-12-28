@@ -23,8 +23,11 @@ const installation = (...args: Parameters<typeof standInInstallation>) => {
   installations.push(made);
   return made;
 };
-afterAll(() => {
+afterAll(async () => {
+  // A terminal that closes makes the script put away the copy: wait for it,
+  // or it writes in the folder that is being removed.
   for (const terminal of terminals) terminal.close();
+  await Promise.all(terminals.map((terminal) => terminal.done));
   for (const made of installations) made.remove();
 });
 
