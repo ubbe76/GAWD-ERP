@@ -6,7 +6,7 @@ import { InquiryDetail } from "../../../../components/purchase/InquiryDetail";
 import { MailSection } from "../../../../components/mail/MailSection";
 import { documentLanguageOf } from "../../../../lib/documentLanguage";
 import { apiGet } from "../../../../lib/api";
-import { getDefaultRecipient, getDocumentEmails } from "../../../../lib/mail";
+import { getDefaultRecipient, getDocumentDrafts, getDocumentEmails } from "../../../../lib/mail";
 import type { Inquiry, InquiryRow, RegisterEntry, Supplier } from "../../../../lib/types";
 import { HelpLink } from "../../../../components/ui/HelpLink";
 
@@ -17,9 +17,10 @@ export default async function InquiryDetailPage(props: { params: Promise<{ id: s
   const inquiry = await apiGet<Inquiry>(`/api/v1/inquiries/${params.id}`, cookieHeader).catch(() => null);
   if (!inquiry) notFound();
 
-  const [rows, emails, supplier, deliveryTerms, paymentTerms, carriers] = await Promise.all([
+  const [rows, emails, drafts, supplier, deliveryTerms, paymentTerms, carriers] = await Promise.all([
     apiGet<InquiryRow[]>(`/api/v1/inquiries/${params.id}/rows`, cookieHeader),
     getDocumentEmails(inquiry.id, cookieHeader),
+    getDocumentDrafts(inquiry.id, cookieHeader),
     apiGet<Supplier>(`/api/v1/suppliers/${inquiry.supplierId}`, cookieHeader).catch(() => null),
     apiGet<RegisterEntry[]>("/api/v1/delivery-terms", cookieHeader),
     apiGet<RegisterEntry[]>("/api/v1/payment-terms", cookieHeader),
@@ -37,6 +38,7 @@ export default async function InquiryDetailPage(props: { params: Promise<{ id: s
           rows={rows}
           registers={{ deliveryTerms, paymentTerms, carriers }}
           pageTitle={`Förfrågan ${inquiry.inquiryNumber}`}
+          drafts={drafts}
           help={<HelpLink chapter="inkop" anchor="forfragningar-prisforfragan" label="Hjälp om förfrågningar" />}
           tabs={[
             {
@@ -54,6 +56,7 @@ export default async function InquiryDetailPage(props: { params: Promise<{ id: s
                     label: "Skicka via e-post",
                     modalTitle: `Skicka ${inquiry.inquiryNumber} via e-post`,
                     endpoint: `/api/v1/inquiries/${inquiry.id}/send-email`,
+                    draft: { document: "inquiry", documentId: inquiry.id },
                     filesHref: `/api/v1/inquiries/${inquiry.id}/document-files`,
                     ccSupplierId: inquiry.supplierId,
                     mail: {

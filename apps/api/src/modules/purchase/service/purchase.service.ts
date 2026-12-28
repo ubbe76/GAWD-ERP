@@ -77,7 +77,7 @@ import type { SupplierCopyRelated } from "../repository/partner-copy.js";
 import { paymentDetailsOf, SUPPLIER_PAYMENT_DETAIL_KEYS } from "../repository/supplier-payment-audit.js";
 import type { RegisterReferenceReader } from "../../register/service/register.service.js";
 import { RegisterEntryNotFoundError } from "../../register/service/register.service.js";
-import { mailSender, type MailService } from "../../mail/service/mail.service.js";
+import { mailSender, type MailService, type OutgoingMail } from "../../mail/service/mail.service.js";
 import type { DeliveryAddressBlock, DocumentPdfService, PalletCardPdfInput } from "../../mail/service/document-pdf.js";
 import {
   documentLanguageOf,
@@ -93,6 +93,7 @@ import {
   type MailTemplate,
   type MailTextRequest,
   type PurchaseReminderBlocker,
+  type PurchaseReminderKind,
   type SendPurchaseReminderInput,
 } from "@navet/shared";
 import { reminderRowsText, rowsLeftToDeliver } from "./reminder-rows.js";
@@ -1266,7 +1267,156 @@ export function createPurchaseService(
     }
   }
 
+  // The inquiry's mail, ready to go — sent by sendInquiryEmail, or handed over as a draft
+  // (Eget e-postprogram, mail-drafts.service.ts).
+  async function inquiryMail(
+    id: string,
+    input: SendDocumentEmailInput & { cc?: string[]; files?: DocumentFileSelection },
+    senderId: string | null
+  ): Promise<OutgoingMail> {
+    const inquiry = await repo.findInquiryById(id);
+    if (!inquiry) throw new InquiryNotFoundError(id);
+    if (inquiry.status === "ordered" || inquiry.status === "cancelled") {
+      throw new InvalidStatusTransitionError(`Cannot email an inquiry in status "${inquiry.status}"`);
+    }
+    const attachment = await renderInquiryPdf(inquiry);
+    // Lego rows' drawings always ride along, exactly like the IO's.
+    const files = await mailFiles({ inquiryId: id }, input);
+    return {
+      documentType: "inquiry",
+      documentId: id,
+      to: input.to,
+      cc: input.cc,
+      subject: input.subject,
+      message: input.message,
+      attachments: dedupeAttachmentFilenames([attachment, ...files.attachments]),
+      attachedFiles: files.attachedFiles,
+      sender: mailSender(senderId, documentLanguageOf(inquiry.supplierLanguage)),
+    };
+  }
+
+  // The mail has gone: Utkast becomes Skickad. A status that moved
+  // meanwhile is no error — the inquiry is returned as it now stands.
+  async function inquiryMailSent(id: string) {
+    const sent = await repo.updateInquiryStatus(id, "sent", ["draft"]);
+    return sent ?? (await repo.findInquiryById(id));
+  }
+
+  // The order's mail, ready to go — sent by sendPurchaseOrderEmail, or a draft.
+  async function purchaseOrderMail(
+    orderId: string,
+    input: Omit<SendDocumentEmailInput, "to"> & { to?: string; cc?: string[]; files?: DocumentFileSelection },
+    senderId: string | null
+  ): Promise<OutgoingMail> {
+    const order = await repo.findPurchaseOrderById(orderId);
+    if (!order) throw new PurchaseOrderNotFoundError(orderId);
+    // A closed order can still be sent (as a received one could): the last
+    // receipt closes it now (Stängd automatiskt).
+    if (order.status === "cancelled") {
+      throw new InvalidStatusTransitionError(`Cannot email an order in status "${order.status}"`);
+    }
+    const to = input.to ?? (await repo.supplierOrderDefaults(order.supplierId)).purchaseOrderRecipient;
+    if (!to) throw new PurchaseOrderRecipientMissingError();
+    const attachment = await renderPurchaseOrderPdf(order);
+
+    const files = await mailFiles({ purchaseOrderId: orderId }, input);
+
+    return {
+      documentType: "purchase_order",
+      documentId: orderId,
+      to,
+      cc: input.cc,
+      subject: input.subject,
+      message: input.message,
+      attachments: dedupeAttachmentFilenames([attachment, ...files.attachments]),
+      attachedFiles: files.attachedFiles,
+      sender: mailSender(senderId, documentLanguageOf(order.supplierLanguage)),
+    };
+  }
+
+  // The mail has gone: Utkast becomes Skickad. A status that moved
+  // meanwhile (cancelled, confirmed by someone else) is no error and is
+  // left as it is — the order is returned as it now stands.
+  async function purchaseOrderMailSent(orderId: string) {
+    const sent = await repo.updateStatus(orderId, "sent", ["draft"]);
+    return sent ?? (await repo.findPurchaseOrderById(orderId));
+  }
+
+  // The reminder's mail, ready to go — sent by sendReminder, or a draft.
+  async function reminderMail(
+    orderId: string,
+    input: SendPurchaseReminderInput,
+    sender: { id: string; name: string } | null
+  ): Promise<OutgoingMail> {
+    const order = await repo.findPurchaseOrderById(orderId);
+    if (!order) throw new PurchaseOrderNotFoundError(orderId);
+    const rows = await repo.listRowsByOrder(orderId);
+    const left = rowsLeftToDeliver(rows);
+    const blocker = purchaseReminderBlocker(input.kind, order.status, left.length);
+    if (blocker) throw new PurchaseReminderNotApplicableError(blocker);
+    const to = input.to ?? (await repo.supplierOrderDefaults(order.supplierId)).purchaseOrderRecipient;
+    if (!to) throw new PurchaseOrderRecipientMissingError();
+    const language = documentLanguageOf(order.supplierLanguage);
+
+    let subject = input.subject;
+    let message = input.message;
+    if (subject === undefined || message === undefined) {
+      if (!mailText || !sender) throw new PurchaseReminderTextUnavailableError();
+      const text = await mailText.render(sender, {
+        kind: input.kind === "confirmation" ? "purchaseOrderConfirmationReminder" : "purchaseOrderDeliveryReminder",
+        language,
+        values: {
+          number: order.orderNumber,
+          supplier: order.supplierName,
+          contact: order.yourReference,
+          deliveryDate: order.confirmedDeliveryDate ?? order.expectedDeliveryDate,
+        },
+      });
+      // A long supplier name must not take the subject past the column.
+      subject = text.subject.slice(0, 255);
+      message = text.body;
+    }
+    if (input.kind === "delivery") {
+      message = message.split(MAIL_ROWS_PLACEHOLDER).join(reminderRowsText(order, rows, language, stockholmToday()));
+    }
+
+    return {
+      documentType: PURCHASE_REMINDER_DOCUMENT_TYPES[input.kind],
+      documentId: orderId,
+      to,
+      cc: input.cc,
+      subject,
+      message,
+      attachments: [await renderPurchaseOrderPdf(order)],
+      sender: mailSender(sender?.id ?? null, language),
+    };
+  }
+
+  // The mail has gone: reminder_sent in the order's history (null = the
+  // order is no longer there).
+  async function reminderMailSent(orderId: string, sent: { kind: PurchaseReminderKind; to: string; cc: string[] }, userId: string | null) {
+    const order = await repo.findPurchaseOrderById(orderId);
+    if (!order) return null;
+    await audit.log({
+      entityType: "purchase_order",
+      entityId: order.orderNumber,
+      action: "reminder_sent",
+      detail: { kind: sent.kind, to: sent.to, ...(sent.cc.length > 0 ? { cc: sent.cc } : {}) },
+      userId,
+    });
+    return order;
+  }
+
   return {
+    // Eget e-postprogram (mail-drafts.service.ts): a document's mail made ready,
+    // and what happens when it has gone.
+    inquiryMail,
+    inquiryMailSent,
+    purchaseOrderMail,
+    purchaseOrderMailSent,
+    reminderMail,
+    reminderMailSent,
+
     // userId: who is named in händelseloggen when the supplier is created
     // with betaluppgifter (supplier / payment_details_updated).
     async createSupplier(input: CreateSupplierInput, userId: string | null = null) {
@@ -1683,31 +1833,8 @@ export function createPurchaseService(
       input: SendDocumentEmailInput & { cc?: string[]; files?: DocumentFileSelection },
       senderId: string | null = null
     ) {
-      const inquiry = await repo.findInquiryById(id);
-      if (!inquiry) throw new InquiryNotFoundError(id);
-      if (inquiry.status === "ordered" || inquiry.status === "cancelled") {
-        throw new InvalidStatusTransitionError(`Cannot email an inquiry in status "${inquiry.status}"`);
-      }
-      const attachment = await renderInquiryPdf(inquiry);
-      // Lego rows' drawings always ride along, exactly like the IO's.
-      const files = await mailFiles({ inquiryId: id }, input);
-      await mail.sendMail({
-        documentType: "inquiry",
-        documentId: id,
-        to: input.to,
-        cc: input.cc,
-        subject: input.subject,
-        message: input.message,
-        attachments: dedupeAttachmentFilenames([attachment, ...files.attachments]),
-        attachedFiles: files.attachedFiles,
-        sender: mailSender(senderId, documentLanguageOf(inquiry.supplierLanguage)),
-      });
-      // The mail has gone: a status that moved meanwhile is no error — the
-      // inquiry is returned as it now stands.
-      if (inquiry.status === "draft") {
-        return (await repo.updateInquiryStatus(id, "sent", ["draft"])) ?? (await repo.findInquiryById(id)) ?? inquiry;
-      }
-      return inquiry;
+      await mail.sendMail(await inquiryMail(id, input, senderId));
+      return inquiryMailSent(id);
     },
 
     async markInquiryAnswered(id: string, userId?: string | null) {
@@ -2281,38 +2408,8 @@ export function createPurchaseService(
       input: Omit<SendDocumentEmailInput, "to"> & { to?: string; cc?: string[]; files?: DocumentFileSelection },
       senderId: string | null = null
     ) {
-      const order = await repo.findPurchaseOrderById(orderId);
-      if (!order) throw new PurchaseOrderNotFoundError(orderId);
-      // A closed order can still be sent (as a received one could): the last
-      // receipt closes it now (Stängd automatiskt).
-      if (order.status === "cancelled") {
-        throw new InvalidStatusTransitionError(`Cannot email an order in status "${order.status}"`);
-      }
-      const to = input.to ?? (await repo.supplierOrderDefaults(order.supplierId)).purchaseOrderRecipient;
-      if (!to) throw new PurchaseOrderRecipientMissingError();
-      const attachment = await renderPurchaseOrderPdf(order);
-
-      const files = await mailFiles({ purchaseOrderId: orderId }, input);
-
-      await mail.sendMail({
-        documentType: "purchase_order",
-        documentId: orderId,
-        to,
-        cc: input.cc,
-        subject: input.subject,
-        message: input.message,
-        attachments: dedupeAttachmentFilenames([attachment, ...files.attachments]),
-        attachedFiles: files.attachedFiles,
-        sender: mailSender(senderId, documentLanguageOf(order.supplierLanguage)),
-      });
-      // The mail has gone: a status that moved meanwhile (cancelled,
-      // confirmed by someone else) is no error and is left as it is — the
-      // order is returned as it now stands.
-      if (order.status === "draft") {
-        const sent = await repo.updateStatus(orderId, "sent", ["draft"]);
-        if (sent) return sent;
-      }
-      return (await repo.findPurchaseOrderById(orderId)) ?? order;
+      await mail.sendMail(await purchaseOrderMail(orderId, input, senderId));
+      return purchaseOrderMailSent(orderId);
     },
 
     // Påminnelse till leverantören (2026-12-08; the user's choices: the mail
@@ -2326,56 +2423,9 @@ export function createPurchaseService(
     // in here (the list sends several that way); {rader} in a Leverans
     // message becomes the rows as they stand now.
     async sendReminder(orderId: string, input: SendPurchaseReminderInput, sender: { id: string; name: string } | null) {
-      const order = await repo.findPurchaseOrderById(orderId);
-      if (!order) throw new PurchaseOrderNotFoundError(orderId);
-      const rows = await repo.listRowsByOrder(orderId);
-      const left = rowsLeftToDeliver(rows);
-      const blocker = purchaseReminderBlocker(input.kind, order.status, left.length);
-      if (blocker) throw new PurchaseReminderNotApplicableError(blocker);
-      const to = input.to ?? (await repo.supplierOrderDefaults(order.supplierId)).purchaseOrderRecipient;
-      if (!to) throw new PurchaseOrderRecipientMissingError();
-      const language = documentLanguageOf(order.supplierLanguage);
-
-      let subject = input.subject;
-      let message = input.message;
-      if (subject === undefined || message === undefined) {
-        if (!mailText || !sender) throw new PurchaseReminderTextUnavailableError();
-        const text = await mailText.render(sender, {
-          kind: input.kind === "confirmation" ? "purchaseOrderConfirmationReminder" : "purchaseOrderDeliveryReminder",
-          language,
-          values: {
-            number: order.orderNumber,
-            supplier: order.supplierName,
-            contact: order.yourReference,
-            deliveryDate: order.confirmedDeliveryDate ?? order.expectedDeliveryDate,
-          },
-        });
-        // A long supplier name must not take the subject past the column.
-        subject = text.subject.slice(0, 255);
-        message = text.body;
-      }
-      if (input.kind === "delivery") {
-        message = message.split(MAIL_ROWS_PLACEHOLDER).join(reminderRowsText(order, rows, language, stockholmToday()));
-      }
-
-      await mail.sendMail({
-        documentType: PURCHASE_REMINDER_DOCUMENT_TYPES[input.kind],
-        documentId: orderId,
-        to,
-        cc: input.cc,
-        subject,
-        message,
-        attachments: [await renderPurchaseOrderPdf(order)],
-        sender: mailSender(sender?.id ?? null, language),
-      });
-      await audit.log({
-        entityType: "purchase_order",
-        entityId: order.orderNumber,
-        action: "reminder_sent",
-        detail: { kind: input.kind, to, ...(input.cc.length > 0 ? { cc: input.cc } : {}) },
-        userId: sender?.id ?? null,
-      });
-      return (await repo.findPurchaseOrderById(orderId)) ?? order;
+      const outgoing = await reminderMail(orderId, input, sender);
+      await mail.sendMail(outgoing);
+      return reminderMailSent(orderId, { kind: input.kind, to: outgoing.to, cc: input.cc }, sender?.id ?? null);
     },
 
     async cancel(orderId: string, userId?: string | null) {

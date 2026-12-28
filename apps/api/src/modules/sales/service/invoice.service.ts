@@ -41,7 +41,7 @@ import {
 import { rowConfigurationLines } from "../../configurator/service/configuration-lines.js";
 import { documentTexts } from "../../mail/service/document-texts.js";
 import { mailSender, type MailSender } from "../../mail/service/mail.service.js";
-import type { InvoiceableShipment, InvoiceRepository, InvoiceRowWrite, IssueStamp } from "../repository/invoice.repository.js";
+import type { InvoiceableShipment, InvoiceRepository, InvoiceRowWrite, IssueStamp, ReminderWrite } from "../repository/invoice.repository.js";
 import type { InvoiceRowStockPart } from "../repository/invoice-stock.js";
 import { InvoiceStockNotDrawnError } from "./sales.errors.js";
 import type { DocumentPdfInput, DocumentSettingsReader, PaymentReminderPdfInput } from "../../mail/service/document-pdf.js";
@@ -92,6 +92,11 @@ export interface InvoiceMailSender {
     sender?: MailSender | null;
   }): Promise<unknown>;
 }
+
+export type InvoiceMail = Parameters<InvoiceMailSender["sendMail"]>[0];
+
+// What a sent påminnelse is registered with: as its PDF says.
+export type SentReminder = Omit<ReminderWrite, "sentAt">;
 
 export interface InvoicePdfRenderer {
   render(input: DocumentPdfInput): Promise<Buffer>;
@@ -1291,7 +1296,124 @@ export function createInvoiceService(
     return documentLanguageOf(customer?.language);
   }
 
+  // The invoice's mail, ready to go — sent by sendEmail, or handed over as a
+  // draft (Eget e-postprogram, mail-drafts.service.ts). Nothing happens to the
+  // invoice when it has gone.
+  async function invoiceMail(id: string, input: SendInvoiceEmailInput, senderId: string | null): Promise<InvoiceMail> {
+    const invoice = await repo.findRawById(id);
+    if (!invoice) throw new InvoiceNotFoundError(id);
+    if (invoice.status !== "issued" && invoice.status !== "paid") {
+      throw new InvalidStatusTransitionError(`Cannot email an invoice in status "${invoice.status}"`);
+    }
+    const attachment = await archivedInvoicePdf(invoice);
+    return {
+      documentType: "invoice",
+      documentId: invoice.id,
+      to: input.to,
+      subject: input.subject,
+      message: input.message,
+      attachments: [attachment],
+      sender: mailSender(senderId, documentLanguageOf(invoice.language)),
+    };
+  }
+
+  // Steps 1 and 2 of sendReminder: the guards and the PDF, ready to go — or
+  // handed over as a draft. `reminder` is what the PDF says, for
+  // reminderMailSent.
+  async function reminderMail(
+    id: string,
+    input: SendReminderInput,
+    senderId: string | null
+  ): Promise<{ mail: InvoiceMail; reminder: SentReminder }> {
+    const invoice = await repo.findRawById(id);
+    if (!invoice) throw new InvoiceNotFoundError(id);
+    if (invoice.status !== "issued") {
+      throw new InvalidStatusTransitionError(
+        `Cannot send a payment reminder for an invoice in status "${invoice.status}"`
+      );
+    }
+    // Valuta: the påminnelseavgift is a SEK amount by law — refused on an
+    // invoice in another currency before anything is sent.
+    if (input.withFee && invoice.currency !== SEK) throw new ReminderFeeCurrencyError(invoice.currency);
+    const context = await reminderContext(invoice);
+    if (context.open <= 0) throw new NothingToRemindError(id);
+    if (input.withFee && context.chargedFee > 0) throw new ReminderFeeAlreadyChargedError(id);
+    // Dröjsmålsränta (inkassokostnadslagen 5 §): the fee is covered by an
+    // active förseningsersättning — refused before anything is sent.
+    if (input.withFee && (await hasActiveLateFee(id))) throw new ReminderFeeAfterLateFeeError(id);
+
+    const fee = input.withFee ? await repo.getReminderFee() : 0;
+    // The poster refuses a zero fee (rightly — it would be an empty
+    // verification), but it would refuse it INSIDE the transaction, i.e.
+    // after the email went out. Catch the misconfiguration here instead.
+    if (input.withFee && fee <= 0) throw new ZeroAmountPostingError();
+
+    const level = context.reminders.length + 1;
+    const now = new Date();
+    const reminderDate = stockholmDateOf(now);
+    // ...and the rest of the posting's configuration preconditions, for
+    // exactly the same reason. A FEE-FREE reminder books nothing, so it is
+    // deliberately unaffected: sending one during a locked month, or with
+    // the fee account retired, is perfectly legal.
+    if (input.withFee) await repo.assertFeePostable(poster, reminderDate);
+    const attachment = await buildReminderPdf(invoice, context, level, fee, now);
+
+    const outgoing: InvoiceMail = {
+      documentType: "payment_reminder",
+      documentId: invoice.id,
+      to: input.to,
+      subject: input.subject,
+      message: input.message,
+      attachments: [attachment],
+      sender: mailSender(senderId, documentLanguageOf(invoice.language)),
+    };
+    return { mail: outgoing, reminder: { level, fee, reminderDate, document: attachment } };
+  }
+
+  // Step 4: the reminder is registered as its PDF says and the fee booked, in
+  // one transaction that re-checks the invoice under its lock.
+  async function reminderMailSent(id: string, reminder: SentReminder, userId: string): Promise<void> {
+    let result;
+    try {
+      result = await repo.createReminder(id, { ...reminder, sentAt: new Date() }, userId, poster);
+    } catch (err) {
+      // The partial unique index fired: a fee row appeared between the
+      // transaction's own check and its insert (only possible for a writer
+      // that never took the invoice's row lock).
+      if (isUniqueViolation(err)) throw new ReminderFeeAlreadyChargedError(id);
+      throw err;
+    }
+    if (!result.ok) {
+      switch (result.reason) {
+        case "not_found":
+          throw new InvoiceNotFoundError(id);
+        case "not_issued":
+          throw new InvalidStatusTransitionError(
+            `Cannot send a payment reminder for invoice ${id}: it is no longer an issued invoice`
+          );
+        case "not_open":
+          throw new NothingToRemindError(id);
+        case "fee_already_charged":
+          throw new ReminderFeeAlreadyChargedError(id);
+        case "late_fee_charged":
+          throw new ReminderFeeAfterLateFeeError(id);
+      }
+    }
+    await audit.log({
+      entityType: "invoice",
+      entityId: (await repo.findRawById(id))?.invoiceNumber ?? id,
+      action: "reminder_sent",
+      detail: { level: reminder.level, fee: reminder.fee },
+      userId,
+    });
+  }
+
   const service = {
+    // Eget e-postprogram: see mail-drafts.service.ts.
+    invoiceMail,
+    reminderMail,
+    reminderMailSent,
+
     async list(query: ListInvoicesQuery) {
       return repo.list(query);
     },
@@ -2174,21 +2296,7 @@ export function createInvoiceService(
     // confirmation, sending an invoice email never changes its lifecycle.
     // senderId: the user sending (their E-postsignatur, email_log.sender_id).
     async sendEmail(id: string, input: SendInvoiceEmailInput, senderId: string | null = null) {
-      const invoice = await repo.findRawById(id);
-      if (!invoice) throw new InvoiceNotFoundError(id);
-      if (invoice.status !== "issued" && invoice.status !== "paid") {
-        throw new InvalidStatusTransitionError(`Cannot email an invoice in status "${invoice.status}"`);
-      }
-      const attachment = await archivedInvoicePdf(invoice);
-      await mail.sendMail({
-        documentType: "invoice",
-        documentId: invoice.id,
-        to: input.to,
-        subject: input.subject,
-        message: input.message,
-        attachments: [attachment],
-        sender: mailSender(senderId, documentLanguageOf(invoice.language)),
-      });
+      await mail.sendMail(await invoiceMail(id, input, senderId));
     },
 
     // Betalningspåminnelse (B3) — preview only: renders exactly what
@@ -2243,87 +2351,9 @@ export function createInvoiceService(
     // userId stamps the reminder; senderId (default the same) is whose
     // E-postsignatur the mail carries — Skicka om keeps the original sender's.
     async sendReminder(id: string, input: SendReminderInput, userId: string, senderId: string | null = userId) {
-      const invoice = await repo.findRawById(id);
-      if (!invoice) throw new InvoiceNotFoundError(id);
-      if (invoice.status !== "issued") {
-        throw new InvalidStatusTransitionError(
-          `Cannot send a payment reminder for an invoice in status "${invoice.status}"`
-        );
-      }
-      // Valuta: the påminnelseavgift is a SEK amount by law — refused on an
-      // invoice in another currency before anything is sent.
-      if (input.withFee && invoice.currency !== SEK) throw new ReminderFeeCurrencyError(invoice.currency);
-      const context = await reminderContext(invoice);
-      if (context.open <= 0) throw new NothingToRemindError(id);
-      if (input.withFee && context.chargedFee > 0) throw new ReminderFeeAlreadyChargedError(id);
-      // Dröjsmålsränta (inkassokostnadslagen 5 §): the fee is covered by an
-      // active förseningsersättning — refused before anything is sent.
-      if (input.withFee && (await hasActiveLateFee(id))) throw new ReminderFeeAfterLateFeeError(id);
-
-      const fee = input.withFee ? await repo.getReminderFee() : 0;
-      // The poster refuses a zero fee (rightly — it would be an empty
-      // verification), but it would refuse it INSIDE the transaction, i.e.
-      // after the email went out. Catch the misconfiguration here instead.
-      if (input.withFee && fee <= 0) throw new ZeroAmountPostingError();
-
-      const level = context.reminders.length + 1;
-      const now = new Date();
-      const reminderDate = stockholmDateOf(now);
-      // ...and the rest of the posting's configuration preconditions, for
-      // exactly the same reason. A FEE-FREE reminder books nothing, so it is
-      // deliberately unaffected: sending one during a locked month, or with
-      // the fee account retired, is perfectly legal.
-      if (input.withFee) await repo.assertFeePostable(poster, reminderDate);
-      const attachment = await buildReminderPdf(invoice, context, level, fee, now);
-
-      await mail.sendMail({
-        documentType: "payment_reminder",
-        documentId: invoice.id,
-        to: input.to,
-        subject: input.subject,
-        message: input.message,
-        attachments: [attachment],
-        sender: mailSender(senderId, documentLanguageOf(invoice.language)),
-      });
-
-      let result;
-      try {
-        result = await repo.createReminder(
-          id,
-          { level, fee, sentAt: now, reminderDate, document: attachment },
-          userId,
-          poster
-        );
-      } catch (err) {
-        // The partial unique index fired: a fee row appeared between the
-        // transaction's own check and its insert (only possible for a writer
-        // that never took the invoice's row lock).
-        if (isUniqueViolation(err)) throw new ReminderFeeAlreadyChargedError(id);
-        throw err;
-      }
-      if (!result.ok) {
-        switch (result.reason) {
-          case "not_found":
-            throw new InvoiceNotFoundError(id);
-          case "not_issued":
-            throw new InvalidStatusTransitionError(
-              `Cannot send a payment reminder for invoice ${id}: it is no longer an issued invoice`
-            );
-          case "not_open":
-            throw new NothingToRemindError(id);
-          case "fee_already_charged":
-            throw new ReminderFeeAlreadyChargedError(id);
-          case "late_fee_charged":
-            throw new ReminderFeeAfterLateFeeError(id);
-        }
-      }
-      await audit.log({
-        entityType: "invoice",
-        entityId: invoice.invoiceNumber ?? invoice.id,
-        action: "reminder_sent",
-        detail: { level, fee },
-        userId,
-      });
+      const { mail: outgoing, reminder } = await reminderMail(id, input, senderId);
+      await mail.sendMail(outgoing);
+      await reminderMailSent(id, reminder, userId);
       return (await service.getInvoice(id))!;
     },
 

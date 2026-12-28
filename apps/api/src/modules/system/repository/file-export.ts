@@ -8,6 +8,7 @@ import {
   deviations,
   einvoiceReceptions,
   einvoiceTransmissions,
+  emailDrafts,
   fiscalYears,
   invoiceDocuments,
   invoices,
@@ -249,6 +250,26 @@ export const FILE_EXPORT_KINDS: ExportKind[] = [
       }));
     },
     data: (db, ids) => db.select({ id: invoiceDocuments.id, data: invoiceDocuments.data }).from(invoiceDocuments).where(inArray(invoiceDocuments.id, ids)),
+  },
+  // Eget e-postprogram: a påminnelse handed over as a draft and not answered
+  // yet — sent or not, only the user knows.
+  {
+    key: "emailDrafts",
+    async list(db) {
+      const rows = await db
+        .select({ id: emailDrafts.id, number: invoices.invoiceNumber, invoiceId: invoices.id, reminder: emailDrafts.reminder, modified: emailDrafts.createdAt })
+        .from(emailDrafts)
+        .innerJoin(invoices, eq(invoices.id, emailDrafts.documentId))
+        .where(isNotNull(emailDrafts.reminderPdf))
+        .orderBy(asc(invoices.invoiceNumber), asc(emailDrafts.createdAt));
+      return rows.map((r) => ({
+        id: r.id,
+        folder: ["Kundfakturor", r.number ?? r.invoiceId.slice(0, 8), "Väntar på svar"],
+        filename: r.reminder!.filename,
+        modified: r.modified,
+      }));
+    },
+    data: (db, ids) => db.select({ id: emailDrafts.id, data: emailDrafts.reminderPdf }).from(emailDrafts).where(inArray(emailDrafts.id, ids)),
   },
   {
     key: "einvoiceTransmissions",

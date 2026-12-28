@@ -18,6 +18,7 @@ export * from "./work-in-progress.js";
 export * from "./import.js";
 export * from "./list.js";
 export * from "./mail.js";
+export * from "./mail-drafts.js";
 export * from "./mail-templates.js";
 export * from "./mail-signature.js";
 export * from "./money.js";

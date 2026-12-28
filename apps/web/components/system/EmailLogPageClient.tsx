@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Table } from "../ui/Table";
-import { StatusPill } from "../ui/StatusPill";
+import { EmailStatus } from "../mail/EmailStatus";
 import { Button } from "../ui/Button";
 import { ListExportLink, ListFilterSelect, ListToolbar } from "../ui/ListControls";
 import { ListMore, useListRows, useListSort } from "../ui/ListRows";
@@ -137,14 +137,8 @@ export function EmailLogPageClient({ log, source, pageSize }: { log: Paged<Email
             // Kopia follows the recipient: "a@x (kopia: b@x)".
             case "recipient":
               return formatRecipients(entry.recipient, entry.cc);
-            case "status": {
-              const pill = EMAIL_STATUS_PILL[entry.status];
-              return (
-                <span title={entry.error ?? undefined}>
-                  <StatusPill status={pill.status} label={pill.label} compact />
-                </span>
-              );
-            }
+            case "status":
+              return <EmailStatus entry={entry} />;
             case "id":
               if (entry.status !== "failed" || entry.documentType === "alert_digest") return null;
               return (

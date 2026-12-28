@@ -1432,6 +1432,8 @@ Varje kalkyl sparar dessutom de inställningar den kördes med, och visar dem ö
 
 Under **E-post (SMTP)** på inställningssidan anges den externa SMTP-server som används för utgående e-post. Förfrågningar, inköpsordrar, offerter och orderbekräftelser skickas som PDF-bilagor direkt från respektive kort (se [Inköp](/hjalp/inkop) och [Försäljning](/hjalp/forsaljning)).
 
+Varje användare kan i stället skicka dokumenten med [sitt eget e-postprogram](/hjalp/komma-igang#skicka-med-ditt-eget-e-postprogram). Då behövs inga uppgifter här, men den dagliga sammanställningen, påminnelser till flera leverantörer på en gång och mejl från mobildelen kräver dem.
+
 Fälten är:
 
 - **Server (host)** och **Port** — SMTP-serverns adress och port.
@@ -1454,6 +1456,7 @@ Testmejlet använder de sparade uppgifterna, så knappen är avstängd ("Spara �
 
 - Status är **Skickat** eller **Misslyckat**. Håll muspekaren över statusen för felmeddelandet.
 - Varje utskick loggas, även misslyckade.
+- **Eget e-postprogram** under statusen betyder att en användare skickade mejlet med [sitt eget e-postprogram](/hjalp/komma-igang#skicka-med-ditt-eget-e-postprogram) och svarade att det har gått. Tiden är när användaren svarade.
 - Sök på mottagare eller ämne, och filtrera på dokumenttyp och status.
 
 Dokumentkolumnen länkar till respektive order/förfrågan/faktura. En betalningspåminnelse länkar till fakturan den gäller, och en avvikelserapport till [avvikelsen](/hjalp/kvalitet#skriva-ut-och-skicka). Varje kort visar också sina egna utskick under rubriken **E-post**.

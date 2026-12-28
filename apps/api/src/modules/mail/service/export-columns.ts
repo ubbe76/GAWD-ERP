@@ -32,6 +32,7 @@ export interface EmailLogExportRow {
   cc?: string[] | null;
   subject: string;
   status: EmailStatus;
+  ownClient: boolean;
 }
 
 export const emailLogExportColumns: CsvColumn<EmailLogExportRow>[] = [
@@ -41,5 +42,6 @@ export const emailLogExportColumns: CsvColumn<EmailLogExportRow>[] = [
   // Kopia (inquiry / purchase order) — its own column in the export.
   { label: "Kopia", value: (r) => (r.cc ?? []).join(", ") },
   { label: "Ämne", value: (r) => r.subject },
-  { label: "Status", value: (r) => EMAIL_STATUS_LABELS[r.status] },
+  // Eget e-postprogram: sent by the user, on their own word.
+  { label: "Status", value: (r) => (r.ownClient ? "Skickat från eget e-postprogram" : EMAIL_STATUS_LABELS[r.status]) },
 ];

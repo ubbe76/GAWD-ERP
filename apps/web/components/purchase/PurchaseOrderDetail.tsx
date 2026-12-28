@@ -58,6 +58,8 @@ import {
 import { alreadyOnDocumentText } from "../../lib/orderRowDuplicates";
 import { DocumentIdentity } from "../documents/DocumentIdentity";
 import { StatusStepper } from "../documents/StatusStepper";
+import { WaitingDrafts } from "../mail/MailDraft";
+import type { EmailDraft } from "../../lib/mailDraft";
 import { CardTabs, type CardTab } from "../documents/CardTabs";
 import { HeaderCell, HeaderEditor, HeaderValue } from "../documents/HeaderEditor";
 import { DocumentTotals } from "../documents/DocumentTotals";
@@ -89,6 +91,8 @@ interface PurchaseOrderDetailProps {
   // Programramen steg 3: the card's head and its other tabs, from the page.
   pageTitle: string;
   help?: ReactNode;
+  // Eget e-postprogram: mails nobody has answered for.
+  drafts?: EmailDraft[];
   tabs?: CardTab[];
 }
 
@@ -122,7 +126,7 @@ const ACTION_ENDPOINTS: Record<PurchaseAction, string> = {
   close: "close",
 };
 
-export function PurchaseOrderDetail({ order, rows, locations, registers, pageTitle, help, tabs = [] }: PurchaseOrderDetailProps) {
+export function PurchaseOrderDetail({ order, rows, locations, registers, pageTitle, help, drafts = [], tabs = [] }: PurchaseOrderDetailProps) {
   const router = useRouter();
   const pill = PURCHASE_ORDER_STATUS_PILL[order.status];
   // Rows stay editable until the order is fully received/closed/cancelled;
@@ -592,6 +596,7 @@ export function PurchaseOrderDetail({ order, rows, locations, registers, pageTit
         titleHref={`/leverantorer/${order.supplierId}`}
         steps={<StatusStepper {...purchaseSteps(order)} />}
       />
+      <WaitingDrafts drafts={drafts} />
 
       {supplierChange && (
         <FormNotice style={{ marginBottom: 12 }}>

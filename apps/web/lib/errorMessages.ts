@@ -671,7 +671,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "over-credit": "Krediterat antal skulle överstiga fakturerat antal på orderraden.",
   "nothing-to-remind": "Fakturan har inget öppet belopp att påminna om.",
   "reminder-fee-already-charged": "Påminnelseavgift är redan debiterad på fakturan.",
-  "smtp-not-configured": "E-post är inte inställt — ange e-postservern under Systeminställningar.",
+  "smtp-not-configured": "E-post är inte inställt i gawd — ange e-postservern under Systeminställningar, eller öppna mejlet i ditt e-postprogram.",
   "mail-send": "E-postmeddelandet kunde inte skickas. Försök igen eller kontrollera e-postinställningarna.",
   "payment-exceeds-open-amount": "Beloppet överstiger fakturans öppna belopp.",
   "verification-already-reversed": "Verifikatet har redan en omföring.",
@@ -1306,6 +1306,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "supplier-invoice-file-not-found": "Underlaget finns inte längre — ladda om sidan.",
   "invalid-supplier-invoice-file-type": serverMessage("Filtypen stöds inte — ladda upp PDF, JPEG eller PNG."),
   "supplier-invoice-file-locked": serverMessage("Underlaget kan bara tas bort medan fakturan är ett utkast."),
+  "email-draft-not-found": "Någon har redan svarat om mejlet — ladda om sidan.",
   "email-log-entry-not-found": "Meddelandet finns inte längre i e-postloggen — ladda om sidan.",
   // Manufacturing, costing and planning.
   "manufacturing-order-not-found": "Tillverkningsordern finns inte längre — ladda om sidan.",

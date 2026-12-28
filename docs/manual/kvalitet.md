@@ -182,6 +182,7 @@ Utskicket under **E-post**:
 
 - Rapporten skickas som PDF-bilaga med **Skicka reklamationsbesked** (eller **Skicka reklamation** / **Skicka avvikelserapport**) eller varianten **… med analys och åtgärd**.
 - Mottagaren är förvald till kundens eller leverantörens kontakt.
+- **Öppna i e-postprogram** i dialogen gör mejlet klart så att du skickar det från [ditt eget e-postprogram](/hjalp/komma-igang#skicka-med-ditt-eget-e-postprogram).
 - Utskicket loggas i [E-postloggen](/hjalp/system#e-postlogg) och på kortet, men ändrar inte ärendets status. Det går i alla statusar.
 - **Skicka om** i E-postloggen kräver rättigheten **Kvalitet**.
 

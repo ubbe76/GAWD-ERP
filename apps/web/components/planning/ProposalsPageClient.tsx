@@ -1202,6 +1202,7 @@ export function ProposalsPageClient({ pageSize, area }: { pageSize: number; area
             label: "Maila",
             modalTitle: `Skicka ${mailTarget.orderNumber} via e-post`,
             endpoint: `/api/v1/purchase-orders/${mailTarget.id}/send-email`,
+            draft: { document: "purchase_order", documentId: mailTarget.id },
             filesHref: `/api/v1/purchase-orders/${mailTarget.id}/document-files`,
             ccSupplierId: mailTarget.supplierId,
             mail: {

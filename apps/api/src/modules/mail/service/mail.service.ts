@@ -2,7 +2,8 @@ import nodemailer from "nodemailer";
 import type { EmailDocumentType, ListEmailLogQuery, MailTemplateLanguage } from "@navet/shared";
 import type { SmtpConfig, SystemService } from "../../system/service/system.service.js";
 import type { MailRepository } from "../repository/mail.repository.js";
-import { SIGNATURE_LOGO_CID, signMail, type MailSignatureService } from "./mail-signature.js";
+import { composeMail } from "./mail-compose.js";
+import type { MailSignatureService } from "./mail-signature.js";
 
 export class SmtpNotConfiguredError extends Error {
   constructor() {
@@ -27,21 +28,6 @@ export class EmailLogEntryNotFoundError extends Error {
     super(`Email log entry ${id} not found`);
     this.name = "EmailLogEntryNotFoundError";
   }
-}
-
-// The copy as sent: trimmed, without duplicates (case-insensitive) and
-// without the recipient itself.
-export function normalizeCc(cc: string[] | undefined, to: string): string[] {
-  const seen = new Set([to.trim().toLowerCase()]);
-  const result: string[] = [];
-  for (const raw of cc ?? []) {
-    const address = raw.trim();
-    const key = address.toLowerCase();
-    if (!address || seen.has(key)) continue;
-    seen.add(key);
-    result.push(address);
-  }
-  return result;
 }
 
 // E-postsignatur: who sends a document mail, and in which language (the
@@ -94,6 +80,25 @@ export interface OutgoingMail {
   documentRevision?: number | null;
 }
 
+// The mail as email_log (and an unanswered draft, email_drafts) keeps it.
+// `cc` is the copy as composed (composeMail).
+export function loggedMail(mail: OutgoingMail, cc: string[]) {
+  return {
+    documentType: mail.documentType,
+    documentId: mail.documentId,
+    recipient: mail.to,
+    cc,
+    subject: mail.subject,
+    message: mail.message,
+    attachDrawings: (mail.attachedFiles?.length ?? 0) > 0,
+    attachedFiles: mail.attachedFiles ?? null,
+    showConfigurationPrices: mail.showConfigurationPrices ?? null,
+    includeDetails: mail.includeDetails ?? null,
+    senderId: mail.sender?.userId ?? null,
+    documentRevision: mail.documentRevision ?? null,
+  };
+}
+
 // Minimal slice of nodemailer's Transporter — lets tests inject a fake
 // transport instead of talking SMTP.
 export interface MailTransport {
@@ -138,25 +143,7 @@ export function createMailService(
       const fromEmail = config.fromEmail || config.user;
       const from = config.fromName ? `"${config.fromName.replace(/"/g, "")}" <${fromEmail}>` : fromEmail;
       const transport = transportFactory(config);
-      const cc = normalizeCc(mail.cc, mail.to);
-      const senderId = mail.sender?.userId ?? null;
-      // The sender's signature (only for a mail without its own HTML part).
-      const signature =
-        mail.sender && signatures && mail.html === undefined
-          ? await signatures.forSending(mail.sender.userId, mail.sender.language)
-          : null;
-      const signed = signature ? signMail(mail.message, signature) : null;
-      const attachments: { filename: string; content: Buffer; cid?: string; contentType?: string }[] = [
-        ...(mail.attachments ?? []),
-      ];
-      if (signed?.logo) {
-        attachments.push({
-          filename: signed.logo.filename,
-          content: signed.logo.content,
-          cid: SIGNATURE_LOGO_CID,
-          contentType: signed.logo.contentType,
-        });
-      }
+      const { cc, text, html, attachments } = await composeMail(mail, signatures);
 
       try {
         await transport.sendMail({
@@ -164,47 +151,17 @@ export function createMailService(
           to: mail.to,
           cc: cc.length > 0 ? cc : undefined,
           subject: mail.subject,
-          text: signed ? signed.text : mail.message,
-          html: signed ? signed.html : mail.html,
+          text,
+          html,
           attachments: attachments.length > 0 ? attachments : undefined,
         });
       } catch (err) {
         const cause = err instanceof Error ? err.message : String(err);
-        const failed = await repo.logEmail({
-          documentType: mail.documentType,
-          documentId: mail.documentId,
-          recipient: mail.to,
-          cc,
-          subject: mail.subject,
-          message: mail.message,
-          attachDrawings: (mail.attachedFiles?.length ?? 0) > 0,
-          attachedFiles: mail.attachedFiles ?? null,
-          showConfigurationPrices: mail.showConfigurationPrices ?? null,
-          includeDetails: mail.includeDetails ?? null,
-          senderId,
-          documentRevision: mail.documentRevision ?? null,
-          status: "failed",
-          error: cause,
-        });
+        const failed = await repo.logEmail({ ...loggedMail(mail, cc), status: "failed", error: cause });
         throw new MailSendError(cause, failed.id);
       }
 
-      return repo.logEmail({
-        documentType: mail.documentType,
-        documentId: mail.documentId,
-        recipient: mail.to,
-        cc,
-        subject: mail.subject,
-        message: mail.message,
-        attachDrawings: (mail.attachedFiles?.length ?? 0) > 0,
-        attachedFiles: mail.attachedFiles ?? null,
-        showConfigurationPrices: mail.showConfigurationPrices ?? null,
-        includeDetails: mail.includeDetails ?? null,
-        senderId,
-        documentRevision: mail.documentRevision ?? null,
-        status: "sent",
-        error: null,
-      });
+      return repo.logEmail({ ...loggedMail(mail, cc), status: "sent", error: null });
     },
 
     async sendTestMail(to: string) {

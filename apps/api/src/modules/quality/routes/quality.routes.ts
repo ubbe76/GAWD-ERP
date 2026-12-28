@@ -64,37 +64,38 @@ const CSV_COLUMNS = (seePrices: boolean): CsvColumn<DeviationListRow>[] => [
   { label: "Tillverkningsorder", value: (r) => r.manufacturingOrderNumber },
 ];
 
+// Exported for the drafts (mail-draft.routes.ts): the same mail, the same refusals.
+export function qualityError(err: unknown, reply: Reply) {
+  if (
+    err instanceof DeviationNotFoundError ||
+    err instanceof DeviationCostNotFoundError ||
+    err instanceof DeviationLinkNotFoundError ||
+    err instanceof DeviationFileNotFoundError
+  ) {
+    return reply.code(404).send(errorBody(err));
+  }
+  if (err instanceof DeviationLinkMismatchError) return reply.code(400).send({ ...errorBody(err), field: err.field });
+  if (err instanceof DeviationReasonNotApplicableError || err instanceof InvalidDeviationFileTypeError) {
+    return reply.code(400).send(errorBody(err));
+  }
+  if (err instanceof DeviationCloseRequirementsError) return reply.code(409).send({ ...errorBody(err), missing: err.missing });
+  if (
+    err instanceof DeviationLinkNotAllowedError ||
+    err instanceof DeviationNotEditableError ||
+    err instanceof InvalidStatusTransitionError ||
+    err instanceof SmtpNotConfiguredError
+  ) {
+    return reply.code(409).send(errorBody(err));
+  }
+  if (err instanceof MailSendError) return reply.code(502).send(errorBody(err));
+  throw err;
+}
+
 export async function qualityRoutes(app: FastifyInstance, opts: { service: QualityService }) {
   const { service } = opts;
 
   function isFileTooLarge(err: unknown): boolean {
     return typeof err === "object" && err !== null && (err as { code?: unknown }).code === "FST_REQ_FILE_TOO_LARGE";
-  }
-
-  function qualityError(err: unknown, reply: Reply) {
-    if (
-      err instanceof DeviationNotFoundError ||
-      err instanceof DeviationCostNotFoundError ||
-      err instanceof DeviationLinkNotFoundError ||
-      err instanceof DeviationFileNotFoundError
-    ) {
-      return reply.code(404).send(errorBody(err));
-    }
-    if (err instanceof DeviationLinkMismatchError) return reply.code(400).send({ ...errorBody(err), field: err.field });
-    if (err instanceof DeviationReasonNotApplicableError || err instanceof InvalidDeviationFileTypeError) {
-      return reply.code(400).send(errorBody(err));
-    }
-    if (err instanceof DeviationCloseRequirementsError) return reply.code(409).send({ ...errorBody(err), missing: err.missing });
-    if (
-      err instanceof DeviationLinkNotAllowedError ||
-      err instanceof DeviationNotEditableError ||
-      err instanceof InvalidStatusTransitionError ||
-      err instanceof SmtpNotConfiguredError
-    ) {
-      return reply.code(409).send(errorBody(err));
-    }
-    if (err instanceof MailSendError) return reply.code(502).send(errorBody(err));
-    throw err;
   }
 
   const seePrices = (req: { user?: Parameters<typeof canSeePrices>[0] }) => (req.user ? canSeePrices(req.user) : false);

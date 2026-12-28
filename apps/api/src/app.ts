@@ -4,6 +4,7 @@ import fastifyMultipart from "@fastify/multipart";
 import Fastify from "fastify";
 import { eq } from "drizzle-orm";
 import { customers, db, type Db } from "@navet/db";
+import { EMAIL_DRAFT_ID_HEADER } from "@navet/shared";
 import { createArticleRepository, insertArticle, writeStandardCostInTx } from "./modules/article/repository/article.repository.js";
 import { insertBomRows } from "./modules/article/repository/bom-write.js";
 import { createArticleService, type AbcClassReader, type VariantOfReader } from "./modules/article/service/article.service.js";
@@ -80,10 +81,13 @@ import { leasingContractRoutes } from "./modules/economy/routes/leasing-contract
 import { priceAdjustmentRoutes } from "./modules/price-adjustment/routes/price-adjustment.routes.js";
 import { createPriceAdjustmentService } from "./modules/price-adjustment/service/price-adjustment.service.js";
 import { yearEndRoutes } from "./modules/economy/routes/year-end.routes.js";
+import { createMailDraftsRepository } from "./modules/mail/repository/mail-drafts.repository.js";
 import { createMailRepository } from "./modules/mail/repository/mail.repository.js";
 import { createMailService, type MailTransportFactory } from "./modules/mail/service/mail.service.js";
 import { createDocumentPdfService } from "./modules/mail/service/document-pdf.js";
+import { mailDraftRoutes } from "./modules/mail/routes/mail-draft.routes.js";
 import { mailRoutes } from "./modules/mail/routes/mail.routes.js";
+import { createMailDraftsService } from "./modules/mail/service/mail-drafts.service.js";
 import { mailTemplatesRoutes } from "./modules/mail/routes/mail-templates.routes.js";
 import { mailSignatureRoutes } from "./modules/mail/routes/mail-signature.routes.js";
 import { createMailSignatureService } from "./modules/mail/service/mail-signature.js";
@@ -278,6 +282,8 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
     // @fastify/cors 11 allows only GET/HEAD/POST unless told otherwise; the
     // web on its own host (NEXT_PUBLIC_API_URL) also sends PUT/PATCH/DELETE.
     methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
+    // A file the web saves itself: its name, and an e-mail draft's id.
+    exposedHeaders: ["Content-Disposition", EMAIL_DRAFT_ID_HEADER],
   });
   // 20MB covers article drawings (PDF/JPEG/PNG); the logo route caps itself
   // at 2MB per request.
@@ -957,6 +963,15 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
     pdf: documentPdfService,
     mail: mailService,
   });
+  // Eget e-postprogram: the document mails as a file to send oneself.
+  const mailDraftsService = createMailDraftsService({
+    repo: createMailDraftsRepository(database),
+    signatures: mailSignatureService,
+    purchase: purchaseService,
+    sales: salesService,
+    invoices: invoiceService,
+    quality: qualityService,
+  });
   // Rapporter (F1) — read-only derived reports, admin-only in the routes.
   // costingService supplies the self cost the margin report measures against;
   // the quality service the leveransprecision's kvalitetsdel.
@@ -1349,6 +1364,13 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
           mailRoutes,
           { service: mailService, purchaseService, salesService, invoiceService, qualityService },
           // Skicka om narrows per document type (resendAccessRule).
+          { read: office, write: ["inkop", "forsaljning", "kvalitet"] }
+        );
+        // Eget e-postprogram: the drafts, with the same rules.
+        await registerModule(
+          protectedRoutes,
+          mailDraftRoutes,
+          { service: mailDraftsService },
           { read: office, write: ["inkop", "forsaljning", "kvalitet"] }
         );
       });

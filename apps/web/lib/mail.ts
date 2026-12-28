@@ -1,5 +1,6 @@
 import { apiFetch, apiGet } from "./api";
 import { documentLanguageOf, type DocumentLanguage } from "./documentLanguage";
+import type { EmailDraft } from "./mailDraft";
 import type { Customer, EmailLogEntry, Paged, PartnerContact, PurchaseOrder, Supplier } from "./types";
 
 // Send history for one document card, newest first.
@@ -9,6 +10,12 @@ export async function getDocumentEmails(documentId: string, cookieHeader: string
     cookieHeader
   ).catch(() => null);
   return result?.rows ?? [];
+}
+
+// The document's drafts opened in a user's own mail program and not answered
+// for yet, newest first.
+export async function getDocumentDrafts(documentId: string, cookieHeader: string | undefined): Promise<EmailDraft[]> {
+  return apiGet<EmailDraft[]>(`/api/v1/email-drafts?documentId=${documentId}`, cookieHeader).catch(() => []);
 }
 
 // Default recipient for the send dialog: the partner's primary contact's

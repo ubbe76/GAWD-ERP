@@ -94,6 +94,7 @@ export function CreatedInquiriesPanel({
             label: "Maila",
             modalTitle: `Skicka ${mailTarget.inquiryNumber} via e-post`,
             endpoint: `/api/v1/inquiries/${mailTarget.id}/send-email`,
+            draft: { document: "inquiry", documentId: mailTarget.id },
             filesHref: `/api/v1/inquiries/${mailTarget.id}/document-files`,
             ccSupplierId: mailTarget.supplierId,
             mail: {

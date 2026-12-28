@@ -167,6 +167,16 @@ function customerChangeError(err: unknown, reply: FastifyReply) {
   throw err;
 }
 
+// Exported for the drafts (mail-draft.routes.ts): the same mail, the same refusals.
+export function salesOrderMailError(err: unknown, reply: { code: (n: number) => { send: (b: unknown) => unknown } }) {
+  if (err instanceof SalesOrderNotFoundError) return reply.code(404).send(errorBody(err));
+  if (err instanceof InvalidStatusTransitionError || err instanceof SmtpNotConfiguredError) {
+    return reply.code(409).send(errorBody(err));
+  }
+  if (err instanceof MailSendError) return reply.code(502).send(errorBody(err));
+  throw err;
+}
+
 export async function salesRoutes(app: FastifyInstance, opts: { service: SalesService }) {
   const { service } = opts;
 
@@ -764,12 +774,7 @@ export async function salesRoutes(app: FastifyInstance, opts: { service: SalesSe
     try {
       return await service.sendSalesOrderEmail(req.params.id, input, req.user!.id);
     } catch (err) {
-      if (err instanceof SalesOrderNotFoundError) return reply.code(404).send(errorBody(err));
-      if (err instanceof InvalidStatusTransitionError || err instanceof SmtpNotConfiguredError) {
-        return reply.code(409).send(errorBody(err));
-      }
-      if (err instanceof MailSendError) return reply.code(502).send(errorBody(err));
-      throw err;
+      return salesOrderMailError(err, reply);
     }
   });
 

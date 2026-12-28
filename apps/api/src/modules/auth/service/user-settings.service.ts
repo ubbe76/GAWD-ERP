@@ -48,6 +48,8 @@ const DOCUMENT_TABS_KEY = "document_tabs";
 const NAV_PANEL_COLLAPSED_KEY = "nav_panel_collapsed";
 // Namn under ikonerna: absent (or a removed size) = "off".
 const NAV_LABELS_KEY = "nav_labels";
+// Skicka e-post med: "own" = the user's own mail program; anything else gawd.
+const MAIL_CLIENT_KEY = "mail_client";
 const LIST_COLUMNS_KEY = "list_columns";
 const OPEN_TABS_KEY = "open_tabs";
 
@@ -234,6 +236,7 @@ export function createUserSettingsService(repo: UserSettingsRepository) {
       documentTabs: byKey.get(DOCUMENT_TABS_KEY) !== "false",
       navPanelCollapsed: byKey.get(NAV_PANEL_COLLAPSED_KEY) === "true",
       navLabels: decodeNavLabels(byKey.get(NAV_LABELS_KEY)),
+      mailClient: byKey.get(MAIL_CLIENT_KEY) === "own" ? "own" : "gawd",
     };
   }
 
@@ -294,6 +297,9 @@ export function createUserSettingsService(repo: UserSettingsRepository) {
       }
       if (input.navLabels !== undefined) {
         await repo.upsert(userId, NAV_LABELS_KEY, input.navLabels);
+      }
+      if (input.mailClient !== undefined) {
+        await repo.upsert(userId, MAIL_CLIENT_KEY, input.mailClient);
       }
       if (input.density !== undefined) {
         await repo.upsert(userId, DENSITY_KEY, input.density);

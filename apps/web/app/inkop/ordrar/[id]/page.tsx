@@ -11,7 +11,7 @@ import { DeviationsSection } from "../../../../components/quality/DeviationsSect
 import { AuditTrailSection } from "../../../../components/system/AuditTrailSection";
 import { documentLanguageOf } from "../../../../lib/documentLanguage";
 import { apiGet } from "../../../../lib/api";
-import { getDocumentEmails } from "../../../../lib/mail";
+import { getDocumentDrafts, getDocumentEmails } from "../../../../lib/mail";
 import type {
   PurchaseDispatch,
   PurchaseOrder,
@@ -29,12 +29,13 @@ export default async function PurchaseOrderDetailPage(props: { params: Promise<{
   const order = await apiGet<PurchaseOrder>(`/api/v1/purchase-orders/${params.id}`, cookieHeader).catch(() => null);
   if (!order) notFound();
 
-  const [rows, receipts, dispatches, locations, emails, deliveryTerms, paymentTerms, carriers] = await Promise.all([
+  const [rows, receipts, dispatches, locations, emails, drafts, deliveryTerms, paymentTerms, carriers] = await Promise.all([
     apiGet<PurchaseOrderRow[]>(`/api/v1/purchase-orders/${params.id}/rows`, cookieHeader),
     apiGet<PurchaseReceipt[]>(`/api/v1/purchase-orders/${params.id}/receipts`, cookieHeader),
     apiGet<PurchaseDispatch[]>(`/api/v1/purchase-orders/${params.id}/dispatches`, cookieHeader),
     apiGet<StockLocation[]>("/api/v1/stock/locations", cookieHeader),
     getDocumentEmails(order.id, cookieHeader),
+    getDocumentDrafts(order.id, cookieHeader),
     apiGet<RegisterEntry[]>("/api/v1/delivery-terms", cookieHeader),
     apiGet<RegisterEntry[]>("/api/v1/payment-terms", cookieHeader),
     apiGet<RegisterEntry[]>("/api/v1/carriers", cookieHeader),
@@ -55,6 +56,7 @@ export default async function PurchaseOrderDetailPage(props: { params: Promise<{
           locations={locations}
           registers={{ deliveryTerms, paymentTerms, carriers }}
           pageTitle={`Inköpsorder ${order.orderNumber}`}
+          drafts={drafts}
           help={<HelpLink chapter="inkop" anchor="inkopsorder" label="Hjälp om inköpsorder" />}
           tabs={[
             {
@@ -103,6 +105,7 @@ export default async function PurchaseOrderDetailPage(props: { params: Promise<{
                     label: "Skicka via e-post",
                     modalTitle: `Skicka ${order.orderNumber} via e-post`,
                     endpoint: `/api/v1/purchase-orders/${order.id}/send-email`,
+                    draft: { document: "purchase_order", documentId: order.id },
                     filesHref: `/api/v1/purchase-orders/${order.id}/document-files`,
                     ccSupplierId: order.supplierId,
                     mail: {

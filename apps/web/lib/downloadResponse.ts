@@ -5,7 +5,7 @@
 export async function saveResponse(res: Response, fallbackStem: string): Promise<string> {
   const named = dispositionFileName(res.headers.get("Content-Disposition") ?? "");
   const type = res.headers.get("Content-Type") ?? "";
-  const extension = type.includes("zip") ? "zip" : type.includes("csv") ? "csv" : "xlsx";
+  const extension = type.includes("zip") ? "zip" : type.includes("csv") ? "csv" : type.includes("rfc822") ? "eml" : "xlsx";
   const url = URL.createObjectURL(await res.blob());
   const link = document.createElement("a");
   link.href = url;

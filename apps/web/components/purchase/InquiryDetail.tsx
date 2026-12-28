@@ -33,6 +33,8 @@ import { Form, FormActions, FormError, FormHint, FormNotice, FormRow, FormSaved 
 import { apiErrorMessage } from "../../lib/errorMessages";
 import { DocumentIdentity } from "../documents/DocumentIdentity";
 import { StatusStepper } from "../documents/StatusStepper";
+import { WaitingDrafts } from "../mail/MailDraft";
+import type { EmailDraft } from "../../lib/mailDraft";
 import { CardTabs, type CardTab } from "../documents/CardTabs";
 import { HeaderCell, HeaderEditor, HeaderValue } from "../documents/HeaderEditor";
 import { useInquiryRowEntry } from "./InquiryRowEntry";
@@ -44,6 +46,8 @@ interface InquiryDetailProps {
   // Programramen steg 3: the card's head and its other tabs, from the page.
   pageTitle: string;
   help?: ReactNode;
+  // Eget e-postprogram: mails nobody has answered for.
+  drafts?: EmailDraft[];
   tabs?: CardTab[];
 }
 
@@ -68,7 +72,7 @@ function isLegoRow(row: InquiryRow): boolean {
 
 // Förfrågansdetalj — rows stay editable through "answered" (that's when
 // supplier prices are filled in); ordered/cancelled inquiries are frozen.
-export function InquiryDetail({ inquiry, rows, registers, pageTitle, help, tabs = [] }: InquiryDetailProps) {
+export function InquiryDetail({ inquiry, rows, registers, pageTitle, help, drafts = [], tabs = [] }: InquiryDetailProps) {
   const router = useRouter();
   const pill = INQUIRY_STATUS_PILL[inquiry.status];
   const editable = inquiry.status === "draft" || inquiry.status === "sent" || inquiry.status === "answered";
@@ -328,6 +332,7 @@ export function InquiryDetail({ inquiry, rows, registers, pageTitle, help, tabs 
         titleHref={`/leverantorer/${inquiry.supplierId}`}
         steps={<StatusStepper {...inquirySteps(inquiry)} />}
       />
+      <WaitingDrafts drafts={drafts} />
 
       {editable && canInkop ? (
         <InquiryHeaderEditor

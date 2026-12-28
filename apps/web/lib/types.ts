@@ -4338,6 +4338,9 @@ export interface EmailLogEntry {
   // The document's revision as sent (quote/order confirmation, 0251); null =
   // not applicable or sent before the column existed.
   documentRevision?: number | null;
+  // Sent from the user's own mail program (0265): the time is when they
+  // answered that it was sent.
+  ownClient?: boolean;
 }
 
 export interface ApiClient {

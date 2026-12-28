@@ -1,6 +1,7 @@
 import { apiGet } from "./api";
 import type { ListColumns, TableDensity } from "./listColumns";
 import { hasFavoritesCard } from "./overviewCards";
+import { mailClientOf, type MailClient } from "./mailDraft";
 import { navLabelsOf, type NavLabels } from "./navLabels";
 
 // Favoriter: the user's own shortcuts at the top of the sidebar, stored as
@@ -53,6 +54,8 @@ export interface ShellSettings extends FavoritesState {
   navPanelCollapsed: boolean;
   // Namn under ikonerna; default off.
   navLabels: NavLabels;
+  // Skicka e-post med: gawd (default) or the user's own mail program.
+  mailClient: MailClient;
 }
 
 export async function loadShellSettings(cookieHeader: string | undefined): Promise<ShellSettings> {
@@ -66,6 +69,7 @@ export async function loadShellSettings(cookieHeader: string | undefined): Promi
     documentTabs: true,
     navPanelCollapsed: false,
     navLabels: "off",
+    mailClient: "gawd",
   };
   if (!cookieHeader) return fallback;
   try {
@@ -79,6 +83,7 @@ export async function loadShellSettings(cookieHeader: string | undefined): Promi
       documentTabs?: boolean;
       navPanelCollapsed?: boolean;
       navLabels?: string;
+      mailClient?: string;
     }>("/api/v1/me/settings", cookieHeader);
     return {
       favorites: settings.favorites ?? null,
@@ -90,6 +95,7 @@ export async function loadShellSettings(cookieHeader: string | undefined): Promi
       documentTabs: settings.documentTabs !== false,
       navPanelCollapsed: settings.navPanelCollapsed === true,
       navLabels: navLabelsOf(settings.navLabels),
+      mailClient: mailClientOf(settings.mailClient),
     };
   } catch {
     return fallback;

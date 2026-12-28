@@ -7,7 +7,8 @@ import { HelpLink } from "../../../../components/ui/HelpLink";
 import { apiGet } from "../../../../lib/api";
 import { deviationMailKind, type MailTextRequest } from "../../../../lib/mailText";
 import { documentLanguageOf } from "../../../../lib/documentLanguage";
-import { getDefaultRecipient, getDocumentEmails } from "../../../../lib/mail";
+import { WaitingDrafts } from "../../../../components/mail/MailDraft";
+import { getDefaultRecipient, getDocumentDrafts, getDocumentEmails } from "../../../../lib/mail";
 import { DEVIATION_TYPE_LABELS, getResponsibleCandidates, type Deviation, type DeviationReason } from "../../../../lib/quality";
 import shellStyles from "../../../../components/AppShell.module.css";
 import { TopbarLink } from "../../../../components/ui/TopbarLink";
@@ -23,13 +24,14 @@ export default async function DeviationPage(props: { params: Promise<{ id: strin
   const deviation = await apiGet<Deviation>(`/api/v1/deviations/${id}`, cookieHeader).catch(() => null);
   if (!deviation) notFound();
 
-  const [reasons, responsible, emails] = await Promise.all([
+  const [reasons, responsible, emails, drafts] = await Promise.all([
     apiGet<DeviationReason[]>("/api/v1/deviation-reasons", cookieHeader),
     getResponsibleCandidates(
       cookieHeader,
       deviation.responsibleUserId ? [{ id: deviation.responsibleUserId, name: deviation.responsibleUserName ?? "–" }] : []
     ),
     getDocumentEmails(deviation.id, cookieHeader),
+    getDocumentDrafts(deviation.id, cookieHeader),
   ]);
   const partnerId = deviation.type === "customer" ? deviation.customerId : deviation.type === "supplier" ? deviation.supplierId : null;
   const defaultTo = partnerId
@@ -50,6 +52,7 @@ export default async function DeviationPage(props: { params: Promise<{ id: strin
     },
   };
   const endpoint = `/api/v1/deviations/${deviation.id}/email`;
+  const draft = { document: "deviation" as const, documentId: deviation.id };
 
   return (
     <AppShell>
@@ -67,6 +70,7 @@ export default async function DeviationPage(props: { params: Promise<{ id: strin
         </div>
       </div>
 
+      <WaitingDrafts drafts={drafts} />
       <DeviationCard key={deviation.updatedAt} deviation={deviation} reasons={reasons} responsible={responsible} />
 
       <MailSection
@@ -77,6 +81,7 @@ export default async function DeviationPage(props: { params: Promise<{ id: strin
             label: `Skicka ${lower}`,
             modalTitle: `Skicka ${lower} ${deviation.deviationNumber} via e-post`,
             endpoint,
+            draft,
             mail,
             extraBody: { includeDetails: false },
           },
@@ -84,6 +89,7 @@ export default async function DeviationPage(props: { params: Promise<{ id: strin
             label: `Skicka ${lower} med analys och åtgärd`,
             modalTitle: `Skicka ${lower} ${deviation.deviationNumber} med analys och åtgärd via e-post`,
             endpoint,
+            draft,
             mail,
             extraBody: { includeDetails: true },
           },
