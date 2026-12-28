@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useDocumentTabs } from "./tabs/DocumentTabs";
 import { apiFetch } from "../lib/api";
 import { isEmptyEntry, type ListColumns, type ListColumnsEntry, type TableDensity } from "../lib/listColumns";
+import type { MailClient } from "../lib/mailDraft";
 import { NAV_LABEL_SIZES, type NavLabels } from "../lib/navLabels";
 import { isEmbedded, type TabMessage } from "../lib/documentTabs";
 import { postToFrame } from "../lib/tabNavigation";
@@ -29,6 +30,9 @@ interface UserPrefsValue {
   // Namn under ikonerna: the rail's names and their size (off = icons only).
   navLabels: NavLabels;
   setNavLabels: (labels: NavLabels) => void;
+  // Skicka e-post med: which of a send dialog's two buttons comes first.
+  mailClient: MailClient;
+  setMailClient: (client: MailClient) => void;
 }
 
 const UserPrefsContext = createContext<UserPrefsValue>({
@@ -43,6 +47,8 @@ const UserPrefsContext = createContext<UserPrefsValue>({
   setNavPanelCollapsed: () => {},
   navLabels: "off",
   setNavLabels: () => {},
+  mailClient: "gawd",
+  setMailClient: () => {},
 });
 
 // The state is this tab's from the first render on: later server renders
@@ -56,6 +62,7 @@ export function UserPrefsProvider({
   initialDocumentTabs = true,
   initialNavPanelCollapsed = false,
   initialNavLabels = "off",
+  initialMailClient = "gawd",
   className,
   children,
 }: {
@@ -64,6 +71,7 @@ export function UserPrefsProvider({
   initialDocumentTabs?: boolean;
   initialNavPanelCollapsed?: boolean;
   initialNavLabels?: NavLabels;
+  initialMailClient?: MailClient;
   className?: string;
   children: ReactNode;
 }) {
@@ -72,6 +80,7 @@ export function UserPrefsProvider({
   const [documentTabs, setDocumentTabsState] = useState(initialDocumentTabs);
   const [navPanelCollapsed, setNavPanelCollapsedState] = useState(initialNavPanelCollapsed);
   const [navLabels, setNavLabelsState] = useState(initialNavLabels);
+  const [mailClient, setMailClientState] = useState(initialMailClient);
   // The tabs live in the root layout (they outlive this frame); they follow
   // the user's setting.
   const tabsControl = useDocumentTabs();
@@ -163,6 +172,14 @@ export function UserPrefsProvider({
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
+  const setMailClient = useCallback(
+    (client: MailClient) => {
+      setMailClientState(client);
+      save({ mailClient: client });
+    },
+    [save]
+  );
+
   const value = useMemo(
     () => ({
       density,
@@ -176,8 +193,10 @@ export function UserPrefsProvider({
       setNavPanelCollapsed,
       navLabels,
       setNavLabels,
+      mailClient,
+      setMailClient,
     }),
-    [density, setDensity, listColumns, setListColumns, setListFilter, documentTabs, setDocumentTabs, navPanelCollapsed, setNavPanelCollapsed, navLabels, setNavLabels]
+    [density, setDensity, listColumns, setListColumns, setListFilter, documentTabs, setDocumentTabs, navPanelCollapsed, setNavPanelCollapsed, navLabels, setNavLabels, mailClient, setMailClient]
   );
   return (
     <UserPrefsContext.Provider value={value}>

@@ -95,6 +95,14 @@ export const NAV_LABEL_SIZES = ["off", "small", "normal", "large"] as const;
 export type NavLabels = (typeof NAV_LABEL_SIZES)[number];
 export const navLabelsSchema = z.enum(NAV_LABEL_SIZES);
 
+// Skicka e-post med (2026-12-28, the user's wish): the send dialogs' first
+// button — gawd sends the mail, or gawd makes a draft the user opens in their
+// own mail program. Both buttons are always there. The web mirror is
+// apps/web/lib/mailDraft.ts.
+export const MAIL_CLIENTS = ["gawd", "own"] as const;
+export type MailClient = (typeof MAIL_CLIENTS)[number];
+export const mailClientSchema = z.enum(MAIL_CLIENTS);
+
 // Kolumner (punkt 6): per list page (keyed by its path, e.g.
 // "/forsaljning/ordrar") the columns the user hid and the widths they dragged
 // (content px). Column keys are the web table's own `key`s; one that no
@@ -171,6 +179,8 @@ export const userSettingsSchema = z.object({
   navPanelCollapsed: z.boolean(),
   // Namn under ikonerna; default off.
   navLabels: navLabelsSchema,
+  // Skicka e-post med; default gawd.
+  mailClient: mailClientSchema,
 });
 export type UserSettings = z.infer<typeof userSettingsSchema>;
 

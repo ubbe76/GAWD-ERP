@@ -60,7 +60,7 @@ import type {
 import type { PriceChainQuery, PriceMarkups, PriceResolution } from "./price-resolver.js";
 import type { RegisterReferenceReader } from "../../register/service/register.service.js";
 import { RegisterEntryNotFoundError } from "../../register/service/register.service.js";
-import { mailSender, type MailService } from "../../mail/service/mail.service.js";
+import { mailSender, type MailService, type OutgoingMail } from "../../mail/service/mail.service.js";
 import { formatBatchInfo, formatBatchLabel, formatQuantity, formatSerialInfo, type DocumentPdfService, type PalletCardPdfInput } from "../../mail/service/document-pdf.js";
 import { documentLanguageOf, localized, promisedFollowsRequested, rowPromisedFollowsRequested, splitLateFilter, UNKNOWN_BATCH_LABEL, type DocumentLanguage } from "@navet/shared";
 import { documentTexts } from "../../mail/service/document-texts.js";
@@ -1581,7 +1581,77 @@ export function createSalesService(
     return (await repo.findCustomerById(order.invoiceCustomerId)) ?? customer;
   }
 
+  // The order's mail, ready to go — sent by sendSalesOrderEmail, or handed over
+  // as a draft (Eget e-postprogram, mail-drafts.service.ts).
+  async function salesOrderMail(
+    orderId: string,
+    input: SendSalesOrderEmailInput & { files?: DocumentFileSelection },
+    senderId: string | null
+  ): Promise<OutgoingMail> {
+    const order = await repo.findSalesOrderById(orderId);
+    if (!order) throw new SalesOrderNotFoundError(orderId);
+    if (order.status === "cancelled" || order.status === "lost") {
+      throw new InvalidStatusTransitionError(`Cannot email an order in status "${order.status}"`);
+    }
+    // The order confirmation of a quote is what confirms it — a quote that
+    // has given an order (Order) is never confirmed itself; the
+    // confirmation is sent from the order. Nothing is sent.
+    if (input.variant === "confirmation" && order.status === "ordered") {
+      throw new QuoteAlreadyOrderedError(order.orderNumber);
+    }
+    // Visa tilläggspriser: the dialog's choice, else the customer's setting
+    // — logged on the email so Skicka om renders the same attachment even
+    // after the customer's setting changes.
+    const customer = await repo.findCustomerById(order.customerId);
+    const showPrices = input.showConfigurationPrices ?? customer!.showConfigurationPrices;
+    // The files are decided before a number is reserved: a file that is
+    // gone refuses the send.
+    const files = selectDocumentFiles(await documentFiles(orderId), input.files ?? mailFileSelection(input));
+    // Offerter (0138): the confirmation that confirms an OF- numbered quote
+    // is the order's first document — it carries the KO- number the
+    // confirmation will keep, reserved before the send (the status still
+    // changes only after SMTP succeeded). A failed send keeps the
+    // reservation for the next try; Förlorad/Makulera give the quote its
+    // OF- number back.
+    const reserved =
+      input.variant === "confirmation" && order.status === "quote" ? await repo.reserveOrderNumber(orderId) : null;
+    const attachment = await renderSalesOrderPdf(
+      reserved ? { ...order, orderNumber: reserved } : order,
+      input.variant,
+      showPrices,
+      customer
+    );
+    const attached = (await contentsOf(files)).map((file) => ({ filename: file.filename, content: file.data }));
+    return {
+      documentType: input.variant === "quote" ? "quote" : "order_confirmation",
+      documentId: orderId,
+      to: input.to,
+      subject: input.subject,
+      message: input.message,
+      attachments: dedupeAttachmentFilenames([attachment, ...attached]),
+      attachedFiles: loggedFileKeys(files),
+      showConfigurationPrices: showPrices,
+      sender: mailSender(senderId, documentLanguageOf(customer!.language)),
+      // The revision of the order as read and rendered above — Skicka om
+      // comes the same way and stamps the revision it sends, not the
+      // failed row's.
+      documentRevision: order.revision,
+    };
+  }
+
+  // The mail has gone. The order confirmation is what confirms a quote (quote
+  // → confirmed); one that moved on meanwhile (e.g. Förlorad) keeps its new
+  // status rather than being overwritten.
+  async function salesOrderMailSent(orderId: string, variant: SendSalesOrderEmailInput["variant"]) {
+    const confirmed = variant === "confirmation" ? await repo.updateStatus(orderId, "confirmed", null, "quote") : null;
+    return confirmed ?? repo.findSalesOrderById(orderId);
+  }
+
   return {
+    // Eget e-postprogram: see mail-drafts.service.ts.
+    salesOrderMail,
+    salesOrderMailSent,
+
     async createCustomer(input: CreateCustomerInput, userId: string | null = null) {
       await validateRegisterRefs(input);
       let created;
@@ -2852,62 +2922,8 @@ export function createSalesService(
       input: SendSalesOrderEmailInput & { files?: DocumentFileSelection },
       senderId: string | null = null
     ) {
-      const order = await repo.findSalesOrderById(orderId);
-      if (!order) throw new SalesOrderNotFoundError(orderId);
-      if (order.status === "cancelled" || order.status === "lost") {
-        throw new InvalidStatusTransitionError(`Cannot email an order in status "${order.status}"`);
-      }
-      // The order confirmation of a quote is what confirms it — a quote that
-      // has given an order (Order) is never confirmed itself; the
-      // confirmation is sent from the order. Nothing is sent.
-      if (input.variant === "confirmation" && order.status === "ordered") {
-        throw new QuoteAlreadyOrderedError(order.orderNumber);
-      }
-      // Visa tilläggspriser: the dialog's choice, else the customer's setting
-      // — logged on the email so Skicka om renders the same attachment even
-      // after the customer's setting changes.
-      const customer = await repo.findCustomerById(order.customerId);
-      const showPrices = input.showConfigurationPrices ?? customer!.showConfigurationPrices;
-      // The files are decided before a number is reserved: a file that is
-      // gone refuses the send.
-      const files = selectDocumentFiles(await documentFiles(orderId), input.files ?? mailFileSelection(input));
-      // Offerter (0138): the confirmation that confirms an OF- numbered quote
-      // is the order's first document — it carries the KO- number the
-      // confirmation will keep, reserved before the send (the status still
-      // changes only after SMTP succeeded). A failed send keeps the
-      // reservation for the next try; Förlorad/Makulera give the quote its
-      // OF- number back.
-      const reserved =
-        input.variant === "confirmation" && order.status === "quote" ? await repo.reserveOrderNumber(orderId) : null;
-      const attachment = await renderSalesOrderPdf(
-        reserved ? { ...order, orderNumber: reserved } : order,
-        input.variant,
-        showPrices,
-        customer
-      );
-      const attached = (await contentsOf(files)).map((file) => ({ filename: file.filename, content: file.data }));
-      await mail.sendMail({
-        documentType: input.variant === "quote" ? "quote" : "order_confirmation",
-        documentId: orderId,
-        to: input.to,
-        subject: input.subject,
-        message: input.message,
-        attachments: dedupeAttachmentFilenames([attachment, ...attached]),
-        attachedFiles: loggedFileKeys(files),
-        showConfigurationPrices: showPrices,
-        sender: mailSender(senderId, documentLanguageOf(customer!.language)),
-        // The revision of the order as read and rendered above — Skicka om
-        // comes the same way and stamps the revision it sends, not the
-        // failed row's.
-        documentRevision: order.revision,
-      });
-      if (input.variant === "confirmation" && order.status === "quote") {
-        // The mail is already sent; a quote that moved on meanwhile (e.g.
-        // Förlorad) keeps its new status rather than being overwritten.
-        const confirmed = await repo.updateStatus(orderId, "confirmed", null, "quote");
-        return confirmed ?? repo.findSalesOrderById(orderId);
-      }
-      return order;
+      await mail.sendMail(await salesOrderMail(orderId, input, senderId));
+      return salesOrderMailSent(orderId, input.variant);
     },
 
     // Skapa kundorder från offert: the quote stays and a new order is made

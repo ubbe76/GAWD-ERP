@@ -472,10 +472,11 @@ Skriv inget känsligt i ett meddelande till en terminal, för alla i verkstaden 
 
 ## Mina inställningar
 
-**Mina inställningar** öppnas från användarmenyn (knappen med dina initialer uppe till höger). Sidan gäller bara ditt eget konto och har fyra delar:
+**Mina inställningar** öppnas från användarmenyn (knappen med dina initialer uppe till höger). Sidan gäller bara ditt eget konto och har fem delar:
 
 - **Utseende och arbetssätt:** **Tema**, **Täthet**, **Flikar**, **Namn under ikonerna** och **Favoriter**. Det är samma val som i användarmenyn, som har kvar dem. Ett val sparas direkt och följer med dig mellan datorer.
 - **Byt lösenord:** se nedan.
+- **Skicka e-post med:** om mejlen går från gawd eller från ditt eget e-postprogram, se [Skicka med ditt eget e-postprogram](#skicka-med-ditt-eget-e-postprogram).
 - **E-postmallar:** texten som förifylls när du skickar ett dokument med e-post, se [E-postmallar](#e-postmallar).
 - **E-postsignatur:** en signatur med dina och företagets uppgifter under mejlen du skickar, se [E-postsignatur](#e-postsignatur).
 
@@ -490,6 +491,33 @@ Skriv **Nuvarande lösenord**, **Nytt lösenord** (minst 8 tecken) och **Upprepa
 - Har du glömt lösenordet kan en administratör sätta ett nytt under **System → Användare** (fältet **Nytt lösenord** när användaren ändras).
 
 > **Exempel:** Anna misstänker att någon har sett hennes lösenord och byter det under **Mina inställningar** på kontorsdatorn. Hon fortsätter arbeta där, men telefonen där hon också var inloggad loggas ut, och där loggar hon in med det nya lösenordet.
+
+### Skicka med ditt eget e-postprogram
+
+Ett dokument kan mejlas på två sätt. Båda knapparna finns i varje skickadialog:
+
+- **Skicka** (eller **Skicka med gawd**): gawd skickar mejlet direkt. Det kräver att en administratör har ställt in [E-post (SMTP)](/hjalp/system#e-post-smtp).
+- **Öppna i e-postprogram**: gawd gör mejlet klart med mottagare, ämne, text, signatur och bilagor. Du öppnar det i Outlook eller Apple Mail, kan ändra det och skickar det från din egen adress. Mejlet hamnar bland dina skickade, och det fungerar även utan E-post (SMTP).
+
+Under **Skicka e-post med** väljer du **gawd** eller **Mitt e-postprogram**. Valet avgör vilken knapp som står först, och den används när du trycker **Enter**. Det sparas direkt och gäller bara dig.
+
+Så skickar du med ditt eget program:
+
+1. Klicka på **Öppna i e-postprogram** i dialogen. Webbläsaren hämtar en fil med mejlet, till exempel *IO-1024.eml*.
+2. Öppna filen och skicka mejlet:
+   - **Outlook** öppnar det som ett utkast. Klicka på **Skicka**.
+   - **Apple Mail** visar det som ett mottaget mejl. Välj **Brev → Skicka igen** i menyn högst upp, så kan du ändra och skicka det.
+3. Svara på frågan **Har du skickat mejlet?** i gawd med **Ja, markera som skickat**.
+
+gawd kan inte se om mejlet har gått. Därför händer inget med dokumentet förrän du har svarat **Ja, markera som skickat**: en inköpsorder i **Utkast** blir **Skickad** först då, och en betalningspåminnelse registreras först då.
+
+- Svarar du **Inte än** ligger frågan kvar överst på dokumentets kort, även för dina kollegor. Där finns också **Nej, ta bort**, om mejlet aldrig skickades.
+- Utskicket står i [E-postloggen](/hjalp/system#e-postlogg) med **Eget e-postprogram** under statusen och tiden då du svarade.
+- Dokumentet i mejlet är som det var när du klickade på **Öppna i e-postprogram**. Ändrar du ordern innan du skickar mejlet tar du bort det med **Nej, ta bort** och gör ett nytt. Ändrar du mottagaren eller texten i e-postprogrammet syns det inte i gawd.
+- Konton med **Endast läsning** skickar inga dokument och har därför inte valet.
+- Några mejl skickas alltid med gawd: påminnelser till flera leverantörer på en gång, **Skicka om** i E-postloggen, den dagliga sammanställningen och det du skickar från [mobildelen](/hjalp/mobilen).
+
+> **Exempel:** Bo vill ha alla mejl till leverantörerna i sin egen Outlook och väljer **Mitt e-postprogram**. När han mejlar IO-1024 trycker han **Enter** i dialogen, öppnar *IO-1024.eml*, lägger till en rad om lossningen och skickar. Tillbaka i gawd svarar han **Ja, markera som skickat**, och ordern blir **Skickad**.
 
 ### E-postmallar
 
@@ -521,7 +549,7 @@ Platshållarna skrivs inom klammerparenteser och fylls i när dialogen öppnas:
 | `{giltig}` | **Giltig t.o.m.** | Offert |
 | `{leveransdatum}` | Leveransdatum | Orderbekräftelse, förfrågan, inköpsorder, påminnelserna till leverantören |
 | `{offertnummer}` | Offerten som ordern kommer från | Orderbekräftelse |
-| `{rader}` | Raderna som återstår att leverera, med antal och leveransdatum — fylls i när mejlet skickas, så i dialogen står `{rader}` kvar | Påminnelse om leverans |
+| `{rader}` | Raderna som återstår att leverera, med antal och leveransdatum — fylls i när mejlet skickas eller öppnas i ditt e-postprogram, så i dialogen står `{rader}` kvar | Påminnelse om leverans |
 
 - En platshållare som inte finns för dokumenttypen, eller som är felstavad, kan inte sparas. Mallen visar vilken det gäller.
 - Saknar dokumentet uppgiften blir platshållaren tom, så skriv till exempel inte *Hej {kontakt}!* om Er referens ofta saknas.

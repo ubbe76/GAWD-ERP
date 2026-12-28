@@ -53,6 +53,7 @@ import { GatedLink } from "../ui/GatedLink";
 import { Form, FormActions, FormError, FormHint, FormNotice, FormRow, FormStack } from "../ui/Form";
 import { mailAmount } from "../../lib/mailText";
 import { useMailText } from "../mail/useMailText";
+import { MailDraftOpened, MailFormActions, useMailSubmit } from "../mail/MailDraft";
 import { MailSignatureNote } from "../mail/MailSignatureNote";
 import { documentLanguageOf } from "../../lib/documentLanguage";
 import buttonStyles from "../ui/Button.module.css";
@@ -1051,29 +1052,28 @@ function ReminderDialog({
   // invoices (409 reminder-fee-currency otherwise).
   const feeNotAllowed = invoice.currency !== SEK;
   const [withFee, setWithFee] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const { submit, pending, error, opened } = useMailSubmit({
+    draft: { document: "payment_reminder", documentId: invoice.id },
+    send: (mail) => apiFetch(`/api/v1/invoices/${invoice.id}/reminders`, { method: "POST", body: JSON.stringify(mail) }),
+    onSent,
+  });
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setPending(true);
-    try {
-      await apiFetch(`/api/v1/invoices/${invoice.id}/reminders`, {
-        method: "POST",
-        body: JSON.stringify({ to, subject, message, withFee }),
-      });
-      onSent();
-    } catch (err) {
-      setError(apiErrorMessage(err, "Påminnelsen kunde inte skickas"));
-    } finally {
-      setPending(false);
-    }
+  const title = `Skicka betalningspåminnelse för faktura ${invoice.invoiceNumber}`;
+  if (opened) {
+    return (
+      <Modal open onClose={onClose} title={title}>
+        <MailDraftOpened draft={opened} onSent={onSent} onLater={onClose} />
+      </Modal>
+    );
   }
-
   return (
-    <Modal open onClose={onClose} title={`Skicka betalningspåminnelse för faktura ${invoice.invoiceNumber}`}>
-      <Form onSubmit={submit}>
+    <Modal open onClose={onClose} title={title}>
+      <Form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit(e, { to, subject, message, withFee });
+        }}
+      >
         <FormError>{error ?? text.error}</FormError>
 
         <Field label="Mottagare" htmlFor="remTo">
@@ -1144,14 +1144,7 @@ function ReminderDialog({
           Påminnelse (PDF)
         </a>
 
-        <FormActions>
-          <Button type="submit" variant="primary" disabled={pending || text.loading}>
-            {pending ? "Skickar…" : "Skicka"}
-          </Button>
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Avbryt
-          </Button>
-        </FormActions>
+        <MailFormActions draftable pending={pending} disabled={text.loading} onCancel={onClose} />
       </Form>
     </Modal>
   );

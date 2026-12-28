@@ -44,6 +44,7 @@ export function PurchaseReminderDialog({
     label: "Skicka påminnelse",
     modalTitle: "Påminn leverantör",
     endpoint: `/api/v1/purchase-orders/${order.id}/reminders`,
+    draft: { document: "purchase_reminder", documentId: order.id },
     extraBody: { kind },
     ccSupplierId: order.supplierId,
     mail: {
@@ -84,7 +85,7 @@ export function PurchaseReminderDialog({
               defaultTo={defaultTo}
               attachmentNote={
                 kind === "delivery"
-                  ? "Inköpsordern bifogas som PDF. {rader} ersätts med raderna som återstår och deras datum när mejlet skickas."
+                  ? "Inköpsordern bifogas som PDF. {rader} ersätts med raderna som återstår och deras datum när mejlet skapas."
                   : "Inköpsordern bifogas som PDF."
               }
               onCancel={onClose}

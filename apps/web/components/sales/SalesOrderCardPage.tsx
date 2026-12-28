@@ -11,7 +11,7 @@ import { UndoDeliveryButton } from "../sales/UndoDeliveryDialog";
 import { BookTransportButton } from "../shipping/BookTransportButton";
 import { apiGet } from "../../lib/api";
 import { salesDocumentKind, salesDocumentPath, type SalesDocumentKind } from "../../lib/salesDocumentKind";
-import { getDefaultRecipient, getDocumentEmails } from "../../lib/mail";
+import { getDefaultRecipient, getDocumentDrafts, getDocumentEmails } from "../../lib/mail";
 import type {
   Customer,
   CustomerDeliveryAddress,
@@ -55,10 +55,11 @@ export async function SalesOrderCardPage({ id, route }: { id: string; route: Sal
   const docLabel = kind === "quote" ? "Offert" : "Kundorder";
   const number = kind === "quote" ? (quoteNumber ?? order.orderNumber) : order.orderNumber;
 
-  const [rows, locations, emails, customer, deliveryAddresses, deliveries, freightStatus] = await Promise.all([
+  const [rows, locations, emails, drafts, customer, deliveryAddresses, deliveries, freightStatus] = await Promise.all([
     apiGet<SalesOrderRow[]>(`/api/v1/sales-orders/${params.id}/rows`, cookieHeader),
     apiGet<StockLocation[]>("/api/v1/stock/locations", cookieHeader),
     getDocumentEmails(order.id, cookieHeader),
+    getDocumentDrafts(order.id, cookieHeader),
     apiGet<Customer>(`/api/v1/customers/${order.customerId}`, cookieHeader).catch(() => null),
     apiGet<CustomerDeliveryAddress[]>(`/api/v1/customers/${order.customerId}/delivery-addresses`, cookieHeader).catch(
       () => [] as CustomerDeliveryAddress[]
@@ -106,6 +107,7 @@ export async function SalesOrderCardPage({ id, route }: { id: string; route: Sal
       label: "Skicka offert",
       modalTitle: `Skicka offert ${quoteNumber ?? order.orderNumber} via e-post`,
       endpoint: `/api/v1/sales-orders/${order.id}/send-email`,
+      draft: { document: "sales_order", documentId: order.id },
       mail: {
         kind: "quote",
         language: documentLanguage,
@@ -127,6 +129,7 @@ export async function SalesOrderCardPage({ id, route }: { id: string; route: Sal
       label: "Skicka orderbekräftelse",
       modalTitle: `Skicka orderbekräftelse ${order.orderNumber} via e-post`,
       endpoint: `/api/v1/sales-orders/${order.id}/send-email`,
+      draft: { document: "sales_order", documentId: order.id },
       mail: {
         kind: "orderConfirmation",
         language: documentLanguage,
@@ -178,6 +181,7 @@ export async function SalesOrderCardPage({ id, route }: { id: string; route: Sal
               : undefined
           }
           pageTitle={`${docLabel} ${number}`}
+          drafts={drafts}
           number={number}
           note={
             <>

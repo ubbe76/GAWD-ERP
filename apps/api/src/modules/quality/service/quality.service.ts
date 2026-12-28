@@ -16,7 +16,7 @@ import {
 import { formatNumber, type DocumentPdfService } from "../../mail/service/document-pdf.js";
 import { documentLanguageOf, localized, type DocumentLanguage } from "@navet/shared";
 import { documentTexts } from "../../mail/service/document-texts.js";
-import { mailSender, type MailService } from "../../mail/service/mail.service.js";
+import { mailSender, type MailService, type OutgoingMail } from "../../mail/service/mail.service.js";
 import { hasSignature } from "../../purchase/service/invoice-scan/file-signature.js";
 import { stockholmToday } from "../../system/service/delivery-days.js";
 import {
@@ -494,8 +494,16 @@ export function createQualityService(deps: {
     // userId logs the event; senderId (default the same) is whose
     // E-postsignatur the mail carries — Skicka om keeps the original sender's.
     async sendEmail(id: string, input: SendDeviationEmailInput, userId: string | null, senderId: string | null = userId) {
+      const logged = await deps.mail.sendMail(await service.deviationMail(id, input, senderId));
+      await service.deviationMailSent(id, logged, userId);
+      return logged;
+    },
+
+    // The report's mail, ready to go — sent above, or handed over as a draft
+    // (Eget e-postprogram, mail-drafts.service.ts).
+    async deviationMail(id: string, input: SendDeviationEmailInput, senderId: string | null): Promise<OutgoingMail> {
       const { filename, content, language } = await service.renderPdf(id, { details: input.includeDetails });
-      const logged = await deps.mail.sendMail({
+      return {
         documentType: "deviation",
         documentId: id,
         to: input.to,
@@ -504,9 +512,20 @@ export function createQualityService(deps: {
         attachments: [{ filename, content }],
         includeDetails: input.includeDetails,
         sender: mailSender(senderId, language),
-      });
-      await repo.logEmailSent(id, { emailLogId: logged.id, to: input.to, subject: input.subject, includeDetails: input.includeDetails }, userId);
-      return logged;
+      };
+    },
+
+    // The mail has gone (its e-mail log row): a row in the deviation's history.
+    async deviationMailSent(
+      id: string,
+      logged: { id: string; recipient: string; subject: string; includeDetails: boolean | null },
+      userId: string | null
+    ) {
+      await repo.logEmailSent(
+        id,
+        { emailLogId: logged.id, to: logged.recipient, subject: logged.subject, includeDetails: logged.includeDetails ?? false },
+        userId
+      );
     },
 
     // --- leveransprecisionens kvalitetsdel (the reports module reads this) ---

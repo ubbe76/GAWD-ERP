@@ -18,7 +18,8 @@ import { createArticleService } from "../src/modules/article/service/article.ser
 import { createAuthRepository } from "../src/modules/auth/repository/auth.repository.js";
 import { createAuthService } from "../src/modules/auth/service/auth.service.js";
 import { createMailRepository } from "../src/modules/mail/repository/mail.repository.js";
-import { createMailService, normalizeCc, type MailTransportFactory } from "../src/modules/mail/service/mail.service.js";
+import { normalizeCc } from "../src/modules/mail/service/mail-compose.js";
+import { createMailService, type MailTransportFactory } from "../src/modules/mail/service/mail.service.js";
 import { createManufacturingRepository } from "../src/modules/manufacturing/repository/manufacturing.repository.js";
 import { createManufacturingService } from "../src/modules/manufacturing/service/manufacturing.service.js";
 import { createPurchaseRepository } from "../src/modules/purchase/repository/purchase.repository.js";

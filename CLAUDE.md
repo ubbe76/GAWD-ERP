@@ -105,7 +105,7 @@ Varje fil har `paths:` i sin frontmatter och läses bara in när du läser en fi
 | `import.md` | sidan Importera och exportera, importmallar, flerfilsimport, export, importloggen, artikel-/pris-/enhets-/operations-/resursimport, Betaluppgifter (godkänns per leverantör), grunddata och anställda, Excelboken och .zip, stora filer i omgångar och körningarna i bakgrunden |
 | `permissions.md` | behörighetsgrupper, Personal & lön, Endast läsning, inloggningsvakterna, API-klienter |
 | `alerts.md` | aviseringarna och den dagliga sammanställningen |
-| `mail.md` | e-post, e-postloggen, dokumentutskick, PDF-fällor |
+| `mail.md` | e-post, e-postloggen, dokumentutskick, eget e-postprogram (utkast som .eml), PDF-fällor |
 | `messages.md` | meddelanden mellan användare, oläst härlett, terminalens anslagstavla, meddelanden till anställda |
 | `register.md` | grunddata-registren, villkor på dokumenten, radering med kopplingsflytt |
 | `reports.md` | orderförteckning, offertuppföljning, leveransprecision per motpart |

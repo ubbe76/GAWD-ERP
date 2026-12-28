@@ -90,7 +90,7 @@ describe("GET /me/settings", () => {
 
     const res = await app.inject({ url: "/me/settings", headers: { cookie } });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ listPageSize: 50, hideOnboarding: false, alertDigest: false, alertDigestKinds: null, theme: null, favorites: [], favoritesFromGroup: true, groupFavoritesCount: 0, favoritesInSidebar: true, overviewCards: null, density: "compact", listColumns: {}, documentTabs: true, navPanelCollapsed: false, navLabels: "off" });
+    expect(res.json()).toEqual({ listPageSize: 50, hideOnboarding: false, alertDigest: false, alertDigestKinds: null, theme: null, favorites: [], favoritesFromGroup: true, groupFavoritesCount: 0, favoritesInSidebar: true, overviewCards: null, density: "compact", listColumns: {}, documentTabs: true, navPanelCollapsed: false, navLabels: "off", mailClient: "gawd" });
     await app.close();
   });
 });
@@ -114,10 +114,10 @@ describe("PATCH /me/settings", () => {
       payload: { listPageSize: 100 },
     });
     expect(patchRes.statusCode).toBe(200);
-    expect(patchRes.json()).toEqual({ listPageSize: 100, hideOnboarding: false, alertDigest: false, alertDigestKinds: null, theme: null, favorites: [], favoritesFromGroup: true, groupFavoritesCount: 0, favoritesInSidebar: true, overviewCards: null, density: "compact", listColumns: {}, documentTabs: true, navPanelCollapsed: false, navLabels: "off" });
+    expect(patchRes.json()).toEqual({ listPageSize: 100, hideOnboarding: false, alertDigest: false, alertDigestKinds: null, theme: null, favorites: [], favoritesFromGroup: true, groupFavoritesCount: 0, favoritesInSidebar: true, overviewCards: null, density: "compact", listColumns: {}, documentTabs: true, navPanelCollapsed: false, navLabels: "off", mailClient: "gawd" });
 
     const getRes = await app.inject({ url: "/me/settings", headers: { cookie } });
-    expect(getRes.json()).toEqual({ listPageSize: 100, hideOnboarding: false, alertDigest: false, alertDigestKinds: null, theme: null, favorites: [], favoritesFromGroup: true, groupFavoritesCount: 0, favoritesInSidebar: true, overviewCards: null, density: "compact", listColumns: {}, documentTabs: true, navPanelCollapsed: false, navLabels: "off" });
+    expect(getRes.json()).toEqual({ listPageSize: 100, hideOnboarding: false, alertDigest: false, alertDigestKinds: null, theme: null, favorites: [], favoritesFromGroup: true, groupFavoritesCount: 0, favoritesInSidebar: true, overviewCards: null, density: "compact", listColumns: {}, documentTabs: true, navPanelCollapsed: false, navLabels: "off", mailClient: "gawd" });
 
     // Upsert, not insert-only: a second PATCH overwrites the first value
     // rather than erroring on the composite PK.
@@ -128,7 +128,7 @@ describe("PATCH /me/settings", () => {
       payload: { listPageSize: 25 },
     });
     expect(secondPatch.statusCode).toBe(200);
-    expect(secondPatch.json()).toEqual({ listPageSize: 25, hideOnboarding: false, alertDigest: false, alertDigestKinds: null, theme: null, favorites: [], favoritesFromGroup: true, groupFavoritesCount: 0, favoritesInSidebar: true, overviewCards: null, density: "compact", listColumns: {}, documentTabs: true, navPanelCollapsed: false, navLabels: "off" });
+    expect(secondPatch.json()).toEqual({ listPageSize: 25, hideOnboarding: false, alertDigest: false, alertDigestKinds: null, theme: null, favorites: [], favoritesFromGroup: true, groupFavoritesCount: 0, favoritesInSidebar: true, overviewCards: null, density: "compact", listColumns: {}, documentTabs: true, navPanelCollapsed: false, navLabels: "off", mailClient: "gawd" });
     await app.close();
   });
 
@@ -166,7 +166,7 @@ describe("PATCH /me/settings", () => {
     const cookieB = await registerAndLogin(app);
 
     const patch = await app.inject({ method: "PATCH", url: "/me/settings", headers: { cookie: cookieA }, payload: { hideOnboarding: true } });
-    expect(patch.json()).toEqual({ listPageSize: 50, hideOnboarding: true, alertDigest: false, alertDigestKinds: null, theme: null, favorites: [], favoritesFromGroup: true, groupFavoritesCount: 0, favoritesInSidebar: true, overviewCards: null, density: "compact", listColumns: {}, documentTabs: true, navPanelCollapsed: false, navLabels: "off" });
+    expect(patch.json()).toEqual({ listPageSize: 50, hideOnboarding: true, alertDigest: false, alertDigestKinds: null, theme: null, favorites: [], favoritesFromGroup: true, groupFavoritesCount: 0, favoritesInSidebar: true, overviewCards: null, density: "compact", listColumns: {}, documentTabs: true, navPanelCollapsed: false, navLabels: "off", mailClient: "gawd" });
     const other = await app.inject({ url: "/me/settings", headers: { cookie: cookieB } });
     expect(other.json().hideOnboarding).toBe(false);
     await app.close();
@@ -477,6 +477,19 @@ describe("PATCH /me/settings", () => {
     await app.close();
   });
 
+  it("mailClient (Skicka e-post med): gawd until the user picks their own mail program", async () => {
+    const app = buildApp();
+    const cookie = await registerAndLogin(app);
+    const read = async () => (await app.inject({ url: "/me/settings", headers: { cookie } })).json().mailClient;
+    const patch = (mailClient: unknown) =>
+      app.inject({ method: "PATCH", url: "/me/settings", headers: { cookie }, payload: { mailClient } });
+    expect(await read()).toBe("gawd");
+    expect((await patch("own")).json().mailClient).toBe("own");
+    expect(await read()).toBe("own");
+    expect((await patch("outlook")).statusCode).toBe(400);
+    expect((await patch("gawd")).json().mailClient).toBe("gawd");
+  });
+
   it("navLabels (Namn under ikonerna): off until the user picks one of the three sizes", async () => {
     const app = buildApp();
     const cookie = await registerAndLogin(app);
@@ -525,7 +538,7 @@ describe("PATCH /me/settings", () => {
     });
 
     const resB = await app.inject({ url: "/me/settings", headers: { cookie: cookieB } });
-    expect(resB.json()).toEqual({ listPageSize: 50, hideOnboarding: false, alertDigest: false, alertDigestKinds: null, theme: null, favorites: [], favoritesFromGroup: true, groupFavoritesCount: 0, favoritesInSidebar: true, overviewCards: null, density: "compact", listColumns: {}, documentTabs: true, navPanelCollapsed: false, navLabels: "off" });
+    expect(resB.json()).toEqual({ listPageSize: 50, hideOnboarding: false, alertDigest: false, alertDigestKinds: null, theme: null, favorites: [], favoritesFromGroup: true, groupFavoritesCount: 0, favoritesInSidebar: true, overviewCards: null, density: "compact", listColumns: {}, documentTabs: true, navPanelCollapsed: false, navLabels: "off", mailClient: "gawd" });
     await app.close();
   });
 });

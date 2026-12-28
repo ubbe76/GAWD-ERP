@@ -93,6 +93,7 @@ Kan dölja allvarliga fel — och kan redan vara gjort.
 
 ### Låg
 
+- [ ] **Microsoft 365 för e-posten** (användarens beslut 2026-12-28: väntar tills det är klart vad Microsoft gör med lösenordsinloggningen). Microsoft börjar stänga av lösenord för att skicka e-post i slutet av januari 2027, med undantag till 31 mars 2027. Då behövs en egen koppling (Microsoft Graph) för att gawd ska kunna skicka och läsa e-post där. Till dess går det att skicka från Outlook med **Öppna i e-postprogram**.
 - [ ] **Planering och beställningspunkt per lager** (vid behov, senare — användarens beslut 2026-11-07) → [#11](https://github.com/ubbe76/GAWD-ERP/issues/11) *(hemsidan)*
 
 ### Medvetet utanför

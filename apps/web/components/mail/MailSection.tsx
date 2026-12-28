@@ -3,20 +3,19 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Table } from "../ui/Table";
-import { StatusPill } from "../ui/StatusPill";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { Field, Input } from "../ui/Field";
 import { apiFetch } from "../../lib/api";
 import type { DocumentLanguage } from "../../lib/documentLanguage";
-import { EMAIL_DOCUMENT_TYPE_LABELS, EMAIL_STATUS_PILL, type EmailLogEntry, type PartnerContact } from "../../lib/types";
+import { EMAIL_DOCUMENT_TYPE_LABELS, type EmailLogEntry, type PartnerContact } from "../../lib/types";
 import { formatRecipients, MAX_EMAIL_CC, parseCcAddresses } from "../../lib/mailCc";
 import buttonStyles from "../ui/Button.module.css";
 import fieldStyles from "../ui/Field.module.css";
-import { Form, FormActions, FormError, FormHint } from "../ui/Form";
+import { Form, FormError, FormHint } from "../ui/Form";
 import { formatStockholmDateTime } from "../../lib/date";
-import { apiErrorMessage } from "../../lib/errorMessages";
 import { hasUnsavedDrafts } from "../../lib/unsavedGuard";
+import type { MailDraftTarget } from "../../lib/mailDraft";
 import type { MailTextRequest } from "../../lib/mailText";
 import { chosenKeys, preselectedIds } from "../../lib/documentFiles";
 import { DocumentFileList } from "../documents/DocumentFileList";
@@ -24,12 +23,17 @@ import { DocumentFilesButton } from "../documents/DocumentFilesButton";
 import { PrintButton } from "../documents/PrintButton";
 import { useDocumentFiles } from "../documents/useDocumentFiles";
 import { useMailText } from "./useMailText";
+import { EmailStatus } from "./EmailStatus";
+import { MailDraftOpened, MailFormActions, useMailSubmit } from "./MailDraft";
 import { MailSignatureNote } from "./MailSignatureNote";
 
 export interface SendButtonConfig {
   label: string; // e.g. "Skicka via e-post", "Skicka offert"
   modalTitle: string;
   endpoint: string; // POST target, e.g. /api/v1/inquiries/:id/send-email
+  // Eget e-postprogram: the same mail as a draft file (POST /email-drafts).
+  // Unset = only gawd can send it.
+  draft?: MailDraftTarget;
   // Ämne and Meddelande are filled from the user's e-mail template
   // (Mina inställningar) for this document when the dialog opens.
   mail: MailTextRequest;
@@ -167,14 +171,8 @@ export function MailSection({
                   return formatStockholmDateTime(row.createdAt);
                 case "documentType":
                   return EMAIL_DOCUMENT_TYPE_LABELS[row.documentType];
-                case "status": {
-                  const pill = EMAIL_STATUS_PILL[row.status];
-                  return (
-                    <span title={row.error ?? undefined}>
-                      <StatusPill status={pill.status} label={pill.label} compact />
-                    </span>
-                  );
-                }
+                case "status":
+                  return <EmailStatus entry={row} />;
                 // Kopia follows the recipient: "a@x (kopia: b@x, c@x)".
                 case "recipient":
                   return formatRecipients(row.recipient, row.cc);
@@ -263,8 +261,11 @@ export function SendEmailForm({
   const [chosenFiles, setChosenFiles] = useState<ReadonlySet<string> | null>(null);
   const selectedFiles = chosenFiles ?? preselectedIds(documentFiles.files ?? []);
   const [showPrices, setShowPrices] = useState(configurationPrices ?? false);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const { submit, pending, error, setError, opened } = useMailSubmit({
+    draft: config.draft,
+    send: (mail) => apiFetch<unknown>(config.endpoint, { method: "POST", body: JSON.stringify(mail) }),
+    onSent: onSuccess,
+  });
   // Kopia: the supplier's contacts with an address (ticked ones) plus typed
   // addresses. A failed lookup just leaves the typed field.
   const ccSupplierId = config.ccSupplierId;
@@ -288,7 +289,6 @@ export function SendEmailForm({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     let cc: string[] | null = null;
     if (ccSupplierId) {
       const ticked = offeredContacts.filter((c) => ccChecked.includes(c.id)).map((c) => c.email!);
@@ -299,32 +299,22 @@ export function SendEmailForm({
       }
       cc = parsed.addresses;
     }
-    setPending(true);
-    try {
-      const response = await apiFetch<unknown>(config.endpoint, {
-        method: "POST",
-        body: JSON.stringify({
-          to,
-          subject,
-          message,
-          ...(!config.filesHref
-            ? {}
-            : documentFiles.files
-              ? { fileKeys: chosenKeys(documentFiles.files, selectedFiles) }
-              : { attachDrawings: true }),
-          ...(cc !== null ? { cc } : {}),
-          ...(configurationPrices !== null ? { showConfigurationPrices: showPrices } : {}),
-          ...config.extraBody,
-        }),
-      });
-      onSuccess(response);
-    } catch (err) {
-      setError(apiErrorMessage(err, "Mejlet kunde inte skickas"));
-    } finally {
-      setPending(false);
-    }
+    await submit(e, {
+      to,
+      subject,
+      message,
+      ...(!config.filesHref
+        ? {}
+        : documentFiles.files
+          ? { fileKeys: chosenKeys(documentFiles.files, selectedFiles) }
+          : { attachDrawings: true }),
+      ...(cc !== null ? { cc } : {}),
+      ...(configurationPrices !== null ? { showConfigurationPrices: showPrices } : {}),
+      ...config.extraBody,
+    });
   }
 
+  if (opened) return <MailDraftOpened draft={opened} onSent={() => onSuccess(undefined)} onLater={onCancel} />;
   return (
       <Form onSubmit={handleSubmit}>
         <FormError>{error ?? text.error}</FormError>
@@ -402,14 +392,12 @@ export function SendEmailForm({
           </label>
         )}
 
-        <FormActions>
-          <Button type="submit" variant="primary" disabled={pending || text.loading || documentFiles.status === "loading"}>
-            {pending ? "Skickar…" : "Skicka"}
-          </Button>
-          <Button type="button" variant="ghost" onClick={onCancel}>
-            Avbryt
-          </Button>
-        </FormActions>
+        <MailFormActions
+          draftable={config.draft !== undefined}
+          pending={pending}
+          disabled={text.loading || documentFiles.status === "loading"}
+          onCancel={onCancel}
+        />
       </Form>
   );
 }

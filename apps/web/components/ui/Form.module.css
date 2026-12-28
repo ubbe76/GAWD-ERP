@@ -57,6 +57,8 @@
 
 .actions {
   display: flex;
+  /* Three buttons (Öppna i e-postprogram, Skicka med gawd, Avbryt) on a phone. */
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   margin-top: var(--space-1);

@@ -12,7 +12,8 @@ import { canOpen } from "../../../../lib/pageAccess";
 import { mailAmount, type MailTextRequest } from "../../../../lib/mailText";
 import { round2 } from "../../../../lib/format";
 import { documentLanguageOf } from "../../../../lib/documentLanguage";
-import { getDocumentEmails } from "../../../../lib/mail";
+import { WaitingDrafts } from "../../../../components/mail/MailDraft";
+import { getDocumentDrafts, getDocumentEmails } from "../../../../lib/mail";
 import type { VatCodeView } from "../../../../lib/vatCodes";
 import {
   INVOICE_TYPE_LABELS,
@@ -37,9 +38,10 @@ export default async function InvoiceDetailPage(props: { params: Promise<{ id: s
   // The current user decides whether the Verifikat link is rendered at all —
   // /ekonomi/verifikat/… is admin-only, both as a page and in the API (same
   // idiom as /ekonomi/kontoplan's own gate).
-  const [customer, emails, creditedInvoice, user, settings, vatCodes] = await Promise.all([
+  const [customer, emails, drafts, creditedInvoice, user, settings, vatCodes] = await Promise.all([
     apiGet<Customer>(`/api/v1/customers/${invoice.customerId}`, cookieHeader).catch(() => null),
     getDocumentEmails(invoice.id, cookieHeader),
+    getDocumentDrafts(invoice.id, cookieHeader),
     invoice.creditedInvoiceId
       ? apiGet<InvoiceDetail>(`/api/v1/invoices/${invoice.creditedInvoiceId}`, cookieHeader).catch(() => null)
       : Promise.resolve(null),
@@ -89,6 +91,7 @@ export default async function InvoiceDetailPage(props: { params: Promise<{ id: s
           label: `Skicka ${documentLabel.toLowerCase()}`,
           modalTitle: `Skicka ${documentLabel.toLowerCase()} ${invoice.invoiceNumber} via e-post`,
           endpoint: `/api/v1/invoices/${invoice.id}/send-email`,
+          draft: { document: "invoice", documentId: invoice.id },
           mail: invoiceMail,
           to: customer?.invoiceEmail ?? undefined,
           hint: customer?.invoiceDelivery === "peppol" ? "Kunden vill ha e-faktura" : undefined,
@@ -110,6 +113,7 @@ export default async function InvoiceDetailPage(props: { params: Promise<{ id: s
           <HelpLink chapter="forsaljning" anchor="fakturor" label="Hjälp om fakturor" />
         </div>
 
+        <WaitingDrafts drafts={drafts} />
         <InvoiceCard
           invoice={invoice}
           paymentTerms={paymentTerms}

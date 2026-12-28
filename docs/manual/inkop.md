@@ -951,13 +951,13 @@ När leverantören inte har svarat på en inköpsorder, eller godset dröjer, sk
 | **Ordererkännande** | En **Skickad** order — leverantören har inte bekräftat den | Ber leverantören bekräfta ordern och leveransdatum |
 | **Leverans** | En **Skickad**, **Bekräftad** eller **Delvis mottagen** order med rader kvar att ta emot | Listar raderna som återstår med antal och leveransdatum, och märker de som är försenade |
 
-Inköpsordern bifogas som PDF. Påminnelsen ändrar inte orderns status.
+Inköpsordern bifogas som PDF. Påminnelsen ändrar inte orderns status. Från inköpsordern kan den också skickas med [ditt eget e-postprogram](/hjalp/komma-igang#skicka-med-ditt-eget-e-postprogram).
 
 **På inköpsordern:**
 
 1. **Påminn leverantör…** öppnar en dialog där du väljer **Om ordererkännande** eller **Om leverans**. Den som inte gäller ordern är avstängd.
 2. **Ämne** och **Meddelande** förifylls ur din e-postmall för påminnelsen, se [E-postmallar](/hjalp/komma-igang#e-postmallar). **Mottagare** är inköpsorderns mottagare. Du kan ändra allt och lägga till **Kopia**.
-3. I en påminnelse om leverans står `{rader}` kvar i meddelandet. Där skriver gawd in raderna som återstår när mejlet skickas, som de står just då, till exempel *- 1002 Plåt 2 mm: 4 st, bekräftat leveransdatum 2026-12-05 (försenad)*. Tar du bort `{rader}` skickas ingen radlista.
+3. I en påminnelse om leverans står `{rader}` kvar i meddelandet. Där skriver gawd in raderna som återstår när mejlet skickas eller öppnas i ditt e-postprogram, som de står just då, till exempel *- 1002 Plåt 2 mm: 4 st, bekräftat leveransdatum 2026-12-05 (försenad)*. Tar du bort `{rader}` skickas ingen radlista.
 
 Efteråt står **Påmind 2026-12-08 · leverans** i orderns huvud, och påminnelsen syns i e-posthistoriken under fliken **Dokument** och som **Påminnelse skickad** i **Historik**.
 
@@ -966,7 +966,7 @@ Efteråt står **Påmind 2026-12-08 · leverans** i orderns huvud, och påminnel
 - Dialogen visar vilka ordrar som påminns och vilka som hoppas över (till exempel en bekräftad order vid påminnelse om ordererkännande).
 - Varje order får ett eget mejl med din e-postmall på leverantörens språk, till orderns mottagare.
 - Är det fler påminnelser än gränsen **Varna vid fler påminnelser än** under [System → Inställningar](/hjalp/system#installningar) (förvalt 10) varnar dialogen, och knappen heter **Skicka 14 påminnelser ändå** — kontrollera urvalet innan du skickar.
-- Påminnelserna skickas en i taget. Går någon inte iväg (till exempel för att leverantören saknar e-postadress) visar dialogen vilka och varför, och de andra skickas ändå.
+- Påminnelserna skickas en i taget, alltid med gawd. Går någon inte iväg (till exempel för att leverantören saknar e-postadress) visar dialogen vilka och varför, och de andra skickas ändå.
 
 En påminnelse som inte gick iväg finns i [E-postloggen](/hjalp/system#e-postlogg) och kan skickas om därifrån.
 
@@ -1930,15 +1930,16 @@ Både en bokförd utbetalning och betalfilens post får varsin rad i [Händelsel
 
 ## Skicka dokument via e-post
 
-Förfrågnings- och inköpsorderkorten har en sektion **E-post** längst ner (kräver att SMTP är konfigurerat under [System → Inställningar](/hjalp/system)):
+Förfrågnings- och inköpsorderkorten har en sektion **E-post** längst ner. gawd skickar mejlen när [E-post (SMTP)](/hjalp/system#e-post-smtp) är inställt, och du kan alltid skicka dem med ditt eget e-postprogram:
 
 - **Skicka via e-post** öppnar en dialog med **Mottagare**, **Kopia**, **Ämne** och **Meddelande** — alla redigerbara. Ämne och meddelande kommer från din e-postmall, se [E-postmallar](/hjalp/komma-igang#e-postmallar).
+- **Skicka** i dialogen skickar mejlet med gawd. **Öppna i e-postprogram** gör det klart så att du kan skicka det från Outlook eller Apple Mail, se [Skicka med ditt eget e-postprogram](/hjalp/komma-igang#skicka-med-ditt-eget-e-postprogram).
 - **Mottagare** är förifylld: för en inköpsorder med leverantörens **E-post för inköpsorder** när den är ifylld, annars — och alltid för en förfrågan — med huvudkontaktens e-post. Saknas den används en eventuell e-postadress från leverantörsimporten eller en äldre registrering.
 - Under **Kopia** kryssar du i de av leverantörens kontakter (fliken **Kontakter**) som också ska få mejlet — till exempel säljaren — och kan skriva fler adresser i fältet **Fler adresser, åtskilda med kommatecken**. Högst 10 adresser. Kopian skickas som kopia (Cc), visas efter mottagaren i utskickshistoriken — "(kopia: …)" — och följer med när ett misslyckat utskick skickas om.
 - Dokumentet bifogas som PDF med företagsuppgifter och logotyp från [Företagsinformation](/hjalp/system).
 - Har någon av orderns artiklar filer visas de i en lista, till exempel *2 av 3 filer följer med*. Filerna som är ikryssade för **Inköp** på artikelkortet är förvalda (se [Filer som följer med på dokument](/hjalp/artiklar#filer-som-foljer-med-pa-dokument)). Kryssa i eller ur för just det här mejlet, eller använd **Välj alla** och **Välj inga**. Filerna bifogas var för sig med sina originalnamn.
 - Legorader — på både inköpsorder och förfrågan — bifogar sina ritningar **alltid**: artikelns filer eller operationens egen uppladdade ritning, enligt operationens val **Använd artikelns ritningar** (se [Legorader på förfrågan](#legorader-pa-forfragan) ovan). I listan står de som *Legorad, följer alltid med* och går inte att kryssa ur.
-- **Statuskoppling:** en förfrågan i **Utkast** blir **Skickad** — men bara om utskicket lyckas. En inköpsorder i **Utkast** blir **Skickad**, också bara om utskicket lyckas, men aldrig **Bekräftad** — det blir den först när du klickar **Bekräfta**. Från senare statusar skickas mejlet om utan att statusen ändras. Beställda/avbrutna förfrågningar och avbrutna ordrar kan inte mejlas; en stängd order kan mejlas.
+- **Statuskoppling:** en förfrågan i **Utkast** blir **Skickad** — men bara om utskicket lyckas. En inköpsorder i **Utkast** blir **Skickad**, också bara om utskicket lyckas, men aldrig **Bekräftad** — det blir den först när du klickar **Bekräfta**. Från senare statusar skickas mejlet om utan att statusen ändras. Skickar du med ditt eget e-postprogram ändras statusen när du svarar **Ja, markera som skickat**. Beställda/avbrutna förfrågningar och avbrutna ordrar kan inte mejlas; en stängd order kan mejlas.
 - **Ladda ner PDF** hämtar dokumentet utan att skicka något, och **Skriv ut** öppnar utskriftsdialogen. Filerna som är ikryssade för **Inköp** ligger sist i PDF:en. Bredvid står till exempel *2 filer följer med utskriften · Ändra*, där du väljer andra filer för just den utskriften. En DXF kan inte skrivas ut, bara mejlas.
 - Kortets utskickshistorik visas under knapparna; hela loggen finns i [System → E-postlogg](/hjalp/system), där misslyckade utskick kan skickas om.
 

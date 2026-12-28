@@ -138,6 +138,54 @@ function supplierChangeError(err: unknown, reply: FastifyReply) {
   throw err;
 }
 
+// Exported for the drafts (mail-draft.routes.ts): the same mail, the same refusals.
+export function inquiryError(err: unknown, reply: { code: (n: number) => { send: (b: unknown) => unknown } }) {
+  if (
+    err instanceof InquiryNotFoundError ||
+    err instanceof InquiryRowNotFoundError ||
+    err instanceof SupplierNotFoundError ||
+    err instanceof LegoOperationNotFoundError ||
+    // An unknown article on a new row.
+    err instanceof ArticleNotFoundError
+  ) {
+    return reply.code(404).send(errorBody(err as Error));
+  }
+  // Valuta (convert-to-order): no rate today for the supplier's currency.
+  if (err instanceof ExchangeRateUnavailableError) {
+    return reply.code(409).send({ ...errorBody(err), currency: err.currency, date: err.date });
+  }
+  // InvalidUnitError: a unit that is not one of the article's.
+  if (err instanceof LegoOperationArticleMismatchError || err instanceof NotLegoOperationError || err instanceof InvalidUnitError) {
+    return reply.code(400).send(errorBody(err));
+  }
+  if (
+    err instanceof InvalidStatusTransitionError ||
+    err instanceof SmtpNotConfiguredError ||
+    err instanceof InquiryRowPriceNotApplicableError ||
+    err instanceof LegoOperationClosedError ||
+    // Produktkonfigurator: a template in mode variants on a new row
+    // (createInquiry, addInquiryRow).
+    err instanceof ArticleIsTemplateError
+  ) {
+    return reply.code(409).send(errorBody(err));
+  }
+  // The upstream SMTP server said no — not a client error, not our crash.
+  if (err instanceof MailSendError) {
+    return reply.code(502).send(errorBody(err));
+  }
+  throw err;
+}
+
+// The purchase order's mail and the påminnelse to the supplier.
+export function purchaseOrderMailError(err: unknown, reply: { code: (n: number) => { send: (b: unknown) => unknown } }) {
+  if (err instanceof PurchaseOrderNotFoundError) return reply.code(404).send(errorBody(err));
+  // No Mottagare sent and the supplier has no address to fall back on.
+  if (err instanceof PurchaseOrderRecipientMissingError) return reply.code(400).send(errorBody(err));
+  if (err instanceof PurchaseReminderNotApplicableError) return reply.code(409).send({ ...errorBody(err), reason: err.reason });
+  if (err instanceof PurchaseReminderTextUnavailableError) return reply.code(409).send(errorBody(err));
+  return inquiryError(err, reply);
+}
+
 export async function purchaseRoutes(app: FastifyInstance, opts: { service: PurchaseService }) {
   const { service } = opts;
 
@@ -304,43 +352,6 @@ export async function purchaseRoutes(app: FastifyInstance, opts: { service: Purc
   // --- Inquiries (förfrågningar) ---
 
   // Shared error mapper for the inquiry routes.
-  function inquiryError(err: unknown, reply: { code: (n: number) => { send: (b: unknown) => unknown } }) {
-    if (
-      err instanceof InquiryNotFoundError ||
-      err instanceof InquiryRowNotFoundError ||
-      err instanceof SupplierNotFoundError ||
-      err instanceof LegoOperationNotFoundError ||
-      // An unknown article on a new row.
-      err instanceof ArticleNotFoundError
-    ) {
-      return reply.code(404).send(errorBody(err as Error));
-    }
-    // Valuta (convert-to-order): no rate today for the supplier's currency.
-    if (err instanceof ExchangeRateUnavailableError) {
-      return reply.code(409).send({ ...errorBody(err), currency: err.currency, date: err.date });
-    }
-    // InvalidUnitError: a unit that is not one of the article's.
-    if (err instanceof LegoOperationArticleMismatchError || err instanceof NotLegoOperationError || err instanceof InvalidUnitError) {
-      return reply.code(400).send(errorBody(err));
-    }
-    if (
-      err instanceof InvalidStatusTransitionError ||
-      err instanceof SmtpNotConfiguredError ||
-      err instanceof InquiryRowPriceNotApplicableError ||
-      err instanceof LegoOperationClosedError ||
-      // Produktkonfigurator: a template in mode variants on a new row
-      // (createInquiry, addInquiryRow).
-      err instanceof ArticleIsTemplateError
-    ) {
-      return reply.code(409).send(errorBody(err));
-    }
-    // The upstream SMTP server said no — not a client error, not our crash.
-    if (err instanceof MailSendError) {
-      return reply.code(502).send(errorBody(err));
-    }
-    throw err;
-  }
-
   app.get("/inquiries", async (req) => service.listInquiries(listInquiriesQuerySchema.parse(req.query)));
 
   registerListCsvRoute(app, {
@@ -721,10 +732,7 @@ export async function purchaseRoutes(app: FastifyInstance, opts: { service: Purc
     try {
       return await service.sendPurchaseOrderEmail(req.params.id, input, req.user!.id);
     } catch (err) {
-      if (err instanceof PurchaseOrderNotFoundError) return reply.code(404).send(errorBody(err));
-      // No Mottagare sent and the supplier has no address to fall back on.
-      if (err instanceof PurchaseOrderRecipientMissingError) return reply.code(400).send(errorBody(err));
-      return inquiryError(err, reply);
+      return purchaseOrderMailError(err, reply);
     }
   });
 
@@ -736,11 +744,7 @@ export async function purchaseRoutes(app: FastifyInstance, opts: { service: Purc
     try {
       return await service.sendReminder(req.params.id, input, { id: req.user!.id, name: req.user!.name });
     } catch (err) {
-      if (err instanceof PurchaseOrderNotFoundError) return reply.code(404).send(errorBody(err));
-      if (err instanceof PurchaseOrderRecipientMissingError) return reply.code(400).send(errorBody(err));
-      if (err instanceof PurchaseReminderNotApplicableError) return reply.code(409).send({ ...errorBody(err), reason: err.reason });
-      if (err instanceof PurchaseReminderTextUnavailableError) return reply.code(409).send(errorBody(err));
-      return inquiryError(err, reply);
+      return purchaseOrderMailError(err, reply);
     }
   });
 

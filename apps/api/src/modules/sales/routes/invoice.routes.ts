@@ -65,111 +65,112 @@ import { INVOICE_CSV_COLUMNS } from "../service/export-columns.js";
 
 // This module is registered inside app.ts's protected route scope, so
 // requireAuth has already run and req.user is guaranteed to be set.
+// Exported for the drafts (mail-draft.routes.ts): the same mail, the same refusals.
+export function invoiceError(err: unknown, reply: { code: (n: number) => { send: (b: unknown) => unknown } }) {
+  // Momskoder: a row's chosen code is unknown, inactive or not a sales
+  // code (400), and Utfärda's momsregistreringsnummer rule (409) — both
+  // carry `reason` for the card.
+  if (err instanceof InvalidVatCodeError) return reply.code(400).send({ ...errorBody(err), reason: err.reason });
+  if (err instanceof VatNumberRequiredError) return reply.code(409).send({ ...errorBody(err), reason: err.reason });
+  // Valuta: no rate for the invoice's currency and date at Utfärda (or for
+  // a freight row) — the card asks for the rate; a row in another currency
+  // than the invoice's; a rate that does not fit (SEK, credit note); a
+  // påminnelseavgift on an invoice in another currency.
+  if (err instanceof ExchangeRateUnavailableError) {
+    return reply.code(409).send({ ...errorBody(err), currency: err.currency, date: err.date });
+  }
+  if (err instanceof InvoiceRowCurrencyMismatchError) {
+    return reply.code(400).send({ ...errorBody(err), rowCurrency: err.rowCurrency, invoiceCurrency: err.invoiceCurrency });
+  }
+  if (err instanceof InvoiceExchangeRateError) return reply.code(400).send({ ...errorBody(err), reason: err.reason });
+  if (err instanceof ReminderFeeCurrencyError) return reply.code(409).send({ ...errorBody(err), currency: err.currency });
+  if (
+    err instanceof InvoiceNotFoundError ||
+    err instanceof ArchivedReminderNotFoundError ||
+    err instanceof InvoiceRowNotFoundError ||
+    err instanceof CustomerNotFoundError ||
+    err instanceof CostCenterNotFoundError ||
+    err instanceof ProjectNotFoundError ||
+    // An uuid that is not an article (free row) or a payment term.
+    err instanceof ArticleNotFoundError ||
+    err instanceof RegisterEntryNotFoundError
+  ) {
+    return reply.code(404).send(errorBody(err as Error));
+  }
+  // Kostnadsställen och projekt: an inactive/closed object picked on a row.
+  if (err instanceof CostCenterInactiveError || err instanceof ProjectClosedError) return reply.code(400).send(errorBody(err));
+  // The automatkontering (B2) failures all mean the same thing to the
+  // caller as a rejected transition: the invoice is untouched and stays a
+  // draft until the bookkeeping side is fixed (period reopened, account
+  // seeded/activated, VAT rate corrected).
+  //
+  // Auth asymmetry, deliberate: every /economy route is admin-only, but
+  // these invoice routes are plain-auth — so a non-admin issuing an
+  // invoice writes a verification as a side effect, and sees these
+  // bookkeeping errors, without being allowed to open Ekonomi. The posting
+  // is a consequence of the sales transition it is already entitled to
+  // make, never a free hand into the books: it is a fixed, server-derived
+  // posting with no client-supplied accounts or amounts.
+  if (
+    err instanceof InvalidStatusTransitionError ||
+    err instanceof OverInvoicingError ||
+    err instanceof OverCreditError ||
+    err instanceof CreditExceedsInvoiceError ||
+    err instanceof NotCreditableError ||
+    err instanceof EmptyInvoiceError ||
+    // Kundreskontra (B3): "nothing to remind about" and "the fee is already
+    // charged" are both "the state does not allow this", like every other
+    // 409 here. ReminderFeeAlreadyChargedError doubles as the mapping for
+    // the partial unique index's 23505 (the service normalizes it).
+    err instanceof NothingToRemindError ||
+    err instanceof ReminderFeeAlreadyChargedError ||
+    // Dröjsmålsränta: the fee is covered by an active förseningsersättning.
+    err instanceof ReminderFeeAfterLateFeeError ||
+    // Frakt etapp 2: the same freight is already on an invoice (pre-check
+    // or the unique index behind it).
+    err instanceof ShipmentAlreadyInvoicedError ||
+    // Frakt-uppföljning: the shipment is cancelled or being cancelled,
+    // seen under the insert's FOR SHARE lock.
+    err instanceof ShipmentNotBillableError ||
+    err instanceof AccountingPeriodLockedError ||
+    err instanceof NoAccountingPeriodForPostingError ||
+    err instanceof MissingPostingAccountError ||
+    err instanceof UnknownVatRateError ||
+    // Momskoder: a row's code and amounts disagree, or the code is not a
+    // sales code — a data problem on the draft, refused at issue.
+    err instanceof VatCodeAmountMismatchError ||
+    err instanceof VatCodeNotApplicableError ||
+    err instanceof ZeroAmountPostingError ||
+    // The reminder fee account and accounts receivable pointing at ONE
+    // account: a configuration conflict, refused before the email goes out.
+    err instanceof PaymentBankAccountConflictError ||
+    // Dra från lagret (0259): what Utfärda cannot draw or put back — the
+    // invoice stays a draft. (The batch and serial number errors are mapped
+    // once for every writer, in error-answer.ts.)
+    err instanceof InvoiceStockSerialAtDeliveryError ||
+    err instanceof InvoiceStockReturnAmbiguousError ||
+    err instanceof LocationUnderStockCountError ||
+    // The two mail failures, mapped the same way sales.routes/purchase.routes
+    // map them for their own document sends (this mapper predates the
+    // invoice's own send-email route and was missing them).
+    err instanceof SmtpNotConfiguredError
+  ) {
+    return reply.code(409).send(errorBody(err as Error));
+  }
+  if (err instanceof MailSendError) return reply.code(502).send(errorBody(err));
+  // InvalidUnitError: a free row's Enhet that is not one of its article's.
+  if (err instanceof InvoiceStockNotDrawnError) return reply.code(400).send(errorBody(err));
+  if (err instanceof SalesOrderRowMismatchError || err instanceof InvalidShipmentInvoiceRowError || err instanceof InvalidUnitError) {
+    return reply.code(400).send(errorBody(err));
+  }
+  throw err;
+}
+
 export async function invoiceRoutes(app: FastifyInstance, opts: { service: InvoiceService }) {
   const { service } = opts;
 
   // Shared error mapper for the invoice routes — same shape as
   // supplierInvoiceRoutes' invoiceError.
-  function invoiceError(err: unknown, reply: { code: (n: number) => { send: (b: unknown) => unknown } }) {
-    // Momskoder: a row's chosen code is unknown, inactive or not a sales
-    // code (400), and Utfärda's momsregistreringsnummer rule (409) — both
-    // carry `reason` for the card.
-    if (err instanceof InvalidVatCodeError) return reply.code(400).send({ ...errorBody(err), reason: err.reason });
-    if (err instanceof VatNumberRequiredError) return reply.code(409).send({ ...errorBody(err), reason: err.reason });
-    // Valuta: no rate for the invoice's currency and date at Utfärda (or for
-    // a freight row) — the card asks for the rate; a row in another currency
-    // than the invoice's; a rate that does not fit (SEK, credit note); a
-    // påminnelseavgift on an invoice in another currency.
-    if (err instanceof ExchangeRateUnavailableError) {
-      return reply.code(409).send({ ...errorBody(err), currency: err.currency, date: err.date });
-    }
-    if (err instanceof InvoiceRowCurrencyMismatchError) {
-      return reply.code(400).send({ ...errorBody(err), rowCurrency: err.rowCurrency, invoiceCurrency: err.invoiceCurrency });
-    }
-    if (err instanceof InvoiceExchangeRateError) return reply.code(400).send({ ...errorBody(err), reason: err.reason });
-    if (err instanceof ReminderFeeCurrencyError) return reply.code(409).send({ ...errorBody(err), currency: err.currency });
-    if (
-      err instanceof InvoiceNotFoundError ||
-      err instanceof ArchivedReminderNotFoundError ||
-      err instanceof InvoiceRowNotFoundError ||
-      err instanceof CustomerNotFoundError ||
-      err instanceof CostCenterNotFoundError ||
-      err instanceof ProjectNotFoundError ||
-      // An uuid that is not an article (free row) or a payment term.
-      err instanceof ArticleNotFoundError ||
-      err instanceof RegisterEntryNotFoundError
-    ) {
-      return reply.code(404).send(errorBody(err as Error));
-    }
-    // Kostnadsställen och projekt: an inactive/closed object picked on a row.
-    if (err instanceof CostCenterInactiveError || err instanceof ProjectClosedError) return reply.code(400).send(errorBody(err));
-    // The automatkontering (B2) failures all mean the same thing to the
-    // caller as a rejected transition: the invoice is untouched and stays a
-    // draft until the bookkeeping side is fixed (period reopened, account
-    // seeded/activated, VAT rate corrected).
-    //
-    // Auth asymmetry, deliberate: every /economy route is admin-only, but
-    // these invoice routes are plain-auth — so a non-admin issuing an
-    // invoice writes a verification as a side effect, and sees these
-    // bookkeeping errors, without being allowed to open Ekonomi. The posting
-    // is a consequence of the sales transition it is already entitled to
-    // make, never a free hand into the books: it is a fixed, server-derived
-    // posting with no client-supplied accounts or amounts.
-    if (
-      err instanceof InvalidStatusTransitionError ||
-      err instanceof OverInvoicingError ||
-      err instanceof OverCreditError ||
-      err instanceof CreditExceedsInvoiceError ||
-      err instanceof NotCreditableError ||
-      err instanceof EmptyInvoiceError ||
-      // Kundreskontra (B3): "nothing to remind about" and "the fee is already
-      // charged" are both "the state does not allow this", like every other
-      // 409 here. ReminderFeeAlreadyChargedError doubles as the mapping for
-      // the partial unique index's 23505 (the service normalizes it).
-      err instanceof NothingToRemindError ||
-      err instanceof ReminderFeeAlreadyChargedError ||
-      // Dröjsmålsränta: the fee is covered by an active förseningsersättning.
-      err instanceof ReminderFeeAfterLateFeeError ||
-      // Frakt etapp 2: the same freight is already on an invoice (pre-check
-      // or the unique index behind it).
-      err instanceof ShipmentAlreadyInvoicedError ||
-      // Frakt-uppföljning: the shipment is cancelled or being cancelled,
-      // seen under the insert's FOR SHARE lock.
-      err instanceof ShipmentNotBillableError ||
-      err instanceof AccountingPeriodLockedError ||
-      err instanceof NoAccountingPeriodForPostingError ||
-      err instanceof MissingPostingAccountError ||
-      err instanceof UnknownVatRateError ||
-      // Momskoder: a row's code and amounts disagree, or the code is not a
-      // sales code — a data problem on the draft, refused at issue.
-      err instanceof VatCodeAmountMismatchError ||
-      err instanceof VatCodeNotApplicableError ||
-      err instanceof ZeroAmountPostingError ||
-      // The reminder fee account and accounts receivable pointing at ONE
-      // account: a configuration conflict, refused before the email goes out.
-      err instanceof PaymentBankAccountConflictError ||
-      // Dra från lagret (0259): what Utfärda cannot draw or put back — the
-      // invoice stays a draft. (The batch and serial number errors are mapped
-      // once for every writer, in error-answer.ts.)
-      err instanceof InvoiceStockSerialAtDeliveryError ||
-      err instanceof InvoiceStockReturnAmbiguousError ||
-      err instanceof LocationUnderStockCountError ||
-      // The two mail failures, mapped the same way sales.routes/purchase.routes
-      // map them for their own document sends (this mapper predates the
-      // invoice's own send-email route and was missing them).
-      err instanceof SmtpNotConfiguredError
-    ) {
-      return reply.code(409).send(errorBody(err as Error));
-    }
-    if (err instanceof MailSendError) return reply.code(502).send(errorBody(err));
-    // InvalidUnitError: a free row's Enhet that is not one of its article's.
-    if (err instanceof InvoiceStockNotDrawnError) return reply.code(400).send(errorBody(err));
-    if (err instanceof SalesOrderRowMismatchError || err instanceof InvalidShipmentInvoiceRowError || err instanceof InvalidUnitError) {
-      return reply.code(400).send(errorBody(err));
-    }
-    throw err;
-  }
-
   app.get("/invoices", async (req) => service.list(listInvoicesQuerySchema.parse(req.query)));
 
   registerListCsvRoute(app, {

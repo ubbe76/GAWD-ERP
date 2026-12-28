@@ -1184,7 +1184,7 @@ Under kundens namn visar kortet en rad **Orderbekräftelse:**
 
 > **Exempel:** Du mejlar orderbekräftelsen för KO-5012 den 13 dec. Dagen efter ändrar du ett antal och svarar **OK** på frågan om ny revision. Raden under kundens namn blir då en varning, *Skickad 2026-12-13 10:42 till anna@kund.se (Rev 1 — ordern ändrad sedan dess)*, tills du skickar den nya versionen.
 
-E-post och PDF:er finns på fliken **Dokument** på offert- och orderkortet. Utskicket kräver att SMTP är konfigurerat under [System → Inställningar](/hjalp/system).
+E-post och PDF:er finns på fliken **Dokument** på offert- och orderkortet. gawd skickar mejlen när [E-post (SMTP)](/hjalp/system#e-post-smtp) är inställt. Med **Öppna i e-postprogram** i dialogen skickar du dem i stället från Outlook eller Apple Mail, se [Skicka med ditt eget e-postprogram](/hjalp/komma-igang#skicka-med-ditt-eget-e-postprogram).
 
 - **Skicka offert** (endast i status Offert) mejlar offerten (med offertnumret) som PDF-bilaga utan att ändra status.
 - **Skicka orderbekräftelse** (bara på orderkortet) mejlar orderbekräftelsen som PDF-bilaga utan att ändra status. En offert har ingen orderbekräftelse — skapa först en kundorder med **Skapa kundorder**. Avbrutna ordrar kan inte mejlas.
@@ -1877,6 +1877,7 @@ Kryssrutan **Lägg till påminnelseavgift (X,XX kr)** hämtar beloppet från **E
 - Är dröjsmålsränta på skriver påminnelsens PDF samma villkor som fakturan och, när det finns upplupen ränta, raden *Upplupen dröjsmålsränta t.o.m. [datum]: [belopp] kr*. Det är bara information — påminnelsen debiterar inget.
 - Länken **Påminnelse (PDF)** visar exakt det dokument som skulle skickas med kryssrutans nuvarande läge, utan att skicka något. Beloppet i förhandsgranskningen är en ögonblicksbild av det öppna beloppet just då, precis som i det skickade mejlets bilaga.
 - Klicka **Skicka** för att mejla påminnelsen och, om ikryssad, bokföra avgiften i samma steg.
+- Med **Öppna i e-postprogram** skickar du påminnelsen från [ditt eget e-postprogram](/hjalp/komma-igang#skicka-med-ditt-eget-e-postprogram). Påminnelsen registreras och avgiften bokförs när du svarar **Ja, markera som skickat**. Har fakturan betalats under tiden får du besked om det, och inget registreras.
 
 **Skicka om** i [E-postloggen](/hjalp/system#e-postlogg) kör om hela påminnelserutinen mot fakturans läge just då och är **alltid avgiftsfri** — den registrerar en ny påminnelse på nästa nivå men lägger aldrig på någon påminnelseavgift. Avgiften kan bara läggas till här på fakturakortet, med kryssrutan.
 

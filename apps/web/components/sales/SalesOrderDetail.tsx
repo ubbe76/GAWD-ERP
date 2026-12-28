@@ -126,6 +126,8 @@ import { configuredEvaluationKey } from "../../lib/configuredEvaluationKey";
 import { usePlaceLabels } from "../stock/WarehouseMode";
 import { DocumentIdentity } from "../documents/DocumentIdentity";
 import { StatusStepper } from "../documents/StatusStepper";
+import { WaitingDrafts } from "../mail/MailDraft";
+import type { EmailDraft } from "../../lib/mailDraft";
 import { CardTabs, type CardTab } from "../documents/CardTabs";
 import { HeaderCell, HeaderEditor, HeaderValue } from "../documents/HeaderEditor";
 import { DocumentTotals } from "../documents/DocumentTotals";
@@ -159,6 +161,8 @@ interface SalesOrderDetailProps {
   number: string;
   note?: ReactNode;
   help?: ReactNode;
+  // Eget e-postprogram: mails nobody has answered for.
+  drafts?: EmailDraft[];
   tabs?: CardTab[];
 }
 
@@ -191,6 +195,7 @@ export function SalesOrderDetail({
   number,
   note,
   help,
+  drafts = [],
   tabs = [],
 }: SalesOrderDetailProps) {
   const router = useRouter();
@@ -1302,6 +1307,7 @@ export function SalesOrderDetail({
         titleHref={`/kunder/${order.customerId}`}
         steps={<StatusStepper {...salesSteps(order)} />}
       />
+      <WaitingDrafts drafts={drafts} />
 
       {confirmationMail && (
         <OrderConfirmationHead

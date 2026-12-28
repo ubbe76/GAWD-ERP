@@ -9,6 +9,7 @@ import { AppearanceControls } from "../../components/settings/AppearanceControls
 import { PasswordForm } from "../../components/settings/PasswordForm";
 import { PASSWORD_LOCKED_TEXT } from "../../lib/errorMessages";
 import { MailTemplatesEditor, type MailTemplateView } from "../../components/settings/MailTemplatesEditor";
+import { MailClientSetting } from "../../components/settings/MailClientSetting";
 import { MailSignatureEditor } from "../../components/settings/MailSignatureEditor";
 import type { MailSignatureView } from "../../lib/mailSignature";
 import { apiGet, getCurrentUser } from "../../lib/api";
@@ -17,7 +18,8 @@ import styles from "./page.module.css";
 
 // Mina inställningar (2026-11-13): the signed-in user's own settings — the
 // user menu's Tema/Täthet/Flikar/Favoriter (copied, still in the menu too),
-// Byt lösenord, E-postmallar and E-postsignatur (2026-11-14). Every
+// Byt lösenord, Skicka e-post med (0265), E-postmallar and E-postsignatur
+// (2026-11-14). Every
 // logged-in user (pageAccess "any"). An account without Får byta sitt
 // lösenord (a shared visitor account) gets a line in place of Byt lösenord.
 export default async function MySettingsPage() {
@@ -64,6 +66,12 @@ export default async function MySettingsPage() {
           </Card>
         </div>
         <div className={styles.column}>
+          {!user.readOnly && (
+            <Card maxWidth={720}>
+              <SectionHeading>Skicka e-post med</SectionHeading>
+              <MailClientSetting />
+            </Card>
+          )}
           <Card maxWidth={720}>
             <SectionHeading>E-postmallar</SectionHeading>
             {user.readOnly ? (
