@@ -9,7 +9,7 @@ import { useThemeBoot } from "../ThemeBootProvider";
 import { DENSITY_LABELS, TABLE_DENSITIES } from "../../lib/listColumns";
 import { NAV_LABEL_LABELS, NAV_LABEL_SIZES } from "../../lib/navLabels";
 import { FAVORITES_PLACEMENTS, FAVORITES_PLACEMENT_LABELS, favoritesPlacement, type FavoritesPlacement } from "../../lib/overviewCards";
-import segmentedStyles from "../ThemeToggle.module.css";
+import segmentedStyles from "./Segmented.module.css";
 import own from "./AppearanceControls.module.css";
 
 // Tema, Täthet, Flikar, Namn under ikonerna and Favoriter — the user menu's settings,

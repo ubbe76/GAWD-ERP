@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { auditLog, db, systemSettings, themes, userSettings } from "@navet/db";
-import { BUILTIN_THEME_VALUES, deriveTheme, MAX_CUSTOM_THEMES, THEME_FILE_MAX_BYTES, validateTheme, type ThemeSource } from "@navet/shared";
+import { BUILTIN_THEME_VALUES, BUILTIN_THEMES, deriveTheme, MAX_CUSTOM_THEMES, THEME_FILE_MAX_BYTES, validateTheme, type ThemeSource } from "@navet/shared";
 import { buildApp } from "../src/app.js";
 
 // Egna teman through the real app: GET /theme-boot (public), the admin
@@ -87,7 +87,13 @@ describe("GET /theme-boot", () => {
       css: "",
       themes: [
         { id: "light", label: "Ljust", scheme: "light", builtIn: true },
+        { id: "fjord", label: "Fjord", scheme: "light", builtIn: true },
+        { id: "sand", label: "Sand", scheme: "light", builtIn: true },
+        { id: "contrast", label: "Hög kontrast", scheme: "light", builtIn: true },
         { id: "dark", label: "Mörkt", scheme: "dark", builtIn: true },
+        { id: "midnight", label: "Midnatt", scheme: "dark", builtIn: true },
+        { id: "nord", label: "Nord", scheme: "dark", builtIn: true },
+        { id: "walnut", label: "Valnöt", scheme: "dark", builtIn: true },
         { id: "dracula", label: "Dracula", scheme: "dark", builtIn: true },
       ],
       defaultTheme: "light",
@@ -144,7 +150,7 @@ describe("System → Teman (admin)", () => {
     expect(theme.tokens.accent).toBe("#2f5f9e");
 
     const list = (await call("GET", "/themes", admin)).json();
-    expect(list.map((r: { name: string }) => r.name)).toEqual(["Ljust", "Mörkt", "Dracula", "Fabriksblå"]);
+    expect(list.map((r: { name: string }) => r.name)).toEqual(["Ljust", "Fjord", "Sand", "Hög kontrast", "Mörkt", "Midnatt", "Nord", "Valnöt", "Dracula", "Fabriksblå"]);
     expect(list[0]).toMatchObject({ id: "light", key: "light", builtIn: true, origin: "builtin", isDefault: true });
 
     const [log] = await db.select().from(auditLog).where(eq(auditLog.action, "theme_created"));
@@ -183,6 +189,17 @@ describe("System → Teman (admin)", () => {
     const rename = await call("PATCH", `/themes/${other.id}`, admin, { name: "FABRIKSBLÅ" });
     expect(rename.statusCode).toBe(409);
     expect(rename.json().code).toBe("theme-name-taken");
+  });
+
+  it("a theme that had its name before a built-in one got it can still be edited under that name", async () => {
+    const theme = await createTheme("Min nord");
+    await db.update(themes).set({ name: "Nord" }).where(eq(themes.id, theme.id));
+    const saved = await call("PATCH", `/themes/${theme.id}`, admin, { name: "Nord", tokens: { ...blue().tokens, "color-border": "#3a3f48" } });
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json().tokens["color-border"]).toBe("#3a3f48");
+    // Another theme can't take it, and this one can't move to another built-in name.
+    expect((await call("POST", "/themes", admin, blue("Nord"))).statusCode).toBe(409);
+    expect((await call("PATCH", `/themes/${theme.id}`, admin, { name: "Sand" })).statusCode).toBe(409);
   });
 
   it("stores a source that reproduces the stored tokens (a hand-edited editor file)", async () => {
@@ -282,7 +299,7 @@ describe("System → Teman (admin)", () => {
     expect(res.statusCode).toBe(409);
     expect(res.json().code).toBe("theme-limit");
     // All 50 in the CSS.
-    expect((await call("GET", "/theme-boot", null)).json().themes).toHaveLength(MAX_CUSTOM_THEMES + 3);
+    expect((await call("GET", "/theme-boot", null)).json().themes).toHaveLength(MAX_CUSTOM_THEMES + BUILTIN_THEMES.length);
   });
 
   it(`lets exactly one of two simultaneous uploads in as number ${MAX_CUSTOM_THEMES}`, async () => {

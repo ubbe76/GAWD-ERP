@@ -78,8 +78,9 @@ utvecklingskonventioner.
 
 ### Fler vyer och teman
 
-Webben har tre inbyggda färgteman — **Ljust**, **Mörkt** och **Dracula** — som väljs
-uppe till höger och sparas på användaren. Under System → Teman kan
+Webben har nio inbyggda färgteman — fyra ljusa (**Ljust**, **Fjord**, **Sand** och
+**Hög kontrast**) och fem mörka (**Mörkt**, **Midnatt**, **Nord**, **Valnöt** och
+**Dracula**) — som väljs uppe till höger och sparas på användaren. Under System → Teman kan
 administratören skapa egna teman i temaredigeraren eller ladda upp en
 temafil, välja förvalt tema och låsa valet. Varje modul har en egen
 dämpad färg i ikonlisten och på flikarna, så det syns var man är.
@@ -1041,8 +1042,8 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   **egna färgteman**, e-postlogg, samt
   systeminställningar (t.ex. parallella stämplingar, ATF-intjäning och
   E-post/SMTP)
-- **Gränssnitt** — svenskt webbgränssnitt med färgtemana **Ljust**,
-  **Mörkt** och **Dracula** och egna teman (all text klarar WCAG AA i
+- **Gränssnitt** — svenskt webbgränssnitt med nio färgteman
+  och egna teman (all text klarar WCAG AA i
   alla teman — även egna teman kontrolleras); en egen **mobildel** för
   telefon och surfplatta med inleverans, utleverans, inköps-, kund- och
   tillverkningsorder, artikel och saldo, flytt, rapportering och **stämpling av arbeten** (närvaro
@@ -1097,6 +1098,10 @@ fullständiga licenstexten (SPDX: `GPL-3.0-or-later`).
   [Dracula-paletten](https://draculatheme.com) och används under
   MIT-licensen, © 2023 Dracula Theme. Licenstexten finns i
   [`licenses/Dracula-MIT.txt`](licenses/Dracula-MIT.txt).
+- **Nord** — färgtemat *Nord* bygger på
+  [Nord-paletten](https://www.nordtheme.com) och används under
+  MIT-licensen, © 2016-present Sven Greb. Licenstexten finns i
+  [`licenses/Nord-MIT.txt`](licenses/Nord-MIT.txt).
 - **Liberation Sans**, **Liberation Serif** och **Liberation Mono** —
   typsnitten som bäddas in i PDF-dokumenten (Sans i alla, Serif och Mono
   när en ordertext använder dem; `apps/api/assets/fonts`, version 2.1.5 från

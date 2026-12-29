@@ -6,6 +6,7 @@ import {
   BUILTIN_THEME_VALUES,
   BUILTIN_THEMES,
   contrastRatio,
+  resolveThemeTokens,
   THEME_CONTRAST_PAIRS,
   THEME_CONTROL_CONTRAST_PAIRS,
   THEME_MIN_CONTRAST,
@@ -105,6 +106,19 @@ describe("colour themes", () => {
       }
     }
     expect(failures).toEqual([]);
+  });
+
+  it("Hög kontrast clears 7:1 (WCAG AAA) for all text but the paper's print colours", () => {
+    const tokens = resolveThemeTokens(BUILTIN_THEME_VALUES.contrast);
+    const failures = THEME_CONTRAST_PAIRS.filter(([, bg]) => bg !== "paper-bg")
+      .map(([fg, bg]) => ({ fg, bg, ratio: contrastRatio(tokens[fg]!, tokens[bg]!) }))
+      .filter((pair) => pair.ratio < 7);
+    expect(failures).toEqual([]);
+  });
+
+  it("lib/themes.ts has the catalogue's themes in the same order, with the same names and types", () => {
+    const listed = [...THEMES_TS.matchAll(/\{\s*id:\s*"([\w-]+)",\s*label:\s*"([^"]+)",\s*scheme:\s*"(\w+)"/g)].map((m) => ({ id: m[1], label: m[2], scheme: m[3] }));
+    expect(listed).toEqual(BUILTIN_THEMES.map((t) => ({ ...t })));
   });
 
   it("form fields' edges clear 3:1 (WCAG 1.4.11) against what they sit on, in every theme", () => {

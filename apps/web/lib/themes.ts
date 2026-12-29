@@ -9,9 +9,15 @@ import { API_URL } from "./api";
 import type { ThemeBoot, ThemeBootClient } from "./types";
 
 export const THEMES = [
-  { id: "light", label: "Ljust" },
-  { id: "dark", label: "Mörkt" },
-  { id: "dracula", label: "Dracula" },
+  { id: "light", label: "Ljust", scheme: "light" },
+  { id: "fjord", label: "Fjord", scheme: "light" },
+  { id: "sand", label: "Sand", scheme: "light" },
+  { id: "contrast", label: "Hög kontrast", scheme: "light" },
+  { id: "dark", label: "Mörkt", scheme: "dark" },
+  { id: "midnight", label: "Midnatt", scheme: "dark" },
+  { id: "nord", label: "Nord", scheme: "dark" },
+  { id: "walnut", label: "Valnöt", scheme: "dark" },
+  { id: "dracula", label: "Dracula", scheme: "dark" },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
@@ -27,7 +33,7 @@ export function isThemeId(value: unknown): value is ThemeId {
 // read: the built-in themes only, i.e. the behaviour before custom themes.
 export const FALLBACK_THEME_BOOT: ThemeBoot = {
   css: "",
-  themes: THEMES.map((t) => ({ id: t.id, label: t.label, scheme: t.id === "light" ? "light" : "dark", builtIn: true })),
+  themes: THEMES.map((t) => ({ id: t.id, label: t.label, scheme: t.scheme, builtIn: true })),
   defaultTheme: DEFAULT_THEME,
   locked: false,
 };

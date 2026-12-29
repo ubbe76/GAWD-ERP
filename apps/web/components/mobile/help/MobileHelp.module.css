@@ -33,7 +33,7 @@
 }
 
 /* The theme control (ThemeToggle) at touch size. */
-.theme button {
+.theme select {
   min-height: 44px;
   font-size: 16px;
 }
