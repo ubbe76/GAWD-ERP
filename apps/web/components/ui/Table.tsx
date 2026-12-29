@@ -158,6 +158,7 @@ export function Table<T extends { id: string }>({
             data-align={col.align ?? "left"}
             aria-sort={sort && col.sortKey ? ariaSort(sortDirection(sort.value, col.sortKey)) : undefined}
             data-sortable={(sort && col.sortKey && col.header === undefined) || undefined}
+            data-movable={(onColumnReorder && reorderableKeys?.includes(col.key)) || undefined}
           >
             {onColumnReorder && reorderableKeys?.includes(col.key) && (
               <ColumnDragGrip columnKey={col.key} label={col.label} onReorder={onColumnReorder} />
