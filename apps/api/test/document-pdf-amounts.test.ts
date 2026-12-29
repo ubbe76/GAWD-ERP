@@ -5,7 +5,7 @@ import {
   createDocumentPdfService,
   type DocumentPdfRow,
 } from "../src/modules/mail/service/document-pdf.js";
-import { pdfText } from "./helpers/pdf.js";
+import { pdfText, pdfTextRuns } from "./helpers/pdf.js";
 
 // Unit-level tests against document-pdf.ts directly (no DB) — same pattern
 // as document-footer.test.ts. Covers the B3 Task 2 fix: stored invoice row
@@ -297,4 +297,32 @@ describe("render(): partner and delivery-address country lines", () => {
     expect(text).toContain("Norsk filial");
     expect(text).toContain("Norge");
   });
+});
+
+describe("render(): an amount is never broken inside the number", () => {
+  // pdfText joins the lines, so a broken number reads the same there — each
+  // amount has to be ONE text run.
+  const whole = (buffer: Buffer, value: number) => pdfTextRuns(buffer).some((run) => run.text === sv(value));
+  const vats = [
+    { name: "per rad", vat: { perRow: true } },
+    { name: "en sats", vat: { rate: 25 } },
+    { name: "utan moms", vat: undefined },
+    { name: "privatperson", vat: undefined, pricesIncludeVat: true },
+  ];
+  for (const { name, ...variant } of vats) {
+    for (const discountPercent of [null, "8"]) {
+      it.each([188_784, 1_260_000, 45_678_901.25])(`%d kr, ${name}, rabatt ${discountPercent ?? "ingen"}`, async (net) => {
+        const rows = [
+          { articleNumber: "3002", articleName: "Arbetsbord 1200 med hylla", quantity: "1", unit: "st", unitPrice: String(net), vatRate: 25, lineAmount: String(net), vatAmount: String(net * 0.25), discountPercent },
+        ];
+        const buffer = await pdf.render({ ...baseDocument, rows, ...variant } as never);
+        const gross = net * 1.25;
+        if (variant.pricesIncludeVat) expect(whole(buffer, gross)).toBe(true);
+        else expect(whole(buffer, net)).toBe(true);
+        if (variant.vat) expect(whole(buffer, gross)).toBe(true);
+        // No loose end of a number on a line of its own.
+        expect(pdfTextRuns(buffer).filter((run) => /^[\d,]{1,2}$/.test(run.text.trim()) && run.text.trim() !== "1" && run.text.trim() !== "8")).toEqual([]);
+      });
+    }
+  }
 });
