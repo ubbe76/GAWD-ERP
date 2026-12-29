@@ -1190,7 +1190,21 @@ Tidkoderna för löneunderlagsexporten, övertidsreglerna, ATF-intjäningen och 
 
 ## Teman
 
-**System → Teman** styr färgtemana. Förutom de inbyggda temana **Ljust**, **Mörkt** och **Dracula** kan du installera egna teman.
+**System → Teman** styr färgtemana. gawd har nio inbyggda teman, och du kan installera egna.
+
+| Tema | Typ | Passar |
+|---|---|---|
+| **Ljust** | Ljust | Det förvalda. Ljusgrå sida med vita kort och gröna knappar. |
+| **Fjord** | Ljust | Den som vill ha en blåare sida och mörkblå knappar. |
+| **Sand** | Ljust | Den som tycker att vitt är för skarpt. Varma, dämpade färger. |
+| **Hög kontrast** | Ljust | Starkt ljus i verkstaden, äldre skärmar och den som ser sämre. Svart text och kraftiga kanter runt fälten. |
+| **Mörkt** | Mörkt | Mörka lokaler. Nästan svart, med gröna knappar. |
+| **Midnatt** | Mörkt | Djupt marinblått med ljusblå knappar. |
+| **Nord** | Mörkt | Den som tycker att **Mörkt** är för svart. Mjukt gråblått efter paletten [Nord](https://www.nordtheme.com). |
+| **Valnöt** | Mörkt | Varmt mörkbrunt med blå knappar. |
+| **Dracula** | Mörkt | Lila och rosa efter paletten [Dracula](https://draculatheme.com). |
+
+Statusfärgerna betyder samma sak i alla teman: grönt är klart, blått på väg, gult sent och rött saknas eller stoppat.
 
 Varje tema är samma sak: en uppsättning färger som gäller på alla sidor, även stämpelterminalen och inloggningen. Bara färger ingår — inte typsnitt eller logotyp.
 
@@ -1202,7 +1216,7 @@ Varje tema är samma sak: en uppsättning färger som gäller på alla sidor, ä
 Användarnas egna val:
 
 - Varje användares eget val sparas på användaren, så det följer med mellan datorer.
-- Väljaren i användarmenyn (initialerna uppe till höger) visar alla teman — en segmenterad kontroll när det finns högst tre, annars en rullgardinslista med temanas namn.
+- Listan **Tema** i användarmenyn (initialerna uppe till höger) visar alla teman, grupperade i **Ljusa**, **Mörka** och **Egna**.
 - Ett tema som tas bort ersätts för dess användare av det förvalda.
 
 > **Exempel:** Ni gör ett eget tema i företagets blå färg och väljer det som **Förvalt tema för företaget**. Alla som inte har valt något eget ser det, även på inloggningssidan. Johan föredrar **Mörkt** och väljer det i användarmenyn. Slår ni på **Lås temat för alla användare** ser även Johan det blå temat.

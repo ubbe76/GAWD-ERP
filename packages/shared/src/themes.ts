@@ -5,7 +5,7 @@ import type { ThemeContrastFailure, ThemeIssue, ThemeScheme, ThemeSource } from 
 // are only shape-checked here: validateTheme (theme-core) is the real check,
 // run by the server on every write.
 
-// A theme id as stored in a setting: a built-in id (light/dark/dracula) or a
+// A theme id as stored in a setting: a built-in id (BUILTIN_THEMES) or a
 // custom theme's generated key ("egen-" + 8 hex). Existence is checked by
 // the service.
 export const themeIdSchema = z.string().min(1).max(40).regex(/^[a-z0-9-]+$/);

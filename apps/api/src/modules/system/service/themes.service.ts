@@ -121,7 +121,9 @@ export function createThemesService(deps: { repo: ThemesRepository; audit: Audit
   }
 
   // A built-in theme's label can't be taken either: two "Mörkt" in the picker
-  // would be indistinguishable.
+  // would be indistinguishable. A theme saved before a built-in one got its
+  // name keeps it (ownName, the name it has now): changing its colours must
+  // not force a rename — the picker lists it under Egna.
   function assertNameFree(name: string) {
     if (BUILTIN_THEMES.some((t) => t.label.toLocaleLowerCase("sv") === name.toLocaleLowerCase("sv"))) {
       throw new ThemeNameTakenError(name);
@@ -132,10 +134,10 @@ export function createThemesService(deps: { repo: ThemesRepository; audit: Audit
   // a hand-edited theme file, or tokens saved before deriveTheme was tuned,
   // reopen in the editor with exactly their colours. A source that can't be
   // made to is not stored at all.
-  function validated(input: unknown): ThemeValidationResult & { scheme: ThemeScheme } {
+  function validated(input: unknown, ownName?: string): ThemeValidationResult & { scheme: ThemeScheme } {
     const result = validateTheme(input);
     if (!result.ok || !result.scheme) throw new ThemeInvalidError(result.errors, result.contrastFailures);
-    assertNameFree(result.name);
+    if (result.name !== ownName) assertNameFree(result.name);
     const source = result.source ? alignThemeSource(result.source, result.tokens) : null;
     return { ...result, scheme: result.scheme, source };
   }
@@ -223,7 +225,7 @@ export function createThemesService(deps: { repo: ThemesRepository; audit: Audit
         scheme: input.scheme ?? existing.scheme,
         tokens: input.tokens ?? existing.tokens,
         source: input.source !== undefined ? input.source : existing.source,
-      });
+      }, existing.name);
       let row: ThemeRow | null;
       try {
         row = await repo.update(id, { name: result.name, scheme: result.scheme, tokens: result.tokens, source: result.source, userId });

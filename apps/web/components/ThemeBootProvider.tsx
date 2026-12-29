@@ -79,6 +79,10 @@ export function ThemeBootProvider({ boot, children }: { boot: ThemeBootClient; c
     applyTheme(id);
     setTheme(id);
     try {
+      // Removed first: storing the value already there sends no storage event,
+      // and the tabs kept the old theme when the account's theme differed from
+      // the one this browser had stored.
+      window.localStorage.removeItem(THEME_STORAGE_KEY);
       window.localStorage.setItem(THEME_STORAGE_KEY, id);
     } catch {
       // Storage blocked — the choice still holds for this page view.

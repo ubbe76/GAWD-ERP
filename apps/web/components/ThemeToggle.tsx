@@ -2,12 +2,12 @@
 
 import { Select } from "./ui/Field";
 import { useThemeBoot } from "./ThemeBootProvider";
-import styles from "./ThemeToggle.module.css";
 
-// Up to three themes: the segmented control; more: a Select. Hidden when the
-// administrator has locked the choice. The current theme and the choice
-// itself live in ThemeBootProvider, which also re-applies the rule when the
-// boot data changes — so this control always shows what <html> has.
+// The theme list, grouped by light and dark with the company's own themes
+// last. Hidden when the administrator has locked the choice. The current
+// theme and the choice itself live in ThemeBootProvider, which also
+// re-applies the rule when the boot data changes — so this control always
+// shows what <html> has.
 //
 // browserOnly (the login page): the choice is kept in this browser only —
 // there is no signed-in user to save it on. After a login the user's own
@@ -17,38 +17,27 @@ export function ThemeToggle({ browserOnly = false }: { browserOnly?: boolean }) 
 
   if (boot.locked) return null;
 
-  const current = theme ?? boot.defaultTheme;
-  const pick = (id: string) => choose(id, { browserOnly });
+  const groups = [
+    { label: "Ljusa", themes: boot.themes.filter((t) => t.builtIn && t.scheme === "light") },
+    { label: "Mörka", themes: boot.themes.filter((t) => t.builtIn && t.scheme === "dark") },
+    { label: "Egna", themes: boot.themes.filter((t) => !t.builtIn) },
+  ].filter((group) => group.themes.length > 0);
 
-  if (boot.themes.length > 3) {
-    return (
-      <Select aria-label="Tema" value={current} onChange={(e) => pick(e.target.value)} size="sm">
-        {boot.themes.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.label}
-          </option>
-        ))}
-      </Select>
-    );
-  }
-
-  // Until the provider's first effect has read this browser's choice, no
-  // segment is marked — on a visible control (the login page) the default
-  // would otherwise light up for a moment before the stored theme.
   return (
-    <div className={styles.segmented} role="radiogroup" aria-label="Tema">
-      {boot.themes.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          role="radio"
-          aria-checked={theme === t.id}
-          data-active={theme === t.id}
-          onClick={() => pick(t.id)}
-        >
-          {t.label}
-        </button>
+    <Select aria-label="Tema" value={theme ?? ""} onChange={(e) => choose(e.target.value, { browserOnly })} size="md">
+      {/* Until the provider's first effect has read this browser's choice the
+          list is empty — the default would otherwise show for a moment before
+          the stored theme. */}
+      {theme === null && <option value="" />}
+      {groups.map((group) => (
+        <optgroup key={group.label} label={group.label}>
+          {group.themes.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.label}
+            </option>
+          ))}
+        </optgroup>
       ))}
-    </div>
+    </Select>
   );
 }

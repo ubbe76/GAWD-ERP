@@ -6,7 +6,7 @@ gawd|ERP är byggt kring kärnflödet **artikel → lager → inköp/försäljni
 
 gawd öppnas i webbläsaren på serverns adress. Logga in med e-post och lösenord.
 
-Under inloggningsrutan finns temaväljaren, med **Ljust**, **Mörkt**, **Dracula** och eventuella egna teman.
+Under inloggningsrutan finns temaväljaren, med de ljusa temana **Ljust**, **Fjord**, **Sand** och **Hög kontrast**, de mörka **Mörkt**, **Midnatt**, **Nord**, **Valnöt** och **Dracula**, och eventuella egna teman.
 
 - Ett val där sparas bara i webbläsaren, eftersom ingen är inloggad än.
 - Valet gäller inloggningssidan och den som loggar in i samma webbläsare utan att ha valt ett eget tema.
@@ -198,7 +198,7 @@ gawd varnar innan du tappar något du har skrivit. Har du ändrat en rad med **�
 - **Namn under ikonerna**: namnen i ikonlisten och deras storlek (se [Menyn](#menyn))
 - **Favoriter**: var dina favoriter visas (se [Favoriter](#favoriter))
 - länken **Mina inställningar** (se [Mina inställningar](#mina-installningar))
-- väljaren för färgtema: **Ljust**, **Mörkt** och **Dracula** (ett mörkt tema i lila och rosa efter [Dracula](https://draculatheme.com), som används under MIT-licensen)
+- **Tema**: listan med färgteman, grupperad i **Ljusa**, **Mörka** och **Egna** (se [Teman](/hjalp/system#teman))
 - vilken version av gawd|ERP du använder, till exempel **Version 0.8.60**
 - **Logga ut**.
 
@@ -931,4 +931,4 @@ Vid etiketter och pallkort väljer du format i dialogen (**A4-ark** eller **Etik
 
 gawd|ERP är fri programvara, © 2026 Urban Källefors, och sprids under **GNU General Public License version 3 eller senare** (GPL-3.0-or-later). Du får använda, sprida och ändra programmet enligt licensens villkor; det levereras utan garanti. Den fullständiga licenstexten finns i filen `LICENSE` i källkoden.
 
-Färgtemat **Dracula** bygger på [Dracula-paletten](https://draculatheme.com) (© 2023 Dracula Theme) och används under MIT-licensen — licenstexten finns i `licenses/Dracula-MIT.txt`.
+Färgtemat **Dracula** bygger på [Dracula-paletten](https://draculatheme.com) (© 2023 Dracula Theme) och används under MIT-licensen — licenstexten finns i `licenses/Dracula-MIT.txt`. Färgtemat **Nord** bygger på [Nord-paletten](https://www.nordtheme.com) (© 2016-present Sven Greb) och används också under MIT-licensen, med licenstexten i `licenses/Nord-MIT.txt`.
