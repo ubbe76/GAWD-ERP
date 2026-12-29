@@ -1184,8 +1184,31 @@ const COLS_NO_DISCOUNT = {
   amount: { x: 445, w: 50 },
 } as const;
 
-function colsFor(hasDiscount: boolean) {
-  return hasDiscount ? COLS_WITH_DISCOUNT : (COLS_NO_DISCOUNT as typeof COLS_WITH_DISCOUNT & { discount?: undefined });
+type DocumentCols = Record<"articleNumber" | "articleName" | "quantity" | "unit" | "unitPrice" | "amount", { x: number; w: number }> & {
+  discount?: { x: number; w: number };
+};
+
+// The most Benämning gives up to the money columns.
+const MAX_MONEY_EXTRA = 80;
+
+// `unitPriceWidth`/`amountWidth`: the widest price and amount the rows print.
+// 50 pt holds 999 999,00 — a wider one used to break inside the number
+// ("1 260 000,0" + "0"), so its column grows to the left and Benämning
+// gives up the width. Smaller amounts keep the fixed layout.
+function colsFor(hasDiscount: boolean, unitPriceWidth: number, amountWidth: number): DocumentCols {
+  const base: DocumentCols = hasDiscount ? COLS_WITH_DISCOUNT : COLS_NO_DISCOUNT;
+  const amountExtra = Math.min(MAX_MONEY_EXTRA, Math.max(0, amountWidth - base.amount.w));
+  const priceExtra = Math.min(MAX_MONEY_EXTRA - amountExtra, Math.max(0, unitPriceWidth - base.unitPrice.w));
+  const extra = amountExtra + priceExtra;
+  return {
+    articleNumber: base.articleNumber,
+    articleName: { x: base.articleName.x, w: base.articleName.w - extra },
+    quantity: { x: base.quantity.x - extra, w: base.quantity.w },
+    unit: { x: base.unit.x - extra, w: base.unit.w },
+    unitPrice: { x: base.unitPrice.x - extra, w: base.unitPrice.w + priceExtra },
+    ...(base.discount ? { discount: { x: base.discount.x - amountExtra, w: base.discount.w } } : {}),
+    amount: { x: base.amount.x - amountExtra, w: base.amount.w + amountExtra },
+  };
 }
 
 
@@ -1673,9 +1696,45 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
     }
 
     // --- Row table ---
+    // A row's price and amount, and the texts of their cells.
+    const rowMoney = (row: DocumentPdfRow) => {
+      const quantity = Number(row.quantity);
+      const unitPrice = row.unitPrice === null ? null : Number(row.unitPrice);
+      // Stored lineAmount is the authority when present (see DocumentPdfRow's
+      // comment) — quantity/unitPrice are display-unit-converted and can
+      // diverge from it by a rounding öre. Falls back to quantity ×
+      // unitPrice × (1 − discount) for every document type that never sets
+      // lineAmount (C3 added the discount factor, mirrored in
+      // computePerRowVatGroups' own fallback above). A lego row's one-off
+      // ställpris is added once on top.
+      const rowAmount =
+        (row.lineAmount != null
+          ? Number(row.lineAmount)
+          : quantity * unitPrice! * (1 - discountFactor(row.discountPercent))) +
+        (row.setupPrice != null ? Number(row.setupPrice) : 0);
+      // Privatperson: the printed à-pris/Summa cells carry VAT; `total` stays
+      // net so the VAT grouping below is the same as for every other document.
+      const vatRateFraction = (row.vatRate ?? 0) / 100;
+      const shownUnitPrice =
+        unitPrice === null ? null : input.pricesIncludeVat ? unitPrice * (1 + vatRateFraction) : unitPrice;
+      const shownAmount = input.pricesIncludeVat
+        ? rowAmount + (row.vatAmount != null ? Number(row.vatAmount) : rowAmount * vatRateFraction)
+        : rowAmount;
+
+      const unitPriceText = shownUnitPrice === null ? "–" : formatUnitPrice(shownUnitPrice, language);
+      const amountText = unitPrice === null ? "–" : num(shownAmount);
+      return { unitPrice, rowAmount, unitPriceText, amountText };
+    };
     // The Rabatt column only exists when some row carries a discount —
     // inquiry/PO rows never do, and their Benämning reclaims the width.
-    const COLS = colsFor(input.rows.some((row) => Number(row.discountPercent ?? 0) !== 0));
+    doc.font(FONT).fontSize(9);
+    const money = input.rows.map(rowMoney);
+    const widest = (texts: string[]) => texts.reduce((max, text) => Math.max(max, doc.widthOfString(text) + 1), 0);
+    const COLS = colsFor(
+      input.rows.some((row) => Number(row.discountPercent ?? 0) !== 0),
+      widest(money.map((m) => m.unitPriceText)),
+      widest(money.map((m) => m.amountText))
+    );
     const drawTableHeader = () => {
       doc.font(FONT_BOLD).fontSize(9).fillColor("#555555");
       doc.text(t.columns.articleNumber, left + COLS.articleNumber.x, y, { width: COLS.articleNumber.w });
@@ -1734,35 +1793,11 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
       );
       doc.fontSize(9);
       const infoHeight = infoLineCounts.reduce((sum, count) => sum + count, 0) * 11;
-      const quantity = Number(row.quantity);
-      const unitPrice = row.unitPrice === null ? null : Number(row.unitPrice);
-      // Stored lineAmount is the authority when present (see DocumentPdfRow's
-      // comment) — quantity/unitPrice are display-unit-converted and can
-      // diverge from it by a rounding öre. Falls back to quantity ×
-      // unitPrice × (1 − discount) for every document type that never sets
-      // lineAmount (C3 added the discount factor, mirrored in
-      // computePerRowVatGroups' own fallback above). A lego row's one-off
-      // ställpris is added once on top.
-      const rowAmount =
-        (row.lineAmount != null
-          ? Number(row.lineAmount)
-          : quantity * unitPrice! * (1 - discountFactor(row.discountPercent))) +
-        (row.setupPrice != null ? Number(row.setupPrice) : 0);
+      const { unitPrice, rowAmount, unitPriceText, amountText } = rowMoney(row);
       if (unitPrice === null) hasUnpricedRows = true;
       else total += rowAmount;
 
-      // Privatperson: the printed à-pris/Summa cells carry VAT; `total` stays
-      // net so the VAT grouping below is the same as for every other document.
-      const vatRateFraction = (row.vatRate ?? 0) / 100;
-      const shownUnitPrice =
-        unitPrice === null ? null : input.pricesIncludeVat ? unitPrice * (1 + vatRateFraction) : unitPrice;
-      const shownAmount = input.pricesIncludeVat
-        ? rowAmount + (row.vatAmount != null ? Number(row.vatAmount) : rowAmount * vatRateFraction)
-        : rowAmount;
-
       const quantityText = formatQuantity(row.quantity, language);
-      const unitPriceText = shownUnitPrice === null ? "–" : formatUnitPrice(shownUnitPrice, language);
-      const amountText = unitPrice === null ? "–" : num(shownAmount);
       // Every cell that can wrap counts: a long article number (or a huge
       // amount in its narrow column) used to run into the next row.
       const rowHeight =
@@ -1849,7 +1884,19 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
     const vatInSekLine = input.showTotal && input.vatInSek ? input.vatInSek : null;
     // The totals' labels end where the amounts' column begins.
     const labelX = left + COLS.quantity.x - 60;
-    const labelW = COLS.unitPrice.x - COLS.quantity.x + 110;
+    // A total of 100 000,00 or more in 10 pt bold is wider than the column: it
+    // grows to the left, and the labels end earlier by as much.
+    const totalsVat = !input.showTotal
+      ? 0
+      : input.vat && "rate" in input.vat && !input.pricesIncludeVat
+        ? total * (input.vat.rate / 100)
+        : input.vat || input.pricesIncludeVat
+          ? computePerRowVatGroups(input.rows).reduce((sum, group) => sum + group.vatAmount, 0)
+          : 0;
+    doc.font(FONT_BOLD).fontSize(10);
+    const totalsW = Math.max(COLS.amount.w, widest([num(total), num(total + totalsVat)]));
+    const totalsX = left + COLS.amount.x + COLS.amount.w - totalsW;
+    const labelW = COLS.unitPrice.x - COLS.quantity.x + 110 - (totalsW - COLS.amount.w);
     // Each perRow VAT line carries its beskattningsunderlag — "Moms (25 %)
     // på 200,00" (ML 17 kap. 24 § p. 8: the base per rate or exemption,
     // which "Summa exkl. moms" stops being as soon as there are two). The
@@ -1884,11 +1931,11 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
       doc.font(FONT_BOLD).fontSize(10);
       const grossLabel = input.vat ? t.totals.amountDue(input.currency) : t.totals.totalInclVat(input.currency);
       doc.text(grossLabel, labelX, y, { width: labelW, align: "right" });
-      doc.text(num(total + vatTotal), left + COLS.amount.x, y, { width: COLS.amount.w, align: "right" });
+      doc.text(num(total + vatTotal), totalsX, y, { width: totalsW, align: "right" });
       y += 15;
       doc.font(FONT).fontSize(10);
       doc.text(t.totals.ofWhichVat, labelX, y, { width: labelW, align: "right" });
-      doc.text(num(vatTotal), left + COLS.amount.x, y, { width: COLS.amount.w, align: "right" });
+      doc.text(num(vatTotal), totalsX, y, { width: totalsW, align: "right" });
     } else if (input.showTotal && input.vat && "rate" in input.vat) {
       // Single-rate totals (the purchase order, the legacy invoice reprint):
       // net, VAT and the gross. The VAT is rounded to öre like the IO card's
@@ -1897,16 +1944,16 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
       const vatAmount = round2(total * (input.vat.rate / 100));
       doc.font(FONT).fontSize(10);
       doc.text(t.totals.totalExclVat(input.currency), labelX, y, { width: labelW, align: "right" });
-      doc.text(num(total), left + COLS.amount.x, y, { width: COLS.amount.w, align: "right" });
+      doc.text(num(total), totalsX, y, { width: totalsW, align: "right" });
       y += 15;
       doc.text(t.totals.vat(input.vat.rate), labelX, y, { width: labelW, align: "right" });
-      doc.text(num(vatAmount), left + COLS.amount.x, y, { width: COLS.amount.w, align: "right" });
+      doc.text(num(vatAmount), totalsX, y, { width: totalsW, align: "right" });
       y += 15;
       doc.font(FONT_BOLD).fontSize(10);
       const grossLabel =
         input.vat.grossLabel === "totalInclVat" ? t.totals.totalInclVat(input.currency) : t.totals.amountDue(input.currency);
       doc.text(grossLabel, labelX, y, { width: labelW, align: "right" });
-      doc.text(num(total + vatAmount), left + COLS.amount.x, y, { width: COLS.amount.w, align: "right" });
+      doc.text(num(total + vatAmount), totalsX, y, { width: totalsW, align: "right" });
     } else if (input.showTotal && perRowVatGroups) {
       // Per-sats momssummering: one "Moms (X %)" line per distinct rate
       // present on the invoice, highest rate first. 0 %-rader contribute no
@@ -1914,12 +1961,12 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
       // counts toward "Summa exkl. moms"/"Att betala" via `total` above.
       doc.font(FONT).fontSize(10);
       doc.text(t.totals.totalExclVat(input.currency), labelX, y, { width: labelW, align: "right" });
-      doc.text(num(total), left + COLS.amount.x, y, { width: COLS.amount.w, align: "right" });
+      doc.text(num(total), totalsX, y, { width: totalsW, align: "right" });
       y += 15;
       const vatTotal = perRowVatGroups.reduce((sum, group) => sum + group.vatAmount, 0);
       for (const line of perRowVatLines!) {
         doc.text(line.label, left, y, { width: vatLabelW, align: "right" });
-        doc.text(num(line.amount), left + COLS.amount.x, y, { width: COLS.amount.w, align: "right" });
+        doc.text(num(line.amount), totalsX, y, { width: totalsW, align: "right" });
         y += line.advance;
       }
       doc.font(FONT_BOLD).fontSize(10);
@@ -1930,12 +1977,12 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
           ? t.totals.totalInclVat(input.currency)
           : t.totals.amountDue(input.currency);
       doc.text(grossLabel, labelX, y, { width: labelW, align: "right" });
-      doc.text(num(total + vatTotal), left + COLS.amount.x, y, { width: COLS.amount.w, align: "right" });
+      doc.text(num(total + vatTotal), totalsX, y, { width: totalsW, align: "right" });
     } else if (input.showTotal) {
       doc.font(FONT_BOLD).fontSize(10);
       const label = hasUnpricedRows ? t.totals.totalExclUnpriced(input.currency) : t.totals.total(input.currency);
       doc.text(label, labelX, y, { width: labelW, align: "right" });
-      doc.text(num(total), left + COLS.amount.x, y, { width: COLS.amount.w, align: "right" });
+      doc.text(num(total), totalsX, y, { width: totalsW, align: "right" });
     }
 
     // Valuta: the VAT in SEK under the totals (ML 17 kap. 29 §).

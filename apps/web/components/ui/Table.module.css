@@ -366,19 +366,27 @@
 /* The cell lays the drag grip and the button side by side, and a long
    label wraps inside the button (an inline button would drop below the
    grip as a whole). */
-.headerCell[data-sortable] {
+.headerCell[data-sortable],
+.headerCell[data-movable] {
   display: flex;
   align-items: flex-start;
 }
-.headerCell[data-sortable][data-align="right"] {
+.headerCell[data-sortable][data-align="right"],
+.headerCell[data-movable][data-align="right"] {
   justify-content: flex-end;
 }
 .headerCell[data-sortable] .sortButton {
   min-width: 0;
 }
-.headerCell[data-sortable] .dragGrip {
+.headerCell[data-movable] .dragGrip {
   flex: none;
   margin-top: 1px;
+}
+/* The hidden grip still takes its width: after a left-aligned label (before a
+   right-aligned one), so the label stands straight over its cells. */
+.headerCell[data-movable][data-align="left"] .dragGrip {
+  order: 1;
+  margin: 1px 0 0 2px;
 }
 .headerCell[data-align="right"] .sortButton {
   flex-direction: row-reverse;

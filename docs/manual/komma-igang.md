@@ -820,7 +820,7 @@ Statusraden visar hur många rader som är markerade. I listor med belopp eller 
 
 - **Kolumner** längst till höger ovanför tabellen väljer vilka kolumner listan visar. Kolumnen med numret eller namnet du klickar på och kolumnerna för kryssrutor och ⋯-menyn finns alltid kvar. Ikonen på knappen färgas när listan skiljer sig från hur den är byggd.
 - **Kolumnbredd**: dra i kanten till höger om en kolumnrubrik för att göra kolumnen smalare eller bredare. Dubbelklicka på kanten för att återställa den. Med tangentbordet: tabba till kanten och tryck **←** eller **→**. Ändringen gäller kolumnen tills du återställer den.
-- **Kolumnordning**: för musen över rubrikraden så syns ett grepp framför varje rubrik som går att flytta. Dra det till en annan rubrik: vänstra halvan lägger kolumnen före, högra efter, och ett streck visar var den hamnar. I **Kolumner** gör pilarna **↑** och **↓** samma sak. Kolumnen med numret eller namnet och kolumnerna för kryssrutor och ⋯-menyn står kvar på sina platser.
+- **Kolumnordning**: för musen över rubrikraden så syns ett grepp bredvid varje rubrik som går att flytta. Dra det till en annan rubrik: vänstra halvan lägger kolumnen före, högra efter, och ett streck visar var den hamnar. I **Kolumner** gör pilarna **↑** och **↓** samma sak. Kolumnen med numret eller namnet och kolumnerna för kryssrutor och ⋯-menyn står kvar på sina platser.
 
 Valen av kolumner, bredder och ordning sparas på ditt konto för varje lista för sig, och följer med mellan datorer. Kundorder och offerter har till exempel var sin uppsättning. **Återställ kolumnerna** i **Kolumner** ger tillbaka listan som den är byggd.
 
