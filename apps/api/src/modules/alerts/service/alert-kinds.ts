@@ -126,6 +126,16 @@ export const ALERT_KIND_CATALOG: readonly AlertKindDef[] = [
     listHref: "/system/fakturaskanning",
     area: "system",
   },
+  // Räkenskapsår som saknas: no räkenskapsår from a day within 30 days
+  // (yellow) or for today (red) — nothing can be booked or issued then.
+  {
+    kind: "fiscal_year_missing",
+    label: "Räkenskapsår som saknas",
+    severity: "red",
+    rule: ["ekonomi"],
+    listHref: "/ekonomi/rakenskapsar",
+    area: "ekonomi",
+  },
   // Återkommande verifikat: a month the job could not create (locked
   // period, inactive account …) — fixed and retried with Kör nu.
   {
@@ -232,6 +242,17 @@ export const ALERT_KIND_CATALOG: readonly AlertKindDef[] = [
     severity: "yellow",
     rule: ["tillverkning"],
     listHref: "/tillverkning/tillverkningsforslag",
+    area: "tillverkning",
+  },
+  // Helgdagar som saknas: this year, or the next from 30 days before New
+  // Year, has no helgdag at all — red days are planned and paid as workdays.
+  // Under Tillverkning, where Scheman is and who may write them.
+  {
+    kind: "holidays_missing",
+    label: "Helgdagar som saknas",
+    severity: "yellow",
+    rule: ["tillverkning"],
+    listHref: "/tillverkning/scheman?flik=helgdagar",
     area: "tillverkning",
   },
   // Bankavstämning: statement entries older than BANK_UNRECONCILED_DAYS

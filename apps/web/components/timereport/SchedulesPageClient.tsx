@@ -62,14 +62,19 @@ export function SchedulesPageClient({
   weekSchedules,
   holidays,
   scheduleBalancing,
+  initialTab,
+  initialYear,
 }: {
   daySchedules: DaySchedule[];
   weekSchedules: WeekSchedule[];
   holidays: Holiday[];
   scheduleBalancing: SystemSettings["scheduleBalancing"];
+  // ?flik=helgdagar&ar=2027 — the alert Helgdagar som saknas links here.
+  initialTab?: Tab;
+  initialYear?: number;
 }) {
   const canOpenPersonal = useCanOpenPersonal();
-  const [activeTab, setActiveTab] = useState<Tab>("Dagsscheman");
+  const [activeTab, setActiveTab] = useState<Tab>(initialTab ?? "Dagsscheman");
 
   return (
     <>
@@ -112,7 +117,7 @@ export function SchedulesPageClient({
           scheduleBalancing={scheduleBalancing}
         />
       )}
-      {activeTab === "Helgdagar" && <HolidaysTab holidays={holidays} daySchedules={daySchedules} />}
+      {activeTab === "Helgdagar" && <HolidaysTab holidays={holidays} daySchedules={daySchedules} initialYear={initialYear} />}
     </>
   );
 }
@@ -696,15 +701,17 @@ function PreviewTable({ title, week }: { title: string; week: PreviewWeek }) {
 
 // --- Helgdagar ---
 
-function HolidaysTab({ holidays, daySchedules }: { holidays: Holiday[]; daySchedules: DaySchedule[] }) {
+function HolidaysTab({ holidays, daySchedules, initialYear }: { holidays: Holiday[]; daySchedules: DaySchedule[]; initialYear?: number }) {
   const router = useRouter();
   const currentYear = stockholmYear();
   const years = useMemo(() => {
     const set = new Set(holidays.map((h) => Number(h.date.slice(0, 4))));
+    // Next year too, so its helgdagar can be filled in before New Year.
     set.add(currentYear);
+    set.add(currentYear + 1);
     return [...set].sort();
   }, [holidays, currentYear]);
-  const [year, setYear] = useState(currentYear);
+  const [year, setYear] = useState(initialYear !== undefined && years.includes(initialYear) ? initialYear : currentYear);
   const [createOpen, setCreateOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [seedResult, setSeedResult] = useState<string | null>(null);

@@ -8,7 +8,7 @@ import { createAuthRepository } from "../src/modules/auth/repository/auth.reposi
 import { createAuthService } from "../src/modules/auth/service/auth.service.js";
 import { createAuditRepository } from "../src/modules/system/repository/audit.repository.js";
 import { encodeCp437 } from "../src/modules/economy/service/sie-encoding.js";
-import { testEconomyRepository, testEconomyService } from "./helpers/services.js";
+import { coverYear, testEconomyRepository, testEconomyService } from "./helpers/services.js";
 
 // The etapp 3 contract through the real app: status codes, response shapes
 // and error codes the web is built against — PUT rows, POST with book,
@@ -290,6 +290,8 @@ describe("recurring verifications", () => {
 
     // Starts last month, so exactly one month is due at once (day 1).
     const lastMonth = new Date(Date.UTC(YEAR, new Date().getMonth() - 1, 1)).toISOString().slice(0, 7);
+    // December of last year when the suite runs in January.
+    await coverYear(Number(lastMonth.slice(0, 4)));
     const created = await c.post("/recurring-verifications", { templateId: template.id, dayOfMonth: 1, startMonth: lastMonth, mode: "draft" });
     expect(created.statusCode).toBe(201);
     const post = created.json();

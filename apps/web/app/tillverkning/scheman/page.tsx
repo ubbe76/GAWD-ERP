@@ -6,7 +6,8 @@ import type { DaySchedule, Holiday, SystemSettings, WeekSchedule } from "../../.
 
 // Schemaregistret: dagsscheman, veckoscheman och helgdagar — grunden för
 // personalens kalendrar och kommande löneunderlag.
-export default async function SchedulesPage() {
+export default async function SchedulesPage(props: { searchParams: Promise<{ flik?: string; ar?: string }> }) {
+  const { flik, ar } = await props.searchParams;
   const cookieHeader = (await headers()).get("cookie") ?? undefined;
   const [daySchedules, weekSchedules, holidays, settings] = await Promise.all([
     apiGet<DaySchedule[]>("/api/v1/day-schedules", cookieHeader),
@@ -22,6 +23,8 @@ export default async function SchedulesPage() {
         weekSchedules={weekSchedules}
         holidays={holidays}
         scheduleBalancing={settings.scheduleBalancing}
+        initialTab={flik === "helgdagar" ? "Helgdagar" : undefined}
+        initialYear={ar ? Number(ar) : undefined}
       />
     </AppShell>
   );

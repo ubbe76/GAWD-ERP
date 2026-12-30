@@ -71,9 +71,11 @@ Ett konto kan ha kryssrutan **Kräver kostnadsställe**. En bokning på kontot u
 
 **+ Nytt räkenskapsår** öppnar en dialog med **Namn**, **Startdatum** och **Slutdatum**.
 
-- Datumfälten är förifyllda med nästa kalenderår, men brutna räkenskapsår (som inte följer kalenderåret) går lika bra.
+- Fälten är förifyllda med det första räkenskapsår som saknas, alltså tolv månader från dagen efter det senaste. Finns inget räkenskapsår än är det innevarande kalenderår. Du kan ändra datumen, och brutna räkenskapsår (som inte följer kalenderåret) går lika bra.
 - Räkenskapsåret får inte överlappa ett befintligt år och kan inte läggas upp före ett stängt räkenskapsår.
 - Så fort året skapas genererar systemet automatiskt en period per kalendermånad inom intervallet. Det finns inget separat steg för att lägga upp perioder.
+
+**Lägg upp nästa räkenskapsår innan det gamla tar slut.** Utan ett räkenskapsår som täcker dagens datum går det inte att bokföra verifikat eller utfärda fakturor. Från 30 dagar före slutdatumet påminner aviseringen [Räkenskapsår som saknas](/hjalp/aviseringar#ekonomi). Det gamla året kan stå öppet så länge du behöver: båda går att bokföra i, och bokslutet gör du när det passar.
 
 > **Exempel:** Företaget har brutet räkenskapsår. Du lägger upp *2026/2027* med startdatum 1 maj 2026 och slutdatum 30 apr 2027, och gawd skapar tolv perioder, maj till april.
 

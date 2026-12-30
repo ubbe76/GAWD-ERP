@@ -18,16 +18,8 @@ import { MONTH_NAMES_SV, type AccountingPeriod, type FiscalYear, type FiscalYear
 import shellStyles from "../AppShell.module.css";
 import { HelpLink } from "../ui/HelpLink";
 import { UnlockPeriodForm } from "./UnlockPeriodForm";
-import { formatStockholmDate, stockholmYear } from "../../lib/date";
-
-// Next 1 Jan – 31 Dec, prefilled in the create form: brutna räkenskapsår are
-// supported by the API (arbitrary start/end), but the common case is a
-// calendar year, and the next one (not the current) is what a bookkeeper
-// sets up ahead of time.
-function nextCalendarYearBounds(): { label: string; start: string; end: string } {
-  const year = stockholmYear() + 1;
-  return { label: String(year), start: `${year}-01-01`, end: `${year}-12-31` };
-}
+import { formatStockholmDate, stockholmToday } from "../../lib/date";
+import { nextFiscalYearDefaults } from "../../lib/fiscalYear";
 
 function formatDate(date: string): string {
   return formatStockholmDate(date);
@@ -88,6 +80,7 @@ export function RakenskapsarPageClient({ fiscalYears }: { fiscalYears: FiscalYea
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Nytt räkenskapsår">
         <NewFiscalYearForm
+          fiscalYears={fiscalYears}
           onDone={() => {
             setCreateOpen(false);
             router.refresh();
@@ -98,8 +91,8 @@ export function RakenskapsarPageClient({ fiscalYears }: { fiscalYears: FiscalYea
   );
 }
 
-function NewFiscalYearForm({ onDone }: { onDone: () => void }) {
-  const defaults = nextCalendarYearBounds();
+function NewFiscalYearForm({ fiscalYears, onDone }: { fiscalYears: FiscalYear[]; onDone: () => void }) {
+  const [defaults] = useState(() => nextFiscalYearDefaults(fiscalYears, stockholmToday()));
   const [label, setLabel] = useState(defaults.label);
   const [startDate, setStartDate] = useState(defaults.start);
   const [endDate, setEndDate] = useState(defaults.end);

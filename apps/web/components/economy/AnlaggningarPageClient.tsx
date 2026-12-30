@@ -26,7 +26,7 @@ import shellStyles from "../AppShell.module.css";
 
 const DEPRECIATION_WARNINGS: Record<DepreciationPreview["warnings"][number], string> = {
   "period-locked": "Perioden för verifikatdatumet är låst — lås upp månaden under Räkenskapsår först.",
-  "no-period": "Inget räkenskapsår täcker verifikatdatumet.",
+  "no-period": "Inget räkenskapsår täcker verifikatdatumet — lägg upp året under Ekonomi & lön → Räkenskapsår.",
   "month-in-future": "Månaden har inte passerat — avskrivningar förbokas inte.",
   "inactive-account": "Ett av gruppens konton är inaktivt i kontoplanen — aktivera kontot eller byt konto på gruppen:",
 };

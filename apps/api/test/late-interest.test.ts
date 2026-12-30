@@ -4,6 +4,7 @@ import {
   accounts,
   customers,
   db,
+  invoiceReminders,
   invoiceRows,
   invoices,
   lateInterestCharges,
@@ -286,6 +287,9 @@ describe("Räntefakturering — kandidaterna", () => {
     const customer = await makeCustomer("Avtal AB", { lateInterestRate: "15" });
     const invoice = await makeInvoice(customer.id, user.id, 36500);
     await invoiceService.sendReminder(invoice.id, { to: "k@example.com", subject: "P", message: "", withFee: true }, user.id);
+    // Sent after the payment and after asOf, whatever day the suite runs: the
+    // fee is then no open claim on the invoice, only a deduction.
+    await db.update(invoiceReminders).set({ sentAt: new Date(`${Y}-12-01T10:00:00Z`) }).where(eq(invoiceReminders.invoiceId, invoice.id));
     await pay(customer.id, invoice.id, 36500, `${Y}-09-11`, user.id);
 
     const { rows } = await candidates();
@@ -622,6 +626,7 @@ describe("Skapa räntefakturor", () => {
       invoiceRepo,
       invoices: { issue: (id, userId) => invoiceService.issue(id, userId) },
       referenceRates: referenceRateReader,
+      today: () => (TODAY > AS_OF ? TODAY : AS_OF),
       log: (msg) => logged.push(msg),
     });
     const run = await service.createInvoices(

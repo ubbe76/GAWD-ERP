@@ -11,8 +11,7 @@ import shellStyles from "../../../components/AppShell.module.css";
 import { canOpen } from "../../../lib/pageAccess";
 
 // Fallback when there is no fiscal year yet — the current calendar year,
-// same "1 Jan – 31 Dec" convention as RakenskapsarPageClient's
-// nextCalendarYearBounds (this one is the CURRENT year, not next).
+// 1 Jan – 31 Dec.
 function currentCalendarYearBounds(): { start: string; end: string } {
   const year = stockholmYear();
   return { start: `${year}-01-01`, end: `${year}-12-31` };
