@@ -15,6 +15,8 @@ Det här finns i modulen:
 - Resultatet kan följas per avdelning och projekt med **kostnadsställen** och **projekt**, se [Kostnadsställen och projekt](#kostnadsstallen-och-projekt).
 - Ovanpå grundbokföringen finns de härledda ekonomirapporterna **balansräkning** och **resultaträkning**, se [Balansräkning](#balansrakning) och [Resultaträkning](#resultatrakning).
 - Med **Budget** planerar du intäkter och kostnader per konto, månad och kostnadsställe och jämför dem mot utfallet i resultaträkningen, se [Budget](#budget).
+- **Årsskiftet** har en checklista för vad som görs före nyår, i januari och när året ska stängas, se [Årsskiftet](#arsskiftet).
+- **Bokslut** är guiden som bokför årsbokslutet steg för steg och stänger räkenskapsåret, se [Årsbokslut](#arsbokslut).
 
 Hela Ekonomi-sektionen kräver rättigheten **Ekonomi** i användarens behörighetsgrupp (administratörer har den alltid). Varken ekonomifunktionerna i menyn eller sidorna visas för andra, se [Behörighetsgrupper](/hjalp/system#behorighetsgrupper).
 
@@ -1629,6 +1631,40 @@ Hur långt i förväg aviseringen kommer anges i **Leasingavtal att säga upp in
 
 > **Exempel:** Kantpressens sista dag att säga upp är 2029-09-30. Med förvalet 30 dagar kommer aviseringen 2029-08-31. Väljer företaget att låta avtalet löpa ut, kommer en ny påminnelse 30 dagar före slutdatumet, alltså 2029-12-01. Är avtalet inte avslutat efter 2029-12-31 blir raden röd tills du klickar **Avsluta avtal…** eller förlänger det.
 
+## Årsskiftet
+
+Årsskiftet och årsbokslutet är två skilda saker. Årsskiftet sker vid nyår och kräver bara att det nya räkenskapsåret finns. Bokslutet gör du när det gamla året är färdigbokfört, ofta några veckor eller månader senare. Under tiden är båda åren öppna och går att bokföra i.
+
+> **Du ansvarar själv för att uppgifterna stämmer.** Manualen visar hur årsskiftet, bokslutet och skatten bokförs i gawd och är inte rådgivning om redovisning eller skatt. Regler, datum och konton kan ha ändrats eller vara annorlunda för ert företag. Kontrollera dem hos Skatteverket och Bolagsverket eller med er redovisningskonsult innan du bokför eller lämnar in något.
+
+Listan gäller ett räkenskapsår som följer kalenderåret. Med brutet räkenskapsår byter du ut datumen, utom för helgdagarna som alltid läggs in per kalenderår.
+
+**Före nyår**
+
+1. Lägg upp nästa räkenskapsår under **Ekonomi & lön → Räkenskapsår**, se [Räkenskapsår och perioder](#rakenskapsar-och-perioder).
+2. Fyll i nästa års [helgdagar](/hjalp/personal-tid#helgdagar), så att scheman och planering räknar rätt i januari.
+3. Rapportera alla lagerrörelser och all tid på tillverkningsordrarna. Bokslutet värderar lagret och [produkter i arbete](#produkter-i-arbete-i-bokslutet) som de var registrerade den sista dagen.
+4. Fakturera det som är levererat. En kundfaktura får datumet då du klickar **Utfärda**.
+5. Skapa underlagen för [inventeringen](/hjalp/lager#inventering) den sista dagen. De kan registreras i januari per **Underlagets datum**.
+
+**I januari**
+
+1. Arbeta vidare som vanligt. Verifikat bokförs i det räkenskapsår som deras datum ligger i, och verifikatnumren börjar om på 1 i varje serie. Fakturanumren fortsätter.
+2. Bokför det sista på det gamla året: leverantörsfakturor med fakturadatum i december, löner och bankens poster.
+3. [Stäm av banken](#bankavstamning) till och med den sista dagen.
+4. Gör [momsrapporten](#momsrapport) för den sista perioden och bokför momsomföringen. Den går inte att bokföra när året är stängt.
+5. Lås de månader som är klara, men låt december vara öppen. Bokslutet bokförs där.
+
+**Bokslutet**
+
+1. Gå igenom guiden **Ekonomi & lön → Bokslut**, se [Årsbokslut](#arsbokslut).
+2. Bokför [skatt och bokslutsdispositioner](#skatt-och-bokslutsdispositioner) före steg 5.
+3. Bokför resultatöverföringen och lämna underlaget till den som gör årsredovisningen och inkomstdeklarationen: [balansräkningen](#balansrakning), [resultaträkningen](#resultatrakning) och årets [SIE-fil](#sie-filer). gawd gör ingen årsredovisning eller inkomstdeklaration.
+4. [Stäng året](#stang-aret), gärna först när årsredovisningen är klar. Då slipper du öppna året för en sen rättelse.
+5. Bokför [vinstdispositionen](#vinstdisposition) efter årsstämman.
+
+> **Exempel:** Den 28 december lägger du upp räkenskapsåret 2027 och fyller i helgdagarna. Den 4 januari utfärdar du årets första faktura, som får nästa nummer i följd, och samma dag godkänner du en leverantörsfaktura daterad 29 december. Fakturan från december bokförs i 2026 och den nya i 2027. I februari är 2026 färdigbokfört, och då startar du bokslutet.
+
 ## Årsbokslut
 
 **Ekonomi & lön → Bokslut** är guiden som stänger ett räkenskapsår.
@@ -1652,6 +1688,8 @@ Guiden består av sex steg som alla syns samtidigt, och du kan lämna sidan och 
 | 6 | [Stäng året](#stang-aret) |
 
 Mellan steg 4 och 5 ligger alltså kortet **Valutaomvärdering**, som saknar stegnummer eftersom det bara har något att göra när företaget har öppna fakturor i annan valuta — se [Valutaomvärdering](#valutaomvardering).
+
+Skatten och bokslutsdispositionerna har inget eget steg i guiden. Du bokför dem som vanliga verifikat före steg 5, se [Skatt och bokslutsdispositioner](#skatt-och-bokslutsdispositioner).
 
 Varje steg har en status:
 
@@ -1821,6 +1859,33 @@ Steget **spärrar stängningen**: finns öppna valutaposter och steget inte är 
 
 - Avstämningen av kund- och leverantörsreskontran i [Kontroller](#kontroller) räknar med den bokförda omvärderingen.
 - Har företaget inga öppna fakturor i annan valuta visar kortet **Inga valutaposter**. Steget spärrar då ingenting, men **Markera som klar** låter dig kvittera det så att guiden ser komplett ut.
+
+### Skatt och bokslutsdispositioner
+
+gawd räknar inte ut skatten och har inget steg för den i guiden. Du bokför skatten och eventuella bokslutsdispositioner som [vanliga verifikat](#nytt-verifikat), daterade på bokslutsdatumet. Gör det när stegen 2–4 och [Valutaomvärdering](#valutaomvardering) är klara, eftersom de ändrar resultatet, och före steg 5.
+
+1. Öppna [Resultaträkning](#resultatrakning) för hela året och läs av **Resultat efter finansiella poster**.
+2. Bokför dispositionerna, till exempel en avsättning till periodiseringsfond.
+3. Läs av **Resultat före skatt**. Det är utgångspunkten för skatteberäkningen.
+4. Bokför skatten.
+5. Kontrollera att verifikaten är bokförda, eftersom ett utkast i året spärrar guiden. Fortsätt sedan med steg 5.
+
+Konton i BAS-urvalet:
+
+| Händelse | Debet | Kredit |
+| --- | --- | --- |
+| Avsättning till periodiseringsfond | 8811 | 2110 |
+| Återföring från periodiseringsfond | 2110 | 8819 |
+| Ökade överavskrivningar | 8850 | 2150 |
+| Skatt på årets resultat | 8910 | 2510 |
+
+Dispositionerna visas som **Bokslutsdispositioner** i resultaträkningen och under **Obeskattade reserver** i balansräkningen. Skatten visas som **Skatt på årets resultat** och under **Skatteskulder**.
+
+Det skattepliktiga resultatet är sällan exakt detsamma som det bokförda, bland annat för att vissa kostnader inte är avdragsgilla. Låt den som gör inkomstdeklarationen räkna fram beloppen, och bokför dem sedan här. Avsättningens storlek och när den ska återföras regleras i skattereglerna.
+
+Bokför du skatten efter steg 5 blir steget **Inaktuell**. Gör då om det, så att skatten kommer med i årets resultat.
+
+> **Exempel:** Resultatet efter finansiella poster är 420 000 kr. Ni sätter av 100 000 kr till periodiseringsfond: debet 8811 och kredit 2110. **Resultat före skatt** blir 320 000 kr, och redovisningskonsulten räknar fram skatten 65 920 kr. Du bokför den i debet på 8910 och kredit på 2510. **Årets resultat** blir 254 080 kr, och det är beloppet som steg 5 för över till 2099.
 
 ### Resultatöverföring
 
