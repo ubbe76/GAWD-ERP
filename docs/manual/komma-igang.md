@@ -6,7 +6,7 @@ gawd|ERP är byggt kring kärnflödet **artikel → lager → inköp/försäljni
 
 gawd öppnas i webbläsaren på serverns adress. Logga in med e-post och lösenord.
 
-Under inloggningsrutan finns temaväljaren, med de ljusa temana **Ljust**, **Fjord**, **Sand** och **Hög kontrast**, de mörka **Mörkt**, **Midnatt**, **Nord**, **Valnöt** och **Dracula**, och eventuella egna teman.
+Under inloggningsrutan finns temaväljaren, med de ljusa temana **Ljust**, **Fjord**, **Sand**, **Honung** och **Hög kontrast**, de mörka **Mörkt**, **Midnatt**, **Nord**, **Valnöt**, **Te** och **Dracula**, och eventuella egna teman.
 
 - Ett val där sparas bara i webbläsaren, eftersom ingen är inloggad än.
 - Valet gäller inloggningssidan och den som loggar in i samma webbläsare utan att ha valt ett eget tema.

@@ -12,11 +12,13 @@ export const THEMES = [
   { id: "light", label: "Ljust", scheme: "light" },
   { id: "fjord", label: "Fjord", scheme: "light" },
   { id: "sand", label: "Sand", scheme: "light" },
+  { id: "honey", label: "Honung", scheme: "light" },
   { id: "contrast", label: "Hög kontrast", scheme: "light" },
   { id: "dark", label: "Mörkt", scheme: "dark" },
   { id: "midnight", label: "Midnatt", scheme: "dark" },
   { id: "nord", label: "Nord", scheme: "dark" },
   { id: "walnut", label: "Valnöt", scheme: "dark" },
+  { id: "tea", label: "Te", scheme: "dark" },
   { id: "dracula", label: "Dracula", scheme: "dark" },
 ] as const;
 

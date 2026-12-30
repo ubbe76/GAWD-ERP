@@ -89,11 +89,13 @@ describe("GET /theme-boot", () => {
         { id: "light", label: "Ljust", scheme: "light", builtIn: true },
         { id: "fjord", label: "Fjord", scheme: "light", builtIn: true },
         { id: "sand", label: "Sand", scheme: "light", builtIn: true },
+        { id: "honey", label: "Honung", scheme: "light", builtIn: true },
         { id: "contrast", label: "Hög kontrast", scheme: "light", builtIn: true },
         { id: "dark", label: "Mörkt", scheme: "dark", builtIn: true },
         { id: "midnight", label: "Midnatt", scheme: "dark", builtIn: true },
         { id: "nord", label: "Nord", scheme: "dark", builtIn: true },
         { id: "walnut", label: "Valnöt", scheme: "dark", builtIn: true },
+        { id: "tea", label: "Te", scheme: "dark", builtIn: true },
         { id: "dracula", label: "Dracula", scheme: "dark", builtIn: true },
       ],
       defaultTheme: "light",
@@ -150,7 +152,7 @@ describe("System → Teman (admin)", () => {
     expect(theme.tokens.accent).toBe("#2f5f9e");
 
     const list = (await call("GET", "/themes", admin)).json();
-    expect(list.map((r: { name: string }) => r.name)).toEqual(["Ljust", "Fjord", "Sand", "Hög kontrast", "Mörkt", "Midnatt", "Nord", "Valnöt", "Dracula", "Fabriksblå"]);
+    expect(list.map((r: { name: string }) => r.name)).toEqual(["Ljust", "Fjord", "Sand", "Honung", "Hög kontrast", "Mörkt", "Midnatt", "Nord", "Valnöt", "Te", "Dracula", "Fabriksblå"]);
     expect(list[0]).toMatchObject({ id: "light", key: "light", builtIn: true, origin: "builtin", isDefault: true });
 
     const [log] = await db.select().from(auditLog).where(eq(auditLog.action, "theme_created"));

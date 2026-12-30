@@ -78,9 +78,9 @@ utvecklingskonventioner.
 
 ### Fler vyer och teman
 
-Webben har nio inbyggda färgteman — fyra ljusa (**Ljust**, **Fjord**, **Sand** och
-**Hög kontrast**) och fem mörka (**Mörkt**, **Midnatt**, **Nord**, **Valnöt** och
-**Dracula**) — som väljs uppe till höger och sparas på användaren. Under System → Teman kan
+Webben har elva inbyggda färgteman — fem ljusa (**Ljust**, **Fjord**, **Sand**, **Honung**
+och **Hög kontrast**) och sex mörka (**Mörkt**, **Midnatt**, **Nord**, **Valnöt**, **Te**
+och **Dracula**) — som väljs uppe till höger och sparas på användaren. Under System → Teman kan
 administratören skapa egna teman i temaredigeraren eller ladda upp en
 temafil, välja förvalt tema och låsa valet. Varje modul har en egen
 dämpad färg i ikonlisten och på flikarna, så det syns var man är.
@@ -1042,7 +1042,7 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   **egna färgteman**, e-postlogg, samt
   systeminställningar (t.ex. parallella stämplingar, ATF-intjäning och
   E-post/SMTP)
-- **Gränssnitt** — svenskt webbgränssnitt med nio färgteman
+- **Gränssnitt** — svenskt webbgränssnitt med elva färgteman
   och egna teman (all text klarar WCAG AA i
   alla teman — även egna teman kontrolleras); en egen **mobildel** för
   telefon och surfplatta med inleverans, utleverans, inköps-, kund- och
