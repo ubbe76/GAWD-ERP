@@ -9,6 +9,7 @@ import {
   einvoiceReceptions,
   einvoiceTransmissions,
   emailLog,
+  holidays,
   invoices,
   invoiceScans,
   manufacturingOrders,
@@ -32,6 +33,7 @@ import {
   fiscalYears,
   verificationTemplates,
   verifications,
+  weekSchedules,
   type Db,
 } from "@navet/db";
 import { PLUGIN_TEST_EVENT_TYPE, type PurchaseOrderStatus } from "@navet/shared";
@@ -594,6 +596,21 @@ export function createAlertsRepository(db: Db) {
         lastRunAt: instant(`${prefix}_last_run_at`),
         lastSuccessAt: instant(`${prefix}_last_success_at`),
       };
+    },
+
+    async fiscalYearSpans() {
+      return db
+        .select({ label: fiscalYears.label, startDate: fiscalYears.startDate, endDate: fiscalYears.endDate })
+        .from(fiscalYears)
+        .orderBy(asc(fiscalYears.startDate));
+    },
+
+    // The calendar years that have a helgdag, and whether an active
+    // veckoschema exists.
+    async holidayYears(): Promise<{ schedulesInUse: boolean; years: number[] }> {
+      const [schedule] = await db.select({ id: weekSchedules.id }).from(weekSchedules).where(eq(weekSchedules.active, true)).limit(1);
+      const rows = await db.selectDistinct({ year: sql<number>`extract(year from ${holidays.date})::int` }).from(holidays);
+      return { schedulesInUse: schedule !== undefined, years: rows.map((r) => r.year) };
     },
 
     async failedPluginDeliveries(since: Date): Promise<FailedPluginRow[]> {

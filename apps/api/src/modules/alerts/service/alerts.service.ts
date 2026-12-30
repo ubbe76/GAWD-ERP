@@ -20,6 +20,7 @@ import { leasingAlert } from "../../economy/service/leasing-calc.js";
 import { instrumentAlert } from "../../quality/service/instrument-status.js";
 import { offsiteFindings } from "../../system/service/offsite-backup.js";
 import { OLD_COPY } from "../../system/service/old-copy.js";
+import { fiscalYearGap, yearsWithoutHolidays } from "./new-year.js";
 import { alertKindDef, batchExpirySeverity, quoteFollowupSeverity, sortKinds, supplierInvoiceSeverity, visibleKinds, type AlertUser } from "./alert-kinds.js";
 
 // Aviseringar — computeAlerts runs the readers of the requested kinds in
@@ -454,6 +455,45 @@ export function createAlertsService(deps: {
         (a, b) =>
           rank(a) - rank(b) || (a.date ?? "").localeCompare(b.date ?? "") || a.primary.localeCompare(b.primary, "sv", { numeric: true })
       );
+    },
+
+    // Räkenskapsår som saknas. Nothing in an old copy (`gawd titta`), which
+    // is expected to have run out of years.
+    async fiscal_year_missing(today) {
+      if (OLD_COPY) return [];
+      const gap = fiscalYearGap(await repo.fiscalYearSpans(), today);
+      if (!gap) return [];
+      const { label, endDate } = gap.previous;
+      const consequence = "utan ett nytt går det inte att bokföra eller utfärda fakturor";
+      return [
+        {
+          key: gap.from,
+          severity: gap.severity,
+          href: "/ekonomi/rakenskapsar",
+          primary: gap.severity === "red" ? "Inget räkenskapsår täcker dagens datum" : `Räkenskapsår från ${gap.from} saknas`,
+          secondary:
+            gap.severity === "red"
+              ? `${label} tog slut ${endDate} · ${consequence}`
+              : `${label} tar slut ${endDate} (${daysAheadText(endDate, today)}) · ${consequence}`,
+          date: gap.from,
+        },
+      ];
+    },
+
+    // Helgdagar som saknas — only where veckoscheman are in use, since they
+    // are what the helgdagar change.
+    async holidays_missing(today) {
+      if (OLD_COPY) return [];
+      const { schedulesInUse, years } = await repo.holidayYears();
+      if (!schedulesInUse) return [];
+      return yearsWithoutHolidays(new Set(years), today).map((year) => ({
+        key: String(year),
+        severity: "yellow" as const,
+        href: `/tillverkning/scheman?flik=helgdagar&ar=${year}`,
+        primary: `Helgdagarna för ${year} är inte ifyllda`,
+        secondary: "Röda dagar räknas som vanliga arbetsdagar i scheman, planering och löneunderlag",
+        date: `${year}-01-01`,
+      }));
     },
 
     async recurring_verification_failed() {

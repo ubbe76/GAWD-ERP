@@ -55,6 +55,14 @@ export async function setupPostingBaseline(): Promise<{ fiscalYearId: string }> 
   return { fiscalYearId: fiscalYear.id };
 }
 
+// A räkenskapsår for a test with dates outside the baseline year: a fixed
+// date, or "last month" in January. No-op when the year exists.
+export async function coverYear(year: number): Promise<void> {
+  const label = String(year);
+  if ((await testEconomyService.listFiscalYears()).some((y) => y.label === label)) return;
+  await testEconomyService.createFiscalYear({ label, startDate: `${year}-01-01`, endDate: `${year}-12-31` });
+}
+
 // Stamps an order the way pre-C1 invoicing did — the legacy shape old
 // orders still carry in production. Test-only: the C1 module never writes
 // these columns.

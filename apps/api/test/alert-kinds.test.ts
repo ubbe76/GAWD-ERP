@@ -34,6 +34,7 @@ describe("the catalog", () => {
       "plugin_delivery_failed",
       "invoice_scan_mail_failed",
       "order_confirmation_mail_failed",
+      "fiscal_year_missing",
       "recurring_verification_failed",
       "leasing_contract_due",
       "instrument_calibration_due",
@@ -45,6 +46,7 @@ describe("the catalog", () => {
       "purchase_needed",
       "invoice_scans_pending",
       "manufacture_needed",
+      "holidays_missing",
       "bank_unreconciled",
       "cost_center_missing",
       "deviations_overdue",
@@ -100,9 +102,9 @@ describe("visibleKinds", () => {
       "sales_order_late",
       "sales_order_delivery_risk",
     ]);
-    expect(visibleKinds(user(["tillverkning"]))).toEqual(["manufacturing_order_late", "manufacture_needed"]);
+    expect(visibleKinds(user(["tillverkning"]))).toEqual(["manufacturing_order_late", "manufacture_needed", "holidays_missing"]);
     expect(visibleKinds(user(["lager"]))).toEqual(["stock_negative", "batch_expiry"]);
-    expect(visibleKinds(user(["ekonomi"]))).toEqual(["recurring_verification_failed", "leasing_contract_due", "bank_unreconciled", "cost_center_missing"]);
+    expect(visibleKinds(user(["ekonomi"]))).toEqual(["fiscal_year_missing", "recurring_verification_failed", "leasing_contract_due", "bank_unreconciled", "cost_center_missing"]);
     // Kvalitet: the mätinstrument to calibrate and the open avvikelser past Åtgärd senast.
     expect(visibleKinds(user(["kvalitet"]))).toEqual(["instrument_calibration_due", "deviations_overdue"]);
   });

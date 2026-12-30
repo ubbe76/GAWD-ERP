@@ -54,6 +54,7 @@ Områdena nedan står i samma ordning som på sidan. Varje typ har sin färg ino
 
 - **Sena tillverkningsordrar** (gul) — tillverkningsordrar som är Frisläppta eller Pågår och som är **Sena** enligt produktionsplaneringen, alltså samma **Sen** som tillverkningsorderlistan och tillverkningsordern visar. **Öppna listan** öppnar listan filtrerad på **Sen**.
 - **Behöver tillverkas** (gul) — tillverkningsförslagens rader med förslaget att tillverka, även konfigurerade artiklar.
+- **Helgdagar som saknas** (gul) — innevarande år har inga [helgdagar](/hjalp/personal-tid#helgdagar) alls, eller nästa år har inga och det är högst 30 dagar kvar till nyår. Raden öppnar **Scheman → Helgdagar** med rätt år valt, där du klickar på **Förifyll svenska helgdagar**. Aviseringen visas bara när det finns ett aktivt veckoschema.
 
 ### Lager
 
@@ -69,6 +70,7 @@ Områdena nedan står i samma ordning som på sidan. Varje typ har sin färg ino
 
 ### Ekonomi
 
+- **Räkenskapsår som saknas** (röd om dagens datum inte täcks, annars gul) — det senaste [räkenskapsåret](/hjalp/ekonomi#rakenskapsar-och-perioder) tar slut inom 30 dagar, eller har redan tagit slut, och inget nytt är upplagt. Utan ett nytt år går det inte att bokföra eller utfärda fakturor. Aviseringen försvinner när året lagts upp.
 - **Återkommande verifikat som misslyckats** (röd) — en rad för **varje** månad som en återkommande post inte kunde skapa och som ännu inte rättats, med orsaken. Orsaken kan till exempel vara en låst period (i läget Bokför direkt) eller ett inaktiverat konto i mallen.
   - Månader som hoppats över medan posten var pausad räknas inte.
   - Raden länkar till [Återkommande verifikat](/hjalp/ekonomi#aterkommande-verifikat), där **Kör nu** försöker igen.
@@ -107,14 +109,14 @@ Du ser bara de typer som din behörighetsgrupp ger. Typen hör till området med
 - **Utgångna batcher**: menyn **Lager**.
 - **Förfallna kundfakturor**, **E-fakturor som inte gick fram**, **Offerter att följa upp**, **Försenade kundordrar** och **Kundordrar med leverans i fara**: menyn **Försäljning**.
 - **Leverantörsfakturor att betala**, **Försenade inköpsordrar**, **Inköp som kommer för sent för behovet**, **Behöver beställas** och **Fakturor i inkorgen att granska**: menyn **Inköp**.
-- **Sena tillverkningsordrar** och **Behöver tillverkas**: menyn **Tillverkning**.
-- **Återkommande verifikat som misslyckats**, **Leasingavtal att säga upp eller avsluta**, **Bokningar utan kostnadsställe** och **Omatchade bankposter**: menyn **Ekonomi**.
+- **Sena tillverkningsordrar**, **Behöver tillverkas** och **Helgdagar som saknas**: menyn **Tillverkning**.
+- **Räkenskapsår som saknas**, **Återkommande verifikat som misslyckats**, **Leasingavtal att säga upp eller avsluta**, **Bokningar utan kostnadsställe** och **Omatchade bankposter**: menyn **Ekonomi**.
 - **Avvikelser som passerat Åtgärd senast** och **Mätinstrument att kalibrera**: menyn **Kvalitet**.
 - **Utskick som misslyckades**, **Säkerhetskopia utanför servern att åtgärda**, **Tillägg som inte tar emot händelser**, **E-postlådan för fakturor kunde inte läsas**, **E-postlådan för ordererkännanden kunde inte läsas** och **E-fakturor kunde inte hämtas**: bara administratörer.
 
 Administratörer ser allt. Sidan kräver minst en meny. Även ett konto med **Endast läsning** ser aviseringarna.
 
-> **Exempel:** Johan har en behörighetsgrupp med bara **Tillverkning**. Han ser **Sena tillverkningsordrar** och **Behöver tillverkas**, men inte de förfallna fakturorna eller det negativa saldot.
+> **Exempel:** Johan har en behörighetsgrupp med bara **Tillverkning**. Han ser **Sena tillverkningsordrar**, **Behöver tillverkas** och **Helgdagar som saknas**, men inte de förfallna fakturorna eller det negativa saldot.
 
 ## Sidan Aviseringar
 

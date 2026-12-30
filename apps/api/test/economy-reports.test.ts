@@ -1,5 +1,5 @@
 import { createVerificationSchema } from "@navet/shared";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, sql } from "drizzle-orm";
 import { accounts, db } from "@navet/db";
 import { createAuthRepository } from "../src/modules/auth/repository/auth.repository.js";
@@ -211,8 +211,14 @@ describe("balansräkning", () => {
     await bookManual(user.id, `${YEAR}-01-20`, [["4010", 4000], ["2640", 1000], ["2440", -5000]]);
     await bookManual(user.id, `${YEAR}-01-25`, [["7010", 30000], ["2710", -9000], ["1930", -21000]]);
     const mistake = await bookManual(user.id, `${YEAR}-02-01`, [["5010", 999], ["1930", -999]]);
-    // reverse() dates the reversal today, which the fiscal year covers.
-    await service.reverse(mistake.id, user.id);
+    // reverse() dates the reversal today — held inside the fixed fiscal year.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(`${YEAR}-03-01T11:00:00Z`));
+    try {
+      await service.reverse(mistake.id, user.id);
+    } finally {
+      vi.useRealTimers();
+    }
     await vatReport.settle({ from: `${YEAR}-01-01`, to: `${YEAR}-01-31` }, user.id);
 
     const sheet = await reports.getBalanceSheet({ asOf: `${YEAR}-12-31` });

@@ -27,6 +27,8 @@ export const ALERT_KINDS = [
   "order_confirmation_mail_failed",
   "deviations_overdue",
   "instrument_calibration_due",
+  "fiscal_year_missing",
+  "holidays_missing",
 ] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 

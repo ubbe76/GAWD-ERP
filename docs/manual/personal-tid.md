@@ -100,7 +100,9 @@ Lönen, attesteringens **Ofördelat** och **Avvikelser**, stämpelterminalens fr
 
 Helgdagar gäller alla anställda och slår igenom oavsett schema. En helgdag kan vara **helt ledig** eller peka på ett särskilt dagsschema (t.ex. halvdag).
 
-- **Förifyll svenska helgdagar** lägger in årets svenska helgdagar, inklusive rörliga som midsommar och påskdagarna. Knappen är säker att köra flera gånger och skriver aldrig över egna ändringar.
+- Välj år i listan till vänster. Nästa år går alltid att välja, så att du kan fylla i helgdagarna före nyår.
+- **Förifyll svenska helgdagar** lägger in det valda årets svenska helgdagar, inklusive rörliga som midsommar och påskdagarna. Knappen är säker att köra flera gånger och skriver aldrig över egna ändringar.
+- Aviseringen [Helgdagar som saknas](/hjalp/aviseringar#tillverkning) påminner när ett år inte har några helgdagar alls. Då räknas röda dagar som vanliga arbetsdagar i scheman, planering och löneunderlag.
 - **Ta bort** på en helgdag frågar först, eftersom borttagningen ändrar schemat för alla anställda.
 
 > **Exempel:** Efter **Förifyll svenska helgdagar** är bland annat långfredagen och midsommarafton helt lediga för alla. Verkstaden går hem vid lunch dagen före Kristi himmelsfärdsdag, så ni lägger in den dagen som helgdag med dagsschemat HALVDAG, 07:00–11:00.

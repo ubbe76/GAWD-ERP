@@ -34,7 +34,7 @@ import { createSystemService } from "../src/modules/system/service/system.servic
 import { createVerificationPoster } from "../src/modules/economy/service/verification-poster.js";
 import { createAuditRepository } from "../src/modules/system/repository/audit.repository.js";
 import { fact, pdfText } from "./helpers/pdf.js";
-import { DEFAULT_POSTING_SETTINGS, setupPostingBaseline } from "./helpers/services.js";
+import { coverYear, DEFAULT_POSTING_SETTINGS, setupPostingBaseline } from "./helpers/services.js";
 import { vatRateGroupId } from "./helpers/vat-group.js";
 import { parsed } from "./helpers/parsed.js";
 import { allowMultipleWarehouses } from "./helpers/warehouses.js";
@@ -699,6 +699,7 @@ describe("customer invoice — issue", () => {
       { customerId: customer.id, paymentTermId: term.id, rows: [{ description: "x", quantity: 1, unitPrice: 10 }] },
       (await makeUser()).id
     );
+    await coverYear(Number(invoiceDate.slice(0, 4)));
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(instant));
     try {
