@@ -1190,18 +1190,20 @@ Tidkoderna för löneunderlagsexporten, övertidsreglerna, ATF-intjäningen och 
 
 ## Teman
 
-**System → Teman** styr färgtemana. gawd har nio inbyggda teman, och du kan installera egna.
+**System → Teman** styr färgtemana. gawd har elva inbyggda teman, och du kan installera egna.
 
 | Tema | Typ | Passar |
 |---|---|---|
 | **Ljust** | Ljust | Det förvalda. Ljusgrå sida med vita kort och gröna knappar. |
 | **Fjord** | Ljust | Den som vill ha en blåare sida och mörkblå knappar. |
 | **Sand** | Ljust | Den som tycker att vitt är för skarpt. Varma, dämpade färger. |
+| **Honung** | Ljust | Honungsgul sida med krämvita kort och kastanjebruna knappar. |
 | **Hög kontrast** | Ljust | Starkt ljus i verkstaden, äldre skärmar och den som ser sämre. Svart text och kraftiga kanter runt fälten. |
 | **Mörkt** | Mörkt | Mörka lokaler. Nästan svart, med gröna knappar. |
 | **Midnatt** | Mörkt | Djupt marinblått med ljusblå knappar. |
 | **Nord** | Mörkt | Den som tycker att **Mörkt** är för svart. Mjukt gråblått efter paletten [Nord](https://www.nordtheme.com). |
 | **Valnöt** | Mörkt | Varmt mörkbrunt med blå knappar. |
+| **Te** | Mörkt | Mörkgrönt som teblad, med mjölkvit text och matchagröna knappar. |
 | **Dracula** | Mörkt | Lila och rosa efter paletten [Dracula](https://draculatheme.com). |
 
 Statusfärgerna betyder samma sak i alla teman: grönt är klart, blått på väg, gult sent och rött saknas eller stoppat.
