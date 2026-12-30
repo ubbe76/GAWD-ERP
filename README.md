@@ -718,7 +718,7 @@ för kommandona, återställning och val av lagring.
 
 ## Status
 
-**Version 0.8.62 — en tidig version (0.x)**, se rutan överst. Funktionerna nedan är byggda och testade,
+**Version 0.8.63 — en tidig version (0.x)**, se rutan överst. Funktionerna nedan är byggda och testade,
 och de flesta flöden är provade från början till slut på en utvecklingsserver. Systemet har ännu inte
 använts i ett företags dagliga drift, så återkoppling från den som provar är värdefull.
 
