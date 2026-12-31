@@ -6,6 +6,7 @@ import { auditLog, db, systemSettings } from "@navet/db";
 import { createAuditRepository } from "../src/modules/system/repository/audit.repository.js";
 import { createCompanyRegisterService, SCB_BASE_URL } from "../src/modules/system/service/company-register.js";
 import { NUMBER_ERRORS, isSearchableName, nameVariants, parseCompanyQuery, toCompany } from "../src/modules/system/service/company-register-answer.js";
+import { fromCapitals } from "../src/modules/system/service/capitals.js";
 import { companyRegisterRoutes } from "../src/modules/system/routes/company-register.routes.js";
 import { compareAddresses, compareNames, compareNumbers } from "../../web/lib/companyRegister";
 
@@ -88,6 +89,38 @@ describe("what was typed", () => {
   });
 });
 
+describe("a register text in capitals", () => {
+  it("is written the way people write", () => {
+    const cases: [string, string][] = [
+      ["PROVBY PLÅT OCH SVETS AB", "Provby Plåt och Svets AB"],
+      ["AKTIEBOLAGET ÅKERS MEK. VERKSTAD", "Aktiebolaget Åkers Mek. Verkstad"],
+      ["EXEMPELSVETS I PROVBY AKTIEBOLAG (PUBL)", "Exempelsvets i Provby Aktiebolag (publ)"],
+      ["I PROVBY AB", "I Provby AB"],
+      ["PROV-SVENSSON, NILS-ERIK J", "Prov-Svensson, Nils-Erik J"],
+      ["BRF PROVET 3", "Brf Provet 3"],
+      ["XZB VVS & EL HB", "XZB VVS & El HB"],
+      ["3D PROV AB", "3D Prov AB"],
+      ["C/O PROVSSON", "c/o Provsson"],
+      ["PROVGATAN 12B LGH 1101", "Provgatan 12B lgh 1101"],
+      ["BOX 12", "Box 12"],
+      ["ABC AB", "Abc AB"],
+      ["ÖSTRA PROVBY", "Östra Provby"],
+      ["", ""],
+    ];
+    for (const [from, to] of cases) expect(fromCapitals(from), from).toBe(to);
+  });
+
+  it("but not when somebody has chosen the letters", () => {
+    for (const name of ["Provsvets AB", "eXempel AB", "iPROV AB"]) expect(fromCapitals(name)).toBe(name);
+  });
+
+  it("in the name, the street and the town of an answer, and still agrees with the card", () => {
+    const company = toCompany(scbCompany({ namn: "EXEMPELSVETS  AKTIEBOLAG", postAdress: { coAdress: "C/O PROV", gatuAdress: "PROVGATAN 1", postNr: "12345", postOrt: "PROVBY" } }))!;
+    expect(company).toMatchObject({ name: "Exempelsvets Aktiebolag", address: "c/o Prov\nProvgatan 1", city: "Provby" });
+    expect(compareNames("EXEMPELSVETS AB", company.name)).toBe("same");
+  });
+});
+
 describe("the legal form in a name", () => {
   it("is asked for in both spellings, and left out as the wider search", () => {
     expect(nameVariants("Prov Syd AB")).toEqual({ spellings: ["Prov Syd AB", "Prov Syd Aktiebolag"], wider: "Prov Syd" });
@@ -124,7 +157,7 @@ describe("search", () => {
         name: "Exempelsvets Aktiebolag",
         address: "Provgatan 1",
         postalCode: "123 45",
-        city: "EXEMPELSTAD",
+        city: "Exempelstad",
         active: true,
         vatRegistered: true,
         vatNumber: "SE559999001601",

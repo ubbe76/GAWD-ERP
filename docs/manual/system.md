@@ -628,6 +628,7 @@ Skriv ett namn eller ett organisationsnummer och välj **Sök**.
 
 För företaget visas namn, organisationsnummer, postadress, om det är momsregistrerat och om det är registrerat för F-skatt. En gul ruta visas om det till exempel är i konkurs eller likvidation, är avregistrerat eller inte är verksamt.
 
+- **Versaler:** text som registret har helt i versaler skrivs om, så EXEMPELSVETS AKTIEBOLAG blir *Exempelsvets Aktiebolag*. En förkortning som ser ut som ett ord kan bli fel, till exempel ABC som blir *Abc*. Rätta den i formuläret innan du sparar.
 - **VAT-numret** räknas ut ur organisationsnumret. Ett företag i en momsgrupp använder gruppens nummer i stället, så kontrollera det mot företagets faktura.
 - **Uppgifterna är SCB:s.** De flesta uppdateras en gång i veckan, så en helt ny konkurs eller adress kan saknas.
 - **Bara det du söker på** skickas till SCB. En enskild firmas organisationsnummer är ägarens personnummer.
