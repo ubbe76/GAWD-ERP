@@ -4,6 +4,8 @@ import { z } from "zod";
 // organisationsnummer. Nothing of the answer is stored.
 
 export const companyRegisterSearchSchema = z.object({ q: z.string().trim().min(2).max(200) });
+// registerId of a hit.
+export const companyRegisterCompanySchema = z.object({ number: z.string().regex(/^\d{12}$/) });
 
 // "" keeps the stored key (the form never sees it), null removes it.
 export const updateCompanyRegisterSettingsSchema = z.object({ apiKey: z.string().trim().max(200).nullable() }).strict();

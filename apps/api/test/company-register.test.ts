@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import Fastify from "fastify";
+import Fastify, { type FastifyInstance } from "fastify";
 import { desc, eq, sql } from "drizzle-orm";
 import { ZodError } from "zod";
 import { auditLog, db, systemSettings } from "@navet/db";
@@ -50,7 +50,8 @@ function buildApp() {
   app.register(companyRegisterRoutes, { service });
   return app;
 }
-const search = async (q: string) => (await buildApp().inject({ url: `/company-register/search?q=${encodeURIComponent(q)}` })).json();
+const post = (app: FastifyInstance, url: string, payload: object) => app.inject({ method: "POST", url: `/company-register/${url}`, payload });
+const search = async (q: string) => (await post(buildApp(), "search", { q })).json();
 
 const removeKey = () => db.delete(systemSettings).where(eq(systemSettings.key, "company_register_api_key"));
 beforeEach(async () => {
@@ -173,11 +174,22 @@ describe("search", () => {
   it("opens one of the hits, 404 when it is gone, 400 for anything but twelve digits", async () => {
     const app = buildApp();
     reply = () => json(scbCompany());
-    expect((await app.inject({ url: "/company-register/companies/165599990016" })).json()).toMatchObject({ name: "Exempelsvets Aktiebolag" });
+    expect((await post(app, "company", { number: "165599990016" })).json()).toMatchObject({ name: "Exempelsvets Aktiebolag" });
     reply = () => new Response(null, { status: 404 });
-    expect((await app.inject({ url: "/company-register/companies/165599990016" })).statusCode).toBe(404);
-    expect((await app.inject({ url: "/company-register/companies/..%2Fcount" })).statusCode).toBe(400);
-    expect((await app.inject({ url: "/company-register/search?q=a" })).statusCode).toBe(400);
+    expect((await post(app, "company", { number: "165599990016" })).statusCode).toBe(404);
+    expect((await post(app, "company", { number: "../count" })).statusCode).toBe(400);
+    expect((await post(app, "search", { q: "a" })).statusCode).toBe(400);
+  });
+
+  it("leaves what was searched for out of the request log", async () => {
+    let log = "";
+    const app = Fastify({ logger: { stream: { write: (line: string) => void (log += line) } } });
+    await app.register(companyRegisterRoutes, { service });
+    reply = () => json(scbCompany());
+    await post(app, "search", { q: "650101-0018" });
+    await post(app, "company", { number: "196501010018" });
+    expect(log).toContain("/company-register/search");
+    expect(log).not.toMatch(/650101-?0018/);
   });
 
   it("answers what went wrong, and logs neither the search nor the key", async () => {
@@ -193,7 +205,7 @@ describe("search", () => {
     ];
     for (const [answer, status, reason] of cases) {
       reply = answer;
-      const res = await app.inject({ url: "/company-register/search?q=650101-0018" });
+      const res = await post(app, "search", { q: "650101-0018" });
       expect(res.statusCode, reason).toBe(status);
       expect(res.json(), reason).toMatchObject({ code: "company-register-unavailable", reason });
     }
