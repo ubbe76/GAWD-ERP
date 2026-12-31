@@ -50,13 +50,13 @@ export function CompanySearch({ label, initialQuery = "", onCard, use }: Company
   // Only the latest request may show its answer.
   const sequence = useRef(0);
 
-  async function ask<T>(path: string, show: (result: T) => void) {
+  async function ask<T>(path: string, body: Record<string, string>, show: (result: T) => void) {
     const mine = ++sequence.current;
     setError(null);
     setUsed(false);
     setPending(true);
     try {
-      const result = await apiFetch<T>(path);
+      const result = await apiFetch<T>(path, { method: "POST", body: JSON.stringify(body) });
       if (mine === sequence.current) show(result);
     } catch (err) {
       if (mine === sequence.current) setError(apiErrorMessage(err, "Kunde inte söka i företagsregistret"));
@@ -69,7 +69,7 @@ export function CompanySearch({ label, initialQuery = "", onCard, use }: Company
     if (text.trim().length < 2) return;
     setAnswer(null);
     setCompany(null);
-    void ask<CompanyRegisterAnswer>(`/api/v1/company-register/search?q=${encodeURIComponent(text.trim())}`, (result) => {
+    void ask<CompanyRegisterAnswer>("/api/v1/company-register/search", { q: text.trim() }, (result) => {
       setAnswer(result);
       setCompany(result.company);
     });
@@ -144,7 +144,7 @@ export function CompanySearch({ label, initialQuery = "", onCard, use }: Company
                         type="button"
                         className={styles.hit}
                         disabled={pending}
-                        onClick={() => void ask<CompanyRegisterCompany>(`/api/v1/company-register/companies/${hit.registerId}`, setCompany)}
+                        onClick={() => void ask<CompanyRegisterCompany>("/api/v1/company-register/company", { number: hit.registerId }, setCompany)}
                       >
                         <span className={styles.hitName}>{hit.name}</span>
                         {[hit.orgNumber, hit.city, hit.active ? null : "inte verksamt"].filter(Boolean).join(" · ")}

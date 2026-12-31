@@ -62,6 +62,9 @@ describe("what an old copy lets through", () => {
     "DELETE /api/v1/articles/copied",
     "POST /api/v1/articles/:id/configurator/variants/preview",
     "POST /api/v1/articles/labels",
+    // The check digit; SCB itself is never asked from a copy.
+    "POST /api/v1/company-register/company",
+    "POST /api/v1/company-register/search",
     "POST /api/v1/configurator/:articleId/derive",
     "POST /api/v1/configurator/:articleId/evaluate",
     "POST /api/v1/costing/post-calculations/batch",

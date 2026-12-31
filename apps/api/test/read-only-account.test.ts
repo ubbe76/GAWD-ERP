@@ -446,6 +446,10 @@ describe("Endast läsning — the allowlist", () => {
         "POST /api/v1/configurator/:articleId/derive",
         "POST /api/v1/configurator/:articleId/evaluate",
         "POST /api/v1/themes/validate",
+        // Företagsregistret: a lookup at SCB — POST only to keep a personnummer
+        // out of the request log, nothing is written.
+        "POST /api/v1/company-register/search",
+        "POST /api/v1/company-register/company",
         // Utjämning: the week schedule form's förhandsvisning.
         "POST /api/v1/week-schedules/preview",
         // Tillägg: the manifest preview (admin only) and the context token a
