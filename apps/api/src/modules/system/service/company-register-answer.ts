@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isValidOrgNumber, normalizeOrgNumber, type CompanyRegisterCompany, type CompanyRegisterHit } from "@navet/shared";
+import { fromCapitals } from "./capitals.js";
 
 // Företagsregistret — how a search text is read and how SCB's answer becomes
 // gawd's. Pure: no DB, no network.
@@ -123,10 +124,10 @@ export function toHit(raw: z.output<typeof hitSchema>): CompanyRegisterHit {
   return {
     registerId: raw.peOrgNr,
     orgNumber: formatOrgNumber(raw.peOrgNr.slice(2)),
-    name: raw.namn.replace(/\s+/g, " "),
-    address: [post?.coAdress, post?.gatuAdress].filter(Boolean).join("\n") || null,
+    name: fromCapitals(raw.namn.replace(/\s+/g, " ")),
+    address: [post?.coAdress, post?.gatuAdress].flatMap((line) => (line ? [fromCapitals(line)] : [])).join("\n") || null,
     postalCode: postalCode && /^\d{5}$/.test(postalCode) ? `${postalCode.slice(0, 3)} ${postalCode.slice(3)}` : postalCode,
-    city: post?.postOrt ?? null,
+    city: post?.postOrt ? fromCapitals(post.postOrt) : null,
     active: raw.ftgStat === "1",
   };
 }

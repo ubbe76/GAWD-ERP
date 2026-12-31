@@ -245,6 +245,8 @@ En installation som gjorts med skriptet sköts med kommandot `gawd`. Du behöver
 | `sudo gawd börja-om` | Tömmer databasen och startar gawd som en ny installation — säkerhetskopierar först och kräver att du skriver RADERA |
 | `sudo gawd hjälp` | Alla kommandon |
 
+**Vad loggarna visar:** vilka sidor och uppgifter som har hämtats och när, och fel som har uppstått. Det någon har sökt på skrivs inte ut, eftersom det kan vara ett namn eller ett personnummer. En proxy som du själv har ställt framför gawd (till exempel nginx eller Caddy) har en egen logg, och den kan visa hela adressen med söktexten. Hur länge den sparas ställer du in i proxyn.
+
 **Kommandot hette `nav` före version 0.8.53.** Det gamla namnet fungerar fortfarande och gör samma sak. Är gawd installerat med en äldre version får du det nya namnet så här:
 
 1. Uppdatera med `sudo nav uppdatera` (på en Mac och i Proxmox LXC `nav uppdatera`).

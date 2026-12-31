@@ -11,6 +11,10 @@ paths:
   - "apps/api/test/*old-copy*"
   - "apps/api/test/start-up.test.ts"
   - "apps/api/src/start-up.ts"
+  - "apps/api/src/request-log.ts"
+  - "apps/api/test/request-log.test.ts"
+  - "apps/web/instrumentation.ts"
+  - "apps/web/lib/proxyLog.ts"
   - "apps/web/lib/oldCopy.ts"
   - "apps/web/lib/windowTitle.ts"
   - "apps/web/components/OldCopyMark*"
@@ -183,6 +187,17 @@ Användarens val: alla fyra orderkorten (kundorder/offert, inköpsorder, förfr�
 - **Tilläggets manifest:** fel när kroppen läses (tidsgräns, `TypeError: terminated`) är också 502 `plugin-manifest-unreachable` (`unreachable(err, "body")`), inte 500.
 - **`PATCH /settings`** skriver allt i EN transaktion (`repo.writeSettings`, `SettingsWriter`): referenserna prövas först (Ställkostnadsartikeln `FOR KEY SHARE`, Förvalt tema med `lockThemeForSetting`), och ett fel lämnar inget halvsparat; händelseloggen skrivs efter commit.
 - Test: `systemgranskning.test.ts` (även valutakursen, leveransprecisionen, räntefakturorna och rapportdatumen nedan i respektive regelfil).
+
+## Loggen utan söktext (användarens besked 2026-12-31)
+
+"Det man söker på ska inte skrivas i loggen." `apps/api/src/request-log.ts` är allt som ställer in API:ts logg (`buildApp` är enda stället med `Fastify(`):
+
+- Adresser skrivs utan frågesträng, både på anropsraden och i Fastifys "Route … not found".
+- Drizzles fel upprepar alla parametrar i meddelande och stack. `logMethod` byter dem mot frågan och Postgres eget fel **före** pino, som annars tar radens text ur felets meddelande (en `err`-serializer räcker inte). Det gäller `app.log`; ett fel till `console.error` går förbi.
+- Webben: Next skriver hela adressen i "Failed to proxy …" när API:t inte svarar. `apps/web/instrumentation.ts` tar bort frågesträngen.
+- En känslig text i **sökvägen** (`/x/:nummer`) hamnar i loggen: skicka den i kroppen, som företagssökningen.
+
+`request-log.test.ts` läser den riktiga loggen (`buildApp(db, { logStream })`).
 
 ## Fel som avslutade hela API:t (2026-12-25)
 

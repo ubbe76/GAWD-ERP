@@ -245,6 +245,7 @@ import { qualityRoutes } from "./modules/quality/routes/quality.routes.js";
 import { createMeasuringInstrumentService } from "./modules/quality/service/measuring-instrument.service.js";
 import { measuringInstrumentRoutes } from "./modules/quality/routes/measuring-instrument.routes.js";
 import { errorAnswer } from "./error-answer.js";
+import { requestLog } from "./request-log.js";
 import { oldCopyGuard } from "./modules/system/middleware/old-copy-guard.js";
 import { OLD_COPY } from "./modules/system/service/old-copy.js";
 
@@ -263,11 +264,13 @@ export interface BuildAppOptions {
   // The outgoing mail transport (nodemailer by default) — the tests send
   // through a fake and read what went out.
   mailTransport?: MailTransportFactory;
+  // Where the log is written instead of stdout — a test that reads it.
+  logStream?: { write(line: string): void };
 }
 
 export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
   const trustProxy = trustProxyFromEnv();
-  const app = Fastify({ logger: true, trustProxy });
+  const app = Fastify({ ...requestLog, logger: { ...requestLog.logger, stream: options.logStream }, trustProxy });
   const credentialThrottles: CredentialThrottles = {
     account: createLoginThrottle({ maxFailures: 10 }),
     // Higher: several people behind one office NAT share the address.
