@@ -8,6 +8,7 @@ import { createEinvoiceRepository } from "../src/modules/einvoice/repository/ein
 import { createInvoiceScanRepository } from "../src/modules/purchase/repository/invoice-scan.repository.js";
 import { createShippingRepository } from "../src/modules/shipping/repository/shipping.repository.js";
 import { readExchangeRateSettings, writeExchangeRateSetting } from "../src/modules/system/repository/exchange-rates.js";
+import { readCompanyRegisterKey, writeCompanyRegisterKey } from "../src/modules/system/repository/company-register.js";
 import { createPluginsRepository } from "../src/modules/system/repository/plugins.repository.js";
 import {
   onUnreadableSecret,
@@ -162,6 +163,7 @@ describe("secret settings in the database", () => {
       ["freight_nshift_api_secret", () => createShippingRepository(db).setSetting("freight_nshift_api_secret", PLAIN), async () => (await createShippingRepository(db).readFreightSettings()).get("freight_nshift_api_secret") ?? null],
       ["freight_shipmondo_api_key", () => createShippingRepository(db).setSetting("freight_shipmondo_api_key", PLAIN), async () => (await createShippingRepository(db).readFreightSettings()).get("freight_shipmondo_api_key") ?? null],
       ["riksbank_api_key", () => writeExchangeRateSetting(db, "riksbank_api_key", PLAIN), async () => (await readExchangeRateSettings(db)).get("riksbank_api_key") ?? null],
+      ["company_register_api_key", () => writeCompanyRegisterKey(db, PLAIN), () => readCompanyRegisterKey(db)],
     ];
     expect(writes.map(([key]) => key).sort()).toEqual([...SECRET_SETTING_KEYS].sort());
     for (const [key, write, read] of writes) {

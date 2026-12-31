@@ -22,6 +22,7 @@ export const SECRET_SETTING_KEYS = [
   "freight_nshift_api_secret",
   "freight_shipmondo_api_key",
   "riksbank_api_key",
+  "company_register_api_key",
 ] as const;
 
 const SECRET_KEYS: ReadonlySet<string> = new Set(SECRET_SETTING_KEYS);

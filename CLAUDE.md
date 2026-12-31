@@ -107,6 +107,7 @@ Varje fil har `paths:` i sin frontmatter och läses bara in när du läser en fi
 | `alerts.md` | aviseringarna och den dagliga sammanställningen |
 | `mail.md` | e-post, e-postloggen, dokumentutskick, eget e-postprogram (utkast som .eml), PDF-fällor |
 | `messages.md` | meddelanden mellan användare, oläst härlett, terminalens anslagstavla, meddelanden till anställda |
+| `company-register.md` | företagsregistret hos SCB: sökning på namn och organisationsnummer, nyckeln, Slå upp på kund- och leverantörskortet |
 | `register.md` | grunddata-registren, villkor på dokumenten, radering med kopplingsflytt |
 | `reports.md` | orderförteckning, offertuppföljning, leveransprecision per motpart |
 | `quality.md` | reklamationer och avvikelser, Avvikelseorsaker, genvägarnas `deviationId`, reklamationsrapporten |

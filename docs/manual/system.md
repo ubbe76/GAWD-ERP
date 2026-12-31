@@ -607,6 +607,40 @@ Fälten är desamma som för fakturalådan: **Aktiverad**, **Server**, **Anslutn
 
 > **Exempel:** Leverantörerna skickar sina ordererkännanden till order@foretag.se, och den lådan läses som e-postlåda för ordererkännanden. Ett brev med en PDF blir ett eget OE-nummer i Ordererkännanden. Fakturorna går till fakturor@foretag.se och hamnar aldrig där.
 
+## Företagsregistret
+
+Under **System → Företagsregistret** kopplar du gawd till SCB:s allmänna företagsregister. Då kan du söka upp ett företag på namn eller organisationsnummer när du lägger upp en kund eller leverantör, och kontrollera att uppgifterna på korten stämmer. Tjänsten är gratis och frivillig.
+
+### Skaffa och lägga in nyckeln
+
+1. Gå till [registreraafr.scb.se](https://registreraafr.scb.se/) och ansök med BankID. SCB skickar nyckeln med e-post, vanligtvis samma dag. Nyckeln är personlig för den som ansöker och får enligt SCB inte delas med någon annan. Läs SCB:s villkor innan flera personer på företaget använder den.
+2. Klistra in den i **API-nyckel (SCB)** och välj **Spara**. Nyckeln visas aldrig igen.
+3. Sök på ert eget organisationsnummer under **Prova**.
+
+**Ta bort nyckel** stänger av sökningen.
+
+### Söka
+
+Skriv ett namn eller ett organisationsnummer och välj **Sök**.
+
+- **Organisationsnummer** kan skrivas med eller utan bindestreck, och ett svenskt VAT-nummer går också bra. gawd räknar först ut om kontrollsiffran stämmer. Gör den inte det är numret felskrivet, och ingen fråga skickas till SCB.
+- **Namn** söks från början av namnet, så "Exempel" hittar *Exempelbolaget AB* men "bolaget" gör det inte. Det spelar ingen roll om du skriver AB eller Aktiebolag. Högst 50 träffar per skrivsätt visas, med de verksamma företagen först.
+
+För företaget visas namn, organisationsnummer, postadress, om det är momsregistrerat och om det är registrerat för F-skatt. En gul ruta visas om det till exempel är i konkurs eller likvidation, är avregistrerat eller inte är verksamt.
+
+- **VAT-numret** räknas ut ur organisationsnumret. Ett företag i en momsgrupp använder gruppens nummer i stället, så kontrollera det mot företagets faktura.
+- **Uppgifterna är SCB:s.** De flesta uppdateras en gång i veckan, så en helt ny konkurs eller adress kan saknas.
+- **Bara det du söker på** skickas till SCB. En enskild firmas organisationsnummer är ägarens personnummer.
+- Registret innehåller svenska företag, föreningar och myndigheter, inte utländska.
+
+| Meddelande | Vad du gör |
+|---|---|
+| **SCB godkände inte API-nyckeln.** | Kontrollera att hela nyckeln kom med, eller lägg in en ny. |
+| **SCB:s företagsregister svarar inte just nu.** | Försök igen om en stund. Registret uppdateras vid fyratiden på natten och kan då vara stängt en halvtimme. |
+| **SCB:s företagsregister tar inte emot fler sökningar just nu.** | Vänta en stund och sök igen. |
+
+> **Exempel:** En ny kund ringer och uppger organisationsnummer 559999-0017. gawd svarar att kontrollsiffran inte stämmer. Kunden läser upp numret igen, det var 559999-0016, och nu visas *Exempelsvets Aktiebolag* med adress. **Fyll i uppgifterna** lägger in allt i formuläret.
+
 ## Bank
 
 Under **System → Bank** väljer du företagets bank och fyller i uppgifterna banken kräver i betalfilerna. gawd:

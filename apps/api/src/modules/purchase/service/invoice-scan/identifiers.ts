@@ -1,4 +1,6 @@
-import { BIC_PATTERN, EU_COUNTRY_CODES, isLuhnValid, isValidIban } from "@navet/shared";
+import { BIC_PATTERN, EU_COUNTRY_CODES, isLuhnValid, isValidIban, isValidOrgNumber, normalizeOrgNumber } from "@navet/shared";
+
+export { isValidOrgNumber, normalizeOrgNumber };
 
 // Fakturaskanning — the identifiers a Swedish supplier invoice prints, found
 // in a line of text (spec §3.3 punkt 1). Pure: no DB, no pdf. Every finder
@@ -17,20 +19,6 @@ const ORG_LABEL = /org(?:anisations)?\.?\s*-?\s*n(?:umme)?r|org\.?\s*nr|organisa
 const BANKGIRO_LABEL = /bankgiro|\bbg\b|\bbg-?nr/i;
 const PLUSGIRO_LABEL = /plusgiro|postgiro|\bpg\b|\bpg-?nr/i;
 const BIC_LABEL = /\bbic\b|\bswift\b/i;
-
-// Ten digits as a Swedish organisationsnummer (a leading century "16" is
-// dropped) — null when it is anything else. Matches the register's
-// orgNumberDigits.
-export function normalizeOrgNumber(raw: string | null | undefined): string | null {
-  const digits = (raw ?? "").replace(/\D/g, "");
-  if (digits.length === 10) return digits;
-  if (digits.length === 12 && (digits.startsWith("16") || digits.startsWith("19") || digits.startsWith("20"))) return digits.slice(2);
-  return null;
-}
-
-export function isValidOrgNumber(digits: string): boolean {
-  return /^\d{10}$/.test(digits) && isLuhnValid(digits);
-}
 
 export function normalizeVatNumber(raw: string | null | undefined): string | null {
   const value = (raw ?? "").replace(/[\s.-]/g, "").toUpperCase();

@@ -42,6 +42,11 @@ globalThis.fetch = ((input: Parameters<typeof fetch>[0], init?: Parameters<typeo
   if (/^https?:\/\/[^/]*riksbank\.se/i.test(url)) {
     return Promise.reject(new TypeError("Riksbanken must not be called from tests — inject a fetch"));
   }
+  // Företagsregistret: a personal key, and the tests' answers must not depend
+  // on SCB's.
+  if (/^https?:\/\/[^/]*scb\.se/i.test(url)) {
+    return Promise.reject(new TypeError("SCB must not be called from tests — inject a fetch"));
+  }
   // Fakturaskanning: the AI interpretation goes through a fake
   // (helpers/fake-invoice-interpreter.ts); only the sandbox test, run with
   // its own key in the environment, may reach Anthropic.

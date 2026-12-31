@@ -25,7 +25,10 @@ Inköpsorderlistan och orderkorten ligger under **Inköp → Inköpsorder** (`/i
 - **Leverantörsnummer** — valfritt. Lämnas fältet tomt tilldelas nästa nummer automatiskt ur nummerserien, se [Nummerserier](/hjalp/system#nummerserier).
 - namn och vårt kundnummer
 - valuta, 3 bokstäver, till exempel SEK eller EUR
-- adress med postnummer, postort och **Land**.
+- adress med postnummer, postort och **Land**
+- **Organisationsnummer**, **VAT-nummer** och **Betalningssätt** — valfria.
+
+**Sök i företagsregistret** står överst när en administratör har kopplat gawd till [Företagsregistret](/hjalp/system#foretagsregistret). Skriv leverantörens namn eller organisationsnummer, välj **Sök** och sedan **Fyll i uppgifterna**. Namn, adress och nummer läggs in i formuläret, och du kan ändra dem innan du sparar.
 
 Kontaktpersoner läggs upp på leverantörskortets flik **Kontakter**. Knappen **Importera** läser in leverantörer, kontakter och leveransadresser från exportfiler (se [Importera leverantörer](#importera-leverantorer)).
 
@@ -47,7 +50,8 @@ Fliken **Adresser**:
 
 Fliken **Villkor & frakt**:
 
-- organisationsnummer, VAT-nummer, **Momskod (förval)** och **Kostnadsställe (förval)** (när det finns kostnadsställen)
+- organisationsnummer, med **Slå upp** som jämför kortet med [Företagsregistret](/hjalp/system#foretagsregistret) och varnar för till exempel konkurs. Se [samma knapp på kundkortet](/hjalp/forsaljning#villkor-frakt).
+- VAT-nummer, **Momskod (förval)** och **Kostnadsställe (förval)** (när det finns kostnadsställen)
 - leveransvillkor, betalningsvillkor, speditör och kundnummer hos speditör. Villkor och speditörer väljs ur registren under [Grunddata](/hjalp/grunddata) och visas med sitt namn, till exempel "30 dagar netto".
 - förvalen **Frakt på vårt konto** och **E-post för inköpsorder**, se [Leverantörens förval på nya dokument](#leverantorens-forval-pa-nya-dokument)
 - leverantörens **Leveransdagar**, **Dagarna avser** och **Transportdagar**, se [Leveransdagar](#leveransdagar).

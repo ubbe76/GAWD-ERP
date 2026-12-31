@@ -44,6 +44,8 @@ export * from "./purchase-reminder.js";
 export * from "./sales.js";
 export * from "./customer-change.js";
 export * from "./partner-copy.js";
+export * from "./org-number.js";
+export * from "./company-register.js";
 export * from "./shipping.js";
 export * from "./stock.js";
 export * from "./system.js";
