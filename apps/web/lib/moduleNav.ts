@@ -885,6 +885,11 @@ export const SYSTEM_SECTIONS: ModuleNavSection[] = [
         description: "Tolkning av inkomna leverantörsfakturor — AI-nyckel, matchning mot inköpsorder och e-postlådan som läses.",
       },
       {
+        href: "/system/foretagsregistret",
+        title: "Företagsregistret",
+        description: "Sök företag hos SCB på namn eller organisationsnummer — API-nyckeln som behövs för kunder och leverantörer.",
+      },
+      {
         href: "/system/tillagg",
         title: "Tillägg",
         description: "Installera externa program som läser gawd via API:t, tar emot händelser och visar egna sidor och flikar.",

@@ -255,6 +255,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "purchase-reminder-not-applicable": serverMessage("Påminnelsen gäller inte ordern i dess nuvarande status."),
   "purchase-reminder-text-unavailable": serverMessage("Påminnelsens text kunde inte hämtas — skriv ämne och meddelande."),
   "exchange-rate-unavailable": serverMessage("Ingen kurs hittades — ange kursen själv."),
+  "company-register-unavailable": serverMessage("SCB:s företagsregister svarar inte just nu. Försök igen om en stund."),
   "riksbank-unavailable": (err) => {
     const reason = (err.body as { reason?: string } | undefined)?.reason;
     if (reason === "rate_limited") return "Riksbanken tar inte emot fler anrop just nu — försök igen om en minut eller ange kursen själv.";

@@ -8,6 +8,7 @@ import { DOCUMENT_LANGUAGES, DOCUMENT_LANGUAGE_LABELS, type DocumentLanguage } f
 import { Form, FormActions, FormError, FormHint, FormRow } from "../ui/Form";
 import type { SupplierPrefill } from "../../lib/invoiceScan";
 import { apiErrorMessage } from "../../lib/errorMessages";
+import { CompanySearch, useCompanyRegister } from "../partners/CompanySearch";
 
 type NewSupplierPayment = "" | "bankgiro" | "plusgiro" | "iban";
 
@@ -38,6 +39,7 @@ export function NewSupplierForm({
   const [postalCode, setPostalCode] = useState(initial.postalCode ?? "");
   const [city, setCity] = useState(initial.city ?? "");
   const [country, setCountry] = useState((initial.country ?? "SE").trim().toUpperCase().slice(0, 2) || "SE");
+  const companyRegister = useCompanyRegister();
   const [currency, setCurrency] = useState("SEK");
   const [language, setLanguage] = useState<DocumentLanguage>("sv");
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +83,27 @@ export function NewSupplierForm({
   return (
     <Form onSubmit={handleSubmit}>
       <FormError>{error}</FormError>
+
+      {companyRegister && (
+        <CompanySearch
+          label="Sök i företagsregistret"
+          use={{
+            label: "Fyll i uppgifterna",
+            onUse: (company) => {
+              setName(company.name);
+              setOrgNumber(company.orgNumber);
+              setVatNumber(company.vatNumber ?? "");
+              setCountry("SE");
+              // The whole address or none of it, never two companies' mixed.
+              if (company.address || company.city) {
+                setAddress(company.address ?? "");
+                setPostalCode(company.postalCode ?? "");
+                setCity(company.city ?? "");
+              }
+            },
+          }}
+        />
+      )}
 
       {/* Same shape as the card's Allmänt tab: number row, the name at full
           width, then our number at the supplier next to the currency.

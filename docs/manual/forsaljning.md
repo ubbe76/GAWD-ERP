@@ -30,6 +30,9 @@ Gamla länkar och bokmärken till ett orderkort på den tidigare adressen skicka
 - **Kundnummer** — valfritt. Lämnas fältet tomt tilldelas nästa nummer automatiskt ur nummerserien (se [Nummerserier](/hjalp/system#nummerserier)).
 - namn och adress med postnummer, postort och **Land**
 - **Valuta** — förvalt SEK (se [Försäljning i utländsk valuta](#forsaljning-i-utlandsk-valuta)).
+- **Organisationsnummer** och **VAT-nummer** — valfria.
+
+**Sök i företagsregistret** står överst när en administratör har kopplat gawd till [Företagsregistret](/hjalp/system#foretagsregistret). Skriv kundens namn eller organisationsnummer, välj **Sök** och sedan **Fyll i uppgifterna**. Namn, adress och nummer läggs in i formuläret, och du kan ändra dem innan du sparar.
 
 Kontaktpersoner läggs upp på kundkortets flik **Kontakter**. Knappen **Importera** läser in kunder, kontakter och leveransadresser från exportfiler (se [Importera kunder](#importera-kunder)).
 
@@ -83,6 +86,14 @@ När adressen används av ordrar har dialogen **Ändra** kryssrutan **Ändra int
 #### Villkor & frakt
 
 **Villkor** — organisationsnummer, VAT-nummer, leveransvillkor, betalningsvillkor, speditör och kundnummer hos speditör. Villkoren väljs ur [Grunddata](/hjalp/grunddata)-registren och visas med sitt namn, t.ex. "30 dagar netto".
+
+**Slå upp** bredvid **Organisationsnummer** visar vilket företag i [Företagsregistret](/hjalp/system#foretagsregistret) som har numret. Saknas numret söker gawd på kundens namn.
+
+- Varje uppgift får **Stämmer**, **Skiljer** eller **Saknas på kortet**. Adressen jämförs med både besöksadressen och fakturaadressen. Registret har postadressen, så att den skiljer behöver inte vara fel.
+- Är kunden i konkurs, avregistrerad eller inte verksam står det överst i en gul ruta.
+- **Använd numren** lägger registrets organisationsnummer och VAT-nummer i fälten. De sparas först när du väljer **Spara**. Namn och adress ändrar du själv.
+- Utan nyckel till registret kontrolleras bara att numrets kontrollsiffra stämmer.
+- Knappen visas inte för **Privatperson** eller för kunder i andra länder.
 
 **Priser och påslag:**
 

@@ -35,6 +35,8 @@ import { SupplierPaymentDetailsSection } from "../banking/SupplierPaymentDetails
 import { CustomerPricesTab } from "./CustomerPricesTab";
 import { CustomerArticleNumbersTab } from "./CustomerArticleNumbersTab";
 import { PeppolFields } from "./PeppolFields";
+import { CompanyLookupButton } from "./CompanyLookupButton";
+import searchStyles from "./CompanySearch.module.css";
 import { useCan } from "../PermissionsProvider";
 import { useDimensions } from "../../lib/dimensions";
 import { CostCenterSelect } from "../economy/DimensionSelect";
@@ -50,12 +52,24 @@ import {
 } from "../../lib/vatCodes";
 import { useVatCodes } from "../../lib/useVatCodes";
 import { apiErrorMessage } from "../../lib/errorMessages";
+import type { PostalAddress } from "../../lib/companyRegister";
 import { BROKER_LABELS } from "../../lib/shipping";
 
 // Prefixes https:// onto a bare domain (no "://" scheme) so the Webbsida
 // link always navigates instead of being treated as a relative path.
 function websiteHref(value: string): string {
   return value.includes("://") ? value : `https://${value}`;
+}
+
+// The card's own addresses, a customer's invoice address too.
+function partnerAddresses(partner: Customer | Supplier): PostalAddress[] {
+  const { address, postalCode, city } = partner;
+  return [
+    { address, postalCode, city },
+    ...("invoiceAddress" in partner
+      ? [{ address: partner.invoiceAddress, postalCode: partner.invoicePostalCode, city: partner.invoiceCity }]
+      : []),
+  ];
 }
 
 type Tab = "Allmänt" | "Adresser" | "Villkor & frakt" | "Kontakter" | "Priser" | "Kundens artikelnummer";
@@ -1355,7 +1369,20 @@ function VillkorTab({
 
         <FormRow>
           <Field label={isCustomer && privatePerson ? "Personnummer" : "Organisationsnummer"} htmlFor="orgNumber">
-            <Input id="orgNumber" size="md" value={orgNumber} onChange={(e) => setOrgNumber(e.target.value)} />
+            <div className={searchStyles.inputRow}>
+              <Input id="orgNumber" size="md" value={orgNumber} onChange={(e) => setOrgNumber(e.target.value)} />
+              {/* The register has Swedish companies; a personnummer is not sent out. */}
+              {partner.country === "SE" && !(isCustomer && privatePerson) && (
+                <CompanyLookupButton
+                  onCard={{ name: partner.name, orgNumber, vatNumber, addresses: partnerAddresses(partner) }}
+                  onUse={(company) => {
+                    setOrgNumber(company.orgNumber);
+                    if (company.vatNumber) setVatNumber(company.vatNumber);
+                    setDirty(true);
+                  }}
+                />
+              )}
+            </div>
           </Field>
           <Field label="VAT-nummer" htmlFor="vatNumber">
             <Input id="vatNumber" size="md" value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} />

@@ -8,6 +8,7 @@ import { DOCUMENT_LANGUAGES, DOCUMENT_LANGUAGE_LABELS, type DocumentLanguage } f
 import { Form, FormActions, FormError, FormHint, FormRow } from "../ui/Form";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { apiErrorMessage } from "../../lib/errorMessages";
+import { CompanySearch, useCompanyRegister } from "../partners/CompanySearch";
 
 // Creates a customer — editing happens on the customer card (/kunder/[id]).
 export function NewCustomerForm({ onSuccess }: { onSuccess: () => void }) {
@@ -17,6 +18,9 @@ export function NewCustomerForm({ onSuccess }: { onSuccess: () => void }) {
   const [postalCode, setPostalCode] = useState("");
   const [city, setCity] = useState("");
   const [country, setCountry] = useState("SE");
+  const [orgNumber, setOrgNumber] = useState("");
+  const [vatNumber, setVatNumber] = useState("");
+  const companyRegister = useCompanyRegister();
   // Valuta: new quotes and orders for the customer are made in it.
   const [currency, setCurrency] = useState("SEK");
   const [language, setLanguage] = useState<DocumentLanguage>("sv");
@@ -38,6 +42,8 @@ export function NewCustomerForm({ onSuccess }: { onSuccess: () => void }) {
           city: city || undefined,
           country: country.trim() || undefined,
           currency: currency.trim() || undefined,
+          orgNumber: orgNumber.trim() || undefined,
+          vatNumber: vatNumber.trim() || undefined,
           language,
         }),
       });
@@ -51,6 +57,27 @@ export function NewCustomerForm({ onSuccess }: { onSuccess: () => void }) {
   return (
     <Form onSubmit={handleSubmit}>
       <FormError>{error}</FormError>
+
+      {companyRegister && (
+        <CompanySearch
+          label="Sök i företagsregistret"
+          use={{
+            label: "Fyll i uppgifterna",
+            onUse: (company) => {
+              setName(company.name);
+              setOrgNumber(company.orgNumber);
+              setVatNumber(company.vatNumber ?? "");
+              setCountry("SE");
+              // The whole address or none of it, never two companies' mixed.
+              if (company.address || company.city) {
+                setAddress(company.address ?? "");
+                setPostalCode(company.postalCode ?? "");
+                setCity(company.city ?? "");
+              }
+            },
+          }}
+        />
+      )}
 
       {/* Same shape as the card's Allmänt tab: number on its own row, the
           name at full width. Contacts are added on the card's Kontakter tab. */}
@@ -105,6 +132,15 @@ export function NewCustomerForm({ onSuccess }: { onSuccess: () => void }) {
             value={country}
             onChange={(e) => setCountry(e.target.value.toUpperCase())}
           />
+        </Field>
+      </FormRow>
+
+      <FormRow>
+        <Field label="Organisationsnummer" htmlFor="orgNumber">
+          <Input id="orgNumber" size="md" maxLength={20} value={orgNumber} onChange={(e) => setOrgNumber(e.target.value)} />
+        </Field>
+        <Field label="VAT-nummer" htmlFor="vatNumber">
+          <Input id="vatNumber" size="md" maxLength={30} value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} />
         </Field>
       </FormRow>
 

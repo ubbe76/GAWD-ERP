@@ -201,6 +201,8 @@ import { createSystemService } from "./modules/system/service/system.service.js"
 import { readPostingSettings } from "./modules/system/service/posting-settings.js";
 import { systemRoutes } from "./modules/system/routes/system.routes.js";
 import { createExchangeRateService } from "./modules/system/service/exchange-rates.js";
+import { createCompanyRegisterService } from "./modules/system/service/company-register.js";
+import { companyRegisterRoutes } from "./modules/system/routes/company-register.routes.js";
 import { exchangeRateRoutes } from "./modules/system/routes/exchange-rates.routes.js";
 import { referenceRateRoutes } from "./modules/system/routes/reference-rates.routes.js";
 import { auditLogRoutes } from "./modules/system/routes/audit-log.routes.js";
@@ -393,6 +395,11 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
     db: database,
     audit: auditRepository,
     log: (entry) => app.log.warn(entry, "Riksbanken request failed"),
+  });
+  const companyRegisterService = createCompanyRegisterService({
+    db: database,
+    audit: auditRepository,
+    log: (entry) => app.log.warn(entry, "SCB:s företagsregister request failed"),
   });
   // Outgoing email + printable PDFs (SMTP config and company header both
   // live in the system module).
@@ -1343,6 +1350,7 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
         await registerModule(protectedRoutes, apiClientRoutes, { service: oauthService }, adminOnly);
         await registerModule(protectedRoutes, systemRoutes, { service: systemService }, { read: office, write: ["admin"] });
         await registerModule(protectedRoutes, exchangeRateRoutes, { service: exchangeRateService }, { read: office, write: ["ekonomi"] });
+        await registerModule(protectedRoutes, companyRegisterRoutes, { service: companyRegisterService }, { read: ["forsaljning", "inkop"], write: ["admin"] });
         await registerModule(protectedRoutes, permissionGroupRoutes, { service: permissionGroupService }, adminOnly);
         await registerModule(protectedRoutes, auditLogRoutes, { repo: auditRepository }, adminOnly);
         // System → Kom igång: the setup checklist on Översikten, admin only.
