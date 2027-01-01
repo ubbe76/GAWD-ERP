@@ -43,7 +43,7 @@ import { documentTexts } from "../../mail/service/document-texts.js";
 import { mailSender, type MailSender } from "../../mail/service/mail.service.js";
 import type { InvoiceableShipment, InvoiceRepository, InvoiceRowWrite, IssueStamp, ReminderWrite } from "../repository/invoice.repository.js";
 import type { InvoiceRowStockPart } from "../repository/invoice-stock.js";
-import { InvoiceStockNotDrawnError } from "./sales.errors.js";
+import { CreditInvoicePrepaidError, InvoiceStockNotDrawnError } from "./sales.errors.js";
 import type { DocumentPdfInput, DocumentSettingsReader, PaymentReminderPdfInput } from "../../mail/service/document-pdf.js";
 import { extraDescriptionFor, formatBatchInfo, formatSerialInfo } from "../../mail/service/document-pdf.js";
 import { ZeroAmountPostingError, type PostingVatCode } from "../../economy/service/verification-poster.js";
@@ -715,7 +715,8 @@ export function createInvoiceService(
     // Dröjsmålsränta (kontrakt, beslut 15): the terms text under the
     // payment terms when the routine is on and the customer has
     // Dröjsmålsränta — on an invoice, never a credit note or a räntefaktura.
-    const lateInterestText = !isCredit && (await lateInterestTermsText(invoice)) ? texts.lateInterest.terms : null;
+    // Nor on one paid in advance: there is no due date to miss.
+    const lateInterestText = !isCredit && !invoice.prepaidOn && (await lateInterestTermsText(invoice)) ? texts.lateInterest.terms : null;
 
     const content = await pdf.render({
       language,
@@ -812,8 +813,10 @@ export function createInvoiceService(
       // own ocrNumber stamped at issue (issueInvoice mints one for every
       // type), but it is nothing to pay — there is no OCR-betalning against a
       // credit, so the payment box is omitted entirely rather than printing
-      // an OCR-nummer/Förfallodatum nobody should use.
-      payment: isCredit ? undefined : { ocrNumber: invoice.ocrNumber, dueDate },
+      // an OCR-nummer/Förfallodatum nobody should use. Betald i förskott: the
+      // same — printing the giro would have the customer pay twice.
+      payment: isCredit || invoice.prepaidOn ? undefined : { ocrNumber: invoice.ocrNumber, dueDate },
+      prepaidOn: invoice.prepaidOn,
     });
 
     const filename = isCredit ? texts.filenames.creditNote(invoice.invoiceNumber!) : texts.filenames.invoice(invoice.invoiceNumber!);
@@ -1581,6 +1584,7 @@ export function createInvoiceService(
             exchangeRate,
             exchangeRateManual: exchangeRate !== null,
             drawStock: input.drawStock ?? false,
+            prepaidOn: input.prepaidOn ?? null,
           },
           rows,
           createdBy
@@ -1737,6 +1741,7 @@ export function createInvoiceService(
         exchangeRate?: number | null;
         exchangeRateManual?: boolean;
         drawStock?: boolean;
+        prepaidOn?: string | null;
       } = {};
       if (input.paymentTermId !== undefined) {
         if (input.paymentTermId !== null && !(await repo.findPaymentTermById(input.paymentTermId))) {
@@ -1766,6 +1771,10 @@ export function createInvoiceService(
         }
         patch.drawStock = input.drawStock;
       }
+      if (input.prepaidOn !== undefined) {
+        if (input.prepaidOn !== null && invoice.type === "credit") throw new CreditInvoicePrepaidError();
+        patch.prepaidOn = input.prepaidOn;
+      }
       const updated = await repo.updateHeader(id, patch);
       // null means a concurrent issue() already froze this invoice between
       // the check above and the repo's own row-locked draft guard.
@@ -1780,12 +1789,14 @@ export function createInvoiceService(
             note: invoice.note,
             exchangeRate: invoice.exchangeRate,
             ...(invoice.drawStock !== updated.drawStock ? { drawStock: invoice.drawStock } : {}),
+            ...(invoice.prepaidOn !== updated.prepaidOn ? { prepaidOn: invoice.prepaidOn } : {}),
           },
           after: {
             paymentTermId: updated.paymentTermId,
             note: updated.note,
             exchangeRate: updated.exchangeRate,
             ...(invoice.drawStock !== updated.drawStock ? { drawStock: updated.drawStock } : {}),
+            ...(invoice.prepaidOn !== updated.prepaidOn ? { prepaidOn: updated.prepaidOn } : {}),
           },
         },
         userId: userId ?? null,
@@ -2138,7 +2149,9 @@ export function createInvoiceService(
       if (!customer) throw new CustomerNotFoundError(invoice.customerId);
 
       // The invoice's own payment term wins; falls back to the customer's.
-      const paymentTermId = invoice.paymentTermId ?? customer.paymentTermId;
+      // Betald i förskott: no term and no due date at all, so nothing later
+      // (Öppna poster, aviseringarna, dröjsmålsräntan) can call it overdue.
+      const paymentTermId = invoice.prepaidOn ? null : (invoice.paymentTermId ?? customer.paymentTermId);
       const paymentTerm = paymentTermId ? await repo.findPaymentTermById(paymentTermId) : null;
 
       // Köparens momsregistreringsnummer: a credit note carries (and is

@@ -48,6 +48,7 @@ import {
 } from "../service/invoice.service.js";
 import { ExchangeRateUnavailableError } from "../../system/service/exchange-rates.js";
 import {
+  CreditInvoicePrepaidError,
   InvoiceStockNotDrawnError,
   InvoiceStockReturnAmbiguousError,
   InvoiceStockSerialAtDeliveryError,
@@ -159,7 +160,7 @@ export function invoiceError(err: unknown, reply: { code: (n: number) => { send:
   }
   if (err instanceof MailSendError) return reply.code(502).send(errorBody(err));
   // InvalidUnitError: a free row's Enhet that is not one of its article's.
-  if (err instanceof InvoiceStockNotDrawnError) return reply.code(400).send(errorBody(err));
+  if (err instanceof InvoiceStockNotDrawnError || err instanceof CreditInvoicePrepaidError) return reply.code(400).send(errorBody(err));
   if (err instanceof SalesOrderRowMismatchError || err instanceof InvalidShipmentInvoiceRowError || err instanceof InvalidUnitError) {
     return reply.code(400).send(errorBody(err));
   }

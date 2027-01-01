@@ -329,6 +329,9 @@ export interface DocumentPdfInput {
   // the already-loaded company info, Förfallodatum) drawn above the footer
   // once the VAT/total block is done. Omitted (null/undefined) draws no box.
   payment?: { ocrNumber: string | null; dueDate: Date | null } | null;
+  // Invoice-only, Betald i förskott: the day (YYYY-MM-DD) the customer paid.
+  // The totals then end in Summa inkl. moms, "Betalt {date}" and Att betala 0.
+  prepaidOn?: string | null;
   // The order's revision number (bumped on content changes) — printed after
   // the document number ("Inköpsorder IO2500123 / 2") on quote/order
   // confirmation/PO, not on the invoice. Callsites pass null when the
@@ -1894,7 +1897,7 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
           ? computePerRowVatGroups(input.rows).reduce((sum, group) => sum + group.vatAmount, 0)
           : 0;
     doc.font(FONT_BOLD).fontSize(10);
-    const totalsW = Math.max(COLS.amount.w, widest([num(total), num(total + totalsVat)]));
+    const totalsW = Math.max(COLS.amount.w, widest([num(total), num(total + totalsVat), ...(input.prepaidOn ? [num(-(total + totalsVat))] : [])]));
     const totalsX = left + COLS.amount.x + COLS.amount.w - totalsW;
     const labelW = COLS.unitPrice.x - COLS.quantity.x + 110 - (totalsW - COLS.amount.w);
     // Each perRow VAT line carries its beskattningsunderlag — "Moms (25 %)
@@ -1914,7 +1917,9 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
         })()
       : null;
     const vatBlockHeight =
-      (perRowVatLines ? 30 + perRowVatLines.reduce((sum, line) => sum + line.advance, 0) : 45) + (vatInSekLine ? 15 : 0);
+      (perRowVatLines ? 30 + perRowVatLines.reduce((sum, line) => sum + line.advance, 0) : 45) +
+      (vatInSekLine ? 15 : 0) +
+      (input.prepaidOn ? 30 : 0);
 
     // Break to a fresh page rather than colliding with the footer when the
     // table ends near the bottom.
@@ -1929,7 +1934,7 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
       // otherwise net × rate) — the same figures the cells above showed.
       const vatTotal = computePerRowVatGroups(input.rows).reduce((sum, g) => sum + g.vatAmount, 0);
       doc.font(FONT_BOLD).fontSize(10);
-      const grossLabel = input.vat ? t.totals.amountDue(input.currency) : t.totals.totalInclVat(input.currency);
+      const grossLabel = input.vat && !input.prepaidOn ? t.totals.amountDue(input.currency) : t.totals.totalInclVat(input.currency);
       doc.text(grossLabel, labelX, y, { width: labelW, align: "right" });
       doc.text(num(total + vatTotal), totalsX, y, { width: totalsW, align: "right" });
       y += 15;
@@ -1973,7 +1978,7 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
       // The quote/order confirmation ends in Summa inkl. moms — nothing is to
       // be paid on an order.
       const grossLabel =
-        "grossLabel" in input.vat! && input.vat.grossLabel === "totalInclVat"
+        ("grossLabel" in input.vat! && input.vat.grossLabel === "totalInclVat") || input.prepaidOn
           ? t.totals.totalInclVat(input.currency)
           : t.totals.amountDue(input.currency);
       doc.text(grossLabel, labelX, y, { width: labelW, align: "right" });
@@ -1983,6 +1988,18 @@ export function createDocumentPdfService(system: Pick<SystemService, "getCompany
       const label = hasUnpricedRows ? t.totals.totalExclUnpriced(input.currency) : t.totals.total(input.currency);
       doc.text(label, labelX, y, { width: labelW, align: "right" });
       doc.text(num(total), totalsX, y, { width: totalsW, align: "right" });
+    }
+
+    // Betald i förskott: what was paid, and that nothing is left to pay.
+    if (input.showTotal && input.prepaidOn) {
+      y += 15;
+      doc.font(FONT).fontSize(10);
+      doc.text(t.totals.prepaid(input.prepaidOn), labelX, y, { width: labelW, align: "right" });
+      doc.text(num(-(total + totalsVat)), totalsX, y, { width: totalsW, align: "right" });
+      y += 15;
+      doc.font(FONT_BOLD).fontSize(10);
+      doc.text(t.totals.amountDue(input.currency), labelX, y, { width: labelW, align: "right" });
+      doc.text(num(0), totalsX, y, { width: totalsW, align: "right" });
     }
 
     // Valuta: the VAT in SEK under the totals (ML 17 kap. 29 §).

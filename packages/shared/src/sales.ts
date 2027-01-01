@@ -800,6 +800,9 @@ export const createInvoiceSchema = z.object({
   // Dra från lagret: Utfärda draws the stock of the rows with a stocked
   // article that bill no order row (those left with the utleverans).
   drawStock: z.boolean().optional(),
+  // Betald i förskott: the day the customer paid. The issued invoice asks for
+  // nothing; the payment is registered on its own (POST /payments).
+  prepaidOn: businessDateSchema.nullable().optional(),
   rows: z.array(invoiceRowInputSchema).default([]),
 });
 export type CreateInvoiceInput = z.infer<typeof createInvoiceSchema>;
@@ -825,6 +828,9 @@ export const updateInvoiceHeaderSchema = z
     // Dra från lagret; on a credit note Lägg tillbaka i lagret (only when the
     // credited invoice drew stock: 400 invoice-stock-not-drawn).
     drawStock: z.boolean().optional(),
+    // Betald i förskott; null = no. Never on a credit note (400
+    // credit-invoice-prepaid).
+    prepaidOn: businessDateSchema.nullable().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, "At least one field must be provided");
 export type UpdateInvoiceHeaderInput = z.infer<typeof updateInvoiceHeaderSchema>;

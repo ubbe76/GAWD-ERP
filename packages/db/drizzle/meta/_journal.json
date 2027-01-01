@@ -1863,6 +1863,13 @@
       "when": 1798434132380,
       "tag": "0265_eget_epostprogram",
       "breakpoints": true
+    },
+    {
+      "idx": 266,
+      "version": "7",
+      "when": 1798791217390,
+      "tag": "0266_faktura_betald_i_forskott",
+      "breakpoints": true
     }
   ]
 }

@@ -337,12 +337,14 @@ function delivery(input: UblInvoiceInput): XmlChild {
 
 const DISCOUNT_REASON: Record<UblLanguage, string> = { sv: "Rabatt", en: "Discount" };
 
-function monetaryTotal(totals: UblTotals, currency: string): XmlElement {
+// BR-CO-16: PayableAmount = TaxInclusiveAmount − PrepaidAmount.
+function monetaryTotal(totals: UblTotals, currency: string, prepaid: boolean): XmlElement {
   return el("cac:LegalMonetaryTotal", [
     amount("cbc:LineExtensionAmount", totals.lineTotalCents, currency),
     amount("cbc:TaxExclusiveAmount", totals.lineTotalCents, currency),
     amount("cbc:TaxInclusiveAmount", totals.grossCents, currency),
-    amount("cbc:PayableAmount", totals.grossCents, currency),
+    prepaid ? amount("cbc:PrepaidAmount", totals.grossCents, currency) : null,
+    amount("cbc:PayableAmount", prepaid ? 0 : totals.grossCents, currency),
   ]);
 }
 
@@ -425,7 +427,7 @@ function build(input: UblInvoiceInput, credit: boolean): string {
       has(input.paymentTermsNote) ? el("cac:PaymentTerms", [el("cbc:Note", trimmed(input.paymentTermsNote))]) : null,
       taxTotal(totals, currency),
       taxTotalInTaxCurrency(input),
-      monetaryTotal(totals, currency),
+      monetaryTotal(totals, currency, input.prepaid === true),
       ...input.lines.map((line) => documentLine(line, credit, currency, input.language)),
     ],
     {

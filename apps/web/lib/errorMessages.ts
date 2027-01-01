@@ -229,6 +229,7 @@ const MESSAGES: Record<string, MessageEntry> = {
   "invoice-stock-serial-at-delivery": serverMessage(
     "Artikeln får sina serienummer vid utleveransen och kan inte dras från lagret med en faktura."
   ),
+  "credit-invoice-prepaid": "En kreditfaktura kan inte vara betald i förskott.",
   "invoice-stock-not-drawn": serverMessage("Den krediterade fakturan har inte dragit något från lagret."),
   "invoice-stock-return-ambiguous": serverMessage(
     "Det går inte att veta vilka batcher eller serienummer som kommit tillbaka — ta bort bocken Lägg tillbaka i lagret."

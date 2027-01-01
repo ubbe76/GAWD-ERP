@@ -156,6 +156,9 @@ export interface UblInvoiceInput {
   seller: UblSeller;
   buyer: UblBuyer;
   payment: UblPayment;
+  // BT-113, Betald i förskott: the whole amount is already paid, so
+  // PayableAmount is 0. Omitted = no.
+  prepaid?: boolean;
   lines: UblLine[];
   attachment: UblAttachment | null;
 }
