@@ -271,16 +271,20 @@ export function PluginDetailClient({
           <Button type="button" variant="secondary" disabled={busy} onClick={rotateSecret}>
             Ny webbhookshemlighet
           </Button>
-          <Button type="button" variant="secondary" disabled={busy} onClick={sendTest}>
-            Skicka testhändelse
-          </Button>
+          {/* Without a webhook the server always refuses the test event. */}
+          {plugin.manifest.webhook && (
+            <Button type="button" variant="secondary" disabled={busy} onClick={sendTest}>
+              Skicka testhändelse
+            </Button>
+          )}
         </div>
         {plugin.status === "paused" && (
           <FormNotice>
             Tillägget är pausat: dess sidor och flikar visas inte och händelserna väntar tills du väljer Aktivera.
           </FormNotice>
         )}
-        {testResult &&
+        {plugin.manifest.webhook &&
+          testResult &&
           (testResult.delivered ? (
             <div className={styles.success} role="status">
               Testhändelsen levererades (svarskod {testResult.statusCode ?? "–"}).
