@@ -1870,6 +1870,13 @@
       "when": 1798791217390,
       "tag": "0266_faktura_betald_i_forskott",
       "breakpoints": true
+    },
+    {
+      "idx": 267,
+      "version": "7",
+      "when": 1798812981881,
+      "tag": "0267_produktbilder",
+      "breakpoints": true
     }
   ]
 }

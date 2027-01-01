@@ -22,7 +22,7 @@ const PART_DESCRIPTIONS: Record<ArticleCopyPart, string> = {
     "Typ, grundenhet, standardkostnad, varugrupp, artikelkod, lagerplats och fantomartikel förifylls i formuläret. Övriga uppgifter på Allmänt, planeringen och de alternativa enheterna kopieras när artikeln skapas.",
   beredning: "Strukturens komponenter och operationerna, med materialets koppling till operationerna.",
   inkop: "Leverantörerna med huvudleverantör och stafflade priser.",
-  filer: "Ritningsnummer och bifogade filer. Utan Ritningsrevisioner följer bara de gällande filerna med, som lösa filer.",
+  filer: "Ritningsnummer, bifogade filer och produktbilder. Utan Ritningsrevisioner följer bara de gällande filerna med, som lösa filer.",
   revisioner: "Ritningarnas alla revisioner med kommentar och vilken som är aktiv, och varje revisions fil — även äldre revisioner.",
 };
 

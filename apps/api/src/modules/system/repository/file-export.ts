@@ -1,6 +1,7 @@
-import { asc, eq, inArray, isNotNull } from "drizzle-orm";
+import { asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import {
   articleFiles,
+  articleImages,
   articles,
   bankFiles,
   companyInfo,
@@ -75,6 +76,30 @@ export const FILE_EXPORT_KINDS: ExportKind[] = [
       return rows.map((r) => ({ id: r.id, folder: ["Artikelfiler", r.number], filename: r.filename, modified: r.modified }));
     },
     data: (db, ids) => db.select({ id: articleFiles.id, data: articleFiles.data }).from(articleFiles).where(inArray(articleFiles.id, ids)),
+  },
+  {
+    key: "articleImages",
+    // Numbered by place, so the folder keeps the order the user chose.
+    async list(db) {
+      const rows = await db
+        .select({
+          id: articleImages.id,
+          number: articles.articleNumber,
+          place: sql<string>`row_number() over (partition by ${articleImages.articleId} order by ${articleImages.position})`,
+          filename: articleImages.filename,
+          modified: articleImages.createdAt,
+        })
+        .from(articleImages)
+        .innerJoin(articles, eq(articles.id, articleImages.articleId))
+        .orderBy(asc(articles.articleNumber), asc(articleImages.position));
+      return rows.map((r) => ({
+        id: r.id,
+        folder: ["Produktbilder", r.number],
+        filename: `${r.place.padStart(2, "0")} ${r.filename}`,
+        modified: r.modified,
+      }));
+    },
+    data: (db, ids) => db.select({ id: articleImages.id, data: articleImages.data }).from(articleImages).where(inArray(articleImages.id, ids)),
   },
   {
     key: "routingOperationFiles",

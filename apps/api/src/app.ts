@@ -9,6 +9,9 @@ import { createArticleRepository, insertArticle, writeStandardCostInTx } from ".
 import { insertBomRows } from "./modules/article/repository/bom-write.js";
 import { createArticleService, type AbcClassReader, type VariantOfReader } from "./modules/article/service/article.service.js";
 import { articleRoutes } from "./modules/article/routes/article.routes.js";
+import { articleImagesRoutes } from "./modules/article/routes/article-images.routes.js";
+import { createArticleImagesRepository } from "./modules/article/repository/article-images.js";
+import { createArticleImagesService } from "./modules/article/service/article-images.service.js";
 import { drawingBomRoutes } from "./modules/article/routes/drawing-bom.routes.js";
 import { createDrawingBomService } from "./modules/article/service/drawing-bom/drawing-bom.service.js";
 import { createAuthRepository } from "./modules/auth/repository/auth.repository.js";
@@ -570,6 +573,7 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
     audit: auditRepository,
     interpreters: options.invoiceInterpreters,
   });
+  const articleImagesService = createArticleImagesService(createArticleImagesRepository(database));
   // Läs in från ritning (Beredning): the invoice scan's PDF reader, AI key and
   // model on the article's drawings.
   const drawingBomService = createDrawingBomService({
@@ -1214,6 +1218,7 @@ export function buildApp(database: Db = db, options: BuildAppOptions = {}) {
         protectedRoutes.addHook("preHandler", enforceTerminalPin(terminalPinService));
         await registerModule(protectedRoutes, articleRoutes, { service: articleService }, { read: office, write: ["artiklar"] });
         await registerModule(protectedRoutes, drawingBomRoutes, { service: drawingBomService }, { read: office, write: ["artiklar"] });
+        await registerModule(protectedRoutes, articleImagesRoutes, { service: articleImagesService }, { read: office, write: ["artiklar"] });
         await registerModule(protectedRoutes, templateConfiguratorRoutes, { service: configuratorService }, { read: office, write: ["artiklar"] });
         await registerModule(protectedRoutes, materialRoutes, { service: materialService }, { read: office, write: ["artiklar"] });
         await registerModule(protectedRoutes, priceAdjustmentRoutes, { service: priceAdjustmentService }, { read: office, write: PRICE_ADJUSTMENT_WRITE });

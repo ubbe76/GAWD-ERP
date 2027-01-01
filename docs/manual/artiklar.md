@@ -95,7 +95,7 @@ Det här tar de fyra kryssrutorna med:
 
 **Inköp** — leverantörerna med huvudleverantör, leverantörens artikelnummer, pris, valuta, ledtid och stafflade priser.
 
-**Ritningar och filer** — ritningsnummer och bifogade filer.
+**Ritningar och filer** — ritningsnummer, bifogade filer och [produktbilder](#produktbilder).
 
 - Filerna under fliken Filer och de aktiva ritningsrevisionernas filer kopieras som vanliga filer på den nya artikeln.
 - Vilka dokument filerna följer med på kopieras också (se [Filer som följer med på dokument](#filer-som-foljer-med-pa-dokument)).
@@ -1336,7 +1336,7 @@ Med systeminställningen **Visa revisioner på dokument** (se [System](/hjalp/sy
 
 ### Filer
 
-Ritningar och andra dokument som hör till artikeln.
+Överst ligger [produktbilderna](#produktbilder). Under **Ritningar och andra filer** ligger ritningar och andra dokument som hör till artikeln.
 
 - Välj fil med filväljaren så laddas den upp direkt.
 - Klicka på filnamnet för att öppna den och **Ta bort** för att koppla bort den.
@@ -1351,9 +1351,21 @@ Regler:
 
 Webbläsaren kan inte visa en DXF. Klickar du på namnet öppnar gawd i stället en egen bild av ritningen, med **Area utan hål**, **Yttermått**, **Hål** och skikten som i [Läs in DXF](#platdetalj-och-dxf). **Ladda ner** sparar filen och **Stäng** stänger bilden. Det gäller också DXF-filerna i panelen **Ritningar och filer** i beredningen och på raden **Ritningar** i artikelöversikten.
 
+#### Produktbilder
+
+Bilder som visar artikeln för kunder, till exempel i en webbutik. De är skilda från ritningarna och följer aldrig med på en utskrift eller i ett mejl.
+
+- Välj en eller flera bilder med filväljaren så laddas de upp direkt. De ska vara JPEG eller PNG, max **20 MB** per bild. En artikel kan ha 20 bilder.
+- Den första är **Huvudbild**. Ändra ordningen med pilarna, eller välj **Gör till huvudbild** i menyn **⋯**.
+- Klicka på en bild för att se den stor. **Ta bort** finns i menyn **⋯**.
+
+Ligger en produktbild redan bland de andra filerna väljer du **Flytta till Produktbilder** i menyn **⋯** på raden. Då försvinner den därifrån och följer inte längre med på utskrifter och mejl, och inte på de operationer där den är vald. En fil som hör till en ritningsrevision går inte att flytta.
+
+> **Exempel:** Diskbänken 3004 har ritningen R-3004 och tre foton bland filerna. Fotona flyttas till **Produktbilder**, och fotot rakt framifrån blir huvudbild. Ritningen ligger kvar och följer med på tillverkningsordern som förut.
+
 #### Filer som följer med på dokument
 
-I listan under **Filer** kryssar du i vilka dokument varje fil ska följa med på. Valet görs en gång på artikeln och gäller sedan varje order.
+I listan **Ritningar och andra filer** kryssar du i vilka dokument varje fil ska följa med på. Valet görs en gång på artikeln och gäller sedan varje order.
 
 | Kolumn | Filen följer med på |
 | --- | --- |
