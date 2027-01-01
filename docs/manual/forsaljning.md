@@ -1683,6 +1683,22 @@ Utfärdandet stoppas, och fakturan ligger kvar som utkast, om:
 
 Ska varorna tillbaka gör du en [kreditfaktura](#kreditfaktura) och kryssar i **Lägg tillbaka i lagret**.
 
+### Betald i förskott
+
+Har kunden redan betalat, till exempel med kort i en webbutik, ska fakturan inte be om pengarna en gång till. Ange dagen kunden betalade under **Betald i förskott** i huvudet på utkastets kort och klicka **Spara faktura**. Annars lämnar du fältet tomt.
+
+När fakturan utfärdas:
+
+- visar PDF:en **Betalt** med datumet och **Att betala** 0,00, utan bankgiro och OCR-nummer
+- får fakturan inget betalningsvillkor och inget förfallodatum, så den räknas aldrig som förfallen
+- säger en e-faktura samma sak: hela beloppet är betalt.
+
+Fakturan bokförs som vanligt och är **Utfärdad** tills du har registrerat betalningen, se [Registrera betalning](#registrera-betalning). Välj kontot som pengarna kom in på, till exempel kontot för korttjänsten.
+
+Fältet går bara att ändra medan fakturan är ett **Utkast**, och det finns inte på kreditfakturor.
+
+> **Exempel:** En kund betalar en mugg för 189,00 kr med kort den 30 juni och får den levererad den 2 juli. Du fakturerar ordern, anger 30 juni under **Betald i förskott** och utfärdar. Fakturan visar **Betalt 2026-06-30** och **Att betala** 0,00. Sedan klickar du **Registrera betalning** och väljer kontot för korttjänsten.
+
 ### Kostnadsställe och projekt på order och faktura
 
 Finns det kostnadsställen eller projekt (se [Kostnadsställen och projekt](/hjalp/ekonomi#kostnadsstallen-och-projekt)) har kundordern och offerten fälten **Kostnadsställe** och **Projekt** — i **Ny offert**/**Ny kundorder** och under **Fler uppgifter** i orderhuvudet. De visas i orderhuvudet när de är satta och är förval för fakturaraderna.
@@ -1817,14 +1833,14 @@ Statusflödet är **Utkast → Utfärdad → Betald**.
 **Utfärda** (bekräftelsedialog: "Fakturan får nummer och låses"):
 
 - tilldelar fakturanummer ur **FA**-serien (se [System → Nummerserier](/hjalp/system)) och **OCR-nummer**
-- räknar fram **Förfallodatum** ur betalningsvillkoret
+- räknar fram **Förfallodatum** ur betalningsvillkoret (inte på en faktura som är [betald i förskott](#betald-i-forskott))
 - fryser kundens namn, fakturaadress och betalningsvillkor som de såg ut vid utfärdandet — senare ändringar på kundkortet påverkar aldrig en redan utfärdad faktura
 - **bokför** fakturan automatiskt, se [Bokföring av fakturan](#bokforing-av-fakturan) nedan.
 
 Villkor för **Utfärda**:
 
 - Går bara från **Utkast**, och bara om fakturan har minst en rad.
-- Har du ändrat **Betalningsvillkor**, **Notering** eller **Kurs** utan att klicka **Spara faktura** sparas ändringen först (dialogen säger det), så fakturan utfärdas med det du ser.
+- Har du ändrat **Betalningsvillkor**, **Betald i förskott**, **Notering** eller **Kurs** utan att klicka **Spara faktura** sparas ändringen först (dialogen säger det), så fakturan utfärdas med det du ser.
 - En rad som står öppen i **Ändra** med osparade ändringar, eller en ifylld rad i **Lägg till rad** som inte lagts till, stoppar **Utfärda** tills du sparat, lagt till eller avbrutit den — annars skulle fakturan utfärdas utan ändringen.
 - Lämnar du kortet med osparade ändringar frågar gawd först.
 
@@ -1856,6 +1872,8 @@ Från och med **Utfärdad** visar fakturakortet:
 
 - i huvudet: fakturanummer, **OCR-nummer**, **Förfallodatum**, **Öppet belopp** och den frysta fakturaadressen (**Öppet belopp** visas för både Utfärdad och Betald)
 - i sektionen E-post: **Faktura (PDF)** och **Skicka faktura** (mottagaren förifylls med kundens **E-post för faktura** när den är satt).
+
+Är fakturan **Betald i förskott** visas den dagen i stället för betalningsvillkoret, och PDF:en har ingen betalningsruta.
 
 PDF:ens betalningsruta längst ner visar OCR-numret och förfallodatumet tillsammans med bankgiro/plusgiro från [Företagsinformation](/hjalp/system).
 

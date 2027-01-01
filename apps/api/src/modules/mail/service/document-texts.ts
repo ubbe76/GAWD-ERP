@@ -123,6 +123,7 @@ export interface DocumentTexts {
 
   totals: {
     amountDue: (currency: string) => string;
+    prepaid: (date: string) => string;
     totalInclVat: (currency: string) => string;
     ofWhichVat: string;
     totalExclVat: (currency: string) => string;
@@ -354,6 +355,7 @@ const sv: DocumentTexts = {
   },
   totals: {
     amountDue: (cur) => `Att betala ${cur}`,
+    prepaid: (date) => `Betalt ${date}`,
     totalInclVat: (cur) => `Summa inkl. moms ${cur}`,
     ofWhichVat: "Varav moms",
     totalExclVat: (cur) => `Summa exkl. moms ${cur}`,
@@ -578,6 +580,7 @@ const en: DocumentTexts = {
   },
   totals: {
     amountDue: (cur) => `Amount due ${cur}`,
+    prepaid: (date) => `Paid ${date}`,
     totalInclVat: (cur) => `Total incl. VAT ${cur}`,
     ofWhichVat: "Of which VAT",
     totalExclVat: (cur) => `Total excl. VAT ${cur}`,

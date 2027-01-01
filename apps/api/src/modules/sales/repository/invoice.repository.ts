@@ -460,6 +460,8 @@ export type InvoiceHeaderWrite = {
   creditedInvoiceId?: string | null;
   // Dra från lagret (0259). Omitted = no.
   drawStock?: boolean;
+  // Betald i förskott (0266). Omitted/null = no.
+  prepaidOn?: string | null;
 };
 
 // Header patch (draft only).
@@ -471,6 +473,8 @@ type HeaderPatch = {
   exchangeRateManual?: boolean;
   // Dra från lagret / Lägg tillbaka i lagret (0259).
   drawStock?: boolean;
+  // Betald i förskott (0266).
+  prepaidOn?: string | null;
 };
 
 // Frakt-uppföljning: the shipments a write's freight rows bill, locked FOR
@@ -989,6 +993,7 @@ export function createInvoiceRepository(db: Db) {
             (header.currency ?? SEK) === SEK ? "1" : header.exchangeRate == null ? null : String(header.exchangeRate),
           exchangeRateManual: header.exchangeRateManual ?? false,
           drawStock: header.drawStock ?? false,
+          prepaidOn: header.prepaidOn ?? null,
           createdBy,
         })
         .returning();

@@ -67,7 +67,7 @@ import { usePlaceLabels } from "../stock/WarehouseMode";
 // receipt or report elsewhere — the Makulerad pill alone is just another colour.
 const CANCELLED_TEXT = { color: "var(--color-text-muted)", textDecoration: "line-through" } as const;
 
-type InvoiceHeaderValues = { paymentTermId: string; note: string; rate: string; drawStock: boolean };
+type InvoiceHeaderValues = { paymentTermId: string; note: string; rate: string; drawStock: boolean; prepaidOn: string };
 
 function invoiceHeaderOf(invoice: InvoiceDetail): InvoiceHeaderValues {
   return {
@@ -77,6 +77,8 @@ function invoiceHeaderOf(invoice: InvoiceDetail): InvoiceHeaderValues {
     rate: invoice.exchangeRateManual && invoice.exchangeRate !== null ? String(Number(invoice.exchangeRate)) : "",
     // Dra från lagret / Lägg tillbaka i lagret.
     drawStock: invoice.drawStock ?? false,
+    // Betald i förskott: "" = no.
+    prepaidOn: invoice.prepaidOn ?? "",
   };
 }
 
@@ -154,7 +156,8 @@ export function InvoiceCard({
     (header.paymentTermId !== savedHeader.paymentTermId ||
       header.note.trim() !== savedHeader.note ||
       header.rate.trim() !== savedHeader.rate ||
-      header.drawStock !== savedHeader.drawStock);
+      header.drawStock !== savedHeader.drawStock ||
+      header.prepaidOn !== savedHeader.prepaidOn);
   // A row in Ändra with changes, or a filled-in row not yet added: Utfärda
   // waits for them (the issue would leave them out).
   const [addRowFilled, setAddRowFilled] = useState(false);
@@ -222,6 +225,7 @@ export function InvoiceCard({
           // null = automatic again (the invoice date's rate at Utfärda).
           ...(foreign && !isCredit ? { exchangeRate: typedRate } : {}),
           ...(header.drawStock !== savedHeader.drawStock ? { drawStock: header.drawStock } : {}),
+          ...(header.prepaidOn !== savedHeader.prepaidOn ? { prepaidOn: header.prepaidOn || null } : {}),
         }),
       });
       const sent = {
@@ -229,6 +233,7 @@ export function InvoiceCard({
         note: header.note.trim(),
         rate: header.rate.trim(),
         drawStock: header.drawStock,
+        prepaidOn: header.prepaidOn,
       };
       setSavedHeader(sent);
       setHeader(sent);
@@ -614,11 +619,19 @@ export function InvoiceCard({
                 <br />
                 {[invoice.invoicePostalCode, invoice.invoiceCity].filter(Boolean).join(" ")}
               </div>
-              <div>
-                <strong>Betalningsvillkor</strong>
-                <br />
-                {invoice.paymentTermName ?? "–"}
-              </div>
+              {invoice.prepaidOn ? (
+                <div>
+                  <strong>Betald i förskott</strong>
+                  <br />
+                  {invoice.prepaidOn}
+                </div>
+              ) : (
+                <div>
+                  <strong>Betalningsvillkor</strong>
+                  <br />
+                  {invoice.paymentTermName ?? "–"}
+                </div>
+              )}
             </FormRow>
             {invoice.note && (
               <div>
@@ -1198,6 +1211,20 @@ function HeaderForm({
             ))}
           </Select>
         </Field>
+        {!isCredit && !invoice.isLateInterestInvoice && (
+          <Field label="Betald i förskott" htmlFor="hdrPrepaidOn">
+            <DateInput
+              id="hdrPrepaidOn"
+              value={values.prepaidOn}
+              onValueChange={(prepaidOn) => onChange({ ...values, prepaidOn })}
+            />
+            <FormHint>
+              {values.prepaidOn
+                ? "Fakturan visar att den är betald och får inget förfallodatum. Registrera betalningen när fakturan är utfärdad."
+                : "Dagen kunden betalade, om det redan är gjort. Annars lämnar du fältet tomt."}
+            </FormHint>
+          </Field>
+        )}
         <Field label="Notering" htmlFor="hdrNote">
           <Input id="hdrNote" value={values.note} onChange={(e) => onChange({ ...values, note: e.target.value })} />
         </Field>

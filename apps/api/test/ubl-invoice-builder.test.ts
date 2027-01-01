@@ -295,6 +295,20 @@ describe("UBL builder — document content", () => {
     expect(xml).toContain('<cbc:PriceAmount currencyID="SEK">145.25</cbc:PriceAmount>');
   });
 
+  // Betald i förskott (0266): what the e-invoice service hands over — no term,
+  // no due date, no account — and the amounts that say nothing is left to pay.
+  it("prepaid ⇒ PrepaidAmount is the whole amount and PayableAmount 0 (BR-CO-16), with no way to pay", async () => {
+    const input = invoiceTwoRatesDiscount();
+    const xml = buildUblInvoice({ ...input, prepaid: true, dueDate: null, paymentTermsNote: null, payment: { account: null, ocrNumber: null } });
+    expect(xml).toContain(
+      '<cbc:TaxInclusiveAmount currencyID="SEK">16901.90</cbc:TaxInclusiveAmount><cbc:PrepaidAmount currencyID="SEK">16901.90</cbc:PrepaidAmount><cbc:PayableAmount currencyID="SEK">0.00</cbc:PayableAmount>'
+    );
+    expect(xml).not.toContain("PaymentMeans");
+    expect(xml).not.toContain("PaymentTerms");
+    expect(xml).not.toContain("DueDate");
+    expect(await validateAgainstUblXsd(xml, "Invoice")).toEqual([]);
+  });
+
   it("the named builders refuse the other document type", () => {
     expect(() => buildUblInvoice(creditNote())).toThrow(/credit note/);
     expect(() => buildUblCreditNote(invoiceTwoRatesDiscount())).toThrow(/invoice/);

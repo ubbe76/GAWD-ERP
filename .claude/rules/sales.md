@@ -155,6 +155,16 @@ Spec `private/superpowers/specs/2026-12-23-faktura-dra-lager-design.md`. En fakt
 - Webben: bocken under **Fria rader** i **Ny faktura** (där en fri rad nu kan ha en artikel) och i utkastets huvud; frågan vid **Utfärda** varnar när saldot inte räcker — aldrig ett stopp, och ett läsfel ger ingen varning.
 - Test: `invoice-stock.test.ts` (uttaget, orderrader/tjänster, brist, återrullningen, batch och serienummer, låsordningen mot en utleverans, krediten hel/del/flera/samtidiga/tvetydig, HTTP), `web-invoice-stock.test.ts`.
 
+## Betald i förskott (migration 0266)
+
+`invoices.prepaid_on` (datum, null = nej; `prepaidOn` på `POST /invoices` och huvudets PATCH, bara utkast, aldrig på en kreditfaktura: 400 `credit-invoice-prepaid`). För köp som redan är betalda — butikens kortköp i första hand.
+
+- **Ingen egen status och ingen bokföring:** fältet säger bara vad dokumentet ska visa. Fordran öppnas vid Utfärda och stängs av en vanlig betalning (`POST /payments`), så **Betald** betyder fortfarande att pengarna är bokförda.
+- **Inget villkor och inget förfallodatum stämplas** (`issue`: `paymentTermId` blir null). Det är det enda som behövs för att Öppna poster, aviseringarna och dröjsmålsräntan aldrig ska kalla den förfallen — ingen läsare frågar efter fältet.
+- PDF:en arkiveras vid Utfärda, alltså **före** betalningen: därför kan den inte läsa betalningen, och därför måste fältet vara satt innan. Summa inkl. moms, *Betalt {datum}*, Att betala 0, ingen betalruta.
+- E-fakturan: `PrepaidAmount` = hela beloppet och `PayableAmount` 0 (BR-CO-16), inget konto och inget OCR-nummer.
+- Test: `invoice-prepaid.test.ts`, `ubl-invoice-builder.test.ts` (*prepaid*).
+
 ## Fakturakund (migration 0230)
 
 Spec `private/superpowers/specs/2026-11-18-fakturakund-byt-kund-design.md` (del 1). Fakturan för en order går till en annan kund än beställaren.

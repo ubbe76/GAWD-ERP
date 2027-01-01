@@ -95,6 +95,8 @@ export interface InvoiceReadModel {
   orgNumber: string | null;
   vatNumber: string | null;
   paymentTermName: string | null;
+  // Betald i förskott (0266). Optional only for older fixtures.
+  prepaidOn?: string | null;
   note: string | null;
   rows: InvoiceReadRow[];
 }
@@ -369,10 +371,12 @@ export function buildUblInput(args: {
       vatNumber: normalizeVatNumber(invoice.vatNumber ?? customer.vatNumber) || null,
       customerNumber: invoice.customerNumber ?? customer.customerNumber,
     },
+    // Betald i förskott: nothing to pay, so no account and no OCR number.
     payment: {
-      account: isCredit ? null : paymentAccountOf(company, foreign),
-      ocrNumber: isCredit ? null : invoice.ocrNumber,
+      account: isCredit || invoice.prepaidOn ? null : paymentAccountOf(company, foreign),
+      ocrNumber: isCredit || invoice.prepaidOn ? null : invoice.ocrNumber,
     },
+    prepaid: !isCredit && !!invoice.prepaidOn,
     lines,
     attachment: args.attachment
       ? {

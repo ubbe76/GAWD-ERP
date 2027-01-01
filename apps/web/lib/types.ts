@@ -2435,6 +2435,8 @@ export interface InvoiceHeader {
   status: InvoiceStatus;
   // Dra från lagret; on a credit note Lägg tillbaka i lagret.
   drawStock?: boolean;
+  // Betald i förskott (YYYY-MM-DD); null = no.
+  prepaidOn?: string | null;
   currency: string;
   // Valuta: SEK per 1 unit of `currency` (numeric string; "1" for SEK, null on
   // a foreign draft until Utfärda stamps the invoice date's rate — or a rate

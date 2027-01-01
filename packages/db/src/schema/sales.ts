@@ -728,6 +728,11 @@ export const invoices = pgTable(
     // its utleverans). On a credit note: Lägg tillbaka i lagret, what the
     // credited invoice drew goes back. Changed in draft only.
     drawStock: boolean("draw_stock").notNull().default(false),
+    // Betald i förskott (0266): the day the customer paid, before the invoice
+    // (a card payment in a web shop). The issued invoice then asks for
+    // nothing: no due date, no payment box, Att betala 0. The payment itself
+    // is registered as usual. Invoices only, changed in draft only.
+    prepaidOn: date("prepaid_on"),
     issuedAt: timestamp("issued_at", { withTimezone: true }),
     paidAt: timestamp("paid_at", { withTimezone: true }),
     // B2 automatkontering: the booked verification created atomically with

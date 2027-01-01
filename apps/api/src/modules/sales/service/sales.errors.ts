@@ -437,6 +437,15 @@ export class InvoiceStockNotDrawnError extends Error {
     this.name = "InvoiceStockNotDrawnError";
   }
 }
+
+// Betald i förskott is about money a customer paid for an invoice — a credit
+// note pays back. 400 credit-invoice-prepaid.
+export class CreditInvoicePrepaidError extends Error {
+  constructor() {
+    super("A credit note cannot be marked as paid in advance");
+    this.name = "CreditInvoicePrepaidError";
+  }
+}
 // Lägg tillbaka i lagret for part of a row that went out in several batches or
 // with serial numbers: which of them came back cannot be told.
 export class InvoiceStockReturnAmbiguousError extends Error {
