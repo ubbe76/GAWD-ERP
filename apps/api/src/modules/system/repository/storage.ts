@@ -2,6 +2,7 @@ import { sql, type SQL } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import {
   articleFiles,
+  articleImages,
   bankFiles,
   companyInfo,
   deviationFiles,
@@ -35,6 +36,7 @@ interface StoredFileKind {
 
 export const STORED_FILE_KINDS: StoredFileKind[] = [
   { key: "articleFiles", label: "Artikelfiler och ritningar", table: articleFiles, column: articleFiles.data },
+  { key: "articleImages", label: "Produktbilder", table: articleImages, column: articleImages.data },
   { key: "routingOperationFiles", label: "Filer på operationer", table: routingOperationFiles, column: routingOperationFiles.data },
   { key: "deviationFiles", label: "Bilder och filer på avvikelser", table: deviationFiles, column: deviationFiles.data },
   { key: "instrumentFiles", label: "Mätinstrument", table: instrumentFiles, column: instrumentFiles.data },

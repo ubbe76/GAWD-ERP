@@ -129,6 +129,19 @@ Spec `private/superpowers/specs/2026-11-12-artikelkortets-forsaljning-design.md`
 - **DXF som lös fil (2026-12-04, Plåtdetalj — `material.md`):** `articleFileContentType` (`article.service.ts`) avgör typen — ett namn på `.dxf` med en DXF:s första byte (grupp 0/999, eller binärens sentinel) lagras som `application/dxf` (`DXF_CONTENT_TYPE`) vad webbläsaren än skickade (`image/vnd.dxf`, `application/octet-stream`, tomt); annars bara PDF/JPEG/PNG (400 `invalid-file-type`). **Aldrig en ritningsrevisions fil:** uppladdning med `drawingRevisionId` och `PUT …/revisions/:revisionId/file` med en lös DXF ⇒ 400 `drawing-revision-file-type` (`DrawingRevisionFileTypeError`; kopplingen prövar under radlåset). Den följer med som andra lösa filer i ordermejlen, Kopiera från och legomejlet, men **utskrifterna och terminalen** filtrerar med `isPrintableFile` (`drawing-files.ts`: PDF/JPEG/PNG) — `operationDrawingFiles` (terminalens lista) och varje dokument-PDF före `appendFilesToPdf` (`DocumentFile.printable`). Webben: `ARTICLE_FILE_ACCEPT` tar `.dxf`, revisionsdialogernas uppladdning `DRAWING_FILE_ACCEPT` och deras lista över lösa filer utan DXF (`isDxfFile`). **Visas med `ArticleFileLink`** (2026-12-04, användarens önskan): ingen webbläsare visar en DXF (länken laddade bara ner den), så en DXF:s namn under Filer, i beredningens panel med lösa filer och på artikelöversiktens rad Ritningar öppnar `DxfFileDialog` — samma läsning, ritning och siffror som Läs in DXF (`DxfView`/`useDxfView`) plus **Ladda ner**; andra filer är en vanlig länk i ny flik. En ny lista med artikelfiler använder `ArticleFileLink`, inte en egen `<a href={articleFileHref(…)}>`. Byten hämtas med `fetchArticleFileBytes` (`apiErrorFromBody` vid fel). Test: `ritningsfiler.test.ts` (*DXF som artikelfil*).
 - Tvärmodulsläsning via `ArticleFileReader`: `listFiles`, `documentFiles(articleIds, area)` och `drawingFiles(ref)` ger bara **metadata**, `fileContents(fileIds)` bytesen för de filer som faktiskt valts — läs aldrig bytes för att bygga en lista.
 
+### Produktbilder (migration 0267, 2027-01-01)
+
+Användarens önskan: flera produktbilder, skilda från ritningar och andra filer. Överst på fliken **Filer**.
+
+- **Egen tabell, `article_images`, inte en flagga på `article_files`:** då kan ingen läsare av filer (utskrifter, mejl, terminalen, operationens val) råka ta med en produktbild, och en integration som läser produktbilder kan aldrig få en ritning. Slå inte ihop dem.
+- **En bilds id byter aldrig innehåll.** Ersätta = ny rad. Id:na i ordning säger därför allt om vad som är ändrat, och det är så butikstillägget avgör vad det behöver hämta (`GET /article-images?articleIds=`, högst `ARTICLE_IMAGES_QUERY_MAX`) och varför bilden får cachas.
+- **Ordningen** är `position`; den första är huvudbilden, det finns ingen egen flagga. `PUT …/images/order` tar **alla** id:n, annars 409 `article-images-changed` (någon annan lade till eller tog bort). Varje skrivare låser artikeln `FOR NO KEY UPDATE` och svarar med hela listan. Högst `ARTICLE_IMAGES_MAX`.
+- **Typen avgörs av filens första byte** (`imageTypeOf`), inte av det webbläsaren säger: bilderna visas för kunder. Bara JPEG och PNG.
+- **Flytta till Produktbilder** (`POST …/images/from-file`) flyttar raden i en transaktion och tar bara en **lös** fil. Inget flyttas av sig självt.
+- **Behörighet:** läs som artikelöversikten (tillägget har Försäljning), skriv `artiklar`.
+- Kopiera från → `filer` tar med dem. Lagringsutrymme och Exportera filer har dem som eget slag.
+- Test: `article-images.test.ts`.
+
 ### Filer på dokument (migration 0260, 2026-12-24)
 
 Spec `private/superpowers/specs/2026-12-24-filer-pa-dokument-design.md`. Användarens val: valet görs **på filen** på artikelkortet (Tillverkning / Inköp / Försäljning), samma val styr utskrift och mejl, ändringen på en order gäller bara den gången; förval Tillverkning och Inköp på, Försäljning av (även för filerna som fanns).

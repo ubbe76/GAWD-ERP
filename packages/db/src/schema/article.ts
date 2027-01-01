@@ -308,6 +308,29 @@ export const articleFiles = pgTable(
   ]
 );
 
+// Produktbilder (0267): the pictures customers see — in the web shop through
+// its tillägg — in the order the user chose; the first is the main picture.
+// A table of its own, not a kind of article_files: no document, terminal or
+// drawing reader can then pick one up by mistake, and a drawing can never end
+// up in the shop. The bytes of an id never change, so the ids in order say
+// everything about whether the pictures have changed.
+export const articleImages = pgTable(
+  "article_images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    articleId: uuid("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    filename: varchar("filename", { length: 255 }).notNull(),
+    contentType: varchar("content_type", { length: 100 }).notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    data: bytea("data").notNull(),
+    position: integer("position").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_article_images_article").on(table.articleId, table.position)]
+);
+
 // Artikelrevisioner — a manual revision register on the article (rev A, B,
 // ...), at most one active (partial unique index). Pure metadata, no link to
 // article_files. The active revision is optionally printed on external

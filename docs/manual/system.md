@@ -1584,7 +1584,7 @@ Saknas nyckeln, eller är det en annan nyckel, läses de sparade nycklarna och l
 
 ### Lagringsutrymme
 
-Tabellen **Lagringsutrymme** visar hur mycket de uppladdade filerna tar, per slag: **Artikelfiler och ritningar**, **Filer på operationer**, **Bilder och filer på avvikelser**, **Mätinstrument**, **Underlag på leverantörsfakturor**, **Fakturainkorgen**, **Underlag på verifikat**, **Arkiverade kundfakturor**, **Skickade e-fakturor**, **Mottagna e-fakturor**, **Mottagna e-fakturor (UBL-version)**, **Fraktsedlar och etiketter**, **Bankfiler** och **Företagslogotyp**.
+Tabellen **Lagringsutrymme** visar hur mycket de uppladdade filerna tar, per slag: **Artikelfiler och ritningar**, **Produktbilder**, **Filer på operationer**, **Bilder och filer på avvikelser**, **Mätinstrument**, **Underlag på leverantörsfakturor**, **Fakturainkorgen**, **Underlag på verifikat**, **Arkiverade kundfakturor**, **Skickade e-fakturor**, **Mottagna e-fakturor**, **Mottagna e-fakturor (UBL-version)**, **Fraktsedlar och etiketter**, **Bankfiler** och **Företagslogotyp**.
 
 - Varje slag har **Antal** och **Storlek**, och raden **Summa filer** står sist.
 - Slag utan filer visas inte.
@@ -1606,7 +1606,7 @@ Databasen klarar tiotals gigabyte filer utan problem. Det som växer är säkerh
 
 **Exportera filer.** En enskild fil hämtas ut där den laddades upp, t.ex. på artikelkortets flik **Filer**. Vill du ha ut alla filer som vanliga filer laddar knappen **Exportera filer** under tabellen ner dem som en zip-fil, med en mapp per slag och därunder en mapp per post:
 
-- **Artikelfiler**/*artikelnummer* och **Operationer**/*artikelnummer*/**Op** *nummer*
+- **Artikelfiler**/*artikelnummer*, **Produktbilder**/*artikelnummer* (numrerade i den ordning de ligger) och **Operationer**/*artikelnummer*/**Op** *nummer*
 - **Avvikelser**/*AV-nummer*, **Mätinstrument**/*instrumentets nummer*, **Leverantörsfakturor**/*LF-nummer*, **Fakturainkorgen**/*inkorgsnummer*
 - **Verifikat**/*serie-år-nummer* (t.ex. `A-2026-17`), **Kundfakturor**/*fakturanummer*, **E-fakturor**/*fakturanummer*, **Mottagna e-fakturor**/*avsändare*/*fakturanummer*`.xml`
 - **Fraktsedlar**/*sändningsnummer*, **Bankfiler**/**Utgående** eller **Inkommande**, **Logotyp**

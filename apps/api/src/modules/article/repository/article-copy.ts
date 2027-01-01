@@ -113,6 +113,11 @@ export async function copyArticleParts(
       INSERT INTO article_drawings (article_id, drawing_number, with_manufacturing, with_purchase, with_sales)
       SELECT ${targetId}, drawing_number, with_manufacturing, with_purchase, with_sales FROM article_drawings WHERE article_id = ${sourceId} ORDER BY created_at, id`);
   }
+  if (parts.includes("filer")) {
+    await tx.execute(sql`
+      INSERT INTO article_images (article_id, filename, content_type, size_bytes, data, position)
+      SELECT ${targetId}, filename, content_type, size_bytes, data, position FROM article_images WHERE article_id = ${sourceId}`);
+  }
   if (parts.includes("beredning")) await copyBeredning(tx, sourceId, targetId, copiedFiles);
   if (parts.includes("inkop")) await copySupplierCatalogInTx(tx, sourceId, targetId);
 }

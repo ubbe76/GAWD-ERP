@@ -1,12 +1,13 @@
 "use client";
 
-import { confirmDelete } from "../../lib/confirm";
+import { confirmDelete, confirmDialog } from "../../lib/confirm";
 import { useEffect, useRef, useState } from "react";
 import { Table } from "../ui/Table";
 import { Button } from "../ui/Button";
 import { apiFetch } from "../../lib/api";
 import { Checkbox } from "../ui/Field";
 import { useCan } from "../PermissionsProvider";
+import { articleImagesPath, canBecomeImage, type ArticleImage } from "../../lib/articleImages";
 import { ARTICLE_FILE_ACCEPT, formatFileSize, isDxfFile, uploadArticleFile } from "../../lib/articleFiles";
 import {
   FILE_DOCUMENT_AREAS,
@@ -15,8 +16,11 @@ import {
   type FileDocumentArea,
 } from "../../lib/documentFiles";
 import { ArticleFileLink } from "./ArticleFileLink";
+import { ProductImages } from "./ProductImages";
 import type { ArticleFile } from "../../lib/types";
 import { FormError } from "../ui/Form";
+import { RowMenu } from "../ui/RowMenu";
+import { SectionHeading } from "../ui/SectionHeading";
 import { formatStockholmDate } from "../../lib/date";
 import { apiErrorMessage } from "../../lib/errorMessages";
 
@@ -31,10 +35,12 @@ const AREA_HINTS: Record<FileDocumentArea, string> = {
 // for a plåtdetalj). The three checkboxes say which documents each file
 // follows, on the printout and in the mail (Filer på dokument); a drawing
 // revision's file has its drawing number's choice, so the next revision
-// inherits it.
+// inherits it. The product pictures (Produktbilder) are a list of their own
+// above: they are for customers and never follow a document.
 export function FilerTab({ articleId }: { articleId: string }) {
   const canEdit = useCan()(["artiklar"]);
   const [files, setFiles] = useState<ArticleFile[]>([]);
+  const [images, setImages] = useState<ArticleImage[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -48,8 +54,17 @@ export function FilerTab({ articleId }: { articleId: string }) {
     }
   }
 
+  async function loadImages() {
+    try {
+      setImages(await apiFetch<ArticleImage[]>(articleImagesPath(articleId)));
+    } catch (err) {
+      setError(apiErrorMessage(err, "Kunde inte hämta produktbilderna"));
+    }
+  }
+
   useEffect(() => {
     void load();
+    void loadImages();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [articleId]);
 
@@ -86,6 +101,28 @@ export function FilerTab({ articleId }: { articleId: string }) {
     }
   }
 
+  async function makeProductImage(file: ArticleFile) {
+    const question =
+      `Flytta ${file.filename} till Produktbilder? Filen försvinner då från listan här. Den följer inte längre med på ` +
+      "utskrifter och i mejl, och är inte längre vald på någon operation.";
+    if (!(await confirmDialog(question, { confirmLabel: "Flytta" }))) return;
+    setError(null);
+    setPending(true);
+    try {
+      setImages(
+        await apiFetch<ArticleImage[]>(`${articleImagesPath(articleId)}/from-file`, {
+          method: "POST",
+          body: JSON.stringify({ fileId: file.id }),
+        })
+      );
+      await load();
+    } catch (err) {
+      setError(apiErrorMessage(err, "Kunde inte flytta bilden"));
+    } finally {
+      setPending(false);
+    }
+  }
+
   async function remove(file: ArticleFile) {
     if (!(await confirmDelete(`Ta bort ${file.filename}?`))) return;
     setError(null);
@@ -102,6 +139,9 @@ export function FilerTab({ articleId }: { articleId: string }) {
 
   return (
     <div>
+      <ProductImages articleId={articleId} images={images} canEdit={canEdit} onChange={setImages} onReload={loadImages} />
+
+      <SectionHeading spaced>Ritningar och andra filer</SectionHeading>
       <p style={{ marginTop: 0 }}>
         Ritningar och andra filer kopplade till artikeln: PDF, JPEG, PNG och DXF, max 20 MB per fil. Kryssa i vilka
         dokument varje fil ska följa med: <strong>Tillverkning</strong> är tillverkningsordern, <strong>Inköp</strong>{" "}
@@ -139,7 +179,7 @@ export function FilerTab({ articleId }: { articleId: string }) {
             { key: "contentType", label: "Typ", width: "70px" },
             { key: "sizeBytes", label: "Storlek", width: "90px", align: "right" },
             { key: "createdAt", label: "Uppladdad", width: "110px" },
-            { key: "id", label: "", width: "100px", align: "right" },
+            { key: "id", label: "", width: "136px", align: "right" },
           ]}
           rows={files}
           renderCell={(file, key) => {
@@ -185,9 +225,17 @@ export function FilerTab({ articleId }: { articleId: string }) {
                 return formatStockholmDate(file.createdAt);
               case "id":
                 return (
-                  <Button type="button" size="small" variant="danger" disabled={pending} onClick={() => remove(file)}>
-                    Ta bort
-                  </Button>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <Button type="button" size="small" variant="danger" disabled={pending} onClick={() => remove(file)}>
+                      Ta bort
+                    </Button>
+                    {canEdit && canBecomeImage(file) && (
+                      <RowMenu
+                        label={`Fler åtgärder för ${file.filename}`}
+                        items={[{ label: "Flytta till Produktbilder", disabled: pending, onSelect: () => void makeProductImage(file) }]}
+                      />
+                    )}
+                  </span>
                 );
               default:
                 return null;
