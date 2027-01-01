@@ -71,7 +71,7 @@ Listan **Tillägg** visar per tillägg **Status** (**Aktiv** eller **Pausad**), 
 
 Tilläggets kort har sektionen **Leveranser** med de senaste 100 händelserna: händelse, post, tid, status (**Väntar**, **Levererad**, **Misslyckad**), antal försök och det senaste svaret eller felet.
 
-- **Skicka testhändelse** skickar en testhändelse (`plugin.test`) direkt och visar svaret — ett snabbt sätt att se att adress, signatur och hemlighet stämmer. Testhändelsen kräver ingen rättighet och ingår inte i katalogen.
+- **Skicka testhändelse** skickar en testhändelse (`plugin.test`) direkt och visar svaret — ett snabbt sätt att se att adress, signatur och hemlighet stämmer. Testhändelsen kräver ingen rättighet och ingår inte i katalogen. Knappen visas bara för tillägg som har en `webhook` i manifestet. Andra tillägg tar inte emot några händelser, så där finns inget att prova.
 - **Skicka igen** på en misslyckad leverans försöker på nytt direkt.
 
 Felen är korta och aldrig själva svaret från tillägget:
