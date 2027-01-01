@@ -718,7 +718,7 @@ för kommandona, återställning och val av lagring.
 
 ## Status
 
-**Version 0.8.63 — en tidig version (0.x)**, se rutan överst. Funktionerna nedan är byggda och testade,
+**Version 0.8.64 — en tidig version (0.x)**, se rutan överst. Funktionerna nedan är byggda och testade,
 och de flesta flöden är provade från början till slut på en utvecklingsserver. Systemet har ännu inte
 använts i ett företags dagliga drift, så återkoppling från den som provar är värdefull.
 
@@ -753,7 +753,9 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   **Pröva påslag**) och
   **filer** (ritningar i PDF/JPEG/PNG, max 20 MB, där varje fil kryssas för
   tillverkning, inköp eller försäljning och då följer med ordern på
-  utskriften och i mejlet); strukturen kan **läsas in från ritningens
+  utskriften och i mejlet) och **produktbilder** (upp till 20 per artikel, i
+  vald ordning, skilda från ritningarna och aldrig med på utskrifter eller i
+  mejl); strukturen kan **läsas in från ritningens
   stycklista** och granskas innan den sparas; **flikarna anpassas efter
   artikeltyp** — Beredning visas bara för tillverkade artiklar, medan köpta
   och tjänsteartiklar i stället får en **Inköp-flik** med redigerbar
@@ -832,7 +834,9 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   ska gå till en annan kund än beställaren, och flera valbara
   **leveransadresser** med förvaldsmarkering) och **kundens artikelnummer**
   (utskrivet som "Ert art.nr" på dokumenten), **import av kunder** (admin),
-  offert/order med fullt
+  sökning på namn och organisationsnummer i **SCB:s företagsregister** (valfri,
+  med egen gratis nyckel) som fyller i nya kunder och leverantörer och jämför
+  korten med registret, offert/order med fullt
   statusflöde (offert → bekräftad → tillverkning → levererad →
   fakturerad); ordern bär **kundens ordernummer**, **referens** och vald
   **leveransadress** (redigerbara på orderkortet tills levererad,
@@ -864,7 +868,8 @@ Alla register och strukturer är fullt redigerbara i efterhand:
   priser ändras aldrig); kundfakturor med
   prislistor/kundpriser, en i taget eller som **samlingsfaktura** per kund,
   och för hand utan order, där bocken **Dra från lagret** tar varorna ur
-  lagret när fakturan utfärdas; **utfärdade fakturor och påminnelser
+  lagret när fakturan utfärdas; **Betald i förskott** på en faktura som
+  kunden redan har betalat; **utfärdade fakturor och påminnelser
   arkiveras som PDF** exakt som de skickades; **e-faktura via Peppol**
   (Peppol BIS Billing 3, faktura och kreditfaktura till företagskunder i
   Sverige och utomlands i fakturans valuta, skickad via accesspunkten
